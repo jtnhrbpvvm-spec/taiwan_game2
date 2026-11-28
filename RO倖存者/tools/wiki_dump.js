@@ -211,6 +211,10 @@ const deityOut = { skills: {}, stats: [] };
     for (let r = 1; r <= 10; r++) ranks.push(safe(() => cls.deityTexts(inst, r), []));
     if (ranks[0].length) deityOut.skills[id] = ranks;
   }
+  // Skill preview construction may disable diminishing returns in its runtime.
+  // Restore normal gameplay rules before describing artifact rolls.
+  const normalCurves = V.find(v => typeof v === 'function' && String(v).includes('.off=!'));
+  if (normalCurves) normalCurves(true);
   const statTbl = find('屬性神祇', v => isObj(v) && Object.values(v).some(x => x && x.slot === 'deity' && x.range));
   for (const x of Object.values(statTbl || {})) if (x && x.slot === 'deity') {
     const m = (man.items || {})[x.icon] || {};
@@ -252,7 +256,7 @@ let cosKills = null;
   for (const x of Object.values(tbl || {})) {
     const m = (man.items || {})[x.id] || {};
     cosOut.push({ id: x.id, nameEN: m.name || null, icon: m.icon || null, slot: x.slot, kills: x.kills || null,
-      tower: x.tower || null, ball: x.ball ?? null, covers: x.covers || [], wtype: x.wtype || null, wtypeName: x.wtype && W ? W(x.wtype) : null });
+      tower: x.tower || null, ball: x.ball ?? null, drop: !!x.drop, covers: x.covers || [], wtype: x.wtype || null, wtypeName: x.wtype && W ? W(x.wtype) : null });
   }
   const k = /const [\w$]+=\["head_top","head_mid","head_low","weapon","shield"\],[\w$]+=\["head_top","head_mid","head_low"\],[\w$]+=(\d+)/;
   const km = k.exec(coreSrc);

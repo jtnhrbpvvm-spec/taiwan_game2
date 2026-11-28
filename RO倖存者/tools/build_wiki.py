@@ -152,7 +152,9 @@ def main():
                 seen(mid, st['id'], 'summon')
 
     # ---------- 怪物 ----------
-    card_of = {c['monster']: c['id'] for c in d['cards']}
+    # Internal prize aliases without public metadata must not replace normal monster cards.
+    public_cards = [c for c in d['cards'] if c.get('nameEN') and c.get('image')]
+    card_of = {c['monster']: c['id'] for c in public_cards}
     monsters = []
     for m in d['monsters']:
         info = d['monInfo'].get(m['id'], {})
@@ -183,7 +185,9 @@ def main():
     for st in stages:
         if st.get('reward'):
             sources.setdefault(st['reward'], []).append({'type': 'reward', 'stage': st['id']})
-    if festival:
+    festival_stage = next((s for s in stages if festival and s['id'] == festival['stage']), {})
+    festival_has_drops = any(d['drops'].get(mid) for mid in festival_stage.get('pool', []))
+    if festival and not festival_has_drops:
         for it in d['items']:
             if it.get('season'):
                 sources[it['id']] = [{'type': 'festival', 'stage': festival['stage'], 'ball': b['id']}
@@ -208,7 +212,7 @@ def main():
     # ---------- 卡片 ----------
     SLOT_FIX = {'headgear': '頭飾', 'accessory': '飾品'}
     cards = []
-    for c in d['cards']:
+    for c in public_cards:
         mon = mon_by_id.get(c['monster'], {})
         cards.append({'id': c['id'], 'en': c['nameEN'], 'zh': zh(c['nameEN']), 'image': c['image'], 'monster': c['monster'],
                       'compound': c['compound'], 'tier': c.get('tier'),
@@ -229,6 +233,19 @@ def main():
     skills = []
     for s in d['skills']:
         row = dict(s)
+        # 20261127: Vending's interpolated Spanish sentence misses the official lookup.
+        # Preserve all client values rather than substituting announcement numbers.
+        for field in ('desc1', 'descMax'):
+            text = row.get(field) or ''
+            if text.startswith('Plantas una máquina expendedora: los '):
+                values = re.findall(r'\d+(?:[.,]\d+)?', text)
+                if len(values) != 5:
+                    raise ValueError('Vending description format changed')
+                count, duration, interval, edge, growth = [v.replace(',', '.') for v in values]
+                row[field] = (f'擺下一台自動販賣機：最近的 {count} 名敵人會在 {duration} 秒內朝它衝去，'
+                              f'每受一次打擊就吐出膠囊，在敵人身上爆炸。圓圈內的首領每 {interval} 秒收到一顆。'
+                              f'接著爆成金幣雨：內圈三分之一範圍造成完整傷害，越遠越低（邊緣 {edge}%）；'
+                              f'每存在一秒傷害提高 {growth}%。')
         # 官方中文漏翻、還是英文的技能名（Ruwach、Kihop…）：用 names.txt 的譯名
         if isinstance(row.get('name'), str) and re.fullmatch(r"[A-Za-z][A-Za-z' -]*", row['name']) and row['name'] in NM:
             row['name'] = NM[row['name']]
@@ -256,10 +273,10 @@ def main():
     cos_raw = d.get('cosmetics') or {}
     cosmetics = []
     for c in cos_raw.get('list', []):
-        if not (c.get('kills') or c.get('tower') or c.get('ball') is not None):
+        if not (c.get('kills') or c.get('tower') or c.get('ball') is not None or c.get('drop')):
             continue
         cosmetics.append({'id': c['id'], 'en': c['nameEN'], 'zh': zh(c['nameEN']), 'icon': c['icon'], 'slot': c['slot'],
-                          'kills': c.get('kills'), 'tower': c.get('tower'), 'ball': c.get('ball'), 'covers': c.get('covers') or []})
+                          'kills': c.get('kills'), 'tower': c.get('tower'), 'ball': c.get('ball'), 'drop': bool(c.get('drop')), 'covers': c.get('covers') or []})
     cosmetics.sort(key=lambda c: (c['tower'] or 0, c['id']))
 
     # 遊戲沒翻到的職業類型
@@ -270,7 +287,7 @@ def main():
 
     version = d.get('version') or ''
     meta = {
-        'version': version, 'dumpedAt': d.get('dumpedAt'), 'builtAt': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M JST'),
+        'version': version, 'dumpedAt': d.get('dumpedAt'), 'builtAt': datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M 臺灣時間'),
         'labels': d['labels'], 'jobNames': job_name,
     }
     sizes = {

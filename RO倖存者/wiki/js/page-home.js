@@ -9,7 +9,7 @@ RSW.page({
     return `
 <h2 class="pt">RO 倖存者小百科</h2>
 <p class="lead">RO Survivors 是以仙境傳說（Ragnarok Online）為靈感的免費網頁倖存者遊戲。這裡整理遊戲裡的職業、技能、轉職、物品、卡片與怪物資料，名稱採用台版仙境傳說譯名。</p>
-<div class="note"><b>11 月 25 日 Beta 0.8.2～0.8.4 已更新</b>：技能神祇改成 Lv 20 自選、屬性神祇改名神器、一般卡片恢復舊效果、頭目改為技能抗性（取消 5% 上限）、新增卡普拉預設組合。<a href="#updates">看完整改版整理 →</a></div>
+<div class="note"><b>11 月 27 日版本／Beta 0.8.5 已更新</b>：新增普通攻擊神祇、屬性收益遞減、30 個一轉天賦開局送技能、裝備解鎖外觀；燈籠節改為怪物掉裝備與一般卡片，扭蛋收藏也已同步。<a href="#updates">看完整改版整理 →</a></div>
 
 <section class="author-card">
   <div class="ac-head">

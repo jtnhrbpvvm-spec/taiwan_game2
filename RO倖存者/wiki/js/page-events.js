@@ -5,9 +5,7 @@ RSW.page({
     const R = RSW, f = R.festival;
     if (!f) return '<h2 class="pt">活動</h2><div class="empty">目前尚無已整理的活動資料。</div>';
     const ix = R.index(), stage = ix.stage[f.stage];
-    const date = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(f.checkedAt));
-    const qualities = ['稀有 60%／史詩 40%', '史詩 80%／傳說 20%', '傳說 100%'];
-    const chances = ['裝備 71%／外觀 28%／卡片 1%', '裝備 63%／外觀 35%／卡片 2%', '裝備 38%／外觀 60%／卡片 2%'];
+    const date = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(f.checkedAt));
     const cosmetics = id => R.cosmetics.list.filter(c => c.ball === id);
     const bossIds = id => Object.keys(f.bossBalls).filter(m => f.bossBalls[m] === id);
     const slot = s => R.meta.labels.slots[s] || s;
@@ -22,8 +20,8 @@ RSW.page({
 <ol class="steps">
   <li>在廣場與節慶主持人交談，選擇前往<b>燈籠節</b>。關卡是第 2 階級，怪物標示等級 26–30，難度會一路提高，後期約為開始時的三倍。</li>
   <li>活動固定使用 <b>250% 怪物數量、200% 事件</b>；生命、傷害與速度維持預設，沒有難度滑桿。出發前可以選「立即」或「累積」升級。</li>
-  <li><b>關卡不直接掉裝備、卡片或寵物蛋</b>。頭目掉落對應扭蛋，結算後存入帳號；每隻頭目出現後 15 秒內不會產生新的普通怪物。</li>
-  <li>回到節慶主持人處開扭蛋，可一次開 <b>1 顆或 9 顆</b>，也能查看收藏。Beta 0.7.7 起<b>三種扭蛋各有不同機率</b>（見下表），裝備可以重複得到，收藏只計算外觀。</li>
+  <li><b>11 月 27 日版改為關卡掉落裝備及一般怪物卡片</b>。頭目另掉落對應扭蛋，結算後存入帳號；每隻頭目出現後 15 秒內不會產生新的普通怪物。</li>
+  <li>回到節慶主持人處開扭蛋，可一次開 <b>1 顆或 9 顆</b>，也能查看收藏。<b>不再從扭蛋取得裝備</b>；目前收藏為外觀與極少見的頭目卡片，未取得新版伺服器精確機率，舊版裝備／外觀比例不再適用。</li>
   ${f.fragmentsPerRoll ? `<li>重複外觀變成該扭蛋的碎片，同類 <b>${f.fragmentsPerRoll} 個碎片</b>換一次抽取。</li>`
     : `<li>重複外觀變成該扭蛋的<b>碎片</b>，碎片拿去做${inc}（見下方）。</li>`}
   <li>活動的角色經驗、職業經驗很少（Beta 0.7.3 起）：從 1 級打一局大約只等於打第一個關卡，不適合拿來練等。</li>
@@ -37,10 +35,10 @@ ${f.incense ? `<h3>${R.img(f.incense.icon, 'ico lg')} ${inc}：提高蛇王出�
 </ul>` : ''}
 
 <h3>三種扭蛋與獎勵</h3>
-<div class="tw"><table class="t"><tr><th>扭蛋</th><th>來源頭目</th><th>外觀收藏</th><th>獎勵種類機率</th><th>抽中裝備後的品質</th><th>卡片種類</th></tr>
-${f.balls.map(b => `<tr><td>${R.img(b.icon, 'ico lg')} <b>${R.esc(b.name)}</b></td><td>${bossIds(b.id).map(m => R.monLink(m)).join('、')}</td><td>${b.cosmetics.length} 件</td><td>${chances[b.id]}</td><td>${qualities[b.id]}</td><td>${b.cards.length} 張</td></tr>`).join('')}
+<div class="tw"><table class="t"><tr><th>扭蛋</th><th>來源頭目</th><th>外觀收藏</th><th>卡片種類</th></tr>
+${f.balls.map(b => `<tr><td>${R.img(b.icon, 'ico lg')} <b>${R.esc(b.name)}</b></td><td>${bossIds(b.id).map(m => R.monLink(m)).join('、')}</td><td>${b.cosmetics.length} 件</td><td>${b.cards.length} 張</td></tr>`).join('')}
 </table></div>
-<p class="small">三種扭蛋的裝備共用 <b>${f.gear.length} 件燈籠節專屬裝備</b>，只會抽到目前角色能穿的物品，階級固定為 2，並綁定帳號。上表是獎勵種類機率，並非每一件指定物品的機率。</p>
+<p class="small">活動專屬裝備現改由怪物掉落，請到下方裝備列表查看指定怪物、地點與客戶端掉落機率。</p>
 
 <h3>頭目時間表與蛇王</h3>
 <div class="tw"><table class="t"><tr><th>時間</th><th>頭目</th><th>獎勵</th></tr>
@@ -70,6 +68,7 @@ ${f.balls.map(b => `<details class="event-details"><summary>${R.esc(b.name)}：$
 
 <h3>活動調整紀錄</h3>
 <ul>
+<li><b>11 月 27 日版本</b>：活動怪物新增裝備掉落；一般怪物卡片改由關卡掉落，扭蛋只保留外觀與 6 張頭目卡片。以下為歷史調整紀錄。</li>
 <li><b>Beta 0.8／0.8.1（11 月 23 日）</b>：點香保證蛇王出現；活動中段普通怪物生命降低 25%、結尾降低 30%，傷害與頭目不變。</li>
 <li><b>Beta 0.7.7（11 月 20 日）</b>：自然蛇王機率改 20%、點香改 75%（0.8 再改 100%）；各扭蛋改用上表機率，收藏只計外觀。</li>
 <li><b>Beta 0.7.6（11 月 19 日）</b>：蛇王出現機率 12.5% → 16%（點香仍是 50%）；扭蛋開出外觀 19.5% → 29.5%、裝備 80% → 70%、卡片維持 0.5%；組隊可在出發確認視窗點香；修正組隊成員拿不到已擊殺頭目扭蛋的問題。</li>

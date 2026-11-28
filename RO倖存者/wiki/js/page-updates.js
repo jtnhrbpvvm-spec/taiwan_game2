@@ -1,3 +1,37 @@
+/* Beta 0.8.5 公告與 20261127_abb69c4c8 客戶端；公告與當前文字不同時分開標示。 */
+RSW.balanceNotes3 = {
+  atk_sword: '普通攻擊可選神祇；目前說明為每 3 秒自動累積冷卻縮減及傷害，即使未攻擊也會增加。近戰主要目標另受 +60% 傷害，局內目標卡片最多 +3。',
+  atk_bow: '公告：弓普通攻擊傷害 +20%；弓箭手系普攻對首領造成 65% 傷害。新增全武器共用的普通攻擊神祇。',
+  atk_twohand: '劍士雙手普攻加成 +125% → +91.5%；新增普通攻擊神祇。',
+  sword_dance: '對同一敵人，第一段脈衝完整傷害，後續脈衝為 80%。',
+  shield_bash: '同一敵人只受第一面盾完整傷害，其餘為 25%；最多 3 個目標。',
+  magnum: '公告：神祇傷害 +15%；地獄怒爆的燃燒由 10 秒縮為 5 秒，總傷害不變。',
+  endure: '堡壘爆發範圍隨範圍成長（基礎 1.5 公尺），返還吸收傷害的兩倍。',
+  double_strafe: '公告：傷害降低 15%。',
+  holy_light: '公告：傷害與審判提高 15%；審判也作用於神聖審判光柱。',
+  vending: '販賣機基礎吸引最近 40 名敵人，並補上走進圈內的怪物；爆炸內圈三分之一範圍為全額，邊緣 50%。膠囊為 30% 傷害（對首領 25%）；目前技能說明為圈內首領每 0.5 秒收到一顆，每存在一秒爆炸傷害 +4%。',
+  cart_revolution: '神祇彈跳優先選未命中的最遠目標；第一次 60%、第二次 30%。手推車終結技改為飛行速度 +50%，移除 +20% 範圍。',
+  cart_rush: '碾壓讓你開局擁有手推車衝撞；觸發的手推車攻擊為其 100% 傷害，機率與距離加成依天賦等級。',
+  zeny_rain: '預付款神祇：持有撿便宜時，標記加成也會套用手推車攻擊。',
+  caltrops: '神祇改為不癒之傷：命中造成傷口，按命中傷害比例持續流血，直到怪物死亡，並有傷口數上限。',
+  fan_of_knives: '神祇改為巨扇：基礎範圍增加、第一輪倍率提高，後續輪次隨第一輪提高。',
+};
+RSW.latestUpdateHtml = function () {
+  const R=RSW,u=R.updates1127;
+  return `<h2 class="pt">Beta 0.8.5／11 月 27 日版本更新</h2>
+<p class="lead">最新資料 ${R.esc(u.to)}。本節結合 11 月 26 日官方繁中公告及 11 月 27 日實際客戶端；公告百分比不是角色實戰 DPS 測量。</p>
+<div class="tw"><table class="t"><tr><th>項目</th><th>最新改動</th></tr>
+<tr><td>屬性與成長</td><td>STR、INT、DEX 在 50 以內全額計入 ATK／MATK，超過後每點收益遞減；技能卡、寶箱及被動超過門檻後也遞減。公告同步提高一轉技能傷害；騎士與十字軍技能從 ATK 獲得的威力為 ×0.8，普攻不變。</td></tr>
+<tr><td>普通攻擊神祇</td><td>所有武器及職業共用。公告寫連續攻擊累積；<b>目前遊戲文字則是每 3 秒自動累積，即使不攻擊也增加</b>。1 級每次 +5 冷卻縮減及 +5% 傷害，最多 +50%，之後重新開始。<a href="#deities">查看各級效果 →</a></td></tr>
+<tr><td>普攻與首領</td><td>近戰錐形主要目標 +60% 傷害，局內目標卡最多 +3；弓箭手系普攻對首領造成 65%，與劍士系相同。其餘首領抗性見下方表格。</td></tr>
+<tr><td>天賦與操作</td><td>30 個一轉天賦額外給予開局技能；不符合新天賦樹時逐點重新配置。自動技能／自動寶箱啟用時仍可手動選神祇。範圍卡達 +200% 顯示上限；卡普拉預設可重新命名。</td></tr>
+<tr><td>關卡模式</td><td>出發設定新增「正常／簡單」與 ×1／×2／×3 速度選項；簡單模式會提示戰利品減少。未取得精確減少比例，不套用正常模式的收益預期。</td></tr>
+<tr><td>燈籠節</td><td><b>不再從扭蛋取得裝備</b>：活動怪物已有裝備掉落表，一般怪物卡片改由關卡掉落；三種扭蛋保留 6 張頭目卡片與外觀收藏。舊版扭蛋裝備比例不再適用。<a href="#events">活動與掉落 →</a></td></tr>
+<tr><td>外觀</td><td>增加取得裝備解鎖的外觀，實際掉落位置可從裝備頁查看。<a href="#cosmetics">外觀列表 →</a></td></tr>
+</table></div>
+<h3>技能調整</h3><div class="tw"><table class="t"><tr><th>技能</th><th>目前改動</th></tr>${Object.entries(R.balanceNotes3).map(([id,t])=>`<tr><td>${R.skillLink(id)}</td><td>${R.esc(t)}</td></tr>`).join('')}</table></div>
+<p class="small">與上一版比對：${u.counts.skills.changed} 個技能說明、${u.counts.talents.changed} 個天賦欄位、${u.deities.length} 個技能神祇（含 20 種普攻）變更。怪物基礎表、職業表、寵物表未變；內部獎品卡片別名沒有公開取得途徑，未當作新增可掉落卡片。</p><hr>`;
+};
 /* 依 20261125_7c004f793 遊戲內繁中公告 Beta 0.8.2～0.8.4 整理（技能頁也會顯示） */
 RSW.balanceNotes2 = {
   bash: '神祇移除流血；改為目標 +1，每 3 級再 +1（不受卡片上限限制）。',
@@ -32,7 +66,7 @@ RSW.balanceNotes2 = {
 /* 小頭目／MVP 受到的傷害倍率（遊戲 soul_linker 的技能抗性表，20261125_7c004f793） */
 RSW.bossResist = {
   skills: {bash:.35,double_strafe:.35,holy_smite:.35,ruwach:.35,envenom:.35,throw_stone:.35,mammonite:.35,heel_drop:.35,triple_action:.35,tracking:.35,firebolt:.4,coldbolt:.4,lightning:.4,soul_strike:.4,holy_light:.65,sight:.4,magnum:.4,sword_dance:.4,provoke:.4,demoralizing_shout:.4,thunderstorm:.4,arrow_rain:.4,decrease_agi:.4,fan_of_knives:.4,zeny_rain:.4,tornado_kick:.4,roundhouse:.4,flaming_petals:.4,lightning_strike:.4,spread_attack:.4,desperado:.4,ground_drift:.4,grand_cross:.4,meteor_storm:.4,fire_pillar:.4,frost_nova:.4,storm_gust:.4,lord_of_vermilion:.4,heavens_drive:.4,dissonance:.4,benedictio:.4,magnus_exorcismus:.4,raid:.4,axe_tornado:.4,rush_quake:.4,greed:.4,ore_discovery:.4,full_moon_kick:.4,cart_revolution:.8},
-  other: [[.65, '劍士系的普通攻擊'], [.2, '遊蕩暗影期間的普通攻擊'], [.65, '所有中毒傷害（任何技能）']],
+  other: [[.65, '劍士系與弓箭手系的普通攻擊'], [.2, '遊蕩暗影期間的普通攻擊'], [.65, '所有中毒傷害（任何技能）']],
 };
 /* 依 20261123_9e9cf8978 遊戲內繁中公告 Beta 0.7.7～0.8.1 整理。 */
 RSW.balanceNotes = {
@@ -87,7 +121,7 @@ RSW.page({
     const u2=R.updates0825, BR=R.bossResist;
     const resistGroups=(()=>{const m=new Map();for(const [id,v] of Object.entries(BR.skills))m.set(v,[...(m.get(v)||[]),R.skillLink(id)]);for(const [v,t] of BR.other)m.set(v,[...(m.get(v)||[]),R.esc(t)]);return [...m].sort((a,b)=>a[0]-b[0]);})();
     const cardRows=c=>{const f=c.fields.find(f=>f.key==='bonuses');return `<tr><td>${R.cardLink(c.id)}</td><td>${f.before.map(R.esc).join('<br>')}</td><td>${f.after.map(R.esc).join('<br>')}</td></tr>`;};
-    const newer=u2?`<h2 class="pt">Beta 0.8.2～0.8.4（11 月 24～25 日）</h2>
+    const newer=u2?`<h2 class="pt">Beta 0.8.2～0.8.4 歷史紀錄（11 月 24～25 日）</h2>
 <p class="lead">神祇改制、頭目改成技能抗性、一般卡片恢復，並加強盜賊、弓箭手、商人。</p>
 <h3>重點</h3><div class="tw"><table class="t"><tr><th>項目</th><th>內容</th></tr>
 <tr><td><a href="#deities">技能神祇</a></td><td>不再從寶箱出現。Lv 20 時從帶著的技能中選一個，之後每 10 級升一級（Lv 30、40、50…），沒有上限；有自己的欄位。無盡之塔不變。事蹟記錄者「轉移神祇」移除並退點數。</td></tr>
@@ -107,7 +141,7 @@ RSW.page({
 <details><summary>查看卡片效果恢復前後（${u2.counts.cards.changed} 張）</summary><div class="tw"><table class="t"><tr><th>卡片</th><th>0.8～0.8.1</th><th>0.8.2 起</th></tr>${u2.changes.cards.filter(c=>c.fields?.some(f=>f.key==='bonuses')).map(cardRows).join('')}</table></div></details>
 <p class="muted small">來源：遊戲內「最新消息」Beta 0.8.2、0.8.3、0.8.4 與 ${R.esc(u2.to)} 客戶端資料（比對 ${R.esc(u2.from)}）。頭目抗性取自遊戲程式內的抗性表。</p>
 <hr>`:'';
-    return `${newer}<h2 class="pt">Beta 0.8／0.8.1：歷史改版紀錄</h2>
+    return `${R.latestUpdateHtml ? R.latestUpdateHtml() : ""}${newer}<h2 class="pt">Beta 0.8／0.8.1：歷史改版紀錄</h2>
 <div class="note small">以下保留 11 月 23 日當時的改動，包含後來被取代的規則。頭目 5% 上限、普通卡片與神祇等目前規則，請以上方 Beta 0.8.2～0.8.4 整理及各資料頁為準。</div>
 <p class="lead">2026 年 11 月 23 日職業平衡大改。技能係數、二轉成長、屬性、卡片與命中次數會一起影響實際輸出。</p>
 <p class="small">比對 ${R.esc(u.from)} → ${R.esc(u.to)}。以下百分比依遊戲內官方繁中公告整理；資料表依本機爬取程式抽出，並非角色實戰 DPS 測量。</p>

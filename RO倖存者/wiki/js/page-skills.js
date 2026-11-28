@@ -13,6 +13,7 @@ RSW.page({
 <h2 class="pt">${R.img(s.icon, 'ico lg')} ${R.esc(s.name)}</h2>
 <p>${s.tagNames.map(t => `<span class="tag">${R.esc(t)}</span>`).join(' ')} <span class="tag">最高 ${s.maxLevel} 級</span></p>
 <div class="box">${R.esc(s.desc1 || '（沒有說明）')}${s.descMax ? `<p class="muted small">每升一級：${R.esc(s.descMax)}</p>` : ''}</div>
+${R.balanceNotes3 && R.balanceNotes3[s.id] ? `<div class="note"><b>Beta 0.8.5／11 月 27 日版：</b>${R.esc(R.balanceNotes3[s.id])}</div>` : ''}
 ${R.balanceNotes2 && R.balanceNotes2[s.id] ? `<div class="note"><b>Beta 0.8.2～0.8.4 調整：</b>${R.esc(R.balanceNotes2[s.id])}</div>` : ''}
 ${R.bossResist && R.bossResist.skills[s.id] ? `<div class="note small">小頭目／MVP 對這個技能（含其天賦與神祇）只受 <b>${Math.round(R.bossResist.skills[s.id] * 100)}%</b> 傷害。<a href="#updates">頭目抗性表 →</a></div>` : ''}
 ${R.balanceNotes && R.balanceNotes[s.id] ? `<details class="note"><summary>歷史調整：Beta 0.8（部分規則已被後續版本取代）</summary>${R.esc(R.balanceNotes[s.id])} <a href="#updates">改版紀錄 →</a></details>` : ''}

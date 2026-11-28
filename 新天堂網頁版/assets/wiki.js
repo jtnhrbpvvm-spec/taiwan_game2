@@ -207,8 +207,15 @@ function huntDetail(id){
 }
 function skillDetail(id){
  const s=skills.get(+id);if(!s)return null;
- let html=`<div class="dhead"><div class="ic">${icon(s.icon,true)}</div><div><h2>${esc(s.name)}</h2><div class="muted small">技能 #${s.id}</div></div></div>`;
- html+=kv([['消耗 MP',s.mp||0],s.hp&&['消耗 HP',s.hp],s.mat&&['材料',`<a href="#items:${s.mat.id}">${esc(items.get(s.mat.id)?.name||s.mat.id)}</a> ×${s.mat.n}`],s.dur&&['持續',s.dur>=60?Math.round(s.dur/60)+' 分鐘':s.dur+' 秒'],s.range>0&&['距離',s.range+' 格'],s.target==='attack'&&s.dmg&&['傷害骰',s.dmg[0]+'～'+s.dmg[1]]]);
+ let html=`<div class="dhead"><div class="ic">${icon(s.icon,true)}</div><div><h2>${esc(s.name)}</h2><div class="muted small">技能 #${s.id}${s.info?.kind?' · <span class="tag gold">'+esc(s.info.kind)+'</span>':''}</div></div></div>`;
+ html+=kv([['消耗 MP',s.mp||0],s.hp&&['消耗 HP',s.hp],s.mat&&['材料',`<a href="#items:${s.mat.id}">${esc(items.get(s.mat.id)?.name||s.mat.id)}</a> ×${s.mat.n}`],s.dur&&['持續',s.dur>=60?Math.round(s.dur/60)+' 分鐘':s.dur+' 秒'],s.range>0&&['距離',s.range+' 格'],s.reuse>=1000&&['冷卻',(+(s.reuse/1000).toFixed(1))+' 秒']]);
+ if(s.mp)html+=`<p class="small muted">實際消耗 MP 會依智力減少（智力 8 起逐步減，最多 −30%）。</p>`;
+ html+=section('作用',s.info?.fx?.length?`<ul class="fx">${s.info.fx.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted">目前沒有可說明的效果資料。</p>');
+ if(s.info?.formula?.length)html+=section('公式',`<ul class="fx formula">${s.info.formula.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+ if(s.info&&(s.info.kind==='攻擊魔法'||s.info.kind==='治癒魔法')&&s.dmg){
+  const heal=s.info.kind==='治癒魔法';
+  html+=section('試算',`<div class="calc" data-dmg="${s.dmg.join(',')}" data-heal="${heal?1:''}"><div class="filters">${heal?'<label>精神 <input type="number" data-k="wis" value="18" min="1" max="127" style="width:80px"></label>':'<label>智力 <input type="number" data-k="int" value="18" min="1" max="127" style="width:80px"></label><label>SP <input type="number" data-k="sp" value="0" min="0" max="99" style="width:70px"></label><label>怪物魔防 <input type="number" data-k="mr" value="0" min="0" max="200" style="width:80px"></label>'}</div><p class="calc-out"></p></div>`);
+ }
  html+=section('學習方式',`<div class="tbl-wrap"><table><thead><tr><th>職業</th><th class="num">等級</th><th>方式</th></tr></thead><tbody>${Object.entries(s.learn).map(([c,l])=>`<tr><td>${c}</td><td class="num">${l.lv}</td><td>${l.how==='auto'?'等級到自動學會':`閱讀 <a href="#items:${l.book}">${esc(items.get(l.book)?.name||l.book)}</a>${l.element?'（'+esc(l.element)+'屬性）':''}`}</td></tr>`).join('')}</tbody></table></div>`);
  const books=[...new Set(Object.values(s.learn).filter(l=>l.book).map(l=>l.book))];
  for(const b of books){const it=items.get(b);if(it?.src.drop)html+=section(it.name+' 掉落怪物',chips(it.src.drop.slice(0,12).map(([m,p])=>mobChip(m,pct(p)))));if(it?.src.shop)html+=section(it.name+' 商店',chips(it.src.shop.map(([n,p])=>chip('shops:'+n,npcName(n),num(p)+' 金幣'))));}
@@ -308,9 +315,21 @@ function openDetail(tab,id){
  const t=tabById.get(tab);const html=t?.detail?.(id);
  if(!html){sheet.hidden=true;return;}
  pane.innerHTML=`<button class="close" aria-label="關閉" onclick="history.length>1?history.back():(location.hash='${tab}')">×</button>`+html;
- sheet.hidden=false;pane.scrollTop=0;document.title=(pane.querySelector('h2')?.textContent||'')+'｜新天堂網頁版小百科';
+ sheet.hidden=false;pane.scrollTop=0;calc();document.title=(pane.querySelector('h2')?.textContent||'')+'｜新天堂網頁版小百科';
 }
-sheet.addEventListener('click',e=>{if(e.target===sheet)location.hash=current;});
+// 技能試算（照 player-ability-rules.js magicAmount）
+function calc(){
+ const box=pane.querySelector('.calc');if(!box)return;
+ const [base,dice,count]=box.dataset.dmg.split(',').map(Number),heal=!!box.dataset.heal,v=k=>Math.max(0,Number(box.querySelector(`[data-k=${k}]`)?.value)||0);
+ const bonus=n=>Math.max(0,Math.floor(Math.min(127,n)/5)-2);
+ const power=heal?bonus(v('wis')):bonus(v('int'))+v('sp'),mul=1+power*.05;
+ const mr=heal?0:v('mr'),mrf=Math.max(0,mr<100?1-Math.floor(mr/2)*.01:.6-Math.floor(mr/10)*.01);
+ const lo=Math.floor(Math.floor((base+count)*mul)*(heal?1:mrf)),hi=Math.floor(Math.floor((base+dice*count)*mul)*(heal?1:mrf));
+ const r=(a,b)=>a===b?num(a):num(a)+'～'+num(b);
+ box.querySelector('.calc-out').innerHTML=heal?`${heal?'精神加成':''} ${power} → 回復 <b>${r(lo,hi)}</b> HP`:
+  `魔攻 ${power}（× ${mul.toFixed(2)}）、魔防減傷 × ${mrf.toFixed(2)} → 一般 <b>${r(lo,hi)}</b>，暴擊 <b>${r(Math.floor(Math.floor(Math.floor((base+count)*mul)*1.5)*mrf),Math.floor(Math.floor(Math.floor((base+dice*count)*mul)*1.5)*mrf))}</b>（未計屬性抗性）`;
+}
+pane.addEventListener('input',e=>{if(e.target.closest('.calc'))calc();});sheet.addEventListener('click',e=>{if(e.target===sheet)location.hash=current;});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)location.hash=current;});
 function route(){
  const h=decodeURIComponent(location.hash.slice(1));const [main,qs]=h.split('?');const [tab,...rest]=main.split(':');const id=rest.join(':');

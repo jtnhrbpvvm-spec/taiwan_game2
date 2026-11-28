@@ -3,6 +3,8 @@
 // 輸出 data/wiki-data.js（window.WIKI）並把用到的圖示複製到 img/。
 const fs=require('node:fs'),path=require('node:path');
 const {load}=require('./load-game.cjs');
+const {skillTables}=require('./skill-tables.cjs');
+const {describe}=require('./skill-describe.cjs');
 const SITE=path.resolve(__dirname,'..');
 const GAME=process.argv[2]||path.resolve(SITE,'../../idle-lineage-class/-username-.github.io-/天堂網頁版');
 const g=load(GAME);
@@ -209,6 +211,7 @@ const okRecipes=recipes.filter(r=>r.ok);
 const roleCode={'王族':0,'騎士':1,'法師':2,'妖精':3,'黑妖':4};
 const auto={};for(const row of rows('自動學習技能設置'))for(const role of Object.keys(roleCode))if(row['職業代號']===roleCode[role])
   for(const id of String(row['技能編號']).split(',').filter(Boolean).map(Number))if(skillData.skills[id]){(auto[id]??={})[role]=Math.min(auto[id]?.[role]??999,row['等級']);}
+const SKILL_T=skillTables(GAME,R('OilParasolRules.skillIds')),SKILL_META=R('PLAYER_ABILITY_DATA.skills'),OIL_SKILLS=R('OilParasolRules.skills');
 const skills=[];
 for(const s of Object.values(skillData.skills)){
   const books=Object.entries(skillData.books).filter(([,b])=>b.skill===s.id).map(([id,b])=>({id:+id,min:b.min,element:b.element||''}));
@@ -219,7 +222,7 @@ for(const s of Object.values(skillData.skills)){
   for(const b of books)if(obtain.has(b.id))for(const [role,lv] of Object.entries(b.min))if(!learn[role]||learn[role].how!=='auto')learn[role]={lv,how:'book',book:b.id,element:b.element};
   if(!Object.keys(learn).length)continue;
   const ic=skillIcons.get(s.id);
-  skills.push({id:s.id,name:s.name,circle:s.circle,mp:s.mp,hp:s.hp,mat:s.material&&s.materialCount?{id:s.material,n:s.materialCount}:null,reuse:s.reuse,dur:s.duration,target:s.target,dmg:s.damage,range:s.range,icon:ic?.icon||'',learn,...(s.description?{desc:s.description}:{})});
+  skills.push({id:s.id,name:s.name,circle:s.circle,mp:s.mp,hp:s.hp,mat:s.material&&s.materialCount?{id:s.material,n:s.materialCount}:null,reuse:s.reuse,dur:s.duration,target:s.target,dmg:s.damage,range:s.range,icon:ic?.icon||'',learn,...(s.description?{desc:s.description}:{}),info:describe(s,{T:SKILL_T,meta:SKILL_META,oilSkills:OIL_SKILLS})});
 }
 
 // ---------- 變身卡、娃娃、武魂、附魔 ----------

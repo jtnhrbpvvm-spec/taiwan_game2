@@ -6,7 +6,7 @@ RSW.page({
     const slot = s => L[s] || { head_top: '上段頭飾', head_mid: '中段頭飾', head_low: '下段頭飾', weapon: '武器', shield: '盾牌' }[s] || s;
     const name = c => R.esc(c.zh || c.en) + (c.zh ? ` <span class="muted small">${R.esc(c.en)}</span>` : '');
     const covers = c => c.covers.length ? `同時遮住${c.covers.map(slot).join('、')}` : '';
-    const boss = C.list.filter(c => c.kills), tower = C.list.filter(c => c.tower), festival = C.list.filter(c => c.ball != null);
+    const boss = C.list.filter(c => c.kills), tower = C.list.filter(c => c.tower), festival = C.list.filter(c => c.ball != null), gear = C.list.filter(c => c.drop && R.index().item[c.id]);
     const who = c => c.kills.length > 1 ? c.kills.map(id => R.monLink(id)).join('<br>') + '<div class="muted small">三隻合計</div>' : R.monLink(c.kills[0]);
     const where = c => { const m = R.index().monster[c.kills[0]]; return m ? R.whereText(m) : ''; };
     return `<h2 class="pt">外觀</h2>
@@ -17,11 +17,14 @@ RSW.page({
 <ul>
   <li><b>首領成就</b>：事蹟記錄者 › 成就，每個關卡首領擊敗 <b>${C.kills} 次</b>送一個相配的外觀（${boss.length} 個）。</li>
   <li><b>無盡之塔</b>：通過第 50 層解鎖 Blood Savage 髮色與服裝染料，再到廣場造型師換上。</li>
-  <li><b>燈籠節</b>：從三種活動扭蛋抽出，共 ${festival.length} 件。重複外觀變成同類扭蛋的碎片，5 個換一次抽取。<a href="#events/lantern-festival">查看活動與完整收藏 →</a></li>
+  <li><b>燈籠節</b>：從三種活動扭蛋抽出，共 ${festival.length} 件。重複外觀變成同類扭蛋的碎片，用來製作香。<a href="#events/lantern-festival">查看活動與完整收藏 →</a></li>
   <li>還沒拿到的會在「外觀」分頁上鎖顯示、標出目前次數，可以先試戴預覽。</li>
   <li>也可以<b>隱藏</b>任一個頭飾（不顯示那一格）。</li>
 </ul>
 
+<h3>取得裝備解鎖外觀</h3>
+<p>取得對應裝備即可解鎖其外觀；裝備取得方式請點名稱查看。僅列出百科有收錄的裝備。</p>
+<div class="tw"><table class="t"><tr><th>外觀／裝備</th><th>部位</th></tr>${gear.map(c=>`<tr><td>${R.img(c.icon)} ${R.itemLink(c.id)}</td><td>${R.esc(slot(c.slot))}</td></tr>`).join('')}</table></div>
 <h3>燈籠節外觀</h3>
 <div class="tw"><table class="t"><tr><th>外觀</th><th>部位</th><th>取得方式</th></tr>
 ${festival.map(c => `<tr><td>${R.img(c.icon)} ${name(c)}</td><td>${R.esc(slot(c.slot))}</td><td>${R.ballLink(c.ball)}</td></tr>`).join('')}
