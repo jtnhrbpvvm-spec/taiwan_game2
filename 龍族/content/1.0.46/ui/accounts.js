@@ -21,6 +21,14 @@ function button(text, cls, fn, disabled = false) {
   b.addEventListener("click", fn);
   return b;
 }
+/** 隱藏／顯示桌寵（背景照跑）；最後一隻看得到的不能隱藏。 */
+function visibleButton(pet, pets) {
+  const last = !pet.hidden && pets.filter((p) => !p.hidden).length <= 1;
+  const b = button(pet.hidden ? "顯示" : "隱藏", pet.hidden ? "show" : "", () => act(api.setVisible(pet.accountId, pet.hidden)), last);
+  b.classList.add("vis");
+  b.title = last ? "至少要留一隻桌寵顯示" : pet.hidden ? "把桌面上的娃娃顯示出來" : "把桌面上的娃娃藏起來，遊戲照常在背景掛機";
+  return b;
+}
 function render({ accounts, pets = [], maxPets = 5 }) {
   $("pet-count").textContent = `（${pets.length}/${maxPets}）`;
   const legacy = pets.find(p => p.accountId === null);
@@ -29,7 +37,7 @@ function render({ accounts, pets = [], maxPets = 5 }) {
     const row = document.createElement("div"); row.className = "acct";
     const text = document.createElement("span"); text.className = "who";
     text.textContent = `舊版登入・${legacy.character || statusText[legacy.status] || legacy.status}`;
-    row.append(text, button("顯示遊戲", "", () => act(api.showGame(null))), button("關閉桌寵", "", () => act(api.close(null))));
+    row.append(text, visibleButton(legacy, pets), button("顯示遊戲", "", () => act(api.showGame(null))), button("關閉桌寵", "", () => act(api.close(null))));
     $("legacy").append(row);
   }
   const list = $("list");
@@ -47,7 +55,10 @@ function render({ accounts, pets = [], maxPets = 5 }) {
     name.textContent = a.label || a.username;
     const small = document.createElement("small");
     small.textContent = `${a.label ? `${a.username}・` : ""}${a.hasPassword ? "已存密碼" : "沒存密碼"}`;
-    who.append(name, small);
+    const line = document.createElement("div");
+    line.append(name);
+    if (pet) line.append(visibleButton(pet, pets));
+    who.append(line, small);
     const state = document.createElement("small");
     state.textContent = pet ? `${pet.loggingIn ? "Chrome 登入中・" : ""}${statusText[pet.status] || pet.status}${pet.character ? `・Lv.${pet.level ?? "?"} ${pet.character}` : ""}${pet.hidden ? "・桌寵已隱藏（背景運行）" : ""}` : "桌寵未開啟";
     who.append(state);

@@ -1922,6 +1922,12 @@
     if ((autoMode || (g.state().auto || {}).mode) === "locked") return; // 玩家關著自動戰鬥：不幫他走
     const here = g.selfPos();
     if (!here || cheb(here, [spot.x, spot.y]) <= SPOT_NEAR) return;
+    // 有設「跟隨隊友」、隊友就在這間房：直接去找隊友（遊戲跟不上就由 guideTick 帶），不先繞回倒下的地方
+    if (followName()) {
+      await sleep(2500); // 等主程式把隊友座標轉過來
+      const t = guideTarget(g.selfPos() || here);
+      if (t) { log(`隊友 ${t.name} 在這間房：去找隊友，不繞回倒下的地方`); return; }
+    }
     log(`走回倒下的地方附近（${spot.x}, ${spot.y}），路上看到怪就先打`);
     walking = true;
     try {
@@ -1951,6 +1957,101 @@
       try { if ((g.state().auto || {}).mode === "manual") autoOn(); } catch {}
     }
   }
+
+  // ---------- 找隊友（使用者 2026-11-30）----------
+  // 死亡、回補後回到地圖，離隊友超過 30 格遊戲的「跟隨隊友」就不動了（「離太遠，暫停跟隨」）。
+  // 到了地圖 20 秒還沒找到隊友 → 桌寵用 move 帶過去，到旁邊再交還給遊戲。
+  //   隊友在哪：同一間房的其他桌寵由主程式每 2 秒把座標轉過來（__rajaPetGuide.set）；不是桌寵的隊友只有畫面範圍內看得到才知道。
+  //   找誰：「跟隨隊友」設的那位；沒設就組隊練功的隊長（自己是隊長就找最近的隊員），沒設的只在剛到地圖時帶一次，之後照自動戰鬥自己打。
+  const GUIDE_WAIT_MS = 20000, GUIDE_MAX_MS = 180000;
+  let guideMates = [], guideAt = 0, guideRoom = "", guideFound = false, guideFarSince = 0, guideNextAt = 0;
+  function guidePos() {
+    const g = G(), p = g && g.selfPos && g.selfPos();
+    if (S.status !== "ingame" || S.town || S.dead || !Array.isArray(p) || !roomCode()) return null;
+    return { name: myName(), room: roomCode(), x: p[0], y: p[1] };
+  }
+  Object.defineProperty(window, "__rajaPetGuide", { value: Object.freeze({
+    pos: guidePos,
+    set: (list) => { guideMates = Array.isArray(list) ? list.filter((m) => m && typeof m.name === "string" && Number.isFinite(m.x) && Number.isFinite(m.y)) : []; guideAt = Date.now(); },
+  }) });
+  function followName() { try { return (G().upkeepGet && G().upkeepGet().follow) || ""; } catch { return ""; } }
+  /** 隊友現在的位置 [x, y]，不在同一間房或不知道在哪回 null。 */
+  function matePos(name) {
+    const m = Date.now() - guideAt < 8000 && guideMates.find((x) => x.name === name && x.room === roomCode());
+    if (m) return [m.x, m.y];
+    const row = memberByName(name), e = row && posOf(row[0]);
+    return e && Number.isFinite(e[0]) ? e : null;
+  }
+  function guideTarget(me) {
+    const name = followName();
+    if (name && name !== myName()) { const at = matePos(name); return at ? { name, at } : null; }
+    if (!TEAM) return null;
+    const names = TEAM.role === "member" ? [TEAM.leader] : TEAM.members || [];
+    return names.map((n) => ({ name: n, at: matePos(n) })).filter((x) => x.at).sort((a, b) => cheb(me, a.at) - cheb(me, b.at))[0] || null;
+  }
+  const guideOk = () => {
+    const meta = roomMetaNow();
+    return S.status === "ingame" && !S.dead && !S.town && !PAUSED && !LIFE_ONLY && !reviveHolding() && !wbIn() && !wbWant() && !TRADE && !!meta && !meta.duel && !meta.practice && !meta.dmg &&
+      (G().state().auto || {}).mode !== "locked";
+  };
+  async function guideTick() {
+    const g = G();
+    if (!AUTO || !g || !g.world || !g.selfPos || !g.net) return;
+    const room = S.town ? "" : roomCode() || "";
+    if (room !== guideRoom) { guideRoom = room; guideFound = false; guideFarSince = 0; guideNextAt = 0; }
+    if (!room || walking || busy || !guideOk()) { if (!walking) guideFarSince = 0; return; }
+    const me = g.selfPos(), t = me && guideTarget(me);
+    if (!t) { guideFarSince = 0; return; }
+    const follow = followName() === t.name, range = follow ? (g.upkeepGet().followRange || 6) : 8;
+    if (cheb(me, t.at) <= (follow ? Math.max(range + 4, 12) : 20)) { guideFarSince = 0; guideFound = true; return; }
+    if (!follow && guideFound) return;
+    if (!guideFarSince) guideFarSince = Date.now();
+    if (Date.now() - guideFarSince < GUIDE_WAIT_MS || Date.now() < guideNextAt) return;
+    await guideRun(room, range);
+  }
+  /** 帶到隊友旁邊；路上被擋住不動就先打一下再走。 */
+  async function guideRun(room, range) {
+    const g = G();
+    walking = true;
+    let done = false, name = "";
+    try {
+      const end = Date.now() + GUIDE_MAX_MS, stop = Math.max(3, range - 1);
+      let goal = null, lastMove = 0, lastPos = null, stillSince = Date.now(), lostSince = 0, fightUntil = 0, n = 0;
+      while (Date.now() < end) {
+        if (!guideOk() || roomCode() !== room) return;
+        const me = g.selfPos(), t = me && guideTarget(me);
+        if (!t) {
+          if (!lostSince) lostSince = Date.now();
+          if (Date.now() - lostSince > 10000) return;
+        } else {
+          lostSince = 0;
+          const d = cheb(me, t.at);
+          if (!name) { name = t.name; log(`離隊友 ${name} 太遠（${d} 格），遊戲 20 秒內沒有帶過去，由桌寵帶路`); }
+          if (d <= stop) { done = true; log(`已走到隊友 ${t.name} 附近`); return; }
+          if (!lastPos || cheb(me, lastPos) > 0) { lastPos = me; stillSince = Date.now(); }
+          const still = Date.now() - stillSince;
+          if (Date.now() < fightUntil) { /* 先打擋路的怪 */ }
+          else if (still > 8000 && liveMonsters().some((e) => cheb(me, [e[2], e[3]]) <= MOB_NEAR)) { autoOn(); fightUntil = Date.now() + 8000; stillSince = Date.now() + 8000; }
+          else if (!goal || cheb(goal, t.at) > 4 || Date.now() - lastMove > 5000 || (still > 2500 && Date.now() - lastMove > 2500) || (g.state().auto || {}).mode === "auto") {
+            // 隊友站的那格走不上去：走他旁邊，走不動就換一邊
+            const side = me[0] <= t.at[0] ? -1 : 1, offs = [[side, 0], [0, -1], [0, 1], [-side, 0], [side * 2, 1], [side * 2, -1]];
+            const [dx, dy] = offs[still > 2500 ? n++ % offs.length : 0];
+            g.net.post({ op: "move", x: Math.max(0, t.at[0] + dx), y: Math.max(0, t.at[1] + dy) });
+            goal = t.at; lastMove = Date.now();
+          }
+        }
+        await sleep(1000);
+      }
+      log(`走去隊友 ${name} 旁邊太久了，先就地打，1 分鐘後再試`, "warn");
+    } finally {
+      walking = false;
+      guideFarSince = 0;
+      guideFound = guideFound || done;
+      guideNextAt = Date.now() + (done ? 5000 : 60000);
+      try { if ((g.state().auto || {}).mode === "manual" && !S.dead && !S.town) autoOn(); } catch {}
+    }
+  }
+  setInterval(() => { guideTick().catch(() => {}); }, 1000);
 
   // 指定怪物（自動補給設定裡選的；只在那隻怪出現的地圖生效）：
   //   目標不是指定的怪、身邊 MOB_NEAR 格內也沒有正在打的 → 用遊戲「怪物」選單的 seek 走過去；走到旁邊就開回自動戰鬥（放技能）。

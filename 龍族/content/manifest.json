@@ -1,11 +1,11 @@
 {
-  "version": "1.0.44",
+  "version": "1.0.46",
   "shell": 1,
   "files": [
     {
       "path": "accounts-preload.js",
-      "sha256": "c9cb9bdf82866f557ec823b6fe6c5fa5fcbd0e52f316c2d7c6f8f8e527597003",
-      "size": 807
+      "sha256": "abd6bc102c10e711105eecb4331e8e135baac5ff403bae4d4103ad4b10905a56",
+      "size": 885
     },
     {
       "path": "accounts.js",
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "6c44f29b5df4c73fa27eae7cdfd002df63aa4ca7bbd32890ca8dc11a0d380ce6",
-      "size": 82102
+      "sha256": "8b5014239f89fb76e3349de6d33101f97870e2a19940061391b01217af2b5050",
+      "size": 82491
     },
     {
       "path": "dismantle-preload.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "740f9e35ffe00dd8a1132d832e737f1e664ac926af1cad40ec70ac21a5e5205e",
-      "size": 213467
+      "sha256": "b192f85bafe18027971e7ffd852babd2f025728c68e0f1be7a62a8217e355222",
+      "size": 219793
     },
     {
       "path": "game-patch.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "5745b35de57a1b9dda41213fb7ee543ca885c45b675ab977a73b721c8cb1ee55",
-      "size": 52708
+      "sha256": "43ac6c25f396eb73ffe6e5b96668c9700ca527c74f985d93c7986daed254b960",
+      "size": 52663
     },
     {
       "path": "pet-preload.js",
@@ -164,13 +164,13 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "e796612efcab85973d4976efea7c4e0839b540a4d371ed986fc12999cef6089c",
-      "size": 3358
+      "sha256": "8086a1bdd388b1e5ffea9346bceae87c2ae9812a452368462447bc5adddfbba9",
+      "size": 3464
     },
     {
       "path": "ui/accounts.js",
-      "sha256": "303f612ca25bd85045ea780711a2f5806e6c5610e34b84c52d42fcff77e28dce",
-      "size": 4167
+      "sha256": "59829fc35aea33379f94758064b1618c3c77c341bc6a83d0e8572f803a4c9e96",
+      "size": 4866
     },
     {
       "path": "ui/auto.html",
@@ -289,8 +289,8 @@
     },
     {
       "path": "ui/team.js",
-      "sha256": "946bcf3175daccbf58d556af306c0b866f6f66206831eaec1588c5b297b9f7a2",
-      "size": 22091
+      "sha256": "14d1ddc71218fa872d40a19d3fdb7086ed3e928a235fc70b11d7c2165d4d85df",
+      "size": 22082
     },
     {
       "path": "ui/training-nav.js",

@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("accountsApi", {
   remove: (id) => ipcRenderer.invoke("accounts:remove", id),
   use: (id) => ipcRenderer.invoke("accounts:use", id),
   login: (id) => ipcRenderer.invoke("accounts:login", id),
+  setVisible: (id, on) => ipcRenderer.invoke("accounts:visible", { id, on }),
   close: (id) => ipcRenderer.invoke("accounts:close", id),
   showGame: (id) => ipcRenderer.invoke("accounts:show-game", id),
   finishLogin: (id) => ipcRenderer.invoke("accounts:finish-login", id),

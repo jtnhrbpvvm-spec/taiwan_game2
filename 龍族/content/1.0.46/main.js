@@ -29,7 +29,7 @@ const MAX_PETS = 5;
 const pets = new Map();
 let tray, accountsWin, selected = null, quitting = false;
 let lastInfo;
-let snapTimer, petCheckTimer, guildAcceptTimer;
+let snapTimer, petCheckTimer, guildAcceptTimer, guideTimer, guiding = 0;
 const guildAuto=require("./guild-auto")({pets,isQuitting:()=>quitting});
 const rosterFile = () => path.join(app.getPath("userData"), "active-pets.json");
 const owner = e => [...pets.values()].find(p => p.owns(e.sender));
@@ -45,11 +45,29 @@ function changed() {
   else if (!pets.size && petCheckTimer) { clearInterval(petCheckTimer); petCheckTimer = undefined; }
   if(pets.size&&!guildAcceptTimer)guildAcceptTimer=setInterval(()=>guildAuto.tick().catch(()=>{}),5000);
   else if(!pets.size&&guildAcceptTimer){clearInterval(guildAcceptTimer);guildAcceptTimer=undefined;}
+  // 找隊友：兩隻以上才要互相轉座標
+  if(pets.size>1&&!guideTimer)guideTimer=setInterval(()=>guideRelay().catch(()=>{}),2000);
+  else if(pets.size<2&&guideTimer){clearInterval(guideTimer);guideTimer=undefined;}
   const info = accountsInfo();
   const key = JSON.stringify(info);
   if (key !== lastInfo) accountsWin?.webContents.send("accounts:changed", info);
   lastInfo = key;
   tray?.setToolTip(`龍族桌寵（${pets.size}/${MAX_PETS}）`);
+}
+/** 每 2 秒把同一間房的桌寵座標互相轉一次（死亡、回補後離太遠時，桌寵靠這個帶角色走回隊友旁邊）。 */
+async function guideRelay() {
+  if (quitting || Date.now() - guiding < 10000) return; // 上一輪還沒回來（網頁重新載入時可能永遠不回）：最多等 10 秒
+  guiding = Date.now();
+  try {
+    const list = [...pets.values()].filter((p) => p.info().status === "ingame");
+    if (list.length < 2) return;
+    const at = await Promise.all(list.map((p) => p.guidePos().catch(() => null)));
+    await Promise.all(list.map((p, i) => {
+      if (!at[i]) return null;
+      const mates = at.filter((m, k) => k !== i && m && m.room === at[i].room);
+      return mates.length ? p.guideSet(mates).catch(() => {}) : null;
+    }));
+  } finally { guiding = 0; }
 }
 function closePet(id) {
   const pet = pets.get(id);
@@ -103,44 +121,16 @@ function hidePet(id) {
   if(selected===id)selected=shownPets()[0]?.accountId??null;
   return true;
 }
-function showOnlyPet(id){
-  const keep=pets.get(id);
-  if(!keep||!keep.show())return;
-  selected=id;
-  for(const p of pets.values())if(p!==keep)p.hide();
-}
 function showAllPets(){for(const p of pets.values())p.show();}
 function managerMenu(forPetId) {
-  const current=pets.get(forPetId),visible=shownPets().length;
-  const visibility={label:"桌寵顯示／隱藏",enabled:!!pets.size,submenu:[
-    ...(current?[
-      {label:"隱藏這隻桌寵（背景繼續運行）",enabled:!current.hidden()&&visible>1,click:()=>hidePet(forPetId)},
-      {label:"只顯示這隻桌寵",click:()=>showOnlyPet(forPetId)},
-    ]:[]),
-    {label:"顯示全部桌寵",enabled:[...pets.values()].some(p=>p.hidden()),click:showAllPets},
-    {type:"separator"},
-    ...[...pets.values()].map(p=>({label:p.info().character||p.info().label,type:"checkbox",checked:!p.hidden(),enabled:p.hidden()||visible>1,
-      click:i=>{if(i.checked)p.show();else hidePet(p.accountId);}})),
-    {label:"至少保留一隻；隱藏不會停止背景遊戲",enabled:false},
-  ]};
   return {
-    visibility,
     recall: { label: "桌寵不見了？全部叫回來", enabled: !!pets.size, click: recallPets },
     update: shell ? shell.updates.menuItem() : null,
-    accounts: { label: `帳號與桌寵管理（${pets.size}/${MAX_PETS}）…`, click: openAccounts },
     team: { label: "練功整合設定…", enabled: !!pets.size, click: () => openTraining("team", forPetId === undefined ? selected : forPetId) },
     guild: { label: "公會管理與邀請…", enabled: !!pets.size, click: () => openTraining("guild", forPetId === undefined ? selected : forPetId) },
     inv: { label: currentTrade ? "物品欄與交易（交易中）…" : "物品欄與交易…", click: openInv },
-    // 「帳號與桌寵管理」放在其他桌寵子選單最上面（使用者 2026-11-23：從登入設定移過來）
-    others: { label: "其他桌寵", submenu: [
-      { label: `帳號與桌寵管理（${pets.size}/${MAX_PETS}）…`, click: openAccounts },
-      visibility,
-      ...(pets.size ? [{ type: "separator" }] : []),
-      ...[...pets.values()].map(p => ({
-        label: `${p.info().label}${p.info().character ? `・${p.info().character}` : ""}${p.hidden()?"（已隱藏，點此顯示）":""}`,
-        click: () => { selected = p.accountId; const hidden=p.hidden();p.show();if(!hidden)p.toggleGame(); },
-      })),
-    ] },
+    // 開關、登入、隱藏／顯示桌寵都在這個視窗（使用者 2026-11-30：原本的「其他桌寵」子選單、「桌寵顯示／隱藏」拿掉）
+    manage: { label: `桌寵管理（${pets.size}/${MAX_PETS}）…`, click: openAccounts },
   };
 }
 
@@ -196,12 +186,12 @@ async function checkPets() {
 /** 系統匣選單用的平鋪版本。 */
 function managerList() {
   const m = managerMenu();
-  return [m.visibility, m.recall, m.update,m.team, m.guild, m.inv, m.others].filter(Boolean); // 帳號與桌寵管理在「其他桌寵」裡
+  return [m.recall, m.update,m.team, m.guild, m.inv, m.manage].filter(Boolean);
 }
 function openAccounts() {
   if (accountsWin && !accountsWin.isDestroyed()) { accountsWin.show(); accountsWin.focus(); return; }
   accountsWin = new BrowserWindow({
-    width: 760, height: 700, minWidth: 650, title: "多帳號與桌寵管理", autoHideMenuBar: true,
+    width: 760, height: 700, minWidth: 650, title: "桌寵管理", autoHideMenuBar: true,
     icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "accounts-preload.js") },
   });
@@ -227,6 +217,12 @@ accountAction("accounts:save", a => {
 accountAction("accounts:remove", id => { closePet(id); accounts.remove(id); });
 accountAction("accounts:use", id => { openPet(id); });
 accountAction("accounts:close", id => { closePet(id); });
+// 隱藏／顯示桌面上的娃娃（背景照跑）；至少留一隻看得到
+accountAction("accounts:visible", req => {
+  const p=pets.get(req?.id??null);if(!p)throw new Error("這隻桌寵沒有開著");
+  if(req.on===true){if(!p.show())throw new Error("桌寵還沒準備好，請稍後再試");}
+  else if(!p.hidden()&&!hidePet(p.accountId))throw new Error("至少要留一隻桌寵顯示");
+});
 accountAction("accounts:login", id => { openPet(id).login(); });
 accountAction("accounts:finish-login", id => { pets.get(id)?.finishLogin(); });
 accountAction("accounts:show-game", id => { const p = openPet(id); selected = id; p.toggleGame(); });
@@ -777,7 +773,7 @@ else {
       }
     }
     // 剛啟動只開一隻：帳號清單裡的第一個帳號（不寫死哪個帳號，給其他玩家用也一樣；清單沒有帳號才用上次開著的）；
-    // 要多開由玩家自己到「帳號與桌寵管理」一隻一隻加（使用者 2026-11-21 指定）
+    // 要多開由玩家自己到「桌寵管理」一隻一隻加（使用者 2026-11-21 指定）
     const main = accounts.all()[0]?.id;
     const first = main ?? [...new Set(roster)].find(id => id === null || accounts.find(id));
     if (first !== undefined) openPet(first, true);
@@ -822,6 +818,6 @@ else {
     }
   });
 }
-app.on("before-quit", () => { quitting = true; clearInterval(snapTimer); clearInterval(petCheckTimer); clearInterval(guildAcceptTimer); clearInterval(teamRelayTimer); clearInterval(teamResumeTimer); for (const p of pets.values()) p.dispose(); });
+app.on("before-quit", () => { quitting = true; clearInterval(snapTimer); clearInterval(petCheckTimer); clearInterval(guildAcceptTimer); clearInterval(guideTimer); clearInterval(teamRelayTimer); clearInterval(teamResumeTimer); for (const p of pets.values()) p.dispose(); });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => {});

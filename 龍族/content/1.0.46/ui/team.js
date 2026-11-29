@@ -213,7 +213,7 @@ function render(st) {
       (picked.has(k) && !st.pending ? `<button type="button" class="secondary small transfer" data-transfer="${esc(k)}" ${transferring || (st.team && p.status !== "ingame") ? "disabled" : ""}>轉移隊長</button>` : "");
     return div;
   }));
-  if (!st.pets.some((p) => key(p.accountId) !== leaderSel.value)) $("pets").innerHTML = `<div class="hint">只有一隻桌寵：請到上方「自己練功」分頁。要組隊先到「帳號與桌寵管理」多開幾隻。</div>`;
+  if (!st.pets.some((p) => key(p.accountId) !== leaderSel.value)) $("pets").innerHTML = `<div class="hint">只有一隻桌寵：請到上方「自己練功」分頁。要組隊先到「桌寵管理」多開幾隻。</div>`;
 
   for (const id of ["leader", "spot"]) $(id).disabled = !!team; // 地圖、怪物、房間組隊中也能改，按「套用」生效
   $("start").disabled = !!team||!leaderSel.value||!picked.size;

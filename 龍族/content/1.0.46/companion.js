@@ -1279,8 +1279,8 @@ function buildMenu() {
     { label: game.shown ? "隱藏遊戲視窗" : "開啟遊戲視窗", accelerator: TOGGLE_KEY, click: toggleGame },
     { label: "對話…", click: openChat }, // 使用者 2026-11-23 指定放最上面這區
     ...(m.update ? [m.update] : []),
-    m.others,
-    // 使用者 2026-11-23：開遊戲畫面不再自動暫停，要停由玩家自己按（放在「其他桌寵」下面）
+    m.manage,
+    // 使用者 2026-11-23：開遊戲畫面不再自動暫停，要停由玩家自己按（放在「桌寵管理」下面）
     { label: "停止目前所有動作", submenu: stopMenuItems() },
     { type: "separator" },
     { label: browserLogin ? "登入設定（登入中）" : "登入設定", submenu: [
@@ -1309,7 +1309,6 @@ function buildMenu() {
       { label: "原地不走動", type: "checkbox", checked: settings.stay, click: (i) => setStay(i.checked) },
       { label: "大小", submenu: SIZE_CHOICES.map((n) => ({ label: `${n}%`, type: "radio", checked: settings.size === n, click: () => setSize(n) })) },
       { label: "專注模式（滑鼠穿過桌寵）", type: "checkbox", accelerator: CLICK_THROUGH_KEY, checked: clickThrough, click: (i) => setClickThrough(i.checked) },
-      m.visibility,
       m.recall,
     ] },
     { type: "separator" },
@@ -1428,6 +1427,9 @@ function buildMenu() {
       }
       return {error:"not allowed"};
     },
+    /** 找隊友：這隻現在在哪（不在練功圖回 null）、同一間房其他桌寵的位置（見 game-hook.js 的 __rajaPetGuide）。 */
+    guidePos: () => inGame("window.__rajaPetGuide ? window.__rajaPetGuide.pos() : null").then((r) => (r && !("ready" in r) ? r : null)),
+    guideSet: (list) => inGame(`window.__rajaPetGuide ? (window.__rajaPetGuide.set(${JSON.stringify(list)}), {}) : {}`),
     /** 物品欄視窗的遊戲圖示格子、卡片、立繪、樣式（見 game-hook.js 的 __rajaPetItems）。 */
     itemsCall(fn, ...args) {
       if (!["slots", "hover", "figure", "style"].includes(fn)) return Promise.resolve({ error: "not allowed" });

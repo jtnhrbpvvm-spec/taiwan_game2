@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
-    <title>帳號管理</title>
+    <title>桌寵管理</title>
     <style>
       :root { color-scheme: dark; }
       body { margin: 0; padding: 14px 16px 18px; background: #0d0b08; color: #e9e4d8; font: 14px/1.6 "Microsoft JhengHei", sans-serif; }
@@ -21,6 +21,8 @@
       input { flex: 1; padding: 4px 8px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: inherit; }
       button { padding: 4px 12px; border: 0; border-radius: 6px; background: #3a2f20; color: #e9e4d8; font: inherit; cursor: pointer; white-space: nowrap; }
       button.main { background: #c9973f; color: #1b120a; font-weight: bold; }
+      button.vis { margin-left: 8px; padding: 1px 10px; font-size: 12px; }
+      button.show { background: #2f5a38; }
       button.danger { background: #5a2420; }
       button:disabled { opacity: .4; cursor: default; }
       h1 small { font-size: 14px; }
@@ -30,7 +32,7 @@
     </style>
   </head>
   <body>
-    <h1>多帳號與桌寵管理 <small id="pet-count"></small></h1>
+    <h1>桌寵管理 <small id="pet-count"></small></h1>
     <div class="hint">記住帳號密碼後，要登入時桌寵會開 Chrome 幫你把帳號密碼填好，你只要勾人機驗證、按「登入」。<br />
       最多同時開啟五隻桌寵，每隻代表一個帳號，顯示該帳號目前登入角色的娃娃。登入、裝備外觀與自動功能各自獨立，重開程式會恢復上次開啟的桌寵。<br />密碼用 Windows 內建加密存在這台電腦，換電腦或換 Windows 使用者要重新輸入。</div>
 
