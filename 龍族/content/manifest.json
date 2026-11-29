@@ -1,5 +1,5 @@
 {
-  "version": "1.0.40",
+  "version": "1.0.44",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "79d864d071991ef20ae3cae46ebc6a4475c7f2281e9040c62514c8011b6a8f7b",
-      "size": 81190
+      "sha256": "6c44f29b5df4c73fa27eae7cdfd002df63aa4ca7bbd32890ca8dc11a0d380ce6",
+      "size": 82102
     },
     {
       "path": "dismantle-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "7370711f384fdadbe3efda4fe2e148ce31bae4eef31d9279af86222d1e5b36cd",
-      "size": 203707
+      "sha256": "740f9e35ffe00dd8a1132d832e737f1e664ac926af1cad40ec70ac21a5e5205e",
+      "size": 213467
     },
     {
       "path": "game-patch.js",
-      "sha256": "0edc69544934af85d02cc8a97efab02dca45fbd8ee83a30192813b0bb6b210d4",
-      "size": 17967
+      "sha256": "6502673e33fd5f36a12115838a749600e6209109f6ff8de35a2cce78c17a2bdf",
+      "size": 19064
     },
     {
       "path": "game-preload.js",
@@ -79,8 +79,8 @@
     },
     {
       "path": "inv-preload.js",
-      "sha256": "9b1b73a646e60d84ca7518817292d3d07650cbce3343e71bc01de62d7f56238a",
-      "size": 652
+      "sha256": "17abdafff6296860610321860f0de16833b87104782307f50cf68ef4a56bda81",
+      "size": 975
     },
     {
       "path": "life-plan.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "a835dd4b7eceecb5cf518fb9202007c71f0d1c12724ca39e213f340c398197cf",
-      "size": 49250
+      "sha256": "5745b35de57a1b9dda41213fb7ee543ca885c45b675ab977a73b721c8cb1ee55",
+      "size": 52708
     },
     {
       "path": "pet-preload.js",
@@ -144,8 +144,8 @@
     },
     {
       "path": "team-preload.js",
-      "sha256": "b256abc25198fcf451b1f4da371740d38ab920357615c7a1a5e2d2b9d57b5cab",
-      "size": 1079
+      "sha256": "2923ec40c2c7fd8834ccfbba8f05d87b0bea275938669dc2c4911262bde15504",
+      "size": 1166
     },
     {
       "path": "tools/fill-login.ps1",
@@ -159,8 +159,8 @@
     },
     {
       "path": "training-preload.js",
-      "sha256": "352439d8cde2fbaf9a6d5c50c0306630e7801914db42ec9d6dd6abcf50fe8644",
-      "size": 3804
+      "sha256": "28bb310fcdeed1bd3dbeb03ffe6036c07e11b16a06405fa2687005d128876292",
+      "size": 3891
     },
     {
       "path": "ui/accounts.html",
@@ -234,13 +234,18 @@
     },
     {
       "path": "ui/inv.html",
-      "sha256": "7c6e394dd3eb57d9679695b2c95355d8464c578cd261a5c1a03a37d88cb00942",
-      "size": 9178
+      "sha256": "c7d2a616a8fcb5ad93f06d27fe8ed16d7f5061bd3023d95c8baf357663c91943",
+      "size": 11465
     },
     {
       "path": "ui/inv.js",
-      "sha256": "a3886b34ec8ab76b94af99569a1496f05db42d288285a3714c238241d5f3b96d",
-      "size": 14848
+      "sha256": "940289b761645cbc76d13af0472809c41103709bb8d00bb2e4586cb492167dde",
+      "size": 19254
+    },
+    {
+      "path": "ui/item-grid.js",
+      "sha256": "a8a65972df1061f6225c2adac7459e1e6d093d469a9e0926306aa4f8b55da6d6",
+      "size": 9718
     },
     {
       "path": "ui/life.html",
@@ -279,13 +284,13 @@
     },
     {
       "path": "ui/team.html",
-      "sha256": "a228033b0d02a7df48bdba4bc02894185b63999ceb54b3c2f259aba72c278579",
-      "size": 6282
+      "sha256": "a6c6e066decbd32d4718a78e4083e068f7f4d2ad4dda71cf8881cd8a5256b49e",
+      "size": 6664
     },
     {
       "path": "ui/team.js",
-      "sha256": "8755877c8bb3c77f587e3cbd5d0c8bbe9f33ca858c712e3ea8684f44a4010e7a",
-      "size": 20451
+      "sha256": "946bcf3175daccbf58d556af306c0b866f6f66206831eaec1588c5b297b9f7a2",
+      "size": 22091
     },
     {
       "path": "ui/training-nav.js",
@@ -294,8 +299,8 @@
     },
     {
       "path": "ui/warehouse.js",
-      "sha256": "03b055edf533a244f745656204305c4f3dd203600871ddddc85135f7ccc526a3",
-      "size": 5268
+      "sha256": "46eb22954eedf1f2327aba0f7d4b2e057ec5eab7edc9f232eae005827b0f3c39",
+      "size": 7828
     }
   ]
 }

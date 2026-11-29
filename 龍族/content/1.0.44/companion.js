@@ -1353,6 +1353,11 @@ function buildMenu() {
       if (dest) logGame(`組隊：${team.leader} 在公開房 ${dest.no}，跟過去`);
       sendAuto();
     },
+    /** 轉移隊長：叫這隻（現在的隊長）在遊戲裡把隊長交給 name。 */
+    partyTransfer(name) {
+      return inGame(`window.__rajaPetParty ? window.__rajaPetParty.transfer(${JSON.stringify(String(name).slice(0, 32))}) : { error: "遊戲還沒載入" }`)
+        .then((r) => (r && !("ready" in r) ? r : { error: "遊戲還沒載入" }));
+    },
     /** 讀公開房清單（組隊頁用，經隊長的遊戲連線讀）。 */
     async listRooms(mapId, after) {
       if (!game.win || game.win.isDestroyed() || game.loading || game.state?.status !== "ingame") return { error: "這隻桌寵還沒進到遊戲" };
@@ -1393,7 +1398,7 @@ function buildMenu() {
       const s = game.state, a = s?.auto;
       return {
         accountId, label: accountLabel(), status: s?.status || "connecting", name: s?.character?.name || "", level: s?.character?.level,
-        town: !!s?.town, dead: !!s?.dead, watching: game.shown, inv: a?.inv ?? null, trade: a?.trade ?? null, job: trade, guild:a?.guild??null,
+        classId: a?.char?.classId, town: !!s?.town, dead: !!s?.dead, watching: game.shown, inv: a?.inv ?? null, trade: a?.trade ?? null, job: trade, guild:a?.guild??null,
         sell: settings.auto.sell, sellNow: a?.sell ?? null, sellActive: sellRules().length,
         log: autoLog.filter((l) => / 交易/.test(l)).slice(-8),
       };
@@ -1422,6 +1427,12 @@ function buildMenu() {
         if(method==="share")return inGame(`window.__rajaPetPrefs.share(${typeof args[0]==="boolean"?args[0]:"undefined"})`);
       }
       return {error:"not allowed"};
+    },
+    /** 物品欄視窗的遊戲圖示格子、卡片、立繪、樣式（見 game-hook.js 的 __rajaPetItems）。 */
+    itemsCall(fn, ...args) {
+      if (!["slots", "hover", "figure", "style"].includes(fn)) return Promise.resolve({ error: "not allowed" });
+      return inGame(`window.__rajaPetItems ? window.__rajaPetItems.${fn}(${args.map((a) => JSON.stringify(a ?? null)).join(",")}) : { error: "遊戲還沒載入" }`)
+        .then((r) => (r && !("ready" in r) ? r : { error: "遊戲還沒載入" }));
     },
     warehouseCall(method,req){
       if(!["get","move"].includes(method))return Promise.resolve({error:"不允許的倉庫操作"});

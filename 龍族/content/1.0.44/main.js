@@ -473,6 +473,46 @@ ipcMain.handle("team:room", (e, req) => {
   sendTeamStatus();
   return {};
 });
+/** 把第 group 組現在的隊長／隊員身分送給每隻桌寵（轉移隊長用）。 */
+function sendTeamRoles(group,handover){
+  const c=teamSlot(group).current,nameOf=id=>pets.get(id)?.teamInfo().name;
+  const shared={mapId:c.mapId,mapName:c.mapName,mob:c.mob||0,bossFirst:c.bossFirst===true,spot:c.spot!==false,room:c.room,handover};
+  pets.get(c.leaderId)?.setTeam({role:"leader",members:c.memberIds.map(nameOf).filter(Boolean),...shared});
+  for(const id of c.memberIds)pets.get(id)?.setTeam({role:"member",leader:nameOf(c.leaderId),...shared,dest:c.dest||null});
+}
+// 轉移隊長（使用者 2026-11-30：每個隊員後面一個按鈕）：先讓全隊換好身分（換的途中不會以為跟錯隊伍而離隊），再由舊隊長在遊戲裡交棒；沒成功就換回來
+ipcMain.handle("team:transfer",async(e,req)=>{
+  if(!fromTeam(e,req))return {error:"組別已切換，請重新讀取"};
+  const group=requestedGroup(req),slot=teamSlot(group),c=slot?.current,to=req?.memberId;
+  if(!c)return {error:"沒有在組隊"};
+  if(slot.transferring)return {error:"正在轉移隊長，請稍等"};
+  if(!c.memberIds.includes(to))return {error:"只能轉給這一組的隊員"};
+  const from=c.leaderId,F=pets.get(from)?.teamInfo(),T=petReady(to);
+  if(!F||F.status!=="ingame"||!F.name)return {error:"現在的隊長還沒連上遊戲"};
+  if(!T)return {error:"這隻桌寵還沒進到遊戲"};
+  if(!T.huntMaps.some(m=>m.id===c.mapId))return {error:`${T.name} 不能去「${c.mapName}」`};
+  const before={leaderId:from,memberIds:c.memberIds,room:c.room};
+  const swap=(leaderId,memberIds,a,b)=>{
+    Object.assign(c,{leaderId,memberIds});
+    if(slot.draft)Object.assign(slot.draft,{leaderId,memberIds});
+    sendTeamRoles(group,{from:a,to:b,until:Date.now()+60000,dest:c.room?.kind==="public"?c.dest:null});
+    sendTeamStatus();
+  };
+  slot.transferring=true;
+  try{
+    // 指定房號的公開房：以全隊現在真正在的那間為準（原本那間滿了時隊長會換別間）
+    if(c.room?.kind==="public"&&!c.room.best&&c.dest)c.room={...c.room,no:c.dest.no};
+    swap(to,c.memberIds.map(id=>id===to?from:id),F.name,T.name);
+    const r=await pets.get(from).partyTransfer(T.name);
+    if(slot.current!==c)return {error:"轉移途中這一組已經解散"};
+    if(r?.error){
+      if(pets.has(from)&&c.leaderId===to&&c.memberIds.includes(from)){c.room=c.room?.rev===before.room?.rev?before.room:c.room;swap(from,c.memberIds.map(id=>id===from?to:id),T.name,F.name);}
+      return {error:`轉移隊長沒成功：${r.error}`};
+    }
+    saveTeam(group);sendTeamStatus();
+    return {name:T.name};
+  }finally{slot.transferring=false;}
+});
 // 讀某張地圖的公開房（用指定那隻桌寵的遊戲連線）
 // 組隊中勾選 BOSS 優先立即套用，不重建隊伍，也不重新進房。
 ipcMain.handle("team:priority",(e,value)=>{
@@ -618,6 +658,12 @@ ipcMain.handle("inv:warehouse",async(e,req)=>{
   if(pets.get(req.petId)!==pet)return {error:"這隻桌寵已關閉"};
   sendInvStatus();return result;
 });
+// 物品欄的遊戲圖示：內容都是遊戲自己畫好的 HTML（見 game-hook.js）
+const itemsPet = (e, id) => (fromInv(e) ? pets.get(id ?? null) : null);
+ipcMain.handle("inv:slots", (e, id, list) => itemsPet(e, id)?.itemsCall("slots", Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(0, 120) : []) ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:hover", (e, id, sig, where) => itemsPet(e, id)?.itemsCall("hover", String(sig).slice(0, 300), String(where || "").slice(0, 10)) ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:figure", (e, id) => itemsPet(e, id)?.itemsCall("figure") ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:style", (e, id) => itemsPet(e, id)?.itemsCall("style") ?? { error: "找不到這隻桌寵" });
 ipcMain.handle("inv:catalog", (e) => (fromInv(e) ? catalog() : null));
 // 改販售設定：scope "global"＝全部桌寵；其他＝那隻桌寵的 accountId（"null" 是沒有帳號的那隻）
 ipcMain.handle("inv:sell-set", (e, scope, cfg) => {

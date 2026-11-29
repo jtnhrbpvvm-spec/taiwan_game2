@@ -4,7 +4,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const codex = window.RajaCodex;
 const key = (id) => (id === null ? "null" : String(id));
 const unkey = (k) => (k === "null" ? null : k);
-const EQUIP_NAMES = ["武器", "盾牌／副手", "頭盔", "盔甲", "項鍊", "鞋子", "飾品 1", "飾品 2"];
+const EQUIP_SHORT = ["武器", "盾牌", "頭盔", "鎧甲", "項鍊", "鞋子", "飾品", "飾品"]; // 跟遊戲背包的空格一樣
 const time = (t) => new Date(t).toLocaleTimeString("zh-TW", { hour12: false });
 
 let latest = null, current = null; // current＝目前看的桌寵 key
@@ -21,8 +21,7 @@ function itemTip(it) {
   if (need.length) parts.push(`需求：${need.join("、")}`);
   return parts.join("\n");
 }
-const itemCell = (it) => `${esc(it.name)}${it.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}`;
-const amount = (it) => (it.dur ? `${it.dur[0]}/${it.dur[1]}` : it.n > 1 ? `×${it.n.toLocaleString()}` : "");
+const amount = (it) => (it.n > 1 ? `×${it.n.toLocaleString()}` : "");
 
 function renderTabs(st) {
   if (!current || !st.pets.some((p) => key(p.accountId) === current)) current = key(st.pets[0]?.accountId ?? null);
@@ -31,25 +30,106 @@ function renderTabs(st) {
     b.textContent = `${p.name || "（未登入）"}${p.level ? ` Lv.${p.level}` : ""}`;
     b.title = p.label;
     b.className = key(p.accountId) === current ? "on" : "";
-    b.onclick = () => { if (current !== key(p.accountId)) { current = key(p.accountId); picked.clear(); render(latest); } };
+    b.onclick = () => { if (current !== key(p.accountId)) { current = key(p.accountId); picked.clear(); closeMenu(); render(latest); } };
     return b;
   }));
 }
 
+const grids = {
+  left: createItemGrid($("eq-left"), { col: true, where: "equip" }),
+  right: createItemGrid($("eq-right"), { col: true, where: "equip" }),
+  bag: createItemGrid($("bag-grid"), { where: "bag", onClick: (r, cell) => clickItem(r.key, cell) }),
+};
+let focusSlot = null; // 背包最近點的那格（跳出選單的那格）
+const figures = new Map(); // 桌寵 → { key, html }
+const figureRoot = $("figure").attachShadow({ mode: "open" });
+/** 立繪：換桌寵、換裝備才重畫。 */
+async function renderFigure(p) {
+  const k = key(p.accountId), sig = JSON.stringify(p.inv.equip.map((it) => it && it.sig));
+  let f = figures.get(k);
+  if (!f) figures.set(k, (f = {}));
+  if (f.sig !== sig && !f.busy && window.invApi.figure && Date.now() - (f.at || 0) > 5000) {
+    f.busy = true; f.at = Date.now();
+    try { const r = await window.invApi.figure(p.accountId); if (r?.html) { f.html = r.html; f.sig = sig; } } catch {} finally { f.busy = false; }
+  }
+  if (current === k && figureRoot.host.dataset.html !== (f.html ? k + sig : "")) {
+    figureRoot.host.dataset.html = f.html ? k + sig : "";
+    figureRoot.innerHTML = `<style>span{display:block}:host>span{display:flex;justify-content:center;align-items:flex-end;filter:drop-shadow(0 6px 6px #0009)}img{height:100%;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}[data-hero-figure=portrait]>span{border-radius:50%;overflow:hidden;background:#0009}</style>${f.html || ""}`;
+  }
+}
+const CLASS_NAMES = Object.fromEntries((codex?.classes || []).map((c) => [c.id, c.name]));
 function renderInv(p) {
-  const left = $("left");
-  if (!p) { left.innerHTML = `<div class="muted">沒有開著的桌寵。</div>`; return; }
-  if (p.status !== "ingame" || !p.inv) { left.innerHTML = `<div class="warn">${esc(p.label)} 還沒進到遊戲，進遊戲後會顯示物品欄。</div>`; return; }
+  const ready = !!p && p.status === "ingame" && !!p.inv;
+  $("inv-body").hidden = !ready;
+  if (!p) { $("inv-head").textContent = "沒有開著的桌寵。"; return; }
+  if (!ready) { $("inv-head").innerHTML = `<span class="warn">${esc(p.label)} 還沒進到遊戲，進遊戲後會顯示物品欄。</span>`; return; }
   const bag = p.inv.bag.filter(Boolean);
   // 背包換了內容（撿到、用掉）：選的格子內容不一樣就取消選擇
   for (const [slot, it] of picked) if (!bag.some((b) => b.slot === slot && b.sig === it.sig)) picked.delete(slot);
   const where = p.dead ? `<span class="bad">倒下中</span>` : p.town ? "在主城" : "在練功地圖";
-  let html = `<div class="hint">${esc(p.name)}（${esc(p.label)}）・${where}${p.watching ? `・<span class="warn">遊戲視窗開著</span>` : ""}　金幣 <b style="color:#f2d9a6">${p.inv.gold.toLocaleString()}</b></div>`;
-  html += `<h2>身上裝備</h2><table>${p.inv.equip.map((it, i) => `<tr><td class="eqslot">${EQUIP_NAMES[i] || i}</td><td ${it ? `title="${esc(itemTip(it))}"` : ""}>${it ? itemCell(it) : `<span class="muted">（空）</span>`}</td><td class="num">${it ? amount(it) : ""}</td></tr>`).join("")}</table>`;
-  html += `<h2>背包 <small>${bag.length}／${p.inv.bag.length} 格・點一下選要交易的物品</small></h2>`;
-  html += bag.length ? `<table>${bag.map((it) => `<tr class="item${picked.has(it.slot) ? " sel" : ""}" data-slot="${it.slot}" title="${esc(itemTip(it))}"><td class="slot">${it.slot + 1}</td><td>${picked.has(it.slot) ? "✔ " : ""}${itemCell(it)}${ruleHit(p, it.no) ? (it.tags.length && !p.sell?.sellPrecious ? `<span class="sellmark muted">符合規則，但貴重不賣</span>` : `<span class="sellmark">會自動賣</span>`) : ""}</td><td class="num">${amount(it)}</td><td class="act"><button type="button" class="small" data-sell="${it.no}">賣這種</button></td></tr>`).join("")}</table>` : `<div class="muted">背包是空的。</div>`;
-  left.innerHTML = html;
+  $("inv-head").innerHTML = `${esc(p.name)}（${esc(p.label)}）・${where}${p.watching ? `・<span class="warn">遊戲視窗開著</span>` : ""}　金幣 <b style="color:#f2d9a6">${p.inv.gold.toLocaleString()}</b>`;
+  const eq = (i) => { const it = p.inv.equip[i]; return { key: `e${i}`, label: EQUIP_SHORT[i], ...(it ? { sig: it.sig, name: it.name, n: it.n, tip: itemTip(it) } : {}) }; };
+  grids.left.render(p.accountId, [0, 1, 2, 3].map(eq));
+  grids.right.render(p.accountId, [4, 5, 6, 7].map(eq));
+  $("hero-name").textContent = p.name || "";
+  $("hero-class").textContent = `Lv ${p.level ?? "?"}　${CLASS_NAMES[p.classId] || ""}`;
+  renderFigure(p);
+  $("bag-count").textContent = `${bag.length}／${p.inv.bag.length} 格・點物品選要做什麼`;
+  grids.bag.render(p.accountId, p.inv.bag.map((it, i) => {
+    if (!it) return { key: i };
+    const hit = ruleHit(p, it.no), keep = hit && it.tags.length && !p.sell?.sellPrecious;
+    return { key: i, sig: it.sig, name: it.name, n: it.n, tip: `${itemTip(it)}${it.tags.length ? `\n${it.tags.join("・")}` : ""}`, sel: picked.has(i), focus: focusSlot === i,
+      mark: hit && !keep ? "賣" : "", note: keep ? "符合販售規則，但貴重不賣" : hit ? "會自動賣" : "" };
+  }));
+  // 選單開著時那格換了東西：關掉
+  if (focusSlot !== null && p.inv.bag[focusSlot]?.sig !== focusSig) closeMenu();
 }
+// ── 點背包物品：跳出「與玩家交易／自動販售／存倉」，按了右邊跳到那一頁 ──
+let focusSig = "";
+function closeMenu() {
+  window.itemTipOff = false;
+  $("itemmenu").hidden = true;
+  if (focusSlot === null) return;
+  focusSlot = null; focusSig = "";
+  if (latest) render(latest);
+}
+function clickItem(slot, cell) {
+  const p = curPet(), it = p?.inv?.bag[slot];
+  if (!it) return;
+  // 在「指定交易」頁：點一下就是加選／取消，方便一次選很多件
+  if (tabNow() === "trade") { togglePick(slot, it, !picked.has(slot)); closeMenu(); render(latest); return; }
+  if (tabNow() === "warehouse") window.WarehouseUI?.choose(slot, it.sig);
+  focusSlot = slot; focusSig = it.sig;
+  const m = $("itemmenu");
+  m.innerHTML = `<div class="name">${esc(it.name)}${it.n > 1 ? ` <span class="muted">×${it.n.toLocaleString()}</span>` : ""}</div>` +
+    `<button type="button" role="menuitem" data-go="trade">與玩家交易</button><button type="button" role="menuitem" data-go="sell">自動販售</button><button type="button" role="menuitem" data-go="warehouse">存倉</button>`;
+  m.hidden = false;
+  window.itemTipOff = true; // 選單開著時不跳裝備卡片，免得蓋住
+  const c = cell.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = `${Math.max(8, c.right + 6 + w <= innerWidth ? c.right + 6 : c.left - 6 - w)}px`;
+  m.style.top = `${Math.max(8, Math.min(c.top, innerHeight - h - 8))}px`;
+  render(latest);
+}
+function togglePick(slot, it, on) {
+  if (!on) picked.delete(slot);
+  else if (picked.size < 20) picked.set(slot, { slot, sig: it.sig, name: it.name, n: it.n });
+}
+$("itemmenu").addEventListener("click", (e) => {
+  const go = e.target.dataset?.go, slot = focusSlot, it = slot === null ? null : curPet()?.inv?.bag[slot];
+  if (!go || !it) return;
+  togglePick(slot, it, go === "trade"); // 改做別的事就不留在交易清單
+  closeMenu();
+  showTab(go);
+  if (go === "sell") pickSell(it);
+  else if (go === "warehouse") window.WarehouseUI?.choose(slot, it.sig);
+  render(latest);
+  const box = $(go === "warehouse" ? "warehouse-put-box" : go === "sell" ? "sell-add" : "pane-trade").closest("section") || $("pane-trade").querySelector("section");
+  box.scrollIntoView({ block: "nearest" });
+  box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+});
+document.addEventListener("pointerdown", (e) => { if (!$("itemmenu").hidden && !e.composedPath().includes($("itemmenu")) && !e.composedPath().includes($("bag-grid"))) closeMenu(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+$("left").addEventListener("scroll", () => { if (!$("itemmenu").hidden) closeMenu(); });
 
 function renderTrade(st, p) {
   const others = st.pets.filter((x) => key(x.accountId) !== current);
@@ -152,16 +232,27 @@ function render(st) {
   renderSell(st);
   window.WarehouseUI?.update(p,!$("pane-warehouse").hidden);
 }
-// 右邊分頁：指定交易／自動販售
-$("rtabs").addEventListener("click", (e) => {
-  const t = e.target.dataset?.tab;
-  if (!t) return;
+/** 自動販售頁帶入這件物品（範圍選好再按「加入」）。 */
+function pickSell(it) {
+  const c = catMap.get(it.no), msg = $("sell-msg");
+  if (!c) { msg.className = "hint bad"; msg.textContent = catalog ? `遊戲的販售分類裡沒有「${it.name}」，不能設定自動販售` : "遊戲連上後才有分類清單，請稍後再試"; return; }
+  $("cat").value = c[1]; fillSubs();
+  $("sub").value = c[2] || ""; fillItems();
+  $("item").value = String(it.no);
+  const has = (cfgNow()?.rules || []).some((x) => x.kind === "item" && x.no === it.no);
+  msg.className = "hint warn";
+  msg.textContent = has ? `「${c[0]}」已經在${scope() === "global" ? "全部桌寵" : "這隻"}的規則裡` : `已帶入「${c[0]}」：選好上面的規則範圍，按「加入」就會自動賣`;
+}
+// 右邊分頁：指定交易／自動販售／倉庫
+const tabNow = () => [...$("rtabs").children].find((b) => b.classList.contains("on"))?.dataset.tab;
+function showTab(t) {
   for (const b of $("rtabs").children) b.classList.toggle("on", b.dataset.tab === t);
   $("pane-trade").hidden = t !== "trade";
   $("pane-sell").hidden = t !== "sell";
   $("pane-warehouse").hidden = t !== "warehouse";
   window.WarehouseUI?.update(curPet(),t==="warehouse",true);
-});
+}
+$("rtabs").addEventListener("click", (e) => { if (e.target.dataset?.tab) { closeMenu(); showTab(e.target.dataset.tab); } });
 for (const r of document.querySelectorAll("input[name=scope]")) r.addEventListener("change", () => latest && renderSell(latest));
 $("scope-opts").addEventListener("change", (e) => {
   const k = e.target.dataset?.k;
@@ -191,24 +282,6 @@ async function loadCatalog() {
 loadCatalog();
 setInterval(() => { if (!catalog) loadCatalog(); }, 10000);
 
-$("left").addEventListener("click", (e) => {
-  const sellNo = e.target.dataset?.sell;
-  if (sellNo) {
-    const no = Number(sellNo), it = curPet()?.inv?.bag.find((b) => b && b.no === no);
-    addRule({ kind: "item", no, name: it?.name || catMap.get(no)?.[0] || String(no) });
-    $("sell-msg").textContent = `已加入${scope() === "global" ? "全部桌寵" : "這隻"}的規則：${it?.name || no}`;
-    return;
-  }
-  const tr = e.target.closest("tr.item");
-  if (!tr || !latest) return;
-  const slot = Number(tr.dataset.slot);
-  const p = latest.pets.find((x) => key(x.accountId) === current);
-  const it = p?.inv?.bag.find((b) => b && b.slot === slot);
-  if (!it) return;
-  if (picked.has(slot)) picked.delete(slot);
-  else if (picked.size < 20) picked.set(slot, { slot, sig: it.sig, name: it.name, n: it.n });
-  render(latest);
-});
 $("clear").addEventListener("click", () => { picked.clear(); latest && render(latest); });
 $("go").addEventListener("click", async () => {
   const r = await window.invApi.trade({ fromId: unkey(current), toId: unkey($("to").value), items: [...picked.values()].map(({ slot, sig }) => ({ slot, sig })), gold: Number($("gold").value) || 0 });

@@ -4,6 +4,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const key = (id) => (id === null ? "null" : String(id));
 const unkey = (k) => (k === "null" ? null : k);
 let latest = null;
+let transferring = false; // 正在轉移隊長
 const picked = new Set(); // 勾選的隊員（accountId 的 key）
 
 let displayedGroup=null,switchingGroup=false,draftQueue=Promise.resolve(true),draftRevision=0,draftDirty=false;
@@ -208,7 +209,8 @@ function render(st) {
     div.className = "pet";
     const k = key(p.accountId);
     div.innerHTML = `<input type="checkbox" data-k="${esc(k)}" ${picked.has(k) ? "checked" : ""} ${team||otherGroup(p.accountId,st) ? "disabled" : ""} />` +
-      `<div class="who"><b>${esc(p.name || "（未登入）")}</b>　<span class="muted">${esc(p.label)}</span><div class="state">${otherGroup(p.accountId,st)?"第 "+otherGroup(p.accountId,st)+" 組已使用；":""}${petLine(p)}</div></div>`;
+      `<div class="who"><b>${esc(p.name || "（未登入）")}</b>　<span class="muted">${esc(p.label)}</span><div class="state">${otherGroup(p.accountId,st)?"第 "+otherGroup(p.accountId,st)+" 組已使用；":""}${petLine(p)}</div></div>` +
+      (picked.has(k) && !st.pending ? `<button type="button" class="secondary small transfer" data-transfer="${esc(k)}" ${transferring || (st.team && p.status !== "ingame") ? "disabled" : ""}>轉移隊長</button>` : "");
     return div;
   }));
   if (!st.pets.some((p) => key(p.accountId) !== leaderSel.value)) $("pets").innerHTML = `<div class="hint">只有一隻桌寵：請到上方「自己練功」分頁。要組隊先到「帳號與桌寵管理」多開幾隻。</div>`;
@@ -230,6 +232,34 @@ function render(st) {
   $("log").textContent = log.length ? log.join("\n") : "（還沒有）";
 }
 
+// 轉移隊長：組隊中＝遊戲裡真的交棒；還沒開始組隊＝只把上面「隊長」換成他，原隊長變隊員
+$("pets").addEventListener("click", async (e) => {
+  const k = e.target.dataset?.transfer;
+  if (k === undefined || transferring || !latest) return;
+  const name = latest.pets.find((p) => key(p.accountId) === k)?.name || "他";
+  if (!latest.team) {
+    const old = $("leader").value, map = $("map").value;
+    picked.delete(k); picked.add(old);
+    $("leader").value = k;
+    rooms = null;
+    render(latest);
+    if ([...$("map").options].some((o) => o.value === map)) { $("map").value = map; render(latest); }
+    $("msg").className = "ok"; $("msg").textContent = `隊長換成 ${name}`;
+    editDraft();
+    return;
+  }
+  transferring = true;
+  for (const b of $("pets").querySelectorAll("[data-transfer]")) b.disabled = true;
+  $("msg").className = "warn"; $("msg").textContent = `正在把隊長交給 ${name}…`;
+  let r;
+  try { r = await window.teamApi.transfer(unkey(k)); } catch { r = { error: "轉移隊長沒成功，請再試一次" }; }
+  transferring = false;
+  for (const id of ["room", "map", "mob", "roomBest"]) delete $(id).dataset.user;
+  rooms = null;
+  render(await window.teamApi.get());
+  $("msg").className = r?.error ? "bad" : "ok";
+  $("msg").textContent = r?.error || `隊長已交給 ${r.name || name}`;
+});
 $("pets").addEventListener("change", (e) => {
   const k = e.target.dataset?.k;
   if (k === undefined) return;

@@ -344,12 +344,12 @@
     return text.replace(re, (all, u) => (map.get(u) ? `url(${map.get(u)})` : "none"));
   }
   const CARD_ACTS = "button,select";
-  async function cardHtml() {
+  async function cardHtml(box = card.box) {
     // 等圖示載入（讀不到時遊戲自己會改用別張或名字）
-    for (let i = 0; i < 25 && [...card.box.querySelectorAll("img")].some((x) => !x.complete); i++) await sleep(80);
+    for (let i = 0; i < 25 && [...box.querySelectorAll("img")].some((x) => !x.complete); i++) await sleep(80);
     await sleep(60);
-    const live = [...card.box.querySelectorAll(CARD_ACTS)];
-    const copy = card.box.cloneNode(true);
+    const live = [...box.querySelectorAll(CARD_ACTS)];
+    const copy = box.cloneNode(true);
     [...copy.querySelectorAll(CARD_ACTS)].forEach((x, i) => {
       x.setAttribute("data-act", String(i));
       if (x.tagName === "SELECT") [...x.options].forEach((o, k) => o.toggleAttribute("selected", k === live[i].selectedIndex));
@@ -400,6 +400,74 @@
     await sleep(80);
     return card.box ? { html: await cardHtml() } : { error: "這張卡片已經關掉了" };
   }
+  // ---------- 物品欄視窗的格子（跟遊戲背包同一個元件，圖片直接用遊戲的）----------
+  /** 用遊戲的元件在畫面外畫一次，回傳 HTML（圖已轉 data:），畫完就收掉；畫不出來回空字串。 */
+  async function renderOnce(Component, props, ready) {
+    const g = window.__rajaGame;
+    if (!g || !Component || !g.reactDom || !g.reactJsx) return "";
+    const box = document.createElement("div");
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;left:-10000px;top:0;width:300px;pointer-events:none";
+    document.body.append(box);
+    let err = false;
+    const root = g.reactDom.createRoot(box, { onUncaughtError: () => { err = true; } });
+    try {
+      root.render(g.reactJsx.jsx(Component, props));
+      for (let i = 0; i < 40 && !err && !box.firstElementChild; i++) await sleep(25);
+      if (ready) for (let i = 0; i < 20 && !err && !ready(box); i++) await sleep(100);
+      return err || !box.firstElementChild ? "" : await cardHtml(box);
+    } catch { return ""; } finally {
+      try { root.unmount(); } catch {}
+      box.remove();
+    }
+  }
+  const slotCache = new Map(); // 格子內容 → HTML
+  const parseStack = (sig) => { try { const s = JSON.parse(sig); return Array.isArray(s) && s.length >= 2 && s.length <= 20 && s.every(Number.isFinite) ? s : null; } catch { return null; } };
+  /** list＝格子內容（JSON）或 "empty:名稱"（空格）；回 { 內容: HTML }，畫不出來的是空字串。 */
+  async function itemSlots(list) {
+    const g = window.__rajaGame, out = {};
+    if (!g || !g.itemSlot || !Array.isArray(list)) return { error: "這一版遊戲讀不到道具圖示" };
+    const todo = list.filter((x) => typeof x === "string" && x.length <= 300).slice(0, 120);
+    const one = async (sig) => {
+      if (!slotCache.has(sig)) {
+        const empty = sig.startsWith("empty:"), stack = empty ? undefined : parseStack(sig);
+        const html = !empty && (!stack || !g.item(stack[0])) ? "" : await renderOnce(g.itemSlot, { where: "pet", index: 0, stack, label: empty ? sig.slice(6) : undefined, onTap() {}, onHover() {} });
+        if (!html) { out[sig] = ""; return; }
+        if (slotCache.size > 600) slotCache.clear();
+        slotCache.set(sig, html);
+      }
+      out[sig] = slotCache.get(sig);
+    };
+    for (let i = 0; i < todo.length; i += 12) await Promise.all(todo.slice(i, i + 12).map(one));
+    return { slots: out };
+  }
+  /** 滑鼠移到格子上的卡片：裝備跟遊戲一樣比較身上同部位那件，其他道具用道具卡片。 */
+  async function itemHover(sig, slot) {
+    const g = window.__rajaGame, stack = parseStack(sig);
+    if (!g || !stack) return { error: "讀不到道具內容" };
+    let html = "";
+    if (stack.length >= 3 && g.gearCard) {
+      let compare, worn;
+      try {
+        worn = invNow().equip;
+        const at = g.gearSlotsOf(g.item(stack[0]).wearAble)[0], other = at === undefined ? undefined : worn[at];
+        if (other && slot !== "equip" && JSON.stringify(other) !== sig) compare = other;
+      } catch {}
+      html = await renderOnce(g.gearCard, { dense: true, stack, ...(compare ? { compare } : {}), ...(Array.isArray(worn) ? { worn } : {}) });
+      if (!html) html = await renderOnce(g.gearCard, { dense: true, stack });
+    }
+    if (!html) html = await renderOnce(g.itemCard, { stack });
+    return html ? { html } : { error: "讀不到道具內容" };
+  }
+  /** 角色立繪（遊戲背包中間那張）：遊戲畫得出來就是全身圖，不然是頭像。 */
+  async function itemFigure() {
+    const g = window.__rajaGame, c = (() => { try { return g.state().character; } catch { return null; } })();
+    if (!c || !g.heroFigure) return { html: "" };
+    const equip = (() => { try { return invNow().equip || []; } catch { return []; } })();
+    return { html: await renderOnce(g.heroFigure, { height: 150, equipKey: equip.map((e) => (e ? e.join(".") : "")).join("|"), gender: c.gender ?? 1, face: c.face ?? 0 },
+      (box) => box.querySelector('[data-hero-figure="scene"] img')) };
+  }
+  Object.defineProperty(window, "__rajaPetItems", { value: Object.freeze({ slots: itemSlots, hover: itemHover, figure: itemFigure, style: chatCardStyle }) });
   /** 遊戲的樣式（含字型、底圖，網址都換成 data:）。 */
   async function chatCardStyle() {
     let css = "";
@@ -506,12 +574,15 @@
       const team = (AUTO && AUTO.team) || null;
       // room（隊長換房間）、dest（主程式轉來的隊長公開房）變了只換內容，不算重新開始組隊
       // 組隊中換地圖也一樣（mapId/mapName/mob 跟著 room.rev 一起變，由 rev 觸發隊長換房）
-      const core = (t) => t && JSON.stringify({ ...t, room: undefined, dest: undefined, mapId: undefined, mapName: undefined, mob: undefined, bossFirst: undefined });
+      const core = (t) => t && JSON.stringify({ ...t, room: undefined, dest: undefined, handover: undefined, mapId: undefined, mapName: undefined, mob: undefined, bossFirst: undefined });
       const restart = core(team) !== core(TEAM);
       TEAM = team;
       if (restart) {
         leaderPub = null;
         leaderPrivRev = (team && team.room && team.room.rev) || 0;
+        // 轉移隊長：新隊長沿用全隊正在用的公開房，不另外找房
+        const hd = team && team.role === "leader" && team.handover && team.handover.dest;
+        if (hd) leaderPub = { rev: leaderPrivRev, mapId: hd.mapId, no: hd.no, code: hd.code };
         teamStartAt = Date.now();
         nextTeamAt = 0;
         teamInvited = {};
@@ -786,9 +857,69 @@
     restoreAuto(teamAutoMode);
     log(`組隊：已進「${name}」私人房，等隊員跟上`);
   }
-  /** 回到隊伍的房間（隊長出發的那間）。隊長回不去（房間沒了）就重開一間私人房。 */
-  async function joinTeamRoom(dest, autoMode, what) {
+  // ---------- 跟隨隊長：用遊戲內建的（使用者 2026-11-30）----------
+  //   私人房：隊伍頁的「自動跟隨隊長」（autoFollowSet）。組隊練功時隊員自動打開，解散後恢復原本的開關。
+  //     補給、倒下、停止練功…時先關著，不然隊長一換圖就被拉走，藥水買到一半。
+  //   公開房：遊戲不通知隊友（「自己去公開房，隊友不會收到通知」），「自動跟隨隊長」不會動 →
+  //     改用遊戲隊友欄的「前往」＝joinRoom(隊長所在地圖,{mate:隊長})。
+  //   遊戲內建只在隊長換圖時動；補給、倒下復活後回隊伍房間（backToHunt）一律用桌寵自己的。
+  //   遊戲的跟不上（房間滿、對方剛好在換房…）才用桌寵自己的房號／房間代碼去跟，免得隊員落單。
+  const FOLLOW_KEY = "rajaPet:autoFollowBefore";
+  let followHold = false, mateRetryAt = 0;
+  function syncAutoFollow() {
+    try {
+      const g = G();
+      if (!AUTO || !g || !g.autoFollowSet || !g.autoFollowStore || S.status !== "ingame") return;
+      const on = !!g.autoFollowStore.getState().on, before = localStorage.getItem(FOLLOW_KEY);
+      if (!(TEAM && TEAM.role === "member" && !teamPublic())) {
+        if (before !== null) { localStorage.removeItem(FOLLOW_KEY); if ((before === "1") !== on) { if (on) g.autoFollowSet(false); else { g.autoFollowStore.setState({ on: true }); localStorage.setItem("idle:autoFollowLeader", "1"); } } }
+        return;
+      }
+      if (before === null) localStorage.setItem(FOLLOW_KEY, on ? "1" : "0");
+      const party = partyNow();
+      const allow = followHold || (!busy && !PAUSED && !LIFE_ONLY && !S.dead && !reviveHolding() && !wbWant() && !!party && party.leader === TEAM.leader);
+      if (allow === on) return;
+      if (!allow) return g.autoFollowSet(false);
+      // 打開時不叫它馬上跟（autoFollowSet(true) 會），只等隊長下次帶隊：補給、復活後回房間由桌寵自己回（使用者 2026-11-30）
+      g.autoFollowStore.setState({ on: true });
+      localStorage.setItem("idle:autoFollowLeader", "1");
+    } catch {}
+  }
+  setInterval(syncAutoFollow, 1000);
+  const withLeader = () => { const m = roomMetaNow(); return !!m && !S.town && (m.members || []).some((x) => x[1] === TEAM.leader); };
+  /** 用遊戲內建的方式跟上隊長；跟上了回 true，沒跟上（或這版遊戲沒有）回 false。 */
+  async function followByGame(dest) {
     const g = G();
+    if (!TEAM || TEAM.role !== "member") return false;
+    if (!dest.pub) {
+      const party = partyNow();
+      if (!g.autoFollowSet || !party || party.leader !== TEAM.leader) return false;
+      followHold = true;
+      try { g.autoFollowSet(true); return await waitFor(() => inRoom(dest), 12000); } catch { return false; } finally { followHold = false; }
+    }
+    if (Date.now() < mateRetryAt) return false;
+    const m = (partyNow()?.members || []).find((x) => x[0] === TEAM.leader);
+    if (!m || m[4] === 1 || m[3] !== dest.mapId) return false; // 隊長在主城、換房中：照房號回那間等
+    try {
+      const err = await timed(g.joinRoom(m[3], { mate: TEAM.leader }), 30000, "前往隊長");
+      if (!err && (await waitFor(withLeader, 12000))) return true;
+      mateRetryAt = Date.now() + 600000; // 這種房間不能用「前往」：10 分鐘內直接照房號跟
+      log(`組隊：遊戲的「前往隊長」沒成功（${err || "沒有進到隊長的房間"}），改照房號跟上`, "warn");
+    } catch { mateRetryAt = Date.now() + 600000; }
+    await sleep(randMs(2000, 3500));
+    return false;
+  }
+  /** 回到隊伍的房間（隊長出發的那間）。隊長回不去（房間沒了）就重開一間私人房。 */
+  async function joinTeamRoom(dest, autoMode, what, byGame = false) {
+    const g = G();
+    if (inRoom(dest)) return;
+    if (byGame && (await followByGame(dest))) {
+      clearPartyGo();
+      await sleep(1000);
+      restoreAuto(teamAutoMode);
+      log(`${what}，${dest.pub ? "前往隊長的房間" : "自動跟隨隊長"}（${TEAM ? TEAM.leader : dest.from} 帶隊）繼續打`);
+      return;
+    }
     if (inRoom(dest)) return;
     if (dest.pub) {
       // 公開房：用房號進（跟遊戲「選擇房間」一樣）。隊長回不去（滿了／房間沒了）就另找一間，隊員會跟著換
@@ -859,6 +990,8 @@
     const team = TEAM, me = myName();
     if (!team || !me || S.dead || Date.now() < nextTeamAt) return;
     const st = g.state(), party = st.party || null;
+    // 轉移隊長中：遊戲裡還是舊隊長，先不動（不要以為跟錯隊伍就離隊）
+    if (team.handover && Date.now() < team.handover.until && party && party.leader === team.handover.from) return;
     // 已經在「隊長出發」說的那間房（或自己就是隊長）：對話框不用留著
     if (st.partyGo && (roomCode() === st.partyGo.code || st.partyGo.from === me)) clearPartyGo();
     // 開始組隊時已經在隊伍的房間（例如剛復活回來）就不會再進一次房間：這種時候也要把自動戰鬥開起來（每次開始組隊做一次）
@@ -891,7 +1024,7 @@
       const dest = teamPublic() ? teamDest() : teamTarget(st, party, team.leader);
       if (dest && !inRoom(dest)) {
         await sleep(randMs(2000, 5000));
-        await joinTeamRoom(dest, teamAutoMode, `組隊：跟上 ${dest.from}`);
+        await joinTeamRoom(dest, teamAutoMode, `組隊：跟上 ${dest.from}`, true);
       }
       return;
     }
@@ -947,6 +1080,22 @@
       if (roomCode() !== party.destination.code) await joinTeamRoom(party.destination, teamAutoMode, "組隊：隊長");
     }
   }
+  /** 轉移隊長：跟遊戲組隊頁「管理 → 轉移隊長」一樣送 party{act:"transfer",name}。遊戲裡還沒有隊伍就不用轉（新隊長會自己建隊）。 */
+  async function partyTransfer(name) {
+    try {
+      if (S.status !== "ingame") return { error: "現在的隊長還沒連上遊戲" };
+      const party = partyNow();
+      if (!party) return {};
+      if (party.leader === name) return {};
+      if (party.leader !== myName()) return { error: `遊戲裡的隊長現在是 ${party.leader}` };
+      if (!party.members.some((m) => m[0] === name)) return { error: `${name} 還沒進到遊戲隊伍，等他加入再轉` };
+      await partyReq({ act: "transfer", name });
+      await waitFor(() => { const p = partyNow(); return !p || p.leader === name; }, 10000);
+      log(`組隊：隊長交給 ${name}`);
+      return {};
+    } catch (e) { return { error: errText(e) }; }
+  }
+  Object.defineProperty(window, "__rajaPetParty", { value: Object.freeze({ transfer: partyTransfer }) });
   function teamState() {
     const party = partyNow();
     if (!TEAM) return party ? `在 ${party.leader} 的隊伍（沒有用桌寵組隊）` : "";

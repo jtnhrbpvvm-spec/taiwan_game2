@@ -58,6 +58,8 @@ const FINDERS = [
   // 分流管理（view.self＝現在在第幾個分流、view.count＝共幾個）、公開房號在哪個分流
   { keys: ["lines"], re: new RegExp(`let\\{self:n,count:r\\}=(${N})\\.view,i=t\\.rooms\\.filter`) },
   { keys: ["roomLine"], re: new RegExp(`function (${N})\\(e,t\\)\\{if\\(!Number\\.isInteger\\(e\\)\\|\\|e<${N}\\.min\\|\\|e>${N}\\.max\\)return;if\\(t<=1\\)return 0;`) },
+  // 隊伍頁「自動跟隨隊長」：開關函式（打開時隊伍在練功就馬上跟上）、狀態（getState().on）
+  { keys: ["autoFollowSet", "autoFollowStore"], optional: true, re: new RegExp(`function (${N})\\(e\\)\\{try\\{localStorage\\.setItem\\(${N},e\\?\`1\`:\`0\`\\)\\}catch\\{\\}if\\((${N})\\.setState\\(\\{on:e\\}\\),!e\\)return;`) },
   // 自動戰鬥開關（遊戲 2026-11-24 beta-v1.2.2753 在 toggleAutoLock 前多呼叫一個函式，放寬成可有可無）
   { keys: ["toggleAuto"], re: new RegExp(`function (${N})\\(\\)\\{${N}=!1,${N}=0,(?:${N}\\(\\),)?${N}\\(\\)\\.toggleAutoLock\\(\\);`) },
   // 各國主城清單（mapId、name、nation、npcs）
@@ -132,6 +134,11 @@ const FINDERS = [
     new RegExp(`function (${N})\\(\\{stack:e,worn:t,classId:n\\}\\)\\{let r=\\(${N}\\(e=>e\\.inventory\\)`),
   ] },
   { keys: ["reactDom", "reactJsx"], re: new RegExp(`\\(0,(${N})\\.createRoot\\)\\(${N}\\)\\.render\\(\\(0,(${N})\\.jsx\\)\\(`) },
+  // 背包格子、滑鼠移上去的裝備卡片、角色立繪（物品欄視窗畫成跟遊戲一樣；找不到就退回文字）
+  { keys: ["itemSlot"], optional: true, re: new RegExp(`function (${N})\\(\\{where:e,index:t,stack:n,label:r,active:i,upgrade:a,picked:o`) },
+  { keys: ["gearCard"], optional: true, re: new RegExp(`function (${N})\\(\\{stack:e,label:t,compare:n,worn:r,dense:i=!1`) },
+  { keys: ["gearSlotsOf"], optional: true, re: new RegExp(`function ${N}\\(\\{target:e,equip:t\\}\\)\\{if\\(!e[^}]{0,60}?return null;let n=${N}\\(e\\.stack\\[0\\]\\);if\\(!n\\)return null;let r=(${N})\\(n\\.wearAble\\)\\[0\\]`) },
+  { keys: ["heroFigure"], optional: true, re: new RegExp(`\\.jsx\\)\\((${N}),\\{height:150,equipKey:`) },
   // 聊天裡道具的字：稀有度（0 普通 1 稀有 2 高級 3 傳說 4 史詩）、是不是獨特、稀有度名稱、G 階
   { keys: ["wearSlots", "rarityOf", "uniqueOf", "rarityNames", "gradeOf"], optional: true,
     re: new RegExp(`i=${N}\\(n\\[0\\]\\),a=i&&(${N})\\(i\\.wearAble\\)>0,o=(${N})\\(n\\),s=(${N})\\(n\\[0\\]\\),c=s\\?\`獨特\`:o===3\\?\`傳說\`:o===4\\?\`史詩\`:(${N})\\[o\\],l=[\\s\\S]{0,120}?,u=(${N})\\(n\\)`) },

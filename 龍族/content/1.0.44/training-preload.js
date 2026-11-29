@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld("teamApi",{
   stop:()=>ipcRenderer.invoke("team:stop",{groupId:teamGroup}),
   solo:req=>ipcRenderer.invoke("team:solo",teamRequest(req)),
   room:req=>ipcRenderer.invoke("team:room",teamRequest(req)),
+  transfer:memberId=>ipcRenderer.invoke("team:transfer",{groupId:teamGroup,memberId}),
   priority:on=>ipcRenderer.invoke("team:priority",{groupId:teamGroup,on}),
   rooms:req=>ipcRenderer.invoke("team:rooms",teamRequest(req)),
   onPreset:cb=>ipcRenderer.on("team:preset",(_e,p)=>cb(p)),

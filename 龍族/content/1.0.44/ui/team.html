@@ -16,6 +16,7 @@
       .hint { margin-top: 6px; font-size: 12px; color: #98a2b6; }
       .warn { color: #ffb46a; } .ok { color: #8fe08a; } .bad { color: #ff8f7a; } .muted { color: #8a8170; }
       .pet { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid #2a2218; }
+      .pet .transfer { flex: none; align-self: center; }
       .pet:last-child { border-bottom: 0; }
       .pet .who { flex: 1; }
       .pet .who b { color: #f2d9a6; }
@@ -34,8 +35,9 @@
     <div class="hint">兩組可以同時練功，各有隊長、地圖與房間；同一隻桌寵不能重複加入兩組。切換數字只切換設定，不會停止另一組。</div>
     <div class="hint">指定一隻桌寵當隊長、勾其他桌寵當隊員，按「開始組隊」：<br />
       ① 隊員回主城等邀請　② 隊長建隊並邀請隊員，隊員自動接受（只接受這位隊長的邀請）<br />
-      ③ 到齊後（最多等 2 分鐘）隊長帶隊伍進選定地圖的私人房或公開房，隊員自動跟上<br />
-      ④ 之後任何人倒下復活、回城補給，都回到同一間房。遊戲視窗開著也照常進行。<br />
+      ③ 到齊後（最多等 2 分鐘）隊長帶隊伍進選定地圖的私人房或公開房，隊員用遊戲內建的方式跟上<br />
+      　（私人房＝遊戲隊伍頁的「自動跟隨隊長」，組隊時自動打開、解散後恢復原本的設定；公開房遊戲不會通知隊友，用隊友欄的「前往」）<br />
+      ④ 之後任何人倒下復活、回城補給，都由桌寵帶回同一間房。遊戲視窗開著也照常進行。<br />
       小百科裝備的「打怪掉落」點地圖或怪物，會開這頁並帶入那張地圖。</div>
 
     <section>
@@ -54,7 +56,7 @@
       <div class="row"><label class="name"></label><label><input type="checkbox" id="bossFirst" /> 先找 BOSS（優先打首領）</label></div>
       <div class="hint">目前房間有存活 BOSS 時，優先鎖定 BOSS；沒有時照指定怪物或一般自動戰鬥繼續打。不跨圖、跨房找王。組隊中勾選或取消會立即套用全隊，單人練功請到「自己練功」分頁設定。</div>
       <div class="row"><label class="name"></label><label><input type="checkbox" id="spot" checked /> 倒下復活回到房間後，走回倒下的地方附近（路上看到怪先打）</label></div>
-      <div class="row"><label class="name">隊員</label><span class="hint" style="margin:0">勾選下面的桌寵</span></div>
+      <div class="row"><label class="name">隊員</label><span class="hint" style="margin:0">勾選下面的桌寵；按「轉移隊長」把隊長交給那隻（組隊中也可以，全隊留在原本的房間）</span></div>
       <div id="pets"></div>
       <div class="row">
         <button id="start" type="button">開始組隊</button>
