@@ -1,5 +1,5 @@
 {
-  "version": "1.0.31",
+  "version": "1.0.33",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "985d7673e0cd1cd40a551874494d30f672acf38d837c073f5670f319cbeb06a9",
-      "size": 77488
+      "sha256": "64bc76a6d97e06a05e2cf4a0468cb48fce74cb1b388dcd4a4e82fdeba972587e",
+      "size": 77744
     },
     {
       "path": "dismantle-preload.js",
@@ -66,6 +66,11 @@
       "path": "game-preload.js",
       "sha256": "54aff0111bc534c8d65bc5a3a91b6b8e95ac133dd07d2a8c7cf7ef9af1dad16b",
       "size": 9168
+    },
+    {
+      "path": "guild-auto.js",
+      "sha256": "17a8d80c031b5145abafcdc0cd2523d53dba319c47fbf28023d2278a984021ab",
+      "size": 1619
     },
     {
       "path": "idle-preload.js",
@@ -94,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "eb3d4c735b08563d919c6ca530934f02d4b89979806bdb117b79fffa41f91e53",
-      "size": 41567
+      "sha256": "09b7a22d122f996881fd1af8c87a9890976681dc3961b9d82d0accc3a4980d73",
+      "size": 42834
     },
     {
       "path": "pet-preload.js",
@@ -154,8 +159,8 @@
     },
     {
       "path": "training-preload.js",
-      "sha256": "77953923f5b398a8ed125ec361531c9b68b3a5d146fb8146d27ba0ba9ba97db9",
-      "size": 2874
+      "sha256": "850a50586e1ae0d6e5a1455dfb4e12916509b7bc7f55848b69453497b538da72",
+      "size": 3061
     },
     {
       "path": "ui/accounts.html",
@@ -209,13 +214,13 @@
     },
     {
       "path": "ui/guild.html",
-      "sha256": "b35ce35146a138d4a78b96a31da7541ae67627d8f4cb21e9966af6f7171f8b40",
-      "size": 2034
+      "sha256": "fdcdd1191b934110e79f0732092567c873fca9764e9edb9175fa44f1d3093143",
+      "size": 2100
     },
     {
       "path": "ui/guild.js",
-      "sha256": "ab259f2588543d39c03dd73493b348f69caa16a13094410e8d2d4a561c8c169f",
-      "size": 3963
+      "sha256": "28be00911f48c18071029887823b72aed2f85384ce189557b31c1c527d4c2f6c",
+      "size": 3984
     },
     {
       "path": "ui/idle.html",
@@ -253,24 +258,34 @@
       "size": 3365
     },
     {
+      "path": "ui/solo.html",
+      "sha256": "45aa9a4d82dae6975b9d6f594c854d1b2fe12fa48f60b2801117218d293b5a6f",
+      "size": 2010
+    },
+    {
+      "path": "ui/solo.js",
+      "sha256": "08f9a75f6fbaf17d48141e141bc7ce30a96a975f2b23c5de426ef8f5ecffc010",
+      "size": 3272
+    },
+    {
       "path": "ui/support-overlap.js",
       "sha256": "110a1ba3472e3503f676c68e090d125ec4ea7b8ad8cb2815e08997a0044aa91c",
       "size": 5818
     },
     {
       "path": "ui/team.html",
-      "sha256": "49015b3b5fef3d76d8a7af3b12eef9253b7a32cd8d544bf6ee6f7221f57f2fbf",
-      "size": 6116
+      "sha256": "b3f00f54f4f5d5c13468aed4ef88baede45c4485edbfd68558b40207995b4354",
+      "size": 5804
     },
     {
       "path": "ui/team.js",
-      "sha256": "e13ba9c183880a0188f4152a2bd252bde5a7c86412e339c3a6e8664b229b13a1",
-      "size": 16487
+      "sha256": "df3fbb51ca2921c2439fa973a90183b2cd088a974417b4aa375ec64d6673b650",
+      "size": 15809
     },
     {
       "path": "ui/training-nav.js",
-      "sha256": "0123042b09b68dae2ebf67e78476ed79d62b361b19733e7099c50488eca533ac",
-      "size": 1975
+      "sha256": "d46291aca141e5722deb59ff509e9b2adefc9c2fa3cbbdc5f4ab9605b7ec1fdd",
+      "size": 2191
     }
   ]
 }

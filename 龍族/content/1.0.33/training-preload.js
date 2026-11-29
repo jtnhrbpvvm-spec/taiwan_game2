@@ -1,5 +1,5 @@
 const { contextBridge, ipcRenderer } = require("electron");
-const kind = window.location.pathname.match(/\/(auto|idle|team|guild)\.html$/)?.[1];
+const kind = window.location.pathname.match(/\/(auto|idle|team|solo|guild)\.html$/)?.[1];
 let current, initial;
 function accept(next) {
   if (next && !next.error && (!current || next.revision >= current.revision)) current = next;
@@ -59,3 +59,5 @@ contextBridge.exposeInMainWorld("guildApi",{
   invite:(fromId,toId)=>ipcRenderer.invoke("guild:invite",{fromId,toId}),
   answer:(petId,invite,accept)=>ipcRenderer.invoke("guild:answer",{petId,invite,accept}),
 });
+
+contextBridge.exposeInMainWorld("soloApi",{get:()=>ipcRenderer.invoke("solo:get"),select:id=>ipcRenderer.invoke("solo:select",id),start:req=>ipcRenderer.invoke("solo:start",req)});

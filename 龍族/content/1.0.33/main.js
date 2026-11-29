@@ -29,7 +29,8 @@ const MAX_PETS = 5;
 const pets = new Map();
 let tray, accountsWin, selected = null, quitting = false;
 let lastInfo;
-let snapTimer, petCheckTimer;
+let snapTimer, petCheckTimer, guildAcceptTimer;
+const guildAuto=require("./guild-auto")({pets,isQuitting:()=>quitting});
 const rosterFile = () => path.join(app.getPath("userData"), "active-pets.json");
 const owner = e => [...pets.values()].find(p => p.owns(e.sender));
 const activePet = () => pets.get(selected) || pets.values().next().value;
@@ -42,6 +43,8 @@ function changed() {
   // 有桌寵才巡查（桌寵不見了會自己叫回來，見 checkPets）
   if (pets.size && !petCheckTimer) petCheckTimer = setInterval(checkPets, PET_CHECK_MS);
   else if (!pets.size && petCheckTimer) { clearInterval(petCheckTimer); petCheckTimer = undefined; }
+  if(pets.size&&!guildAcceptTimer)guildAcceptTimer=setInterval(()=>guildAuto.tick().catch(()=>{}),5000);
+  else if(!pets.size&&guildAcceptTimer){clearInterval(guildAcceptTimer);guildAcceptTimer=undefined;}
   const info = accountsInfo();
   const key = JSON.stringify(info);
   if (key !== lastInfo) accountsWin?.webContents.send("accounts:changed", info);
@@ -238,7 +241,7 @@ function sendTeamStatus() {
 function openTeam(preset) { return openTraining("team", preset?.petId ?? selected, preset); }
 // 同一個視窗切換頁面，各頁仍使用原本的設定與驗證。
 let trainingWin, trainingTab = "team", trainingTarget;
-const TRAINING_TABS = new Set(["team","auto","idle","guild"]);
+const TRAINING_TABS = new Set(["team","solo","auto","idle","guild"]);
 function isTraining(sender) { return !!trainingWin && !trainingWin.isDestroyed() && sender === trainingWin.webContents; }
 function openTraining(tab = "team", targetId = selected, preset) {
   if(!TRAINING_TABS.has(tab))return;
@@ -259,7 +262,7 @@ function openTraining(tab = "team", targetId = selected, preset) {
   if(created||previous!==tab){
     if(preset)win.webContents.once("did-finish-load",()=>setTimeout(sendPreset,300));
     win.loadFile(path.join(__dirname,"ui",tab+".html"));
-  }else {if(tab==="auto"||tab==="idle")win.webContents.send("training:target",trainingTarget);sendPreset();}
+  }else {if(tab==="auto"||tab==="idle"||tab==="solo")win.webContents.send("training:target",trainingTarget);sendPreset();}
   win.show();win.focus();
 }
 const fromTeam = e => isTraining(e.sender) && trainingTab === "team";
@@ -267,6 +270,7 @@ ipcMain.handle("training:context",e=>isTraining(e.sender)?{tab:trainingTab,targe
 ipcMain.handle("training:open",(e,tab)=>{if(!isTraining(e.sender)||!TRAINING_TABS.has(tab))return {error:"not allowed"};openTraining(tab,trainingTarget);return {};});
 function stopTeam() {
   pendingTeam = null;
+  clearInterval(teamRelayTimer);teamRelayTimer=undefined;
   if (!currentTeam) { saveTeam(); return; }
   for (const id of [currentTeam.leaderId, ...currentTeam.memberIds]) pets.get(id)?.setTeam(null, true);
   currentTeam = null;
@@ -428,25 +432,37 @@ ipcMain.handle("team:rooms", async (e, req) => {
   if (typeof req.mapId !== "string" || !req.mapId) return { error: "請選地圖" };
   return pet.listRooms(req.mapId, req.after);
 });
-// 不組隊自己打（使用者 2026-11-23）：選的那幾隻（隊長欄＋勾選的）各自去同一張地圖、各打各的。
-// 有在組隊就先解散、離開遊戲裡的隊伍；地圖、指定怪物記成每隻「自動補給」的練功地圖和指定怪物（之後補給、復活也回這裡）
-ipcMain.handle("team:solo", (e, req) => {
-  if (!fromTeam(e)) return { error: "not allowed" };
-  const ids = [...new Set(Array.isArray(req?.ids) ? req.ids : [])].filter((id) => pets.has(id));
-  if (!ids.length) return { error: "請選要去打的桌寵" };
-  const infos = ids.map((id) => pets.get(id).teamInfo());
-  const notReady = infos.filter((m) => m.status !== "ingame" || !m.name);
-  if (notReady.length) return { error: `這幾隻還沒進到遊戲：${notReady.map((m) => m.label).join("、")}` };
-  const map = infos[0].huntMaps.find((m) => m.id === req.mapId);
-  if (!map) return { error: "請選要去的練功地圖" };
-  const mobNo = Number(req.mob) || 0;
-  const mob = mobNo && (map.monsters || []).find((m) => m.no === mobNo);
-  if (mobNo && !mob) return { error: "指定的怪物不在這張地圖" };
-  stopTeam();
-  for (const id of ids) pets.get(id).goSolo({ mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "", bossFirst: req.bossFirst === true, spot: req.spot !== false });
-  sendTeamStatus();
-  return { names: infos.map((m) => m.name), mapName: map.name };
+// 自己練功：每次只修改一隻桌寵，不改其他桌寵的地圖，也不解散其餘隊伍。
+const fromSolo=e=>isTraining(e.sender)&&trainingTab==="solo";
+ipcMain.handle("solo:get",e=>fromSolo(e)?{...teamStatus(),targetId:trainingTarget}:null);
+ipcMain.handle("solo:select",(e,id)=>{if(!fromSolo(e)||!pets.has(id))return {error:"找不到這隻桌寵"};trainingTarget=id;return {};});
+ipcMain.handle("solo:start",(e,req)=>{
+  if(!fromSolo(e))return {error:"not allowed"};
+  const p=pets.get(req?.petId),info=p?.teamInfo();
+  if(!info||info.status!=="ingame"||!info.name)return {error:"這隻桌寵尚未進入遊戲"};
+  const map=info.huntMaps.find(m=>m.id===req.mapId);
+  if(!map)return {error:"請選擇這隻桌寵能前往的地圖"};
+  const mobNo=Number(req.mob)||0,mob=mobNo&&(map.monsters||[]).find(m=>m.no===mobNo);
+  if(mobNo&&!mob)return {error:"指定怪物不在這張地圖"};
+  const active=currentTeam||pendingTeam;
+  if(active?.leaderId===req.petId)return {error:"這隻桌寵正在帶隊；請先到組隊練功解散隊伍，再改成自己練功"};
+  if(currentTeam&&currentTeam.memberIds.includes(req.petId)){
+    currentTeam.memberIds=currentTeam.memberIds.filter(id=>id!==req.petId);
+    pets.get(currentTeam.leaderId)?.setTeamMembers(currentTeam.memberIds.map(id=>pets.get(id)?.teamInfo().name).filter(Boolean));
+    saveTeam();
+  }else if(currentTeam&&savedTeam?.memberIds.includes(req.petId)){
+    savedTeam={...savedTeam,memberIds:savedTeam.memberIds.filter(id=>id!==req.petId)};
+    fs.writeFileSync(teamFile(),JSON.stringify(savedTeam));
+  }else if(pendingTeam?.memberIds.includes(req.petId)){
+    pendingTeam={...pendingTeam,memberIds:pendingTeam.memberIds.filter(id=>id!==req.petId)};
+    savedTeam=pendingTeam;
+    fs.writeFileSync(teamFile(),JSON.stringify(savedTeam));
+  }
+  p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:req.bossFirst===true,spot:req.spot!==false});
+  trainingTarget=req.petId;sendTeamStatus();return {name:info.name,mapName:map.name};
 });
+// 舊頁面不可再把多隻桌寵一起改成相同地點。
+ipcMain.handle("team:solo",()=>({error:"請使用「自己練功」分頁，分別設定各隻桌寵"}));
 ipcMain.handle("team:stop", (e) => {
   if (!fromTeam(e)) return { error: "not allowed" };
   // 沒有桌寵組隊、但遊戲裡還在隊伍（例如重開桌寵後）：在隊伍裡的每隻都離隊（使用者 2026-11-23：解散鈕不能用）
@@ -588,7 +604,9 @@ ipcMain.handle("guild:invite",async(e,req)=>{
   if(!from||!to||from===to)return {error:"請選擇兩隻不同的桌寵"};
   const a=from.info(),b=to.info();
   if(a.status!=="ingame"||b.status!=="ingame"||!b.character)return {error:"兩隻桌寵都必須先進入遊戲"};
-  return from.guildCall("invite",b.character);
+  const result=await from.guildCall("invite",b.character);
+  if(result?.sent)await guildAuto.tick();
+  return result;
 });
 ipcMain.handle("guild:answer",async(e,req)=>{
   if(!fromGuild(e))return {error:"not allowed"};
@@ -687,6 +705,6 @@ else {
     }
   });
 }
-app.on("before-quit", () => { quitting = true; clearInterval(snapTimer); clearInterval(petCheckTimer); for (const p of pets.values()) p.dispose(); });
+app.on("before-quit", () => { quitting = true; clearInterval(snapTimer); clearInterval(petCheckTimer); clearInterval(guildAcceptTimer); for (const p of pets.values()) p.dispose(); });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => {});

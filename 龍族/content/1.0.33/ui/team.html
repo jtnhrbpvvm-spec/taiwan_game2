@@ -50,18 +50,16 @@
       <div class="row"><label class="name" for="mob">指定怪物</label><select id="mob"><option value="0">不指定（照自動戰鬥）</option></select></div>
       <div class="hint">跟遊戲小地圖下方「怪物」選單一樣：每隻都走去找指定的怪，走到旁邊開自動戰鬥放技能；被別的怪貼身先打掉再找。</div>
       <div class="row"><label class="name"></label><label><input type="checkbox" id="bossFirst" /> 先找 BOSS（優先打首領）</label></div>
-      <div class="hint">目前房間有存活 BOSS 時，優先鎖定 BOSS；沒有時照指定怪物或一般自動戰鬥繼續打。不跨圖、跨房找王。組隊中勾選或取消會立即套用全隊，也適用「不組隊自己打」。</div>
+      <div class="hint">目前房間有存活 BOSS 時，優先鎖定 BOSS；沒有時照指定怪物或一般自動戰鬥繼續打。不跨圖、跨房找王。組隊中勾選或取消會立即套用全隊，單人練功請到「自己練功」分頁設定。</div>
       <div class="row"><label class="name"></label><label><input type="checkbox" id="spot" checked /> 倒下復活回到房間後，走回倒下的地方附近（路上看到怪先打）</label></div>
       <div class="row"><label class="name">隊員</label><span class="hint" style="margin:0">勾選下面的桌寵</span></div>
       <div id="pets"></div>
       <div class="row">
         <button id="start" type="button">開始組隊</button>
-        <button id="solo" type="button" class="secondary">不組隊自己打</button>
         <button id="stop" type="button" class="secondary">解散（全部離開隊伍）</button>
         <span id="msg"></span>
       </div>
-      <div class="hint">「不組隊自己打」：上面「隊長」那隻和勾選的桌寵<b>各自</b>去選的地圖打（有在組隊會先解散、離開隊伍）。
-        地圖和指定怪物會記成各自「自動補給」的練功地圖和指定怪物，之後補給、復活也回這裡；停止練功中的也會恢復練功。</div>
+      <div class="hint">單隻桌寵的練功地點請到上方「自己練功」分頁分別設定。</div>
     </section>
 
     <section>

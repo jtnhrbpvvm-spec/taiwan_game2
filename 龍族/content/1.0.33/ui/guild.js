@@ -50,5 +50,5 @@ async function run(action,success){
 }
 $("source").onchange=controls;$("target").onchange=controls;
 $("refresh").onclick=refresh;
-$("invite").onclick=()=>{const from=selected("source"),to=selected("target");if(from&&to)run(()=>window.guildApi.invite(from.accountId,to.accountId),"已發送邀請給「"+name(to)+"」，請由受邀桌寵按「接受邀請」。");};
+$("invite").onclick=()=>{const from=selected("source"),to=selected("target");if(from&&to)run(()=>window.guildApi.invite(from.accountId,to.accountId),"已發送邀請給「"+name(to)+"」，受邀桌寵會自動接受同一批使用中桌寵的邀請。");};
 refresh();const timer=setInterval(()=>{if(!busy)refresh();},15000);window.addEventListener("unload",()=>clearInterval(timer),{once:true});

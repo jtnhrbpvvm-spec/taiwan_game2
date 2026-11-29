@@ -177,11 +177,10 @@ function render(st) {
       `<div class="who"><b>${esc(p.name || "（未登入）")}</b>　<span class="muted">${esc(p.label)}</span><div class="state">${petLine(p)}</div></div>`;
     return div;
   }));
-  if (!st.pets.some((p) => key(p.accountId) !== leaderSel.value)) $("pets").innerHTML = `<div class="hint">只有一隻桌寵：可以按「不組隊自己打」。要組隊先到「帳號與桌寵管理」多開幾隻。</div>`;
+  if (!st.pets.some((p) => key(p.accountId) !== leaderSel.value)) $("pets").innerHTML = `<div class="hint">只有一隻桌寵：請到上方「自己練功」分頁。要組隊先到「帳號與桌寵管理」多開幾隻。</div>`;
 
   for (const id of ["leader", "spot"]) $(id).disabled = !!team; // 地圖、怪物、房間組隊中也能改，按「套用」生效
   $("start").disabled = !!team;
-  $("solo").disabled = false; // 組隊中按也行：會先解散
   $("stop").disabled = !team && !st.pets.some((p) => p.party); // 遊戲裡還在隊伍也能解散
 
   if (team) {
@@ -222,15 +221,6 @@ $("start").addEventListener("click", async () => {
   if (!r?.error) { delete $("bossFirst").dataset.user; delete $("room").dataset.user; delete $("roomBest").dataset.user; }
   render(await window.teamApi.get());
 });
-// 不組隊自己打：上面「隊長」那隻＋勾選的，各自去選的地圖打（使用者 2026-11-23）
-$("solo").addEventListener("click", async () => {
-  const ids = [unkey($("leader").value), ...[...picked].filter((k) => k !== $("leader").value).map(unkey)];
-  const r = await window.teamApi.solo({ ids, mapId: $("map").value, mob: Number($("mob").value) || 0, spot: $("spot").checked });
-  $("msg").className = r?.error ? "bad" : "ok";
-  $("msg").textContent = r?.error || `${r.names.join("、")} 各自去「${r.mapName}」打`;
-  render(await window.teamApi.get());
-});
-
 // 從小百科「打怪掉落」點過來：選那隻桌寵、帶入地圖（和怪物）
 let pendingPreset = null;
 function applyPreset() {
@@ -251,7 +241,7 @@ function applyPreset() {
   const mob = p.mobName && (map.monsters || []).find((m) => m.name === p.mobName);
   if (mob) $("mob").value = String(mob.no);
   $("msg").className = "ok";
-  $("msg").textContent = `已帶入「${map.name}」${mob ? `、指定怪物「${mob.name}」` : ""}：按「開始組隊」或「不組隊自己打」`;
+  $("msg").textContent = `已帶入「${map.name}」${mob ? `、指定怪物「${mob.name}」` : ""}：按「開始組隊」`;
 }
 window.teamApi.onPreset((p) => { pendingPreset = p; applyPreset(); });
 

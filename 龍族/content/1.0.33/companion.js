@@ -1302,6 +1302,7 @@ function buildMenu() {
       else if (leave) logGame("組隊：解散");
       sendAuto();
     },
+    setTeamMembers(members) { if(team?.role!=="leader")return;team={...team,members:[...members]};sendAuto(); },
     /** 組隊中隊長換房間（私人房／公開房 N／快速加入）。 */
     setTeamPriority(on) {
       if(!team)return;
@@ -1372,7 +1373,7 @@ function buildMenu() {
         accountId, label: accountLabel(), status: s?.status || "connecting",
         name: s?.character?.name || "", level: s?.character?.level, classId: a?.char?.classId,
         mapId: s?.mapId, town: !!s?.town, dead: !!s?.dead, watching: game.shown,
-        huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst,
+        huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
         party: a?.party ?? null, teamState: a?.teamState || "", team, teamRoom: a?.teamRoom ?? null, teamStuck: a?.teamStuck ?? null, room: a?.room ?? null,
         log: autoLog.filter((l) => / 組隊|復活|倒下/.test(l)).slice(-8),
       };
