@@ -1,5 +1,5 @@
 {
-  "version": "1.0.25",
+  "version": "1.0.26",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "6d39639dcb27927f84ec626bf33976014bd9056cf37e9b56b287d213282612d2",
-      "size": 73937
+      "sha256": "3c952186c0411e26cfa79b69a1a54042d681f6b7ff9efef6ae9196fd3d4b3d15",
+      "size": 74559
     },
     {
       "path": "dismantle-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "83160b5430fd5660588f8c8da069494506c81df7558402b510e6bb4691ad650d",
-      "size": 162925
+      "sha256": "b16d5e1d22ccaf95f591cc2fa30a7cda7076c836e9818a8144f9cabb5eb67a3f",
+      "size": 165146
     },
     {
       "path": "game-patch.js",
-      "sha256": "c3af96644888248920ea7061a3c9c1253af95437497209af9b097563c7c60c02",
-      "size": 14404
+      "sha256": "2141838e25afca9fdcae5cb10f864556cd7458b068d9fc02ae2d89174420b64d",
+      "size": 14821
     },
     {
       "path": "game-preload.js",
@@ -94,8 +94,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "1a214ebc0b1eeceffec24e110a55f72e53e939838a6e39d38257115e0e554501",
-      "size": 32412
+      "sha256": "40dabb799b4f1f3e9b3450f720d1fe0d081b7f0ab2890e2d361725552a08da92",
+      "size": 33011
     },
     {
       "path": "pet-preload.js",
@@ -139,8 +139,8 @@
     },
     {
       "path": "team-preload.js",
-      "sha256": "9e84e6b132e4d92037c13c8b8b69cbd14fbed2b770500ffffc0f45790752ebde",
-      "size": 606
+      "sha256": "deff1232a07a8fe603bf9ff05c2f2b4117c5375c3ba7804e4ee9a5cfe8c10633",
+      "size": 667
     },
     {
       "path": "tools/fill-login.ps1",
@@ -244,13 +244,13 @@
     },
     {
       "path": "ui/team.html",
-      "sha256": "b33a2f5561162464198cee08f826a9f43a10788201530847c886e93bf170632d",
-      "size": 5674
+      "sha256": "bfb0a4d77b370f260b8ddcd4a394f95a8fa02fa24d33d97641e49842211ff386",
+      "size": 6072
     },
     {
       "path": "ui/team.js",
-      "sha256": "6232cc4715bf6f319fbd0ad235c7a84b2b4ef40548b994aa39590ddd76855bf3",
-      "size": 15608
+      "sha256": "e13ba9c183880a0188f4152a2bd252bde5a7c86412e339c3a6e8664b229b13a1",
+      "size": 16487
     }
   ]
 }
