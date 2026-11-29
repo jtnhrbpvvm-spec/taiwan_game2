@@ -31,7 +31,7 @@
     select.value = JSON.stringify(c.targetId);
   }
   for (const type of ["click", "input", "change"]) document.addEventListener(type, e => {
-    if (loading && !bar.contains(e.target) && e.target.closest?.("button,input,select,textarea")) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (loading && !bar.contains(e.target) && !e.target.closest?.("#training-tabs") && e.target.closest?.("button,input,select,textarea")) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener("petsettings:loaded", () => { loading = false; if (context?.available !== false) note.textContent = "先儲存再切換；未儲存的內容不會帶到另一隻桌寵。"; });
   select.addEventListener("change", async () => {

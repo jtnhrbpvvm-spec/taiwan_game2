@@ -34,13 +34,14 @@ let bootPatch;
 
 
 // 每隻桌寵擁有自己的視窗、遊戲 Session、登入流程、角色外觀、事件與自動設定。
-module.exports = function createCompanion({ accountId = null, slot = 0, onChange, onClose, managerMenu, onTeamLog, openTeam }) {
+module.exports = function createCompanion({ accountId = null, slot = 0, onChange, onClose, managerMenu, onTeamLog, openTeam, openTraining }) {
   const events = new Map(), handlers = new Map();
   const ipcMain = { on: (name, fn) => events.set(name, fn), handle: (name, fn) => handlers.set(name, fn) };
   const currentAccount = () => accountId;
   const gameSession = () => session.fromPartition(partitionOf(accountId));
   const accountLabel = () => { const a = accounts.find(accountId); return a ? a.label || a.username : "舊的登入"; };
 let petWin;
+let petHidden = false; // 只控制桌面娃娃；遊戲視窗、連線及練功設定都不變。
 let quitting = false;
 let clickThrough = false;
 let petInteractive = false;
@@ -514,6 +515,7 @@ ipcMain.on("game:auto-log", (e, entry) => {
 
 let autoWin;
 function openAutoSettings() {
+  if(openTraining)return openTraining("auto",accountId);
   if (autoWin && !autoWin.isDestroyed()) return autoWin.focus();
   autoWin = new BrowserWindow({
     width: 520,
@@ -705,6 +707,7 @@ handlers.set("codex:open-team", (e, p) => {
 // ── 掛機設置（照遊戲「設置」頁，讀寫都透過遊戲網頁裡的 window.__rajaPetPrefs，見 game-hook.js） ──
 let idleWin;
 function openIdleSettings() {
+  if(openTraining)return openTraining("idle",accountId);
   if (idleWin && !idleWin.isDestroyed()) return idleWin.focus();
   idleWin = new BrowserWindow({
     width: 520,
@@ -1119,6 +1122,7 @@ function createPetWindow() {
     width: area.width,
     height: PET_STRIP_HEIGHT,
     transparent: true,
+    show: !petHidden,
     frame: false,
     resizable: false,
     movable: false,
@@ -1131,6 +1135,7 @@ function createPetWindow() {
   });
   petWin.setAlwaysOnTop(true, "screen-saver");
   petWin.on("minimize", () => {
+    if(petHidden)return;
     petWin.restore();
     petWin.setAlwaysOnTop(true, "screen-saver");
   });
@@ -1176,16 +1181,26 @@ ipcMain.on("pet:toggle-game", toggleGame);
 ipcMain.on("pet:menu", () => buildMenu().popup({ window: petWin }));
 
 function notice(text) {
-  if (quitting || clickThrough) return;
+  if (quitting || clickThrough || petHidden) return;
   if (petShown() && !clickThrough) petWin.webContents.send("pet:notice", text);
   else if (Notification.isSupported()) new Notification({ title: "龍族桌寵", body: text }).show();
 }
 
-const petShown = () => !!petWin && petWin.isVisible() && !petWin.isMinimized();
+const petShown = () => !petHidden && !!petWin && !petWin.isDestroyed() && petWin.isVisible() && !petWin.isMinimized();
 function showPet() {
+  if(quitting||!petWin||petWin.isDestroyed())return false;
+  const wasHidden=petHidden;petHidden=false;
   if (petWin.isMinimized()) petWin.restore();
   petWin.showInactive();
   petWin.setAlwaysOnTop(true, "screen-saver");
+  if(wasHidden)onChange();
+  return true;
+}
+function hidePetWindow(){
+  if(quitting||petHidden)return;
+  petHidden=true;petInteractive=false;
+  if(petWin&&!petWin.isDestroyed()){petWin.setIgnoreMouseEvents(true,{forward:true});petWin.hide();}
+  onChange();
 }
 
 function setClickThrough(on) {
@@ -1256,9 +1271,8 @@ function buildMenu() {
       { label: "練生活技能（待在主城）", type: "radio", checked: !settings.paused && trainMode() === "life", click: () => setTrainMode("life") },
       { type: "separator" },
       m.team,
+      m.guild,
       m.inv,
-      { label: "掛機設置…", click: openIdleSettings },
-      { label: "自動補給、合成與配點…", click: openAutoSettings },
       { label: settings.auto.dismantle.enabled ? "分解（自動中）…" : "分解…", click: openDismantle }, // 使用者 2026-11-26：分解另外一個視窗
       { label: "小百科（裝備）…", click: openCodex },
       { label: settings.auto.life.enabled ? "生活技能（練習中）…" : "生活技能…", click: openLife },
@@ -1268,6 +1282,7 @@ function buildMenu() {
       { label: "原地不走動", type: "checkbox", checked: settings.stay, click: (i) => setStay(i.checked) },
       { label: "大小", submenu: SIZE_CHOICES.map((n) => ({ label: `${n}%`, type: "radio", checked: settings.size === n, click: () => setSize(n) })) },
       { label: "專注模式（滑鼠穿過桌寵）", type: "checkbox", accelerator: CLICK_THROUGH_KEY, checked: clickThrough, click: (i) => setClickThrough(i.checked) },
+      m.visibility,
       m.recall,
     ] },
     { type: "separator" },
@@ -1376,6 +1391,10 @@ function buildMenu() {
       }
       return {error:"not allowed"};
     },
+    guildCall(method, value) {
+      if(!["get","invite","answer"].includes(method))return Promise.resolve({error:"不允許的公會操作"});
+      return inGame(`window.__rajaPetGuild ? window.__rajaPetGuild.call(${JSON.stringify(method)},${JSON.stringify(value??null)}) : {ready:false}`);
+    },
     supportInfo() { return inGame("window.__rajaPetPrefs.support ? window.__rajaPetPrefs.support() : {ready:false}"); },
     owns(sender) { return [petWin, game.win, autoWin, idleWin, codexWin, lifeWin, chatWin, dismantleWin].some(w => w && !w.isDestroyed() && w.webContents === sender); },
     start() { loadSettings(); createPetWindow(); createGame(); },
@@ -1392,6 +1411,7 @@ function buildMenu() {
       return r && Number.isFinite(r.frames) ? { win: win.id, frames: r.frames, hidden: !!r.hidden } : null;
     },
     rebuild: rebuildPetWindow, log: logGame,
+    hidden: () => petHidden, hide: hidePetWindow,
     show: showPet, toggleGame, login: startBrowserLogin, openAutoSettings, openIdleSettings, say: notice,
     finishLogin() { browserLogin?.done(); },
     menu: buildMenu,
@@ -1405,7 +1425,7 @@ function buildMenu() {
       const s = game.state ? { ...game.state, bag: Object.keys(game.state.bag ?? {}).length } : null;
       fs.writeFileSync(path.join(dir, `snap-state${suffix}.json`), JSON.stringify({ accountId, shown: game.shown, state: s, describe: describe(game.state), look: lookOf(game.state) }, null, 1));
     },
-    info() { return { accountId, label: accountLabel(), status: game.state?.status || "connecting", character: game.state?.character?.name || "", level: game.state?.character?.level, loggingIn: !!browserLogin, paused: !!settings.paused, trainMode: trainMode() }; },
+    info() { return { accountId, label: accountLabel(), status: game.state?.status || "connecting", character: game.state?.character?.name || "", level: game.state?.character?.level, loggingIn: !!browserLogin, hidden: petHidden, paused: !!settings.paused, trainMode: trainMode() }; },
     dispose() {
       quitting = true;
       browserLogin?.cancel();

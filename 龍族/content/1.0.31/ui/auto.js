@@ -245,6 +245,7 @@ $("save").addEventListener("click", async () => {
   const guild = { checkin: $("guild-on").checked };
   const result=await window.autoApi.set({ supply, fuse, revive, repair, guild, worldBoss, alloc });
   if(result?.stale||result?.error)return;
+  window.dispatchEvent(new Event("training:saved"));
   for (const [id, key] of Object.entries(FIELDS)) $(id).value = supply[key];
   fuse.forEach((f, i) => ($(`f${i}-n`).value = f.count));
   const saved = $("saved");

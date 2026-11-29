@@ -131,6 +131,7 @@
 
   function onMessage(msg) {
     if (!msg || typeof msg.op !== "string") return;
+    if(msg.op === "guild" || msg.op === "guildInvite") guildReceive(msg);
     switch (msg.op) {
       case "hello":
         // 有登入的話緊接著就會收到 auth；等一下都沒有才算「還沒登入」（不然主程式會在這一瞬間以為沒登入）
@@ -2304,6 +2305,7 @@
       const same = () => { const me = g.state().character; return !!me && me.id === id; };
       const r = await timed(g.net.request({ op: "guild" }), 20000, "讀取公會");
       if (!r || r.op !== "guild" || !same()) return;
+      guildReceive(r);
       let i = r.info;
       if (i && i.checkedIn === false && wantSign) {
         guildTried = true;
@@ -2330,6 +2332,68 @@
       guildSaid = key;
     } catch {} finally { guildBusy = false; }
   }
+
+  // 公會管理僅由設定頁明確操作；不自動接受陌生邀請、不自動退會。
+  let guildDetail = null, guildDetailAt = 0, guildOwner, guildInvite = null, guildActionBusy = false;
+  const guildCharacter = () => G()?.state?.().character?.id;
+  function guildReset() {
+    const id=guildCharacter();
+    if(id!==guildOwner){guildOwner=id;guildDetail=null;guildDetailAt=0;guildInvite=null;}
+    return id;
+  }
+  function guildReceive(msg){
+    if(!guildReset())return;
+    if(msg.op==="guild"){
+      guildDetail=msg.info||null;guildDetailAt=Date.now();
+      if(guildDetail)guildInvite=null;
+    }else if(msg.op==="guildInvite")guildInvite={guild:String(msg.guild||""),from:String(msg.from||""),at:Date.now()};
+  }
+  function guildSnapshot(){
+    const i=guildDetail;
+    return {ready:true,info:i?{id:i.id,name:i.name,level:i.level||1,rank:i.rank,
+      canInvite:i.rank===1||i.rank===2,notice:i.notice||"",intro:i.intro||"",titles:i.titles||[],
+      checkedIn:i.checkedIn,checkinToday:i.checkinToday,
+      members:(i.members||[]).map(m=>({name:m[0],rank:m[1],level:m[2],online:!!m[3]}))}:null,
+      invite:guildInvite?{...guildInvite}:null};
+  }
+  async function guildCall(method,value){
+    const id=guildReset(),g=G();
+    if(!id||S.status!=="ingame"||!g?.net)return {ready:false,error:"角色尚未連上遊戲"};
+    if(!["get","invite","answer"].includes(method))return {error:"不允許的公會操作"};
+    if(guildActionBusy)return {error:"公會操作進行中，請稍候"};
+    guildActionBusy=true;
+    const same=()=>guildCharacter()===id&&S.status==="ingame";
+    const request=async req=>{
+      if(!same())throw Error("角色已切換或離線，請重新讀取");
+      const r=await timed(g.net.request(req),20000,"公會操作");
+      if(!same())throw Error("角色已切換或離線，請重新讀取");
+      if(req.op==="guild"&&r?.op!=="guild")throw Error("伺服器未回傳公會資料，請重試");
+      if(r?.op==="guild")guildReceive(r);
+      return r;
+    };
+    try{
+      if(method!=="get"||!guildDetailAt||Date.now()-guildDetailAt>10000)await request({op:"guild"});
+      if(method==="get")return guildSnapshot();
+      if(method==="invite"){
+        const name=typeof value==="string"?value.trim():"";
+        if(!name||name.length>32)return {error:"邀請對象不正確"};
+        if(!guildDetail)return {error:"這隻桌寵尚未加入公會"};
+        if(![1,2].includes(guildDetail.rank))return {error:"只有會長或副會長可以邀請入會"};
+        if((guildDetail.members||[]).some(m=>m[0]===name))return {error:"對方已在這個公會"};
+        await request({op:"guildInvite",name});
+        return {...guildSnapshot(),sent:true};
+      }
+      const pending=guildInvite;
+      if(!pending||!value||typeof value.accept!=="boolean"||pending.guild!==value.invite?.guild||pending.from!==value.invite?.from||pending.at!==value.invite?.at)return {error:"邀請已變動，請重新整理後再操作"};
+      if(guildDetail)return {error:"這隻桌寵已經有公會"};
+      const r=await request({op:"guildAnswer",accept:value.accept});
+      if(guildInvite===pending)guildInvite=null;
+      if(r?.op!=="guild")await request({op:"guild"});
+      return {...guildSnapshot(),accepted:value.accept&&!!guildDetail};
+    }catch(e){return {error:errText(e)||"公會操作失敗，請重新整理確認結果"};}
+    finally{guildActionBusy=false;}
+  }
+  Object.defineProperty(window,"__rajaPetGuild",{value:Object.freeze({call:guildCall})});
 
   // ---------- 自動分解（遊戲 beta-v1.2.2989 背包「分解」）----------
   // 背包剩 AUTO.dismantle.freeSlots 格以下就把可分解的普通裝（遊戲 canDismantle：不在保留清單、沒有追蹤詞綴、不是商店買的…）

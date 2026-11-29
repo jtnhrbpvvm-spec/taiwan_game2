@@ -9,7 +9,7 @@ module.exports = function settingsRouter({ pets, owner }) {
     const kind = source?.settingsKind(sender);
     if (!kind) return null;
     let v = views.get(sender);
-    if (!v) { v = { kind, targetId: source.accountId, revision: 0 }; views.set(sender, v); }
+    if (!v || v.kind !== kind) { v = { kind, targetId: source.accountId, revision: (v?.revision ?? -1) + 1 }; views.set(sender, v); }
     return v;
   }
   function context(v) {
@@ -50,7 +50,7 @@ module.exports = function settingsRouter({ pets, owner }) {
         const peers = await Promise.all([...pets.values()].filter(p => p !== pet).map(support));
         data = { ...data, caster: pet.info(), peers };
       }
-      if (!matches(v, token) || pets.get(token.targetId) !== pet) return { stale: true };
+      if (view(sender) !== v || !matches(v, token) || pets.get(token.targetId) !== pet) return { stale: true };
       return { targetId: token.targetId, revision: token.revision, data };
     },
   };

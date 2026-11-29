@@ -57,7 +57,10 @@ function closePet(id) {
     if (currentTeam.leaderId === id) stopTeam();
     else { currentTeam.memberIds = currentTeam.memberIds.filter((m) => m !== id); saveTeam(); }
   }
-  pets.delete(id); pet.dispose(); saveRoster(); changed();
+  pets.delete(id); pet.dispose();
+  ensureVisiblePet();
+  if(!pets.size&&trainingWin&&!trainingWin.isDestroyed())trainingWin.destroy();
+  saveRoster(); changed();
   if (!pets.size && !quitting) openAccounts();
 }
 function openPet(id, restoring = false) {
@@ -70,7 +73,7 @@ function openPet(id, restoring = false) {
   }
   const usedSlots = new Set([...pets.values()].map(p => p.slot));
   const slot = [0, 1, 2, 3, 4].find(n => !usedSlots.has(n));
-  const pet = createCompanion({ accountId: id, slot, onChange: changed, onClose: () => closePet(id), managerMenu, onTeamLog: sendTeamStatus, openTeam: (preset) => openTeam({ ...preset, petId: id }) });
+  const pet = createCompanion({ accountId: id, slot, onChange: changed, onClose: () => closePet(id), managerMenu: () => managerMenu(id), openTraining, onTeamLog: sendTeamStatus, openTeam: (preset) => openTeam({ ...preset, petId: id }) });
   pet.slot = slot; pets.set(id, pet); selected = id;
   pet.start(); pet.setSellGlobal(sellGlobal()); saveRoster(); changed();
   return pet;
@@ -78,20 +81,57 @@ function openPet(id, restoring = false) {
 // 外殼（boot.js）給的自動更新；直接用 electron main.js 跑的舊方式沒有外殼，就沒有更新
 const shell = global.petShell;
 /** 全部桌寵共用的選單項目，各隻桌寵的右鍵選單照分類拿去放（companion.js buildMenu）。 */
-function managerMenu() {
+const shownPets = () => [...pets.values()].filter(p => !p.hidden());
+function ensureVisiblePet() {
+  if(quitting||!pets.size||shownPets().length)return;
+  const first=pets.values().next().value;
+  if(first.show())selected=first.accountId;
+}
+function hidePet(id) {
+  const p=pets.get(id);
+  if(!p||p.hidden())return false;
+  // 每次執行都重算，不只靠選單 disabled，舊選單也不能隱藏最後一隻。
+  if(shownPets().length<=1)return false;
+  p.hide();
+  if(selected===id)selected=shownPets()[0]?.accountId??null;
+  return true;
+}
+function showOnlyPet(id){
+  const keep=pets.get(id);
+  if(!keep||!keep.show())return;
+  selected=id;
+  for(const p of pets.values())if(p!==keep)p.hide();
+}
+function showAllPets(){for(const p of pets.values())p.show();}
+function managerMenu(forPetId) {
+  const current=pets.get(forPetId),visible=shownPets().length;
+  const visibility={label:"桌寵顯示／隱藏",enabled:!!pets.size,submenu:[
+    ...(current?[
+      {label:"隱藏這隻桌寵（背景繼續運行）",enabled:!current.hidden()&&visible>1,click:()=>hidePet(forPetId)},
+      {label:"只顯示這隻桌寵",click:()=>showOnlyPet(forPetId)},
+    ]:[]),
+    {label:"顯示全部桌寵",enabled:[...pets.values()].some(p=>p.hidden()),click:showAllPets},
+    {type:"separator"},
+    ...[...pets.values()].map(p=>({label:p.info().character||p.info().label,type:"checkbox",checked:!p.hidden(),enabled:p.hidden()||visible>1,
+      click:i=>{if(i.checked)p.show();else hidePet(p.accountId);}})),
+    {label:"至少保留一隻；隱藏不會停止背景遊戲",enabled:false},
+  ]};
   return {
+    visibility,
     recall: { label: "桌寵不見了？全部叫回來", enabled: !!pets.size, click: recallPets },
     update: shell ? shell.updates.menuItem() : null,
     accounts: { label: `帳號與桌寵管理（${pets.size}/${MAX_PETS}）…`, click: openAccounts },
-    team: { label: currentTeam ? "組隊／單人練功（進行中）…" : "組隊／單人練功…", enabled: !!pets.size, click: () => openTeam() },
+    team: { label: "練功整合設定…", enabled: !!pets.size, click: () => openTraining("team", forPetId === undefined ? selected : forPetId) },
+    guild: { label: "公會管理與邀請…", enabled: !!pets.size, click: () => openTraining("guild", forPetId === undefined ? selected : forPetId) },
     inv: { label: currentTrade ? "物品欄與交易（交易中）…" : "物品欄與交易…", click: openInv },
     // 「帳號與桌寵管理」放在其他桌寵子選單最上面（使用者 2026-11-23：從登入設定移過來）
     others: { label: "其他桌寵", submenu: [
       { label: `帳號與桌寵管理（${pets.size}/${MAX_PETS}）…`, click: openAccounts },
+      visibility,
       ...(pets.size ? [{ type: "separator" }] : []),
       ...[...pets.values()].map(p => ({
-        label: `${p.info().label}${p.info().character ? `・${p.info().character}` : ""}`,
-        click: () => { selected = p.accountId; p.show(); p.toggleGame(); },
+        label: `${p.info().label}${p.info().character ? `・${p.info().character}` : ""}${p.hidden()?"（已隱藏，點此顯示）":""}`,
+        click: () => { selected = p.accountId; const hidden=p.hidden();p.show();if(!hidden)p.toggleGame(); },
       })),
     ] },
   };
@@ -121,7 +161,7 @@ function revivePets(why, gap) {
   for (const p of pets.values()) p.rebuild(why);
 }
 /** 玩家自己按的：一分鐘內只重開一次顯示卡程式，其餘只重建視窗。 */
-function recallPets() { lastPetRebuild = Date.now(); revivePets("手動叫回桌寵", 60000); }
+function recallPets() { showAllPets(); lastPetRebuild = Date.now(); revivePets("手動叫回桌寵", 60000); }
 async function checkPets() {
   if (checkingPets || quitting) return;
   checkingPets = true;
@@ -130,6 +170,7 @@ async function checkPets() {
     if (powerMonitor && (powerMonitor.getSystemIdleState(60) === "locked" || powerMonitor.getSystemIdleTime() > 120)) { petSeen.clear(); petBad.clear(); return; }
     let stuck = false;
     for (const p of [...pets.values()]) {
+      if(p.hidden()){petSeen.delete(p);petBad.delete(p);continue;}
       const h = await p.petHealth();
       const old = petSeen.get(p);
       if (!h) { petSeen.delete(p); petBad.delete(p); continue; }
@@ -148,7 +189,7 @@ async function checkPets() {
 /** 系統匣選單用的平鋪版本。 */
 function managerList() {
   const m = managerMenu();
-  return [m.recall, m.update,m.team, m.inv, m.others].filter(Boolean); // 帳號與桌寵管理在「其他桌寵」裡
+  return [m.visibility, m.recall, m.update,m.team, m.guild, m.inv, m.others].filter(Boolean); // 帳號與桌寵管理在「其他桌寵」裡
 }
 function openAccounts() {
   if (accountsWin && !accountsWin.isDestroyed()) { accountsWin.show(); accountsWin.focus(); return; }
@@ -194,20 +235,36 @@ function sendTeamStatus() {
   if (teamWin && !teamWin.isDestroyed()) teamWin.webContents.send("team:status", teamStatus());
 }
 /** preset＝從小百科「打怪掉落」點過來：{ petId, mapName, mobName }，帶入那隻桌寵、地圖、怪物（使用者 2026-11-23）。 */
-function openTeam(preset) {
-  const sendPreset = () => preset && teamWin.webContents.send("team:preset", preset);
-  if (teamWin && !teamWin.isDestroyed()) { teamWin.show(); teamWin.focus(); sendPreset(); return; }
-  teamWin = new BrowserWindow({
-    width: 640, height: 760, title: "組隊練功", autoHideMenuBar: true,
-    icon: path.join(__dirname, "build", "icon.png"),
-    webPreferences: { preload: path.join(__dirname, "team-preload.js") },
-  });
-  teamWin.loadFile(path.join(__dirname, "ui", "team.html"));
-  teamWin.webContents.once("did-finish-load", () => setTimeout(sendPreset, 300));
-  teamTimer = setInterval(sendTeamStatus, 2000);
-  teamWin.on("closed", () => { teamWin = undefined; clearInterval(teamTimer); });
+function openTeam(preset) { return openTraining("team", preset?.petId ?? selected, preset); }
+// 同一個視窗切換頁面，各頁仍使用原本的設定與驗證。
+let trainingWin, trainingTab = "team", trainingTarget;
+const TRAINING_TABS = new Set(["team","auto","idle","guild"]);
+function isTraining(sender) { return !!trainingWin && !trainingWin.isDestroyed() && sender === trainingWin.webContents; }
+function openTraining(tab = "team", targetId = selected, preset) {
+  if(!TRAINING_TABS.has(tab))return;
+  if(pets.has(targetId))trainingTarget=targetId;
+  else if(!pets.has(trainingTarget))trainingTarget=pets.keys().next().value;
+  const previous=trainingTab;trainingTab=tab;
+  let created=false;
+  if(!trainingWin||trainingWin.isDestroyed()){
+    created=true;
+    const win=trainingWin=new BrowserWindow({width:760,height:840,title:"練功與公會設定",autoHideMenuBar:true,
+      icon:path.join(__dirname,"build","icon.png"),webPreferences:{preload:path.join(__dirname,"training-preload.js")}});
+    win.webContents.setAudioMuted(true);
+    teamWin=win;teamTimer=setInterval(sendTeamStatus,2000);
+    win.on("closed",()=>{if(trainingWin===win){trainingWin=undefined;teamWin=undefined;clearInterval(teamTimer);}});
+  }
+  const win=trainingWin;
+  const sendPreset=()=>{if(preset&&trainingWin===win&&!win.isDestroyed()&&trainingTab==="team")win.webContents.send("team:preset",preset);};
+  if(created||previous!==tab){
+    if(preset)win.webContents.once("did-finish-load",()=>setTimeout(sendPreset,300));
+    win.loadFile(path.join(__dirname,"ui",tab+".html"));
+  }else {if(tab==="auto"||tab==="idle")win.webContents.send("training:target",trainingTarget);sendPreset();}
+  win.show();win.focus();
 }
-const fromTeam = (e) => teamWin && !teamWin.isDestroyed() && e.sender === teamWin.webContents;
+const fromTeam = e => isTraining(e.sender) && trainingTab === "team";
+ipcMain.handle("training:context",e=>isTraining(e.sender)?{tab:trainingTab,targetId:trainingTarget}:null);
+ipcMain.handle("training:open",(e,tab)=>{if(!isTraining(e.sender)||!TRAINING_TABS.has(tab))return {error:"not allowed"};openTraining(tab,trainingTarget);return {};});
 function stopTeam() {
   pendingTeam = null;
   if (!currentTeam) { saveTeam(); return; }
@@ -515,10 +572,42 @@ ipcMain.handle("inv:trade", (e, req) => {
 });
 ipcMain.handle("inv:cancel", (e) => { if (!fromInv(e)) return { error: "not allowed" }; endTrade("canceled", "手動取消"); return {}; });
 
+// 公會操作只接受整合設定視窗，對象限目前開啟的桌寵。
+const fromGuild = e => isTraining(e.sender) && trainingTab === "guild";
+ipcMain.handle("guild:get",async e=>{
+  if(!fromGuild(e))return {error:"not allowed"};
+  const rows=await Promise.all([...pets.values()].map(async p=>{
+    const details=p.info().status==="ingame"?await p.guildCall("get"):{ready:false};
+    return {...details,...p.info()};
+  }));
+  return {pets:rows,targetId:trainingTarget};
+});
+ipcMain.handle("guild:invite",async(e,req)=>{
+  if(!fromGuild(e))return {error:"not allowed"};
+  const from=pets.get(req?.fromId),to=pets.get(req?.toId);
+  if(!from||!to||from===to)return {error:"請選擇兩隻不同的桌寵"};
+  const a=from.info(),b=to.info();
+  if(a.status!=="ingame"||b.status!=="ingame"||!b.character)return {error:"兩隻桌寵都必須先進入遊戲"};
+  return from.guildCall("invite",b.character);
+});
+ipcMain.handle("guild:answer",async(e,req)=>{
+  if(!fromGuild(e))return {error:"not allowed"};
+  const p=pets.get(req?.petId);
+  if(!p||p.info().status!=="ingame"||typeof req.accept!=="boolean")return {error:"桌寵已關閉或尚未進入遊戲"};
+  return p.guildCall("answer",{invite:req.invite,accept:req.accept});
+});
+
 // 設定頁可在同一視窗切換已開啟桌寵；其餘 IPC 仍只影響自己的帳號。
-const settingsRouter = require("./settings-router")({ pets, owner });
+const settingsRouter = require("./settings-router")({ pets, owner: e => {
+  if(isTraining(e.sender)&&["auto","idle"].includes(trainingTab))return {accountId:trainingTarget,settingsKind:()=>trainingTab};
+  return owner(e);
+} });
 ipcMain.handle("settings:context", e => settingsRouter.context(e.sender));
-ipcMain.handle("settings:select", (e,id) => settingsRouter.select(e.sender,id));
+ipcMain.handle("settings:select", (e,id) => {
+  const result=settingsRouter.select(e.sender,id);
+  if(!result?.error&&isTraining(e.sender))trainingTarget=id;
+  return result;
+});
 ipcMain.handle("settings:call", (e,request) => settingsRouter.call(e.sender,request));
 
 // 依來源視窗路由，遊戲和桌寵的訊息只能影響自己的帳號。

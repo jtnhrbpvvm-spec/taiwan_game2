@@ -49,7 +49,7 @@ function render({ accounts, pets = [], maxPets = 5 }) {
     small.textContent = `${a.label ? `${a.username}・` : ""}${a.hasPassword ? "已存密碼" : "沒存密碼"}`;
     who.append(name, small);
     const state = document.createElement("small");
-    state.textContent = pet ? `${pet.loggingIn ? "Chrome 登入中・" : ""}${statusText[pet.status] || pet.status}${pet.character ? `・Lv.${pet.level ?? "?"} ${pet.character}` : ""}` : "桌寵未開啟";
+    state.textContent = pet ? `${pet.loggingIn ? "Chrome 登入中・" : ""}${statusText[pet.status] || pet.status}${pet.character ? `・Lv.${pet.level ?? "?"} ${pet.character}` : ""}${pet.hidden ? "・桌寵已隱藏（背景運行）" : ""}` : "桌寵未開啟";
     who.append(state);
     const btn = button;
     row.append(who);

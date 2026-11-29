@@ -1,5 +1,5 @@
 {
-  "version": "1.0.30",
+  "version": "1.0.31",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "10615c9a17db66c078e99d42c114bbebe1f3dd1efd5104984157c2cdb585b3f0",
-      "size": 76537
+      "sha256": "985d7673e0cd1cd40a551874494d30f672acf38d837c073f5670f319cbeb06a9",
+      "size": 77488
     },
     {
       "path": "dismantle-preload.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "19a10a0d20ea41ec2e9396fe2448b7f4411de7e7dd7891257f7ed0c48efb8484",
-      "size": 184299
+      "sha256": "b7350a53ce1996d5b12aa23894aa0767295a833745afb7c769143f47c9112d42",
+      "size": 187908
     },
     {
       "path": "game-patch.js",
@@ -94,8 +94,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "43da594034bc1743e90607407ac8b25e9fc3bbcd69ba31383c15d9cefdc2f707",
-      "size": 36765
+      "sha256": "eb3d4c735b08563d919c6ca530934f02d4b89979806bdb117b79fffa41f91e53",
+      "size": 41567
     },
     {
       "path": "pet-preload.js",
@@ -129,8 +129,8 @@
     },
     {
       "path": "settings-router.js",
-      "sha256": "50ab9722356aebcadffaf76c00913c0b9fbb7f1faf4c037da1773d86d859f697",
-      "size": 2746
+      "sha256": "0f6a4bdefddce3b640e340122caa567c9c86c11d4f542231f23e82e5bbfb827a",
+      "size": 2809
     },
     {
       "path": "stat-alloc.js",
@@ -153,24 +153,29 @@
       "size": 1634
     },
     {
+      "path": "training-preload.js",
+      "sha256": "77953923f5b398a8ed125ec361531c9b68b3a5d146fb8146d27ba0ba9ba97db9",
+      "size": 2874
+    },
+    {
       "path": "ui/accounts.html",
       "sha256": "e796612efcab85973d4976efea7c4e0839b540a4d371ed986fc12999cef6089c",
       "size": 3358
     },
     {
       "path": "ui/accounts.js",
-      "sha256": "1227f06e7d9b1a8aef58b3e65b3592c8507e5563eea676e3387206c4b2c32e17",
-      "size": 4108
+      "sha256": "303f612ca25bd85045ea780711a2f5806e6c5610e34b84c52d42fcff77e28dce",
+      "size": 4167
     },
     {
       "path": "ui/auto.html",
-      "sha256": "77b9950b3e89687647d6ecd881f4a3e25b325a16da2c1b5dcab6883bde2a2228",
-      "size": 10819
+      "sha256": "90db5dfee05924727d94c27bec09e4463fccef8e1d80c5a395b947c3cd7b7b26",
+      "size": 10863
     },
     {
       "path": "ui/auto.js",
-      "sha256": "488e298194eff1fba6120d0c52ae605ff071c34c479ba4d379b66aba4665e24d",
-      "size": 15426
+      "sha256": "94233531353c952c3caf6318c6a2f52639d9b19cfecff7be778ab8af1dbd63c4",
+      "size": 15479
     },
     {
       "path": "ui/chat.html",
@@ -203,9 +208,19 @@
       "size": 9594
     },
     {
+      "path": "ui/guild.html",
+      "sha256": "b35ce35146a138d4a78b96a31da7541ae67627d8f4cb21e9966af6f7171f8b40",
+      "size": 2034
+    },
+    {
+      "path": "ui/guild.js",
+      "sha256": "ab259f2588543d39c03dd73493b348f69caa16a13094410e8d2d4a561c8c169f",
+      "size": 3963
+    },
+    {
       "path": "ui/idle.html",
-      "sha256": "8794a61f4162cfe54c3c612748d3a4984f264b5dfe17109744f9fbae5a53298c",
-      "size": 15332
+      "sha256": "4ecb651f4a6dfa166d0feb5d43d20765fe4af249fed5f984cb478cef2f675df8",
+      "size": 15376
     },
     {
       "path": "ui/idle.js",
@@ -234,8 +249,8 @@
     },
     {
       "path": "ui/settings-switcher.js",
-      "sha256": "ce6bebe3bcbace2bc6b7ce4c9d4891b8c8670619a8594873a9ca93f96ddbccfb",
-      "size": 3324
+      "sha256": "50078c26690461906a63f03388a4ac32de60ac8a89ffb0e15f8f59b9f26388f0",
+      "size": 3365
     },
     {
       "path": "ui/support-overlap.js",
@@ -244,13 +259,18 @@
     },
     {
       "path": "ui/team.html",
-      "sha256": "bfb0a4d77b370f260b8ddcd4a394f95a8fa02fa24d33d97641e49842211ff386",
-      "size": 6072
+      "sha256": "49015b3b5fef3d76d8a7af3b12eef9253b7a32cd8d544bf6ee6f7221f57f2fbf",
+      "size": 6116
     },
     {
       "path": "ui/team.js",
       "sha256": "e13ba9c183880a0188f4152a2bd252bde5a7c86412e339c3a6e8664b229b13a1",
       "size": 16487
+    },
+    {
+      "path": "ui/training-nav.js",
+      "sha256": "0123042b09b68dae2ebf67e78476ed79d62b361b19733e7099c50488eca533ac",
+      "size": 1975
     }
   ]
 }
