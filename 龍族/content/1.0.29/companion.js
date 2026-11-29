@@ -476,6 +476,7 @@ function autoStatus() {
     nation: a?.nation,
     counts: a?.counts ?? null,
     fusable: a?.fusable ?? null,
+    fuseSkipped: a?.fuseSkipped ?? null,
     supplyOk: !!a?.supplyOk,
     supplyState: a?.supplyState || "",
     mobState: a?.mobState || "",

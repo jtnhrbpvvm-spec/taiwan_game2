@@ -17,8 +17,9 @@ const PICKUP = [[0, "全部"], [1, "稀有以上"], [2, "高級以上"]];
 const ALLY_SUPPORT = [["self", "自己"], ["party", "隊伍"], ["nearby", "附近本國"]];
 const RARITY = [[1, "普通"], [2, "稀有"], [4, "高級"]];
 const RULE_OFF = 4;
-const RULES = [[4, "關閉"], [0, "一直用"], [1, "只打首領"], [2, "HP 低於一半"], [3, "身邊 2 隻怪以上"]];
-const RULE_NO_SUPPORT = [5, "沒人需要補助才放"]; // 遊戲 beta-v1.2.2483 起，只給攻擊魔法
+const RULES = [[4, "關閉"], [0, "一直用"], [1, "只打菁英首領"], [2, "HP 低於 50%"], [3, "2 隻以上或菁英"]];
+const RULE_NO_SUPPORT = [5, "無需補助才放"]; // 遊戲 beta-v1.2.2483 起，只給攻擊魔法
+const HEAL_RULES = [[6, "我方低於 80%"], [7, "有人受傷就放"], [8, "有魔力就放"]]; // 補血類魔法才有
 const CAST_STYLES = [[0, "均衡"], [1, "補助優先"], [2, "戰鬥優先"]];
 const FOLLOW_RANGES = [[4, "4 格"], [6, "6 格"], [8, "8 格"]];
 let setsKey = "";
@@ -190,7 +191,14 @@ function skillMsg(text, cls = "ok") {
 function overlapNotes(skill,s=snap) {
   if(!s||!skill||!window.RajaSupportOverlap)return [];
   const self={...s.support,...s.caster,name:s.support?.name||s.caster?.character||"",allySupport:s.upkeep?.allySupport,party:s.party||[]};
-  return window.RajaSupportOverlap.overlaps(self,{...skill,target:s.upkeep?.allyTargets?.[skill.slot]||""},s.peers||[]).map(window.RajaSupportOverlap.message);
+  const u=s.upkeep||{};
+  const full=(q)=>({...q,target:u.allyTargets?.[q.slot]||"",enabled:!s.quickAutoOff||(u.rules?.[q.slot]??RULE_OFF)!==RULE_OFF});
+  const quick=(s.quick||[]).map(full);
+  const me=full(skill);
+  // 選技能視窗裡還沒放進這一格的：當作「開了之後」；已在別格的用那一格的設定看
+  if(!quick.some(q=>q.id===skill.id&&q.slot===skill.slot)){me.enabled=false;me.target="";}
+  return [...window.RajaSupportOverlap.selfNotes(self,me,quick),
+    ...window.RajaSupportOverlap.overlaps(self,me,s.peers||[]).map(window.RajaSupportOverlap.message)];
 }
 function renderPeers(s) {
   const box=$("peerSupport");box.replaceChildren();
@@ -283,6 +291,7 @@ function renderSkills(s) {
   const offAllowed = !!s.quickAutoOff;
   const shown = (slot) => {
     const r = u.rules[slot] ?? RULE_OFF;
+    if (!s.healRules && r >= 6) return 0;
     return !offAllowed && r === RULE_OFF ? 0 : r;
   };
   const active = quick.filter((q) => !offAllowed || (u.rules[q.slot] ?? RULE_OFF) !== RULE_OFF).length;
@@ -291,7 +300,7 @@ function renderSkills(s) {
   $("allOff").disabled = active === 0;
   // 技能、隊友名單變了才整個重畫，不然只更新選中的格子
   const newRules = !!u.newOptions;
-  const key = JSON.stringify([quick.map((q) => [q.slot, q.id, q.ally, q.attack, q.group]), s.party, offAllowed, newRules]);
+  const key = JSON.stringify([quick.map((q) => [q.slot, q.id, q.ally, q.attack, q.group, q.heal]), s.party, offAllowed, newRules, s.healRules]);
   const box = $("skills");
   if (key !== skillsKey) {
     skillsKey = key;
@@ -322,11 +331,18 @@ function renderSkills(s) {
       if (q.group) {
         const tag = document.createElement("div");
         tag.className = "slot";
-        tag.textContent = `${q.group}類：跟同類的會互相蓋掉，自動施放只能開一個`;
+        tag.textContent = q.soft ? `${q.group}類：跟同類的會互相蓋掉（只提醒，不自動關）` : `${q.group}類：同一人身上同類只能有一個，放給同一人的自動施放只能開一個`;
         t.append(tag);
       }
-      const n = (offAllowed ? 5 : 4) + (q.attack && newRules ? 1 : 0);
-      rules.className = `seg rules${n === 4 ? " four" : n === 6 ? " six" : ""}`;
+      const combat = window.RajaSupportOverlap?.combatTag(q.id);
+      if (combat) {
+        const tag = document.createElement("div");
+        tag.className = "slot";
+        tag.textContent = combat;
+        t.append(tag);
+      }
+      const n = (offAllowed ? 5 : 4) + (q.attack && newRules ? 1 : 0) + (q.heal && s.healRules ? 3 : 0);
+      rules.className = `seg rules${n === 4 ? " four" : n >= 6 ? " six" : ""}`;
       const note=document.createElement("div");note.className="cross-note";note.setAttribute("aria-live","polite");
       div.append(head, note, rules);
       if (q.ally) {
@@ -343,7 +359,8 @@ function renderSkills(s) {
     div.querySelector(".cross-note").textContent=overlapNotes(skill,s).join("\n");
     // 「沒人需要補助才放」只給攻擊魔法（跟遊戲一樣；萬一已經選了也照樣顯示）
     const attack = !!quick.find((q) => q.slot === slot)?.attack;
-    const choices = [...RULES.filter(([v]) => offAllowed || v !== RULE_OFF), ...((attack && newRules) || shown(slot) === 5 ? [RULE_NO_SUPPORT] : [])];
+    const label = ([v, t]) => [v, v === 2 && skill?.support ? "我方低於 50%" : t];
+    const choices = [...RULES.filter(([v]) => offAllowed || v !== RULE_OFF).map(label), ...((attack && newRules) || shown(slot) === 5 ? [RULE_NO_SUPPORT] : []), ...(skill?.heal && s.healRules ? HEAL_RULES : [])];
     seg(div.querySelector(".rules"), choices, shown(slot), (v) => set("rule", { slot, rule: v }));
     const tg = div.querySelector(".targets");
     if (tg) {

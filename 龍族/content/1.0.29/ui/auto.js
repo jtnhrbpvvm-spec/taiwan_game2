@@ -39,7 +39,30 @@ function fillTowns(st) {
   sel.value = st.towns.some((t) => t.mapId === want) ? want : own?.mapId ?? st.towns[0]?.mapId ?? "";
 }
 
+// 背包裡沒進自動合成的裝備（名稱含前綴）和原因，可搜尋
+let fuseSkipRows = [];
+function renderFuseSkip() {
+  const q = $("fuse-skip-q").value.trim();
+  const rows = fuseSkipRows.filter((r) => !q || r.name.includes(q) || r.why.includes(q));
+  $("fuse-skip-list").replaceChildren(...rows.map((r) => {
+    const d = document.createElement("div");
+    d.textContent = `${r.name}${r.rarity ? `（${r.rarity}）` : ""}${r.n > 1 ? ` ×${r.n}` : ""}：${r.why}`;
+    return d;
+  }));
+  if (!rows.length) $("fuse-skip-list").textContent = q ? "沒有符合的" : "沒有";
+}
+function showFuseSkip(st) {
+  const box = $("fuse-skip");
+  box.hidden = !st.fuseSkipped;
+  if (!st.fuseSkipped) return;
+  fuseSkipRows = st.fuseSkipped;
+  const sum = (f) => fuseSkipRows.filter(f).reduce((a, r) => a + r.n, 0);
+  box.querySelector("summary").textContent = `沒進合成的裝備 ${sum((r) => !r.mainOnly)} 件、只能當主件 ${sum((r) => r.mainOnly)} 件（點開看原因）`;
+  renderFuseSkip();
+}
+$("fuse-skip-q").addEventListener("input", renderFuseSkip);
 function showStatus(st) {
+  showFuseSkip(st);
   const parts = [];
   if (!st.connected) parts.push(`<span class="warn">遊戲還沒連上（或還沒登入），連上後才會開始自動補給、合成。</span>`);
   else parts.push(`<span class="ok">遊戲已連上。</span>`);

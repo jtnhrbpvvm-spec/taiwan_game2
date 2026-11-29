@@ -17,6 +17,8 @@ const FINDERS = [
   { keys: ["tracked", "state"], re: new RegExp(`tracked:(${N})\\((${N})\\(\\)\\.character\\?\\.id\\)`) },
   // 背包「合成」：狀態倉庫、背包格式轉換、從候選裝備抽 5 件、亂數
   { keys: ["store", "invView", "fusePick", "rng"], re: new RegExp(`let e=(${N})\\.getState\\(\\)\\.inventory,r=e\\?(${N})\\(e\\)\\.bag:\\[\\],s=new Set\\([\\s\\S]{0,120}?\\),c=(${N})\\(r,a,s,(${N})\\);`) },
+  // 道具完整名稱（含前綴：新詞綴「強力・短劍」、舊制稀有「★ 強力 短劍 G1」）
+  { keys: ["stackName"], re: new RegExp(`function (${N})\\(e,t\\)\\{if\\(${N}\\(e\\?\\.\\[0\\]\\)\\)return t;let n=${N}\\(e\\);return ${N}\\(t,n\\?\\.kind`) },
   // 合成一次（主件、4 件材料）
   { keys: ["fuse"], re: new RegExp(`f=await (${N})\\(c\\.from,c\\.use\\)`) },
   // 預設不勾的裝備（追蹤詞綴、裝備組、壞掉、強化或升階過）、保留清單、某稀有度可合的裝備
@@ -93,6 +95,12 @@ const FINDERS = [
   { keys: ["skillName"], re: new RegExp(`(${N})=e=>${N}\\(e\\)\\?\\.name\\?\\?${N}\\(e\\)\\?\\.name\\?\\?\`\``) },
   { keys: ["skillIcon"], re: new RegExp(`(${N})=e=>\\{if\\(!e\\)return;let t=${N}\\(e\\);return t\\?${N}\\(t\\):${N}\\(e\\)\\?\`/assets/combat-skill/icon/`) },
   { keys: ["skillAlly"], re: new RegExp(`(${N})=e=>\\(${N}\\(e\\)\\|\\|${N}\\(e\\)\\)&&e!==178&&`) },
+  // 補血類魔法（可選「我方低於 80%／有人受傷就放／有魔力就放」）、補助類（「HP 低於 50%」會變成看我方）
+  { keys: ["skillHeal"], re: new RegExp(`(${N})=e=>${N}\\[e\\]!==void 0;function ${N}\\(e\\)\\{return e===179\\?`) },
+  { keys: ["skillSupport"], re: new RegExp(`(${N})=e=>${N}\\(e\\)\\|\\|${N}\\(e\\)\\|\\|${N}\\(e\\)\\|\\|e===164,`) },
+  // 戰技資料（weaponMask 可用武器、weapon 說明）、武器熟練 → 武器種類（戰技「武器不合」用同一套）
+  { keys: ["combatDef"], re: new RegExp(`function ${N}\\(e,t,n\\)\\{let r=(${N})\\(n\\),i=${N}\\(e,n\\);if\\(${N}\\(n\\)\\)return\`UNSUPPORTED\``) },
+  { keys: ["weaponKindOf", "weaponKinds"], re: new RegExp(`t=(${N})\\(e\\?${N}\\(e\\)\\?\\.skillAbility\\?\\?0:0\\)\\?\\?(${N})\\.grapple`) },
   // 傳送介面的練功地圖（含怪物等級），只列遊戲提供的可選地區。
   { keys: ["huntMaps"], re: new RegExp(`(${N})=${N}\\.filter\\(e=>${N}\\.some\\(t=>t\\.mapId===e\\.id\\)\\)`) },
   // 小地圖下方「怪物」選單的清單：地圖 → { monsters:[{no,name,levelMin,levelMax,boss}] …}（同名怪合併、首領排後面）

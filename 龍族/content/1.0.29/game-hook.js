@@ -236,13 +236,15 @@
   // ---------- 聊天（桌寵的對話視窗用，使用者 2026-11-23：不用開遊戲視窗也能看、能回）----------
   // 道具格的顯示：名稱、稀有度（決定顏色）、+強化、G 階（聊天貼道具、貼道具清單用）
   const RARITY = ["普通", "稀有", "高級", "史詩"];
+  // 強化值：低 4 位在 bit1～4，+16 以上另用 bit17（遊戲 Ao()），只看低 4 位會把 +16 當成沒強化
+  const enhOf = (m) => ((m >> 1) & 15) | ((m >> 13) & 16);
   function itemLabel(s) {
     if (!Array.isArray(s) || !s.length) return null;
     let name = String(s[0]);
     try { name = window.__rajaGame?.item(s[0])?.name || name; } catch {}
     const m = s.length > 5 && (s[5] & 1) === 1 ? s[5] : null;
     if (m === null) return { name, count: s.length === 2 ? s[1] : 0 };
-    const enh = (m >> 1) & 15, grade = (m >> 5) & 15, rarity = (m >> 9) & 3;
+    const enh = enhOf(m), grade = (m >> 5) & 15, rarity = (m >> 9) & 3;
     return { name, rarity, rarityName: RARITY[rarity], enh, grade, damaged: (m & 65536) !== 0 };
   }
   function pushChat(c) {
@@ -1222,7 +1224,7 @@
   function plainMaterial(main, s) {
     const m = metaOf(s);
     if (m === null || s === main || s[0] !== main[0] || s[4] === 1 || (m & 2048) || (m & 65536)) return false;
-    if (((m >> 1) & 15) > 0 || ((m >> 5) & 15) > 1 || ((m >> 9) & 3) > 0) return false; // 強化、升階、稀有：貴重
+    if (enhOf(m) > 0 || ((m >> 5) & 15) > 1 || ((m >> 9) & 3) > 0) return false; // 強化、升階、稀有：貴重
     for (let i = 6; i < 10; i++) { const r = s[i] || 0; if ((r & 255) && ((r & 32768) || ((r >> 8) & 127) === 100)) return false; } // ★、滿值
     return true;
   }
@@ -2080,6 +2082,45 @@
     }
   }
 
+  /** 背包裡沒進自動合成的裝備和原因（使用者 2026-11-29：有些帶前綴的裝備沒被合到）。mainOnly＝會合，但只能當主件。 */
+  function fuseSkipped(inv) {
+    const g = G();
+    const tracked = g.tracked(g.state().character && g.state().character.id) || [];
+    let keep = [];
+    try { keep = (g.keepList && g.keepList()) || []; } catch {}
+    const inPool = new Set();
+    for (const t of [0, 1, 2]) { const skip = g.fuseExclude(inv.bag, tracked, t); for (const i of g.fuseCandidates(inv.bag, t)) if (!skip.has(i)) inPool.add(i); }
+    const groups = new Map();
+    inv.bag.forEach((s, i) => {
+      if (!s || s.length < 3) return;
+      const def = (() => { try { return g.item(s[0]); } catch { return null; } })();
+      if (!def || !PART_OF[def.wearAble]) return;
+      const m = metaOf(s), rarity = m === null ? 0 : (m >> 9) & 3;
+      if (m !== null && rarity >= 3) return; // 史詩已是最高
+      const kinds = [6, 7, 8, 9].map((k) => s[k] || 0).filter((r) => r & 255);
+      const star = kinds.some((r) => r & 32768);
+      let why = "", mainOnly = false;
+      if (inPool.has(i)) {
+        mainOnly = star || !(m !== null && (m & 32768));
+        if (!mainOnly) return;
+        why = star ? "★ 只能當主件，不能當材料" : "商店買的（或沒有材料標記）只能當主件，不能當材料";
+      } else if (s[3]) why = "舊制稀有屬性，遊戲的合成不收";
+      else if (s[4] === 1) why = "鎖定";
+      else if (m !== null && (m & 65536)) why = "損壞，要先修理";
+      else if (m !== null && (m & 2048)) why = "綁定";
+      else if (kinds.some((r) => tracked.includes(r & 255))) why = "有追蹤詞綴";
+      else if (keep.includes(s[0])) why = "在裝備組／保留清單";
+      else if (m !== null && (enhOf(m) > 0 || ((m >> 5) & 15) > 1)) why = "強化或升階過";
+      else why = "這種裝備遊戲不能合成";
+      let name = def.name;
+      try { if (g.stackName) name = g.stackName(s, def.name) || name; } catch {}
+      const key = `${name}|${rarity}|${why}`;
+      const row = groups.get(key) || { name, rarity: RARITY[rarity] || "", why, mainOnly, n: 0 };
+      row.n++;
+      groups.set(key, row);
+    });
+    return [...groups.values()].slice(0, 120);
+  }
   async function fuseTier(tier, cfg) {
     const g = G();
     const allowed = () => {
@@ -2131,7 +2172,7 @@
       let why = "";
       if (s[4] === 1) why = "鎖定";
       else if (m !== null && (m & 65536)) why = "損壞";
-      else if (m !== null && (((m >> 1) & 15) > 0 || ((m >> 5) & 15) > 1)) why = "強化或升階過";
+      else if (m !== null && (enhOf(m) > 0 || ((m >> 5) & 15) > 1)) why = "強化或升階過";
       else if (m !== null && [6, 7, 8, 9].some((k) => { const r = s[k] || 0; return (r & 255) && ((r & 32768) || ((r >> 8) & 127) === 100); })) why = "有★／滿值詞綴";
       else {
         const ok = (() => { try { return g.dismantleOk ? g.dismantleOk(s, ctx) : g.canDismantle(s, ctx); } catch { return false; } })();
@@ -2398,6 +2439,7 @@
           const skip = g.fuseExclude(inv.bag, tracked, t);
           return g.fuseCandidates(inv.bag, t).filter((i) => !skip.has(i)).length;
         });
+        auto.fuseSkipped = fuseSkipped(inv);
       }
     } catch {}
     // 生活技能（生活技能視窗要用）
@@ -2461,7 +2503,36 @@
   const magicType = (id) => (window.RajaCodex && window.RajaCodex.magicTypes && window.RajaCodex.magicTypes[id]) ?? null;
   const isAttackMagic = (id) => { const t = magicType(id); return t !== null && Math.trunc(t / 10) === 5; };
   const CONFLICT = { 21: "保護", 32: "物理加攻", 33: "魔法增幅" };
-  const conflictGroup = (id) => { const t = magicType(id); return t in CONFLICT ? t : 0; };
+  // 消除魔力(24)、絕對障壁(157) 也佔「保護」那一格（遊戲角色狀態 prm 只有一格），但多半是臨時用：只提醒，不自動關
+  const SOFT_PROTECT = new Set([24, 157]);
+  const conflictGroup = (id) => { if (SOFT_PROTECT.has(id)) return 21; const t = magicType(id); return t in CONFLICT ? t : 0; };
+  // 補血類魔法的施放條件（祭司 2026-11-29）：6 我方低於 80%、7 有人受傷就放、8 有魔力就放；遊戲要有 healRules 功能
+  const HEAL_RULES = [6, 7, 8], HEAL_FALLBACK = new Set([1, 6, 151, 156, 179]);
+  const isHeal = (id) => { const g = G(); return g && g.skillHeal ? !!g.skillHeal(id) : HEAL_FALLBACK.has(id); };
+  const isSupport = (id) => { const g = G(); if (g && g.skillSupport) return !!g.skillSupport(id); const t = magicType(id); return isHeal(id) || id === 164 || conflictGroup(id) !== 0; };
+  const healRulesOn = () => { try { return !!G().feature("healRules"); } catch { return false; } };
+  /** 戰技的武器條件：{ mask 可用武器, weapon 說明, badWeapon 目前武器不能用 }；不是戰技或讀不到就是空的。 */
+  function combatInfo(id) {
+    try {
+      const g = G(), def = id >= COMBAT_FIRST && g.combatDef ? g.combatDef(id) : null;
+      if (!def) return {};
+      const out = { mask: def.weaponMask, weapon: String(def.weapon || "") };
+      if (g.weaponKindOf && g.weaponKinds) {
+        const inv = invNow(), no = inv && inv.equip && inv.equip[0] && inv.equip[0][0];
+        if (inv) out.badWeapon = !(def.weaponMask & (1 << (g.weaponKindOf(no ? (g.item(no) || {}).skillAbility || 0 : 0) ?? g.weaponKinds.grapple)));
+      }
+      return out;
+    } catch { return {}; }
+  }
+  /** 兩格輔助會不會放到同一個人：都指定了不同隊友（或一個只放自己、一個指定隊友）就不會。範圍技（奇蹟之盾、高階祈禱術）一律算會。 */
+  const AREA_SUPPORT = new Set([158, 166]);
+  function sameTarget(u, quick, a, b) {
+    const g = G(), selfOnly = u.allySupport === "self" || (u.allySupport === undefined && u.allyCast === false);
+    if (selfOnly || AREA_SUPPORT.has(quick[a]) || AREA_SUPPORT.has(quick[b])) return true;
+    const who = (slot) => (g.skillAlly(quick[slot]) ? u.allyTargets?.[slot] || "*" : "");
+    const x = who(a), y = who(b);
+    return x === "*" || y === "*" || x === y;
+  }
   const COMBAT_FIRST = 215; // 戰技編號從 215 起，combatSkills.levels[i] 是第 215+i 號的等級
   /** 快捷欄裡同一類（互相覆蓋）都開了自動施放的：只留 keepSlot（沒給就留最前面那格），其他關掉。回傳關掉的技能名。 */
   function fixConflicts(keepSlot) {
@@ -2469,14 +2540,16 @@
     if (!g.feature || !g.feature("quickAutoOff")) return [];
     const u = g.upkeepGet(), quick = g.state().combatSkills?.quick ?? [], rules = [...u.rules], off = [];
     const kept = {};
-    if (keepSlot !== undefined) { const k = conflictGroup(quick[keepSlot]); if (k && rules[keepSlot] !== RULE_OFF) kept[k] = keepSlot; }
+    const groupOf = (id) => (SOFT_PROTECT.has(id) ? 0 : conflictGroup(id));
+    if (keepSlot !== undefined) { const k = groupOf(quick[keepSlot]); if (k && rules[keepSlot] !== RULE_OFF) kept[k] = [keepSlot]; }
     quick.forEach((id, slot) => {
-      const k = id && conflictGroup(id);
-      if (!k || (rules[slot] ?? RULE_OFF) === RULE_OFF) return;
-      if (kept[k] === undefined) { kept[k] = slot; return; }
-      if (kept[k] === slot) return;
+      const k = id && groupOf(id);
+      if (!k || slot === keepSlot || (rules[slot] ?? RULE_OFF) === RULE_OFF) return;
+      const list = kept[k] || (kept[k] = []);
+      const hit = list.find((x) => sameTarget(u, quick, x, slot));
+      if (hit === undefined) { list.push(slot); return; }
       rules[slot] = RULE_OFF;
-      off.push(`${g.skillName(id)}（跟${g.skillName(quick[kept[k]])}同屬${CONFLICT[k]}，會互相蓋掉）`);
+      off.push(`${g.skillName(id)}（跟${g.skillName(quick[hit])}同屬${CONFLICT[k]}，會互相蓋掉）`);
     });
     if (off.length) setUpkeep({ rules });
     return off;
@@ -2498,7 +2571,7 @@
     if (!set) return { error: "這一組是空的" };
     if (S.status !== "ingame") return { error: "還沒連上遊戲" };
     const id = g.state().character?.id;
-    const r = await timed(g.net.request({ op: "applySkillSet", quick: set.quick, rules: set.rules, allyTargets: set.allyTargets }), 20000, "套用技能組");
+    const r = await timed(g.net.request({ op: "applySkillSet", quick: set.quick, rules: healRulesOn() ? set.rules : set.rules.map((r) => (HEAL_RULES.includes(r) ? 0 : r)), allyTargets: set.allyTargets }), 20000, "套用技能組");
     if (r && r.error) return { error: errText(r.error) };
     if (g.state().character?.id === id) setUpkeep({ rules: set.rules, allyTargets: set.allyTargets }); // 跟遊戲一樣：伺服器換好快捷欄後，施放條件也跟著換
     return {};
@@ -2540,10 +2613,12 @@
         newOptions: newUpkeep(u), castStyle: u.castStyle ?? 0, follow: u.follow || "", followRange: u.followRange ?? 6, followStay: !!u.followStay };
     });
     get("skillSets", () => readSkillSets().map((s) => s && { name: s.name, skills: s.quick.filter(Boolean).map((id) => g.skillName(id)) }));
+    get("healRules", () => healRulesOn());
     get("quickAutoOff", () => !!g.feature("quickAutoOff"));
     const icon = (id) => { try { return g.skillIcon(id) ? new URL(g.skillIcon(id), location.origin).href : null; } catch { return null; } };
     get("quick", () => (g.state().combatSkills?.quick ?? []).flatMap((id, slot) => (id ? [{
       slot, id, name: g.skillName(id), icon: icon(id), ally: !!g.skillAlly(id), attack: isAttackMagic(id), group: CONFLICT[conflictGroup(id)] || "", groupId: conflictGroup(id),
+      soft: SOFT_PROTECT.has(id), heal: isHeal(id), support: isSupport(id), ...combatInfo(id),
     }] : [])));
     get("quickAll", () => Array.from({ length: 12 }, (_, i) => g.state().combatSkills?.quick?.[i] ?? 0));
     // 學會的魔法（state.magic）和戰技（combatSkills.levels 大於 0 的）：快捷格選技能用
@@ -2552,7 +2627,7 @@
       const magic = (st.magic || []).map((id) => ({ id, kind: "魔法", t: magicType(id) }));
       const combat = (st.combatSkills?.levels || []).flatMap((lv, i) => (lv > 0 ? [{ id: COMBAT_FIRST + i, kind: "戰技", lv }] : []));
       const label = (t) => t === null ? "" : t === 11 ? "治療" : t === 21 ? "保護" : t === 22 || t === 23 ? "結界" : t >= 31 && t <= 36 ? "增益" : t >= 41 && t <= 45 ? "詛咒" : t === 9 || Math.trunc(t / 10) === 5 ? "攻擊" : "其他";
-      return [...magic, ...combat].map((s) => ({ id: s.id, kind: s.kind, type: s.kind === "戰技" ? "戰技" : label(s.t), name: g.skillName(s.id) || `#${s.id}`, icon: icon(s.id), ally: !!g.skillAlly(s.id), groupId: conflictGroup(s.id) }));
+      return [...magic, ...combat].map((s) => ({ id: s.id, kind: s.kind, type: s.kind === "戰技" ? "戰技" : label(s.t), name: g.skillName(s.id) || `#${s.id}`, icon: icon(s.id), ally: !!g.skillAlly(s.id), groupId: conflictGroup(s.id), ...combatInfo(s.id) }));
     });
     // 互衝的自動施放：打開掛機設置時看到就關掉（使用者 2026-11-23）
     get("conflictsFixed", () => fixConflicts());
@@ -2607,7 +2682,8 @@
       case "rule": {
         // 「沒人需要補助才放」只給攻擊魔法（跟遊戲一樣）
         const quickId = g.state().combatSkills?.quick?.[v?.slot];
-        const okRule = RULES.includes(v?.rule) || (v?.rule === RULE_NO_SUPPORT && newUpkeep(g.upkeepGet()) && isAttackMagic(quickId));
+        const okRule = RULES.includes(v?.rule) || (v?.rule === RULE_NO_SUPPORT && newUpkeep(g.upkeepGet()) && isAttackMagic(quickId))
+          || (HEAL_RULES.includes(v?.rule) && healRulesOn() && isHeal(quickId));
         if (!v || !Number.isInteger(v.slot) || v.slot < 0 || v.slot > 11 || !okRule) break;
         const rules = [...g.upkeepGet().rules];
         rules[v.slot] = v.rule;
