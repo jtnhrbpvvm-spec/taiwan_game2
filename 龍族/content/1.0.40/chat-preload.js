@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld("chatApi", {
   emote: (no) => ipcRenderer.invoke("chat:emote", no),
   say: (i) => ipcRenderer.invoke("chat:say", i),
   postItem: (where, index, ch, to) => ipcRenderer.invoke("chat:item", { where, index, ch, to }),
-  detail: (item, owner) => ipcRenderer.invoke("chat:detail", { item, owner }),
+  detail: (item) => ipcRenderer.invoke("chat:detail", { item }),
+  style: () => ipcRenderer.invoke("chat:style"),
+  act: (i, value) => ipcRenderer.invoke("chat:act", { i, value }),
+  closeDetail: () => ipcRenderer.invoke("chat:close-detail"),
   onNew: (fn) => ipcRenderer.on("chat:new", (_e, entry) => fn(entry)),
 });

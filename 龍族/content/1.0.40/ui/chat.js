@@ -25,42 +25,94 @@ function line(e) {
     if (target && target !== me) { who.title = `密語 ${target}`; who.addEventListener("click", () => whisper(target)); }
     div.append(who, document.createTextNode("："));
   }
-  // 貼的道具：文字裡的 [名稱] 換成可以點的道具（點了看詳細內容，跟遊戲點聊天的道具一樣）
-  const L = e.item && e.itemLabel;
-  let mark = L ? `[${L.name}]` : "";
-  let at = L ? e.text.indexOf(mark) : -1;
-  if (L && at < 0) { mark = "[道具]"; at = e.text.indexOf(mark); }
-  if (L && at < 0) { mark = ""; at = e.text.length; } // 文字裡沒有標記：道具放最後
-  if (at >= 0) {
-    div.append(document.createTextNode(e.text.slice(0, at)), itemButton(e.item, L, e.ch === 3 ? "" : e.name), document.createTextNode(e.text.slice(at + mark.length)));
+  // 貼的道具：跟遊戲一樣，整段文字就是道具（舊的「[道具]」換成名稱），點了看道具卡片
+  if (e.item && e.itemLabel) {
+    const L = e.itemLabel, rest = e.text.trim();
+    const bare = !rest || rest === "[道具]" || rest === `[${L.name}]`;
+    div.append(itemButton(e.item, L, e.ch === 3 ? "" : e.name, bare ? `[${labelText(L)}]` : chatText(L, rest)));
   } else div.append(document.createTextNode(e.text));
   return div;
 }
+const prefix = (L, grade) => `${L.rarity >= 0 && L.rarityName ? `${L.rarityName} ` : ""}${grade ? `G${L.grade} ` : ""}`;
 function labelText(L) {
-  return `${L.rarity >= 0 && L.rarityName ? `${L.rarityName} ` : ""}${L.grade > 1 ? `G${L.grade} ` : ""}${L.name}${L.enh > 0 ? ` +${L.enh}` : ""}${L.damaged ? "（損壞）" : ""}${L.count > 1 ? ` ×${L.count}` : ""}`;
+  return `${prefix(L, L.grade > 1)}${L.name}${L.enh > 0 ? ` +${L.enh}` : ""}${L.damaged ? "（損壞）" : ""}${L.count > 1 ? ` ×${L.count}` : ""}`;
 }
-function itemButton(item, L, owner) {
+const chatText = (L, text) => `${prefix(L, L.grade > 0 && !text.includes(` G${L.grade}`))}${text}`;
+function itemButton(item, L, owner, text) {
   const b = document.createElement("button");
   b.type = "button";
   b.className = `item r${L.rarity >= 0 ? L.rarity : -1}`;
-  b.textContent = `[${labelText(L)}]`;
+  b.textContent = text;
   b.title = "看道具內容";
-  b.addEventListener("click", () => showDetail(item, L, owner));
+  b.addEventListener("click", () => showDetail(item, owner));
   return b;
 }
-async function showDetail(item, L, owner) {
-  $("d-title").textContent = labelText(L);
-  $("d-text").textContent = "讀取中…";
-  $("detail").hidden = false;
-  const r = await api.detail(item, owner || "");
-  if (r?.text) {
-    // 遊戲視窗的標題（XX 貼的道具）、關閉鈕不用再顯示一次
-    const lines = r.text.split(/\n+/).map((s) => s.trim()).filter((s) => s && s !== "關閉" && !/貼的道具$/.test(s) && s !== "道具");
-    $("d-text").textContent = lines.join("\n");
-  } else $("d-text").textContent = `讀不到內容：${r?.error || "遊戲沒有回應"}`;
+
+// ── 道具卡片：遊戲畫好的畫面＋遊戲的樣式，放在 iframe 裡（不能跑程式），按鈕轉給遊戲按 ──
+let styleLoad = null, detailNo = 0;
+const loadStyle = () => (styleLoad ||= Promise.resolve(api.style()).then((r) => { if (!r?.css) styleLoad = null; return r; }, () => ((styleLoad = null), null)));
+const body = () => $("d-frame").contentDocument;
+async function cardFrame() {
+  const f = $("d-frame");
+  if (f.dataset.ready) return true;
+  const st = await loadStyle();
+  if (!st?.css) return false;
+  await new Promise((ok) => {
+    f.addEventListener("load", ok, { once: true });
+    f.srcdoc = `<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><style id="game"></style><style>
+      html,body{height:auto!important;min-height:0!important;margin:0;background:transparent!important;overflow:hidden!important;position:static!important;touch-action:auto!important}
+      body{color:var(--color-text,#e9e4d8);padding:2px}
+      img{opacity:1!important}[data-icon-loading]{animation:none!important;background:none!important}
+      button,summary,select{cursor:pointer}</style></head><body></body></html>`;
+  });
+  const doc = body();
+  doc.documentElement.className = st.cls || "";
+  doc.getElementById("game").textContent = st.css;
+  doc.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-act]");
+    if (b) act(Number(b.dataset.act));
+    if (ev.target.closest("a")) ev.preventDefault();
+  });
+  doc.addEventListener("change", (ev) => { if (ev.target.matches("select[data-act]")) act(Number(ev.target.dataset.act), ev.target.value); });
+  doc.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeDetail(); });
+  new ResizeObserver(fit).observe(doc.body);
+  f.dataset.ready = "1";
+  return true;
 }
-$("d-close").addEventListener("click", () => ($("detail").hidden = true));
-$("detail").addEventListener("click", (ev) => { if (ev.target === $("detail")) $("detail").hidden = true; });
+function fit() { $("d-frame").style.height = `${Math.ceil(body().body.getBoundingClientRect().height)}px`; }
+function draw(html) {
+  body().body.innerHTML = html;
+  $("d-text").hidden = true;
+  $("d-frame").hidden = false;
+  fit();
+}
+async function act(i, value) {
+  const no = detailNo;
+  const r = await api.act(i, value);
+  if (no === detailNo && r?.html) draw(r.html);
+}
+async function showDetail(item, owner) {
+  const no = ++detailNo;
+  $("d-title").textContent = owner ? `${owner} 貼的道具` : "道具";
+  $("d-text").textContent = "讀取中…";
+  $("d-text").hidden = false;
+  $("d-frame").hidden = true;
+  $("detail").hidden = false;
+  const r = await api.detail(item);
+  const ok = r?.html && (await cardFrame());
+  if (no !== detailNo) return;
+  if (ok) draw(r.html);
+  else $("d-text").textContent = `讀不到內容：${r?.error || (r?.html ? "讀不到遊戲的樣式" : "遊戲沒有回應")}`;
+}
+function closeDetail() {
+  if ($("detail").hidden) return;
+  detailNo++;
+  $("detail").hidden = true;
+  api.closeDetail();
+}
+$("d-close").addEventListener("click", closeDetail);
+$("detail").addEventListener("click", (ev) => { if (ev.target === $("detail")) closeDetail(); });
+addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeDetail(); });
 
 // ── 表情、角色表情、快捷語、貼道具（遊戲 beta-v1.2.2989 聊天框的功能） ──
 let panel = "";

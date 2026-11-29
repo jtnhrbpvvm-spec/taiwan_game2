@@ -102,12 +102,19 @@ function showHuntInfo(st) {
   const info = $("hunt-info");
   if (!mapId) info.textContent = "預設返回最後狩獵區；進入狩獵地圖後會自動記錄。各帳號獨立保存。";
   else if (!map) info.textContent = `${id ? "指定地圖" : "最後狩獵區"}：${name}。地圖與怪物等級資料尚未取得，連線後會更新。`;
-  else info.textContent = `${id ? "指定地圖" : "最後狩獵區"}：${name}｜地區怪物 ${mapLevels(map)}；主要怪物 ${mapLevels(map, true)}。`;
+  else info.textContent = `${st.teamMap ? "組隊練功中，跟隊伍同步" : id ? "指定地圖" : "最後狩獵區"}：${name}｜地區怪物 ${mapLevels(map)}；主要怪物 ${mapLevels(map, true)}。`;
 }
 
 function fillHuntMaps(st) {
   const sel = $("sup-hunt");
-  const want = sel.dataset.initialized ? sel.value : st.settings.supply.huntMap || "";
+  const saved = st.settings.supply.huntMap || "";
+  // 已儲存的地圖在別處改了（組隊練功、自己練功）：跟著換；不然留著使用者正在選的
+  const synced = sel.dataset.saved !== undefined && sel.dataset.saved !== saved;
+  const want = st.teamMap || (sel.dataset.initialized && !synced ? sel.value : saved);
+  if (synced || (st.teamMap && sel.value !== st.teamMap)) delete $("sup-mob").dataset.initialized;
+  sel.dataset.saved = saved;
+  sel.disabled = !!st.teamMap;
+  sel.title = st.teamMap ? "組隊練功中：跟隊伍的地圖同步，要換請到「組隊練功」" : "";
   const maps = st.huntMaps || [];
   const key = JSON.stringify([maps, st.lastHuntMap]);
   if (sel.dataset.key !== key) {
@@ -260,7 +267,7 @@ window.autoApi.onStatus(render);
 $("sup-hunt").addEventListener("change", () => { if (latestStatus) { showHuntInfo(latestStatus); fillMobs(latestStatus); } });
 window.addEventListener("petsettings:change",()=>{
   filled=false;ratioFilled=false;latestStatus=null;
-  for(const id of ["sup-town","sup-hunt","sup-mob"]){const el=$(id);el.value="";delete el.dataset.key;delete el.dataset.map;delete el.dataset.initialized;}
+  for(const id of ["sup-town","sup-hunt","sup-mob"]){const el=$(id);el.value="";delete el.dataset.key;delete el.dataset.map;delete el.dataset.saved;delete el.dataset.initialized;}
   $("saved").style.opacity=0;window.autoApi.get().then(render);
 });
 window.autoApi.get().then(render);

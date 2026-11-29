@@ -708,7 +708,7 @@ for (const name of ["game:state", "game:auto-log", "game:chat", "game:pending-st
     if(before){const after=p.teamInfo();if(["status","mapId","mapName","town","dead"].some(k=>before[k]!==after[k]))sendTeamStatus();}
   });
 }
-for (const name of ["auto:get", "codex:char", "codex:set-target", "codex:open-team", "life:get", "life:set", "dismantle:get", "dismantle:set", "dismantle:run", "chat:get", "chat:send","chat:extras", "chat:emote", "chat:say", "chat:item", "chat:detail","idle:get", "idle:set", "idle:share", "pet:asset", "pet:art"]) {
+for (const name of ["auto:get", "codex:char", "codex:set-target", "codex:open-team", "life:get", "life:set", "dismantle:get", "dismantle:set", "dismantle:run", "chat:get", "chat:send","chat:extras", "chat:emote", "chat:say", "chat:item", "chat:detail", "chat:style", "chat:act", "chat:close-detail", "idle:get", "idle:set", "idle:share", "pet:asset", "pet:art"]) {
   ipcMain.handle(name, (e, ...args) => owner(e)?.handlers.get(name)?.(e, ...args));
 }
 

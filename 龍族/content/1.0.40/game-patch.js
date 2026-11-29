@@ -126,6 +126,15 @@ const FINDERS = [
   { keys: ["chatPhrases", "chatEmotes"], re: new RegExp(`(${N})=\\[\`大家好！\`[^\\]]*\\],(${N})=\\[\\{cmd:`) },
   // 「XX 貼的道具」視窗（點聊天裡的道具打開的那個）：getState().showItem(道具格, 誰貼的)／close()
   { keys: ["itemSheet"], re: new RegExp(`(${N})=${N}\\(\\)\\(e=>\\(\\{stack:null,owner:\`\`,peek:null,showItem:`) },
+  // 那個視窗裡的道具內容元件（{stack}）、React 的 jsx 與 createRoot：桌寵對話視窗把同一張卡片另外畫出來（省電掛機、沒登入時遊戲視窗不會出現）
+  { keys: ["itemCard"], res: [
+    new RegExp(`\\$\\{t\\} 貼的道具[\\s\\S]{0,300}?\\.jsx\\)\\((${N}),\\{stack:e\\}\\)`),
+    new RegExp(`function (${N})\\(\\{stack:e,worn:t,classId:n\\}\\)\\{let r=\\(${N}\\(e=>e\\.inventory\\)`),
+  ] },
+  { keys: ["reactDom", "reactJsx"], re: new RegExp(`\\(0,(${N})\\.createRoot\\)\\(${N}\\)\\.render\\(\\(0,(${N})\\.jsx\\)\\(`) },
+  // 聊天裡道具的字：稀有度（0 普通 1 稀有 2 高級 3 傳說 4 史詩）、是不是獨特、稀有度名稱、G 階
+  { keys: ["wearSlots", "rarityOf", "uniqueOf", "rarityNames", "gradeOf"], optional: true,
+    re: new RegExp(`i=${N}\\(n\\[0\\]\\),a=i&&(${N})\\(i\\.wearAble\\)>0,o=(${N})\\(n\\),s=(${N})\\(n\\[0\\]\\),c=s\\?\`獨特\`:o===3\\?\`傳說\`:o===4\\?\`史詩\`:(${N})\\[o\\],l=[\\s\\S]{0,120}?,u=(${N})\\(n\\)`) },
   { keys: ["expProgress"], re: new RegExp(`function (${N})\\(e,t\\)\\{let n=${N}\\(e\\);return\\{current:Math\\.max\\(0,t-n\\.expMin\\),needed:n\\.expMax-n\\.expMin\\+1\\}\\}`) },
 ];
 

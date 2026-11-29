@@ -470,6 +470,22 @@ function sellRules() {
   const own = settings.auto.sell;
   return cleanRules([...(own.enabled ? own.rules : []), ...(sellGlobal.enabled && own.useGlobal ? sellGlobal.rules : [])]);
 }
+/** 組隊練功的地圖、指定怪物同步到自動補給的「補給後前往」（使用者 2026-11-30：第 2 組設了地圖，自動補給還停在舊地圖）。 */
+function teamSupplyMap() {
+  if (!team?.mapId) return null;
+  const maps = game.state?.auto?.huntMaps ?? [];
+  return !maps.length || maps.some((m) => m.id === team.mapId) ? team.mapId : null; // 這隻不能選的地圖就不同步（會害補給失敗）
+}
+function syncTeamMap() {
+  const mapId = teamSupplyMap();
+  if (!mapId) return;
+  const mob = team.mob > 0 ? team.mob : 0;
+  const want = { huntMap: mapId, huntMob: mob, huntMobMap: mob ? mapId : "" };
+  const sup = settings.auto.supply;
+  if (Object.entries(want).every(([k, v]) => sup[k] === v)) return;
+  settings.auto.supply = { ...sup, ...want };
+  saveSettings();
+}
 function sendAuto() {
   if (game.win && !game.win.isDestroyed()) game.win.webContents.send("auto:settings", { ...settings.auto, paused: !!settings.paused, lifeOnly: trainMode() === "life", team, teamLeave, goHunt, nativeTarget, trade, sellRules: sellRules() }, game.shown, settings.lastHuntMap ?? null);
   autoWin?.webContents.send("auto:status", autoStatus());
@@ -482,6 +498,7 @@ function autoStatus() {
     towns: a?.towns ?? [],
     huntMaps: a?.huntMaps ?? [],
     lastHuntMap: game.state?.lastHuntMap ?? settings.lastHuntMap ?? null,
+    teamMap: teamSupplyMap(), // 組隊中：「補給後前往」跟著隊伍，不能另外選
     nation: a?.nation,
     counts: a?.counts ?? null,
     fusable: a?.fusable ?? null,
@@ -541,6 +558,7 @@ function saveAuto(a) {
   if (a?.alloc?.target === null && keep.target) { settings.auto.alloc.target = keep.target; endTarget("canceled"); } // 設定視窗按了「取消目標」
   else settings.auto.alloc.target = keep.target;
   settings.auto.alloc.history = keep.history;
+  syncTeamMap(); // 組隊中：地圖、指定怪物跟隊伍
   if(!a?.supply?.nativeKeepTargets&&(a?.supply?.nativeKeepTargets===false||oldSupply.huntMob!==settings.auto.supply.huntMob||oldSupply.huntMobMap!==settings.auto.supply.huntMobMap))setNativeTarget(settings.auto.supply.huntMobMap||settings.auto.supply.huntMap,settings.auto.supply.huntMob);
   saveSettings();
   sendAuto();
@@ -637,7 +655,8 @@ ipcMain.on("game:chat", (e, c) => {
   if (Array.isArray(c.item) && c.item.length >= 2 && c.item.length <= 20 && c.item.every(Number.isFinite)) {
     entry.item = c.item.slice();
     const l = c.itemLabel || {};
-    entry.itemLabel = { name: String(l.name || "道具").slice(0, 40), rarity: Number.isInteger(l.rarity) ? l.rarity : -1, rarityName: String(l.rarityName || "").slice(0, 4),
+    entry.itemLabel = { name: String(l.name || "道具").slice(0, 40), rarity: Number.isInteger(l.rarity) ? l.rarity : -1, rarityName: String(l.rarityName || "").slice(0, 4), // rarity：5 獨特 4 傳說 3 史詩…
+     
       enh: Number(l.enh) || 0, grade: Number(l.grade) || 0, damaged: !!l.damaged, count: Number(l.count) || 0 };
   }
   // 進房間時遊戲會再送一次頭上的對話：已經有的就不重複
@@ -658,7 +677,7 @@ function openChat() {
     webPreferences: { preload: path.join(__dirname, "chat-preload.js") },
   });
   chatWin.loadFile(path.join(__dirname, "ui", "chat.html"));
-  chatWin.on("closed", () => (chatWin = undefined));
+  chatWin.on("closed", () => { chatWin = undefined; chatCall("cardClose", []); });
 }
 const fromChat = (e) => chatWin && !chatWin.isDestroyed() && e.sender === chatWin.webContents;
 handlers.set("chat:get", (e) => (fromChat(e) ? { name: game.state?.character?.name || "", status: game.state?.status || "connecting", log: chatLog } : null));
@@ -681,8 +700,11 @@ handlers.set("chat:say", (e, i) => (fromChat(e) ? chatCall("say", [intOr(i, -1)]
 handlers.set("chat:item", (e, m) => (fromChat(e) && m ? chatCall("item", [intOr(m.where, -1), intOr(m.index, -1), intOr(m.ch), typeof m.to === "string" ? m.to.slice(0, 32) : ""]) : { error: "not allowed" }));
 handlers.set("chat:detail", (e, m) => {
   if (!fromChat(e) || !m || !Array.isArray(m.item) || m.item.length > 20 || !m.item.every(Number.isFinite)) return { error: "not allowed" };
-  return chatCall("itemDetail", [m.item, typeof m.owner === "string" ? m.owner.slice(0, 32) : ""]);
+  return chatCall("itemDetail", [m.item]);
 });
+handlers.set("chat:style", (e) => (fromChat(e) ? chatCall("cardStyle", []) : null));
+handlers.set("chat:act", (e, m) => (fromChat(e) && m ? chatCall("cardAct", [intOr(m.i, -1), typeof m.value === "string" ? m.value.slice(0, 20) : ""]) : { error: "not allowed" }));
+handlers.set("chat:close-detail", (e) => (fromChat(e) ? chatCall("cardClose", []) : null));
 
 // ── 小百科（ui/codex.html：裝備能力、使用限制；用目前角色的能力標出能不能用） ──
 let codexWin;
@@ -1303,6 +1325,7 @@ function buildMenu() {
     setNativeTarget(mapId,mob){setNativeTarget(mapId,mob);sendAuto();},
     setTeam(t, leave = false) {
       team = t || null;
+      syncTeamMap();
       if (leave) teamLeave = Date.now();
       if (team) logGame(`組隊：${team.role === "leader" ? `當隊長，帶 ${team.members.join("、")} 去「${team.mapName}」` : `當隊員，等 ${team.leader}`}`);
       else if (leave) logGame("組隊：解散");
@@ -1319,6 +1342,7 @@ function buildMenu() {
     setTeamRoom(room, where = {}) {
       if (!team) return;
       team = { ...team, ...where, room, ...(team.role === "member" ? { dest: null } : {}) };
+      syncTeamMap();
       logGame(`組隊：換到「${team.mapName || team.mapId}」${room.kind === "public" ? (room.no ? `公開房 ${room.no}` : room.best ? "人最多的公開房" : "公開房（快速加入）") : "私人房"}`);
       sendAuto();
     },

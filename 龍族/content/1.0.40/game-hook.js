@@ -241,12 +241,28 @@
   const enhOf = (m) => ((m >> 1) & 15) | ((m >> 13) & 16);
   function itemLabel(s) {
     if (!Array.isArray(s) || !s.length) return null;
-    let name = String(s[0]);
-    try { name = window.__rajaGame?.item(s[0])?.name || name; } catch {}
+    const g = window.__rajaGame || {};
+    let name = String(s[0]), def = null;
+    try { def = g.item(s[0]); name = def?.name || name; } catch {}
+    try { if (def && s.length >= 3) name = g.stackName(s, def.name) || name; } catch {}
     const m = s.length > 5 && (s[5] & 1) === 1 ? s[5] : null;
-    if (m === null) return { name, count: s.length === 2 ? s[1] : 0 };
-    const enh = enhOf(m), grade = (m >> 5) & 15, rarity = (m >> 9) & 3;
-    return { name, rarity, rarityName: RARITY[rarity], enh, grade, damaged: (m & 65536) !== 0 };
+    if (m === null && s.length === 2) return { name, count: s[1] };
+    const L = { name, rarity: -1, rarityName: "", enh: m === null ? 0 : enhOf(m), grade: m === null ? 0 : (m >> 5) & 15, damaged: m !== null && (m & 65536) !== 0 };
+    if (m !== null) { L.rarity = (m >> 9) & 3; L.rarityName = RARITY[L.rarity]; }
+    // 顏色、稀有度名稱照遊戲聊天框（r：0 普通 1 稀有 2 高級 3 史詩 4 傳說 5 獨特；不是裝備 -1）
+    try {
+      if (g.rarityOf && def) {
+        if (!(g.wearSlots(def.wearAble) > 0)) { L.rarity = -1; L.rarityName = ""; }
+        else {
+          const r = g.rarityOf(s), unique = g.uniqueOf(s[0]);
+          L.rarity = unique ? 5 : r === 3 ? 4 : r === 4 ? 3 : r;
+          L.rarityName = unique ? "獨特" : r === 3 ? "傳說" : r === 4 ? "史詩" : g.rarityNames[r] || "";
+        }
+        const grade = g.gradeOf(s);
+        L.grade = grade > 0 && (m !== null || grade > 1) ? grade : 0;
+      }
+    } catch {}
+    return L;
   }
   function pushChat(c) {
     let text = String(c.text).slice(0, 240);
@@ -303,27 +319,97 @@
     window.__rajaGame.net.post({ op: "chat", text: "[道具]", item: [where, index], ...(ch ? { ch } : {}), ...(ch === 1 ? { to: String(to).slice(0, 32) } : {}) });
     return {};
   }
-  /** 道具詳細內容：叫遊戲打開「XX 貼的道具」視窗（跟在遊戲裡點聊天的道具一樣），讀出視窗文字後關掉。 */
-  async function chatItemDetail(stack, owner) {
-    const sheet = window.__rajaGame && window.__rajaGame.itemSheet;
-    if (!sheet || !Array.isArray(stack)) return { error: "這一版遊戲讀不到道具內容" };
-    const title = owner ? `${owner} 貼的道具` : "道具";
+  // ---------- 道具卡片（對話視窗看別人貼的裝備，畫面跟遊戲一樣）----------
+  // 用遊戲自己的道具卡片元件畫在畫面外，把畫好的 HTML 交給對話視窗（圖轉成 data:，樣式用遊戲的 CSS，見 chatCardStyle）。
+  // 不開遊戲的道具視窗：省電掛機、遊戲視窗藏著時也讀得到，也不會擋到玩家正在看的畫面。
+  const card = { root: null, box: null, err: "" };
+  const dataUrls = new Map(); // 網址 → Promise<data:…>
+  function toDataUrl(url) {
+    if (!dataUrls.has(url)) {
+      if (dataUrls.size > 200) dataUrls.clear();
+      const p = fetch(url).then(async (r) => {
+        const b = await r.blob();
+        if (!r.ok || /html/.test(b.type)) throw new Error("no file");
+        return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = no; f.readAsDataURL(b); });
+      }).catch(() => { dataUrls.delete(url); return ""; });
+      dataUrls.set(url, p);
+    }
+    return dataUrls.get(url);
+  }
+  async function inlineUrls(text) {
+    const map = new Map();
+    const re = /url\(\s*(?:&quot;|["'])?(\/[^)"'&\s]+|https:\/\/play\.17raja\.com\/[^)"'&\s]+)(?:&quot;|["'])?\s*\)/g;
+    for (const m of text.matchAll(re)) map.set(m[1], null);
+    await Promise.all([...map.keys()].map(async (u) => map.set(u, await toDataUrl(u))));
+    return text.replace(re, (all, u) => (map.get(u) ? `url(${map.get(u)})` : "none"));
+  }
+  const CARD_ACTS = "button,select";
+  async function cardHtml() {
+    // 等圖示載入（讀不到時遊戲自己會改用別張或名字）
+    for (let i = 0; i < 25 && [...card.box.querySelectorAll("img")].some((x) => !x.complete); i++) await sleep(80);
+    await sleep(60);
+    const live = [...card.box.querySelectorAll(CARD_ACTS)];
+    const copy = card.box.cloneNode(true);
+    [...copy.querySelectorAll(CARD_ACTS)].forEach((x, i) => {
+      x.setAttribute("data-act", String(i));
+      if (x.tagName === "SELECT") [...x.options].forEach((o, k) => o.toggleAttribute("selected", k === live[i].selectedIndex));
+    });
+    await Promise.all([...copy.querySelectorAll("img")].map(async (x) => {
+      const d = await toDataUrl(x.src);
+      if (d) x.src = d; else x.removeAttribute("src");
+    }));
+    return inlineUrls(copy.innerHTML);
+  }
+  function chatCardClose() {
+    try { card.root && card.root.unmount(); } catch {}
+    try { card.box && card.box.remove(); } catch {}
+    card.root = card.box = null;
+    return {};
+  }
+  async function chatItemDetail(stack) {
+    const g = window.__rajaGame;
+    if (!g || !g.itemCard || !g.reactDom || !g.reactJsx) return { error: "遊戲改版了，這一版讀不到道具內容" };
+    if (!Array.isArray(stack)) return { error: "沒有道具資料" };
+    chatCardClose();
+    const box = document.createElement("div");
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;left:-10000px;top:0;width:400px;pointer-events:none";
+    document.body.append(box);
+    let err = "";
+    const root = g.reactDom.createRoot(box, { onUncaughtError: (e) => { err = String((e && e.message) || e); } });
+    card.box = box; card.root = root;
     try {
-      sheet.getState().showItem(stack.slice(0, 20), owner || "");
-      let el = null;
-      for (let i = 0; i < 20 && !el; i++) {
-        await new Promise((r) => setTimeout(r, 100));
-        el = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.getAttribute("aria-label") === title && (d.innerText || d.textContent || "").trim().length > title.length);
-      }
-      const text = el ? (el.innerText || el.textContent || "").trim() : "";
-      return text ? { text } : { error: "讀不到道具內容" };
+      root.render(g.reactJsx.jsx(g.itemCard, { stack: stack.slice(0, 20) }));
+      for (let i = 0; i < 40 && !err && !box.firstElementChild; i++) await sleep(50);
+      if (card.box !== box) return { error: "已經改看別件道具" };
+      if (!box.firstElementChild) { chatCardClose(); return { error: err ? `遊戲畫不出這件道具（${err}）` : "遊戲裡沒有這件道具的資料" }; }
+      return { html: await cardHtml() };
     } catch (e) {
+      chatCardClose();
       return { error: String((e && e.message) || e) };
-    } finally {
-      try { sheet.getState().close(); } catch {}
     }
   }
-  Object.defineProperty(window, "__rajaPetChat", { value: Object.freeze({ send: chatSend, extras: chatExtras, emote: chatEmote, say: chatSay, item: chatItem, itemDetail: chatItemDetail }) });
+  /** 卡片上的按鈕（比較身上裝備…）：在畫面外那張真的按下去，回傳新的畫面。 */
+  async function chatCardAct(i, value) {
+    const el = card.box && card.box.querySelectorAll(CARD_ACTS)[i];
+    if (!el) return { error: "這張卡片已經關掉了" };
+    if (el.tagName === "SELECT") {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, String(value));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    } else el.click();
+    await sleep(80);
+    return card.box ? { html: await cardHtml() } : { error: "這張卡片已經關掉了" };
+  }
+  /** 遊戲的樣式（含字型、底圖，網址都換成 data:）。 */
+  async function chatCardStyle() {
+    let css = "";
+    for (const sheet of document.styleSheets) {
+      try { css += [...sheet.cssRules].map((r) => r.cssText).join("\n") + "\n"; } catch {} // 別的網站的樣式（Google 字型）讀不到就算了
+    }
+    if (!css) return { error: "讀不到遊戲的樣式" };
+    return { css: await inlineUrls(css), cls: document.documentElement.className };
+  }
+  Object.defineProperty(window, "__rajaPetChat", { value: Object.freeze({ send: chatSend, extras: chatExtras, emote: chatEmote, say: chatSay, item: chatItem, label: itemLabel, itemDetail: chatItemDetail, cardAct: chatCardAct, cardStyle: chatCardStyle, cardClose: chatCardClose }) });
 
   // ---------- 交給 preload ----------
   let postTimer = 0;
@@ -545,9 +631,11 @@
     }
   }
 
-  /** 要回去的練功地圖：設定指定的 > 現在所在的練功圖 > 最後一次待過的練功圖。 */
+  /** 要回去的練功地圖：組隊中＝隊伍的地圖 > 設定指定的 > 現在所在的練功圖 > 最後一次待過的練功圖。 */
   function huntTarget(cfg) {
     const g = G();
+    const teamMap = TEAM && TEAM.mapId && g.huntMaps?.find(m => m.id === TEAM.mapId);
+    if (teamMap) return { id: teamMap.id, name: teamMap.name };
     const back = cfg?.huntMap || (!S.town && S.mapId) || S.lastHuntMap?.id;
     if (!back) throw new Error("尚未記錄最後狩獵區，請先到狩獵地圖，或在設定中指定地圖");
     if (cfg?.huntMap && (!Array.isArray(g.huntMaps) || !g.huntMaps.some(m => m.id === back))) throw new Error("指定的狩獵地圖目前不在遊戲清單中，請重新選擇");
