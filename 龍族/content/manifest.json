@@ -1,5 +1,5 @@
 {
-  "version": "1.0.24",
+  "version": "1.0.25",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "6170e200b24df9d87d250450b5f33a4c6b3734b505293b72e8128eeb850b8dfb",
-      "size": 72407
+      "sha256": "6d39639dcb27927f84ec626bf33976014bd9056cf37e9b56b287d213282612d2",
+      "size": 73937
     },
     {
       "path": "dismantle-preload.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "5fd69f927cee1b30fc4bdc4e207f2287d49177446a99e6b7c0c93d8f56415f83",
-      "size": 161665
+      "sha256": "83160b5430fd5660588f8c8da069494506c81df7558402b510e6bb4691ad650d",
+      "size": 162925
     },
     {
       "path": "game-patch.js",
@@ -94,8 +94,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "dee5a51dc2817df596666d5d688f80636630ab32687a577bdb6047c13b33f234",
-      "size": 32002
+      "sha256": "1a214ebc0b1eeceffec24e110a55f72e53e939838a6e39d38257115e0e554501",
+      "size": 32412
     },
     {
       "path": "pet-preload.js",
@@ -121,6 +121,16 @@
       "path": "sell-rules.js",
       "sha256": "36fddfc2646c42d2acaa1650a6d96c22f006c85f1d7d237df9d13048d473abdc",
       "size": 1650
+    },
+    {
+      "path": "settings-preload.js",
+      "sha256": "e3f28b16575a6602833eef24692fd260b22c219610458b8851d15a3e1ff1980b",
+      "size": 1792
+    },
+    {
+      "path": "settings-router.js",
+      "sha256": "50ab9722356aebcadffaf76c00913c0b9fbb7f1faf4c037da1773d86d859f697",
+      "size": 2746
     },
     {
       "path": "stat-alloc.js",
@@ -154,13 +164,13 @@
     },
     {
       "path": "ui/auto.html",
-      "sha256": "a0233f794c073ac4a4a2da85cfaab8482bfb4bea2d18760f9cf217c1ac82966d",
-      "size": 9035
+      "sha256": "9e1cda007dec637f04c9b69db811351dfba7d974ec9dbc12f207511d44469727",
+      "size": 9084
     },
     {
       "path": "ui/auto.js",
-      "sha256": "76eb12b4a39460685ec0a5d085cde88bbbc09ab75b077927d6de6aebeacb813b",
-      "size": 13066
+      "sha256": "5723a0dd10aa48262188b8927ffcbcd44a96a2f76bdad228bf5e8113c52c78f3",
+      "size": 13600
     },
     {
       "path": "ui/chat.html",
@@ -184,23 +194,23 @@
     },
     {
       "path": "ui/dismantle.html",
-      "sha256": "36e1b998f4170cf38442ba234a2720e7eb5a3a18605acd4b184eb3ede92acee6",
-      "size": 5491
+      "sha256": "bcd05f1b0ce50e839b5488c30956c85b8ba7daf576ae32a5bdb4afc0d737f8a9",
+      "size": 5540
     },
     {
       "path": "ui/dismantle.js",
-      "sha256": "7cdfb5ec1e61870136ecb9ca206c8dd3b21582e086b40b3a8457eb813416d57a",
-      "size": 9270
+      "sha256": "8df6fd59b0e2aa8ce95b12193a0b308066f74df9fc31aa94ca4a7e3309590211",
+      "size": 9594
     },
     {
       "path": "ui/idle.html",
-      "sha256": "f3a8c7456622ffd5b7986ed79acad72a03092382952c5bf288fd81d0371e33a1",
-      "size": 14473
+      "sha256": "b2801e6c00aa91700736bd6f2318d3d1b3cbe8f9a4f94867ac81e97fd4ca2357",
+      "size": 15067
     },
     {
       "path": "ui/idle.js",
-      "sha256": "dd2f15dfe42af5f656472c8117030c54c33c9616120213be9b5350bcc85247ca",
-      "size": 17498
+      "sha256": "95b005afff0a3aeaa78d69d692375f7a9bd2727bf32a7e54c3cf15d4b2e7225b",
+      "size": 20168
     },
     {
       "path": "ui/inv.html",
@@ -214,13 +224,23 @@
     },
     {
       "path": "ui/life.html",
-      "sha256": "79b5bb0b5932a831ffb20e6dd0bd1e9f1976a762c7f46926a02c31d421220a28",
-      "size": 6504
+      "sha256": "f24517d036827b95a7ffd030850c428030638224c88e4cf35cade21e136a8017",
+      "size": 6553
     },
     {
       "path": "ui/life.js",
-      "sha256": "ea3feba49dabd968637a1416d822f48a8b3a07f8b259c1b423fa3088c344aa69",
-      "size": 11258
+      "sha256": "c7996afc100b55916b7da7ec409244b417f711e1a2f07c99e2b8a8375f40ba6c",
+      "size": 11612
+    },
+    {
+      "path": "ui/settings-switcher.js",
+      "sha256": "ce6bebe3bcbace2bc6b7ce4c9d4891b8c8670619a8594873a9ca93f96ddbccfb",
+      "size": 3324
+    },
+    {
+      "path": "ui/support-overlap.js",
+      "sha256": "b7c7d531403dd97951e1a25c8bd8c7a69cab699edf1410b211d30533d7cc0c59",
+      "size": 2056
     },
     {
       "path": "ui/team.html",
