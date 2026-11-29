@@ -1,0 +1,823 @@
+"use strict";
+const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, globalShortcut, powerMonitor } = require("electron");
+// 關掉 Windows 的「視窗被遮住就停畫」判斷：它會卡在「被遮住」，桌寵就整隻不見（使用者 2026-11-29）
+app.commandLine?.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+const fs = require("fs");
+const path = require("path");
+const accounts = require("./accounts");
+const createCompanion = require("./companion");
+const sellRules = require("./sell-rules");
+// 匿名啟動計數：每次主程式啟動只回報一次，不含帳號、角色或存檔。
+let startupCounted = false;
+function countStartup() {
+  if (startupCounted || process.env.NODE_ENV === "test" || process.argv.includes("--selftest")) return;
+  startupCounted = true;
+  try {
+    const url = new URL("https://taiwangame2.goatcounter.com/count");
+    url.searchParams.set("p", "/程式/龍族桌寵/啟動");
+    url.searchParams.set("t", "程式：龍族桌寵啟動");
+    url.searchParams.set("e", "true");
+    url.searchParams.set("rnd", Math.random().toString(36).slice(2));
+    const request = require("https").get(url, { timeout: 5000 }, response => response.resume());
+    request.on("timeout", () => request.destroy());
+    request.on("error", () => {}); // 離線或計數服務失敗不影響啟動。
+    request.on("socket", socket => socket.unref());
+  } catch (_) {}
+}
+
+const MAX_PETS = 5;
+const pets = new Map();
+let tray, accountsWin, selected = null, quitting = false;
+let lastInfo;
+let snapTimer, petCheckTimer, guildAcceptTimer, guideTimer, guiding = 0;
+const guildAuto=require("./guild-auto")({pets,isQuitting:()=>quitting});
+const rosterFile = () => path.join(app.getPath("userData"), "active-pets.json");
+const owner = e => [...pets.values()].find(p => p.owns(e.sender));
+const activePet = () => pets.get(selected) || pets.values().next().value;
+function saveRoster() { fs.writeFileSync(rosterFile(), JSON.stringify([...pets.keys()])); }
+function accountsInfo() {
+  return { accounts: accounts.all(), pets: [...pets.values()].map(p => p.info()), maxPets: MAX_PETS };
+}
+function changed() {
+  if (quitting) return;
+  // 有桌寵才巡查（桌寵不見了會自己叫回來，見 checkPets）
+  if (pets.size && !petCheckTimer) petCheckTimer = setInterval(checkPets, PET_CHECK_MS);
+  else if (!pets.size && petCheckTimer) { clearInterval(petCheckTimer); petCheckTimer = undefined; }
+  if(pets.size&&!guildAcceptTimer)guildAcceptTimer=setInterval(()=>guildAuto.tick().catch(()=>{}),5000);
+  else if(!pets.size&&guildAcceptTimer){clearInterval(guildAcceptTimer);guildAcceptTimer=undefined;}
+  // 找隊友：兩隻以上才要互相轉座標
+  if(pets.size>1&&!guideTimer)guideTimer=setInterval(()=>guideRelay().catch(()=>{}),2000);
+  else if(pets.size<2&&guideTimer){clearInterval(guideTimer);guideTimer=undefined;}
+  const info = accountsInfo();
+  const key = JSON.stringify(info);
+  if (key !== lastInfo) accountsWin?.webContents.send("accounts:changed", info);
+  lastInfo = key;
+  tray?.setToolTip(`龍族桌寵（${pets.size}/${MAX_PETS}）`);
+}
+/** 每 2 秒把同一間房的桌寵座標互相轉一次（死亡、回補後離太遠時，桌寵靠這個帶角色走回隊友旁邊）。 */
+async function guideRelay() {
+  if (quitting || Date.now() - guiding < 10000) return; // 上一輪還沒回來（網頁重新載入時可能永遠不回）：最多等 10 秒
+  guiding = Date.now();
+  try {
+    const list = [...pets.values()].filter((p) => p.info().status === "ingame");
+    if (list.length < 2) return;
+    const at = await Promise.all(list.map((p) => p.guidePos().catch(() => null)));
+    await Promise.all(list.map((p, i) => {
+      if (!at[i]) return null;
+      const mates = at.filter((m, k) => k !== i && m && m.room === at[i].room);
+      return mates.length ? p.guideSet(mates).catch(() => {}) : null;
+    }));
+  } finally { guiding = 0; }
+}
+function closePet(id) {
+  const pet = pets.get(id);
+  if (!pet) return;
+  if (currentTrade && (currentTrade.fromId === id || currentTrade.toId === id)) endTrade("error", "有一隻桌寵關掉了");
+  for(const group of [1,2]){
+    const slot=teamSlot(group),active=slot.current||slot.pending||slot.saved;
+    if(active?.leaderId===id)stopTeam(group);
+    else if(active?.memberIds.includes(id)){
+      for(const field of ["current","pending","saved","draft"])if(slot[field]?.memberIds)slot[field]={...slot[field],memberIds:slot[field].memberIds.filter(m=>m!==id)};
+      if(slot.current)pets.get(slot.current.leaderId)?.setTeamMembers(slot.current.memberIds.map(m=>pets.get(m)?.teamInfo().name).filter(Boolean));
+      saveTeam(group);
+    }
+  }
+  pets.delete(id); pet.dispose();
+  ensureVisiblePet();
+  if(!pets.size&&trainingWin&&!trainingWin.isDestroyed())trainingWin.destroy();
+  saveRoster(); changed();
+  if (!pets.size && !quitting) openAccounts();
+}
+function openPet(id, restoring = false) {
+  if (id !== null && !accounts.find(id)) throw new Error("找不到這個帳號");
+  const existing = pets.get(id);
+  if (existing) { selected = id; existing.show(); return existing; }
+  if (pets.size >= MAX_PETS) throw new Error("最多同時開啟五隻桌寵，請先關閉其中一隻");
+  if (!restoring && id !== null && pets.size === 1 && pets.has(null) && !pets.get(null).info().character) {
+    pets.get(null).dispose(); pets.delete(null);
+  }
+  const usedSlots = new Set([...pets.values()].map(p => p.slot));
+  const slot = [0, 1, 2, 3, 4].find(n => !usedSlots.has(n));
+  const pet = createCompanion({ accountId: id, slot, onChange: changed, onClose: () => closePet(id), managerMenu: () => managerMenu(id), openTraining, onTeamLog: sendTeamStatus, openTeam: (preset) => openTeam({ ...preset, petId: id }) });
+  pet.slot = slot; pets.set(id, pet); selected = id;
+  pet.start(); pet.setSellGlobal(sellGlobal()); saveRoster(); changed();
+  return pet;
+}
+// 外殼（boot.js）給的自動更新；直接用 electron main.js 跑的舊方式沒有外殼，就沒有更新
+const shell = global.petShell;
+/** 全部桌寵共用的選單項目，各隻桌寵的右鍵選單照分類拿去放（companion.js buildMenu）。 */
+const shownPets = () => [...pets.values()].filter(p => !p.hidden());
+function ensureVisiblePet() {
+  if(quitting||!pets.size||shownPets().length)return;
+  const first=pets.values().next().value;
+  if(first.show())selected=first.accountId;
+}
+function hidePet(id) {
+  const p=pets.get(id);
+  if(!p||p.hidden())return false;
+  // 每次執行都重算，不只靠選單 disabled，舊選單也不能隱藏最後一隻。
+  if(shownPets().length<=1)return false;
+  p.hide();
+  if(selected===id)selected=shownPets()[0]?.accountId??null;
+  return true;
+}
+function showAllPets(){for(const p of pets.values())p.show();}
+function managerMenu(forPetId) {
+  return {
+    recall: { label: "桌寵不見了？全部叫回來", enabled: !!pets.size, click: recallPets },
+    update: shell ? shell.updates.menuItem() : null,
+    team: { label: "練功整合設定…", enabled: !!pets.size, click: () => openTraining("team", forPetId === undefined ? selected : forPetId) },
+    guild: { label: "公會管理與邀請…", enabled: !!pets.size, click: () => openTraining("guild", forPetId === undefined ? selected : forPetId) },
+    inv: { label: currentTrade ? "物品欄與交易（交易中）…" : "物品欄與交易…", click: openInv },
+    // 開關、登入、隱藏／顯示桌寵都在這個視窗（使用者 2026-11-30：原本的「其他桌寵」子選單、「桌寵顯示／隱藏」拿掉）
+    manage: { label: `桌寵管理（${pets.size}/${MAX_PETS}）…`, click: openAccounts },
+  };
+}
+
+// ── 桌寵不見了：自動巡查＋手動叫回 ──────────────────────────
+// 使用者 2026-11-29：別的程式接管電腦操作之後，三隻桌寵都從桌面消失、背景照跑。當時視窗都在原位、也在最上層，
+// 但 Chromium 以為被遮住（visibilityState＝hidden）停畫；叫醒後顯示卡程式那層還是壞的（一次只畫得出兩隻，
+// 重建／改大小一隻就換另一隻不見），只有顯示卡程式重開＋重建視窗才全部回來（實測，遊戲不會斷線）。
+const PET_CHECK_MS = 15000;
+const PET_MIN_FRAMES = 40; // 15 秒畫不到這麼多格（正常上千格）＝停畫了
+const GPU_RESTART_GAP_MS = 60 * 60 * 1000; // 自動重開顯示卡程式最多一小時一次（短時間太多次 Chromium 會整個改用軟體畫）
+const PET_REBUILD_GAP_MS = 5 * 60 * 1000;
+let petSeen = new Map(), petBad = new Map(), lastGpuRestart = 0, lastPetRebuild = 0, checkingPets = false;
+/** 重開顯示卡程式；重開後各隻桌寵會自己重建視窗（companion.js 的 child-process-gone）。 */
+function restartGpu() {
+  const gpu = app.getAppMetrics().find((m) => m.type === "GPU");
+  if (!gpu) return false;
+  try { process.kill(gpu.pid); } catch { return false; }
+  lastGpuRestart = Date.now();
+  return true;
+}
+function revivePets(why, gap) {
+  petSeen.clear(); petBad.clear();
+  const now = Date.now(), first = pets.values().next().value;
+  if (now - lastGpuRestart >= gap && restartGpu()) { first?.log(`${why}：重開顯示卡程式，桌寵視窗跟著重建`); return; }
+  for (const p of pets.values()) p.rebuild(why);
+}
+/** 玩家自己按的：一分鐘內只重開一次顯示卡程式，其餘只重建視窗。 */
+function recallPets() { showAllPets(); lastPetRebuild = Date.now(); revivePets("手動叫回桌寵", 60000); }
+async function checkPets() {
+  if (checkingPets || quitting) return;
+  checkingPets = true;
+  try {
+    // 鎖定、螢幕關掉（沒人在用電腦）的時候本來就不會畫，不算
+    if (powerMonitor && (powerMonitor.getSystemIdleState(60) === "locked" || powerMonitor.getSystemIdleTime() > 120)) { petSeen.clear(); petBad.clear(); return; }
+    let stuck = false;
+    for (const p of [...pets.values()]) {
+      if(p.hidden()){petSeen.delete(p);petBad.delete(p);continue;}
+      const h = await p.petHealth();
+      const old = petSeen.get(p);
+      if (!h) { petSeen.delete(p); petBad.delete(p); continue; }
+      petSeen.set(p, { ...h, at: Date.now() });
+      // 剛換視窗、或距離上次看太久／太短（剛睡醒）：這次只記
+      if (!old || old.win !== h.win || Date.now() - old.at > PET_CHECK_MS * 2 || Date.now() - old.at < PET_CHECK_MS / 2) { petBad.delete(p); continue; }
+      const bad = h.hidden || h.frames - old.frames < PET_MIN_FRAMES;
+      petBad.set(p, bad ? (petBad.get(p) || 0) + 1 : 0);
+      if (petBad.get(p) >= 2) stuck = true;
+    }
+    if (!stuck || quitting || Date.now() - lastPetRebuild < PET_REBUILD_GAP_MS) return;
+    lastPetRebuild = Date.now();
+    revivePets("桌寵畫面停住了", GPU_RESTART_GAP_MS);
+  } finally { checkingPets = false; }
+}
+/** 系統匣選單用的平鋪版本。 */
+function managerList() {
+  const m = managerMenu();
+  return [m.recall, m.update,m.team, m.guild, m.inv, m.manage].filter(Boolean);
+}
+function openAccounts() {
+  if (accountsWin && !accountsWin.isDestroyed()) { accountsWin.show(); accountsWin.focus(); return; }
+  accountsWin = new BrowserWindow({
+    width: 760, height: 700, minWidth: 650, title: "桌寵管理", autoHideMenuBar: true,
+    icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "accounts-preload.js") },
+  });
+  accountsWin.loadFile(path.join(__dirname, "ui", "accounts.html"));
+  accountsWin.on("closed", () => { accountsWin = undefined; });
+}
+const fromAccounts = e => accountsWin && !accountsWin.isDestroyed() && e.sender === accountsWin.webContents;
+function accountAction(name, action) {
+  ipcMain.handle(name, (e, value) => {
+    if (!fromAccounts(e)) return { error: "not allowed" };
+    try { const extra = action(value) || {}; changed(); return { ...extra, ...accountsInfo() }; }
+    catch (err) { return { error: err.message, ...accountsInfo() }; }
+  });
+}
+accountAction("accounts:list", () => ({}));
+accountAction("accounts:save", a => {
+  const existing = a?.id && accounts.find(a.id);
+  if (existing && pets.has(a.id) && existing.username.toLowerCase() !== String(a.username).trim().toLowerCase()) {
+    throw new Error("請先關閉這個帳號的桌寵，再修改登入帳號");
+  }
+  return { ok: true, account: accounts.upsert(a || {}) };
+});
+accountAction("accounts:remove", id => { closePet(id); accounts.remove(id); });
+accountAction("accounts:use", id => { openPet(id); });
+accountAction("accounts:close", id => { closePet(id); });
+// 隱藏／顯示桌面上的娃娃（背景照跑）；至少留一隻看得到
+accountAction("accounts:visible", req => {
+  const p=pets.get(req?.id??null);if(!p)throw new Error("這隻桌寵沒有開著");
+  if(req.on===true){if(!p.show())throw new Error("桌寵還沒準備好，請稍後再試");}
+  else if(!p.hidden()&&!hidePet(p.accountId))throw new Error("至少要留一隻桌寵顯示");
+});
+accountAction("accounts:login", id => { openPet(id).login(); });
+accountAction("accounts:finish-login", id => { pets.get(id)?.finishLogin(); });
+accountAction("accounts:show-game", id => { const p = openPet(id); selected = id; p.toggleGame(); });
+
+// ── 組隊練功（ui/team.html）：指定一隻當隊長、勾選其他桌寵當隊員 ──
+// 隊長桌寵建隊、邀請隊員，到齊（最多等 2 分鐘）後帶隊進私人房；隊員桌寵先回主城等邀請、自動接受、跟上隊長的房間，
+// 倒下復活、補給完都回同一間（細節在 game-hook.js 的 teamTick）。只放記憶體，重開桌寵就結束。
+let teamWin, teamTimer, selectedTeamGroup=1;
+const teamGroups=[null,{current:null,pending:null,saved:null,draft:null},{current:null,pending:null,saved:null,draft:null}];
+const teamSlot=(group=selectedTeamGroup)=>teamGroups[group];
+const teamIds=t=>t?[t.leaderId,...(t.memberIds||[])]:[];
+function teamConflict(ids,group){
+  for(const other of [1,2])if(other!==group){
+    const slot=teamSlot(other),used=new Set([slot.current,slot.pending,slot.saved,slot.draft].flatMap(teamIds));
+    const id=ids.find(id=>used.has(id));if(id!==undefined)return {id,group:other};
+  }
+  return null;
+}
+function teamStatus() {
+  const slot=teamSlot();
+  return {pets:[...pets.values()].map(p=>p.teamInfo()),groupId:selectedTeamGroup,team:slot.current,draft:slot.draft,pending:slot.pending,
+    teams:[1,2].map(groupId=>{const s=teamSlot(groupId);return {groupId,team:s.current||s.pending||s.saved,draft:s.draft,active:!!s.current};})};
+}
+function sendTeamStatus() {
+  if (teamWin && !teamWin.isDestroyed()) teamWin.webContents.send("team:status", teamStatus());
+}
+/** preset＝從小百科「打怪掉落」點過來：{ petId, mapName, mobName }，帶入那隻桌寵、地圖、怪物（使用者 2026-11-23）。 */
+function openTeam(preset) { return openTraining("team", preset?.petId ?? selected, preset); }
+// 同一個視窗切換頁面，各頁仍使用原本的設定與驗證。
+let trainingWin, trainingTab = "team", trainingTarget;
+const TRAINING_TABS = new Set(["team","solo","auto","idle","guild"]);
+function isTraining(sender) { return !!trainingWin && !trainingWin.isDestroyed() && sender === trainingWin.webContents; }
+function openTraining(tab = "team", targetId = selected, preset) {
+  if(!TRAINING_TABS.has(tab))return;
+  if(pets.has(targetId))trainingTarget=targetId;
+  else if(!pets.has(trainingTarget))trainingTarget=pets.keys().next().value;
+  const previous=trainingTab;trainingTab=tab;
+  let created=false;
+  if(!trainingWin||trainingWin.isDestroyed()){
+    created=true;
+    const win=trainingWin=new BrowserWindow({width:760,height:840,title:"練功與公會設定",autoHideMenuBar:true,
+      icon:path.join(__dirname,"build","icon.png"),webPreferences:{preload:path.join(__dirname,"training-preload.js")}});
+    win.webContents.setAudioMuted(true);
+    teamWin=win;teamTimer=setInterval(sendTeamStatus,2000);
+    win.on("closed",()=>{if(trainingWin===win){trainingWin=undefined;teamWin=undefined;clearInterval(teamTimer);}});
+  }
+  const win=trainingWin;
+  const sendPreset=()=>{if(preset&&trainingWin===win&&!win.isDestroyed()&&trainingTab==="team")win.webContents.send("team:preset",preset);};
+  if(created||previous!==tab){
+    if(preset)win.webContents.once("did-finish-load",()=>setTimeout(sendPreset,300));
+    win.loadFile(path.join(__dirname,"ui",tab+".html"));
+  }else {if(tab==="auto"||tab==="idle"||tab==="solo")win.webContents.send("training:target",trainingTarget);sendPreset();}
+  win.show();win.focus();
+}
+const fromTeam=(e,req)=>isTraining(e.sender)&&trainingTab==="team"&&(req?.groupId===undefined||req.groupId===selectedTeamGroup);
+const requestedGroup=req=>req?.groupId??selectedTeamGroup;
+ipcMain.handle("training:context",e=>isTraining(e.sender)?{tab:trainingTab,targetId:trainingTarget}:null);
+ipcMain.handle("training:open",(e,tab)=>{if(!isTraining(e.sender)||!TRAINING_TABS.has(tab))return {error:"not allowed"};openTraining(tab,trainingTarget);return {};});
+// 設定頁直接讀取遊戲原生指定怪物，勾選立即同步，無須另選「沿用」。
+ipcMain.handle("training:targets",async(e,req)=>{
+  if(!isTraining(e.sender)||!["team","solo","auto"].includes(trainingTab))return {error:"not allowed"};
+  const onTeam=trainingTab==="team",group=requestedGroup(req),slot=teamSlot(group);
+  if(onTeam&&(!slot||group!==selectedTeamGroup))return {error:"組別已切換，請重新讀取"};
+  if(trainingTab==="team"&&teamConflict([req?.petId],group))return {error:"這隻桌寵已在另一組"};
+  const pet=pets.get(req?.petId);
+  if(!pet||!["get","set"].includes(req?.method))return {error:"找不到這隻桌寵"};
+  if(trainingTab!=="team"&&req.petId!==trainingTarget)return {error:"設定頁已切換桌寵，請重新讀取"};
+  if(req.method==="get")return pet.nativeTargetsCall("get");
+  const map=pet.teamInfo().huntMaps.find(m=>m.id===req.mapId),list=req.monsters;
+  if(!map||!Array.isArray(list)||list.length>32||list.some(n=>!Number.isInteger(n)||!map.monsters.some(m=>m.no===n)))return {error:"指定怪物不在這張地圖"};
+  const result=await pet.nativeTargetsCall("set",map.id,[...new Set(list)]);
+  if(result?.error||!result?.available)return result;
+  if(onTeam&&slot.current?.leaderId===req.petId){
+    for(const id of slot.current.memberIds)pets.get(id)?.setNativeTarget(map.id,list);
+  }
+  return result;
+});
+function stopTeam(group=selectedTeamGroup){
+  const slot=teamSlot(group);if(!slot)return;
+  for(const id of teamIds(slot.current))pets.get(id)?.setTeam(null,true);
+  slot.current=null;slot.pending=null;slot.saved=null;slot.draft=null;
+  if(!teamGroups.slice(1).some(s=>s.current)){clearInterval(teamRelayTimer);teamRelayTimer=undefined;}
+  persistTeams();
+}
+// 舊版單組 team.json 自動放到第 1 組；兩組各自儲存、恢復，不會互相搶桌寵。
+const teamFile=()=>path.join(app.getPath("userData"),"team.json");
+let teamResumeTimer;
+function persistTeams(){
+  const groups=[1,2].map(group=>{const s=teamSlot(group);return {team:s.saved,draft:s.draft};});
+  try{if(groups.some(g=>g.team||g.draft))fs.writeFileSync(teamFile(),JSON.stringify({version:2,selectedGroup:selectedTeamGroup,groups}));else fs.rmSync(teamFile(),{force:true});}catch{}
+  if(groups.some(g=>g.team)&&!teamResumeTimer)teamResumeTimer=setInterval(resumeTeamTick,3000);
+  else if(!groups.some(g=>g.team)&&teamResumeTimer){clearInterval(teamResumeTimer);teamResumeTimer=undefined;}
+}
+function saveTeam(group=selectedTeamGroup){
+  const slot=teamSlot(group);slot.saved=slot.current?{...slot.current,dest:null}:slot.pending?{...slot.pending,dest:null}:null;persistTeams();
+}
+function petReady(id){const p=pets.get(id)?.teamInfo();return p&&p.status==="ingame"&&p.name?p:null;}
+function applyTeam(t,memberIds,group=selectedTeamGroup){
+  const slot=teamSlot(group),leader=pets.get(t.leaderId),L=petReady(t.leaderId);
+  const map=L?.huntMaps.find(m=>m.id===t.mapId);if(!slot||!leader||!L||!map||teamConflict([t.leaderId,...memberIds],group))return false;
+  const members=memberIds.map(petReady);if(members.some(m=>!m))return false;
+  const shared={mapId:map.id,mob:t.mob||0,bossFirst:t.bossFirst===true,spot:t.spot!==false,room:t.room||{kind:"private",rev:0}};
+  slot.current={...t,memberIds,mapName:map.name,dest:null};
+  leader.setTeam({role:"leader",members:members.map(m=>m.name),mapName:map.name,...shared});
+  for(const id of memberIds)pets.get(id).setTeam({role:"member",leader:L.name,...shared});
+  startTeamRelay();sendTeamStatus();return true;
+}
+function resumeTeamTick(){
+  if(quitting)return;
+  for(const group of [1,2]){
+    const slot=teamSlot(group);
+    if(slot.pending&&!slot.current){
+      const t=slot.pending;if(!petReady(t.leaderId))continue;
+      const open=t.memberIds.filter(id=>pets.has(id));if(!open.length||open.some(id=>!petReady(id)))continue;
+      if(applyTeam(t,open,group)){slot.pending=null;pets.get(t.leaderId)?.say?.("第 "+group+" 組已自動接回組隊練功");}
+    }else if(slot.current&&slot.saved?.leaderId===slot.current.leaderId){
+      const late=slot.saved.memberIds.filter(id=>!slot.current.memberIds.includes(id)&&petReady(id));
+      if(late.length)applyTeam(slot.current,[...slot.current.memberIds,...late],group);
+    }
+  }
+}
+function loadTeam(){
+  let data;try{data=JSON.parse(fs.readFileSync(teamFile(),"utf8"));}catch{return;}
+  const groups=data.version===2&&Array.isArray(data.groups)?data.groups:[{team:data}];
+  for(const group of [1,2]){
+    const entry=groups[group-1],slot=teamSlot(group);if(!entry)continue;
+    const valid=t=>t&&Array.isArray(t.memberIds)&&typeof t.mapId==="string";
+    const t=valid(entry.team)?entry.team:null,draft=valid(entry.draft)?entry.draft:null;
+    if(teamConflict([...teamIds(t),...teamIds(draft)],group))continue;
+    slot.saved=t;slot.pending=t;slot.draft=draft;
+  }
+  if([1,2].includes(data.selectedGroup))selectedTeamGroup=data.selectedGroup;
+  if(teamGroups.slice(1).some(s=>s.saved)&&!teamResumeTimer)teamResumeTimer=setInterval(resumeTeamTick,3000);
+}
+ipcMain.handle("team:select",(e,group)=>{
+  if(!fromTeam(e)||![1,2].includes(group))return {error:"組別不正確"};selectedTeamGroup=group;persistTeams();sendTeamStatus();return teamStatus();
+});
+ipcMain.handle("team:draft",(e,req)=>{
+  if(!fromTeam(e,req))return {error:"組別已切換，請重新讀取"};
+  const group=requestedGroup(req),slot=teamSlot(group);if(slot.current||slot.pending)return teamStatus();
+  const ids=[req?.leaderId,...(Array.isArray(req?.memberIds)?req.memberIds:[])];
+  if(ids.some(id=>!pets.has(id))||new Set(ids).size!==ids.length)return {error:"請選擇不同的桌寵"};
+  const conflict=teamConflict(ids,group);if(conflict)return {error:"這隻桌寵已在第 "+conflict.group+" 組，不能重複選擇"};
+  const info=pets.get(req.leaderId).teamInfo();if(req.mapId&&!info.huntMaps.some(m=>m.id===req.mapId))return {error:"地圖不正確"};
+  slot.draft={leaderId:req.leaderId,memberIds:ids.slice(1),mapId:req.mapId||"",mob:Number(req.mob)||0,bossFirst:req.bossFirst===true,spot:req.spot!==false,room:cleanTeamRoom(req.room,0)};
+  persistTeams();sendTeamStatus();return teamStatus();
+});
+ipcMain.handle("team:get", (e) => (fromTeam(e) ? teamStatus() : null));
+ipcMain.handle("team:start", (e, req) => {
+  if (!fromTeam(e,req)) return { error: "組別已切換，請重新讀取" };
+  const group=requestedGroup(req),slot=teamSlot(group);
+  const leader = pets.get(req?.leaderId ?? null);
+  const L = leader?.teamInfo();
+  if (!L || L.status !== "ingame" || !L.name) return { error: "隊長的桌寵還沒進到遊戲" };
+  if(!Array.isArray(req.memberIds)||new Set([req.leaderId,...req.memberIds]).size!==req.memberIds.length+1)return {error:"同一隻桌寵不能重複選擇"};
+  const memberIds = (Array.isArray(req.memberIds) ? req.memberIds : []).filter((id) => id !== req.leaderId && pets.has(id));
+  const members = memberIds.map((id) => pets.get(id).teamInfo());
+  if (!members.length) return { error: "至少要勾一隻其他桌寵當隊員" };
+  const notReady = members.filter((m) => m.status !== "ingame" || !m.name);
+  if (notReady.length) return { error: `這幾隻還沒進到遊戲：${notReady.map((m) => m.label).join("、")}` };
+  if (members.length > 7) return { error: "遊戲隊伍最多 8 人" };
+  const map = L.huntMaps.find((m) => m.id === req.mapId);
+  if (!map) return { error: "請選要去的練功地圖" };
+  // 指定怪物（這張圖的怪，0＝不指定）、倒下復活後走回倒下的地方（使用者 2026-11-22 加在組隊頁）
+  const mobNo = Math.max(0,Number(req.mob)||0);
+  const mob = mobNo && (map.monsters || []).find((m) => m.no === mobNo);
+  if (mobNo && !mob) return { error: "指定的怪物不在這張地圖" };
+  const spot = req.spot !== false;
+  const room = cleanTeamRoom(req.room, 0);
+  if (room.kind === "public" && members.length + 1 > 16) return { error: "公開房最多 16 人" };
+  const conflict=teamConflict([req.leaderId,...memberIds],group);
+  if(conflict)return {error:"桌寵已在第 "+conflict.group+" 組，不能重複加入"};
+  stopTeam(group);
+  slot.draft={...req,leaderId:req.leaderId,memberIds,mapId:map.id,room};
+  slot.current = { leaderId: req.leaderId, memberIds, mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "", bossFirst: req.bossFirst === true, spot, room, dest: null, startedAt: Date.now() };
+  const shared = { mapId: map.id, mob: mob ? mob.no : 0, bossFirst: req.bossFirst === true, spot, room };
+  leader.setTeam({ role: "leader", members: members.map((m) => m.name), mapName: map.name, ...shared });
+  for (const id of memberIds) pets.get(id).setTeam({ role: "member", leader: L.name, ...shared });
+  const nativeList=Number(req.mob)===-1&&leader.teamInfo().nativeTargets?.available?leader.teamInfo().nativeTargets.byMap[map.id]||[]:null;
+  for(const id of [req.leaderId,...memberIds])if(Number(req.mob)!==-1||Array.isArray(nativeList))pets.get(id)?.setNativeTarget(map.id,nativeList||(mob?mob.no:0));
+  startTeamRelay();
+  saveTeam(group);
+  sendTeamStatus();
+  return {};
+});
+// 公開房組隊（使用者 2026-11-23）：遊戲自己去公開房不會通知隊友，所以由主程式把隊長進的公開房房號轉給隊員。
+// room＝{ kind:"private" } 或 { kind:"public", no:房號（0＝快速加入） }；rev＝第幾次指定（組隊中換房間 +1）
+function cleanTeamRoom(r, rev) {
+  // best＝自動進人數最多、擠得下全隊的公開房（使用者 2026-11-23）；skip＝這次不要挑的房號（隊員進不去的那間）
+  if (r && r.kind === "public" && r.best) return { kind: "public", no: 0, best: true, rev, ...(Number(r.skip) > 0 ? { skip: Math.floor(Number(r.skip)) } : {}) };
+  if (r && r.kind === "public") return { kind: "public", no: Math.max(0, Math.min(1e6, Math.floor(Number(r.no) || 0))), rev };
+  return { kind: "private", rev };
+}
+let teamRelayTimer;
+function startTeamRelay() {
+  clearInterval(teamRelayTimer);
+  teamRelayTimer = setInterval(() => {
+    if(!teamGroups.slice(1).some(s=>s.current)){clearInterval(teamRelayTimer);teamRelayTimer=undefined;return;}
+    for(const group of [1,2]){
+      const slot=teamSlot(group);if(!slot.current)continue;
+    const L = pets.get(slot.current.leaderId)?.teamInfo();
+    // 自動進人最多的房間：隊員連續進不了隊長那間（滿了／解散了）→ 隊長換一間人最多、擠得下全隊的
+    const cd = slot.current.dest;
+    if (slot.current.room.best && cd && Date.now() > (slot.current.stuckAt || 0) + 60000 &&
+        slot.current.memberIds.some((id) => pets.get(id)?.teamInfo()?.teamStuck === cd.no)) {
+      slot.current.stuckAt = Date.now();
+      const room = cleanTeamRoom({ kind: "public", best: true, skip: cd.no }, (slot.current.room.rev || 0) + 1);
+      Object.assign(slot.current, { room, dest: null });
+      const where = { mapId: slot.current.mapId, mapName: slot.current.mapName, mob: slot.current.mob || 0 };
+      for (const id of [slot.current.leaderId, ...slot.current.memberIds]) pets.get(id)?.setTeamRoom(room, where);
+      saveTeam(group);
+      sendTeamStatus();
+      continue;
+    }
+    const tr = slot.current.room.kind === "public" && L?.teamRoom && L.teamRoom.rev === slot.current.room.rev ? L.teamRoom : null;
+    const dest = tr ? { mapId: tr.mapId, no: tr.no, code: tr.code } : null;
+    if (!dest || JSON.stringify(dest) === JSON.stringify(slot.current.dest)) continue;
+    slot.current.dest = dest;
+    for (const id of slot.current.memberIds) pets.get(id)?.setTeamDest(dest);
+    sendTeamStatus();
+    }
+  }, 2000);
+}
+// 組隊中隊長換房間：私人房／公開房 N／快速加入，隊員跟著過去
+ipcMain.handle("team:room", (e, req) => {
+  if (!fromTeam(e,req)) return { error: "組別已切換，請重新讀取" };
+  const group=requestedGroup(req),slot=teamSlot(group);
+  if (!slot.current) return { error: "沒有在組隊" };
+  const room = cleanTeamRoom(req, (slot.current.room?.rev || 0) + 1);
+  if (room.kind === "public" && slot.current.memberIds.length + 1 > 16) return { error: "公開房最多 16 人" };
+  // 組隊中也能換地圖（使用者 2026-11-23：「去哪練功」組隊中選不了）；指定怪物不在新地圖就改不指定
+  const L = pets.get(slot.current.leaderId)?.teamInfo();
+  const map = (L?.huntMaps || []).find((m) => m.id === (req?.mapId || slot.current.mapId));
+  if (!map) return { error: "請選要去的練功地圖" };
+  const mobNo = Math.max(0,Number(req?.mob ?? slot.current.mob)||0);
+  const mob = mobNo && (map.monsters || []).find((m) => m.no === mobNo);
+  Object.assign(slot.current, { room, dest: null, mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "" });
+  const where = { mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0 };
+  pets.get(slot.current.leaderId)?.setTeamRoom(room, where);
+  for (const id of slot.current.memberIds) pets.get(id)?.setTeamRoom(room, where);
+  const nativeList=Number(req.mob)===-1?L?.nativeTargets?.byMap?.[map.id]||[]:null;
+  if(req.mob!==undefined)for(const id of [slot.current.leaderId,...slot.current.memberIds])pets.get(id)?.setNativeTarget(map.id,nativeList||(mob?mob.no:0));
+  saveTeam(group);
+  sendTeamStatus();
+  return {};
+});
+/** 把第 group 組現在的隊長／隊員身分送給每隻桌寵（轉移隊長用）。 */
+function sendTeamRoles(group,handover){
+  const c=teamSlot(group).current,nameOf=id=>pets.get(id)?.teamInfo().name;
+  const shared={mapId:c.mapId,mapName:c.mapName,mob:c.mob||0,bossFirst:c.bossFirst===true,spot:c.spot!==false,room:c.room,handover};
+  pets.get(c.leaderId)?.setTeam({role:"leader",members:c.memberIds.map(nameOf).filter(Boolean),...shared});
+  for(const id of c.memberIds)pets.get(id)?.setTeam({role:"member",leader:nameOf(c.leaderId),...shared,dest:c.dest||null});
+}
+// 轉移隊長（使用者 2026-11-30：每個隊員後面一個按鈕）：先讓全隊換好身分（換的途中不會以為跟錯隊伍而離隊），再由舊隊長在遊戲裡交棒；沒成功就換回來
+ipcMain.handle("team:transfer",async(e,req)=>{
+  if(!fromTeam(e,req))return {error:"組別已切換，請重新讀取"};
+  const group=requestedGroup(req),slot=teamSlot(group),c=slot?.current,to=req?.memberId;
+  if(!c)return {error:"沒有在組隊"};
+  if(slot.transferring)return {error:"正在轉移隊長，請稍等"};
+  if(!c.memberIds.includes(to))return {error:"只能轉給這一組的隊員"};
+  const from=c.leaderId,F=pets.get(from)?.teamInfo(),T=petReady(to);
+  if(!F||F.status!=="ingame"||!F.name)return {error:"現在的隊長還沒連上遊戲"};
+  if(!T)return {error:"這隻桌寵還沒進到遊戲"};
+  if(!T.huntMaps.some(m=>m.id===c.mapId))return {error:`${T.name} 不能去「${c.mapName}」`};
+  const before={leaderId:from,memberIds:c.memberIds,room:c.room};
+  const swap=(leaderId,memberIds,a,b)=>{
+    Object.assign(c,{leaderId,memberIds});
+    if(slot.draft)Object.assign(slot.draft,{leaderId,memberIds});
+    sendTeamRoles(group,{from:a,to:b,until:Date.now()+60000,dest:c.room?.kind==="public"?c.dest:null});
+    sendTeamStatus();
+  };
+  slot.transferring=true;
+  try{
+    // 指定房號的公開房：以全隊現在真正在的那間為準（原本那間滿了時隊長會換別間）
+    if(c.room?.kind==="public"&&!c.room.best&&c.dest)c.room={...c.room,no:c.dest.no};
+    swap(to,c.memberIds.map(id=>id===to?from:id),F.name,T.name);
+    const r=await pets.get(from).partyTransfer(T.name);
+    if(slot.current!==c)return {error:"轉移途中這一組已經解散"};
+    if(r?.error){
+      if(pets.has(from)&&c.leaderId===to&&c.memberIds.includes(from)){c.room=c.room?.rev===before.room?.rev?before.room:c.room;swap(from,c.memberIds.map(id=>id===from?to:id),T.name,F.name);}
+      return {error:`轉移隊長沒成功：${r.error}`};
+    }
+    saveTeam(group);sendTeamStatus();
+    return {name:T.name};
+  }finally{slot.transferring=false;}
+});
+// 讀某張地圖的公開房（用指定那隻桌寵的遊戲連線）
+// 組隊中勾選 BOSS 優先立即套用，不重建隊伍，也不重新進房。
+ipcMain.handle("team:priority",(e,value)=>{
+  const req=typeof value==="object"&&value!==null?value:null,on=req?req.on:value;
+  if(!fromTeam(e,req))return {error:"not allowed"};
+  const group=requestedGroup(req),slot=teamSlot(group);
+  if(!slot.current)return {error:"沒有在組隊"};
+  if(typeof on!=="boolean")return {error:"設定不正確"};
+  slot.current.bossFirst=on;
+  for(const id of [slot.current.leaderId,...slot.current.memberIds])pets.get(id)?.setTeamPriority(on);
+  saveTeam(group);sendTeamStatus();return {};
+});
+ipcMain.handle("team:rooms", async (e, req) => {
+  if (!fromTeam(e,req)) return { error: "not allowed" };
+  const pet = pets.get(req?.petId ?? null);
+  if (!pet) return { error: "找不到這隻桌寵" };
+  if (typeof req.mapId !== "string" || !req.mapId) return { error: "請選地圖" };
+  return pet.listRooms(req.mapId, req.after);
+});
+// 自己練功：每次只修改一隻桌寵，不改其他桌寵的地圖，也不解散其餘隊伍。
+const fromSolo=e=>isTraining(e.sender)&&trainingTab==="solo";
+ipcMain.handle("solo:get",e=>fromSolo(e)?{...teamStatus(),targetId:trainingTarget}:null);
+ipcMain.handle("solo:select",(e,id)=>{if(!fromSolo(e)||!pets.has(id))return {error:"找不到這隻桌寵"};trainingTarget=id;return {};});
+ipcMain.handle("solo:start",(e,req)=>{
+  if(!fromSolo(e))return {error:"not allowed"};
+  const p=pets.get(req?.petId),info=p?.teamInfo();
+  if(!info||info.status!=="ingame"||!info.name)return {error:"這隻桌寵尚未進入遊戲"};
+  const map=info.huntMaps.find(m=>m.id===req.mapId);
+  if(!map)return {error:"請選擇這隻桌寵能前往的地圖"};
+  const mobNo=Math.max(0,Number(req.mob)||0),mob=mobNo&&(map.monsters||[]).find(m=>m.no===mobNo);
+  if(mobNo&&!mob)return {error:"指定怪物不在這張地圖"};
+  for(const group of [1,2]){
+    const slot=teamSlot(group),active=slot.current||slot.pending;
+    if(active?.leaderId===req.petId)return {error:"這隻桌寵是第 "+group+" 組隊長，請先解散該組再自己練功"};
+  }
+  for(const group of [1,2]){
+    const slot=teamSlot(group);
+    if(![slot.current,slot.pending,slot.saved,slot.draft].some(t=>teamIds(t).includes(req.petId)))continue;
+    for(const field of ["current","pending","saved","draft"]){
+      const t=slot[field];if(!t)continue;
+      if(t.leaderId===req.petId&&field==="draft")slot.draft=null;
+      else slot[field]={...t,memberIds:t.memberIds.filter(id=>id!==req.petId)};
+    }
+    if(slot.current){pets.get(slot.current.leaderId)?.setTeamMembers(slot.current.memberIds.map(id=>pets.get(id)?.teamInfo().name).filter(Boolean));saveTeam(group);}
+    else persistTeams();
+  }
+  p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:req.bossFirst===true,spot:req.spot!==false,keepNativeTargets:Number(req.mob)===-1});
+  trainingTarget=req.petId;sendTeamStatus();return {name:info.name,mapName:map.name};
+});
+// 舊頁面不可再把多隻桌寵一起改成相同地點。
+ipcMain.handle("team:solo",()=>({error:"請使用「自己練功」分頁，分別設定各隻桌寵"}));
+ipcMain.handle("team:stop",(e,req)=>{
+  if(!fromTeam(e,req))return {error:"組別已切換，請重新讀取"};
+  const group=requestedGroup(req),slot=teamSlot(group);
+  if(!slot.current)for(const id of teamIds(slot.draft))if(!teamConflict([id],group)&&pets.get(id)?.teamInfo().party)pets.get(id).setTeam(null,true);
+  stopTeam(group);sendTeamStatus();return {};
+});
+
+// ── 物品欄與指定交易（ui/inv.html）：看每隻角色的背包、身上裝備；選物品＋金幣交給另一隻 ──
+// 給的桌寵回主城（tradeGive），主程式把它的房號轉給收的桌寵（tradeTake 用房號進同一間、走過去），
+// 兩邊用遊戲自己的交易（邀請、放物品、雙方 OK）。收的一方只在物品件數、金幣跟指定的一樣時才按 OK。只放記憶體。
+let invWin, invTimer, currentTrade = null, tradeSeq = 0;
+const tradeLog = []; // 最近的交易結果（最多 20 筆）
+// ── 自動販售：「全部桌寵」的規則（sell-global.json）、遊戲送來的道具分類清單（item-catalog.json，下拉選單用） ──
+const globalSellFile = () => path.join(app.getPath("userData"), "sell-global.json");
+const catalogFile = () => path.join(app.getPath("userData"), "item-catalog.json");
+let sellGlobalCache, catalogCache;
+function sellGlobal() {
+  if (!sellGlobalCache) { try { sellGlobalCache = sellRules.cleanGlobal(JSON.parse(fs.readFileSync(globalSellFile(), "utf8"))); } catch { sellGlobalCache = sellRules.cleanGlobal({}); } }
+  return sellGlobalCache;
+}
+function setSellGlobal(g) {
+  sellGlobalCache = sellRules.cleanGlobal(g);
+  try { fs.writeFileSync(globalSellFile(), JSON.stringify(sellGlobalCache, null, 1)); } catch {}
+  for (const p of pets.values()) p.setSellGlobal(sellGlobalCache);
+}
+function catalog() {
+  if (catalogCache === undefined) { try { catalogCache = JSON.parse(fs.readFileSync(catalogFile(), "utf8")); } catch { catalogCache = null; } }
+  return catalogCache;
+}
+ipcMain.on("game:catalog", (e, c) => {
+  if (!owner(e) || !c || !Array.isArray(c.items) || c.items.length > 5000) return;
+  const items = c.items.filter((r) => Array.isArray(r) && r.length === 4 && Number.isInteger(r[0]) && typeof r[1] === "string" && typeof r[2] === "string" && typeof r[3] === "string")
+    .map((r) => [r[0], r[1].slice(0, 40), r[2].slice(0, 20), r[3].slice(0, 30)]);
+  const cats = Object.fromEntries(Object.entries(c.cats || {}).filter(([k, v]) => sellRules.SELL_CATS.includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 10)]));
+  catalogCache = { cats, items, at: Date.now() };
+  try { fs.writeFileSync(catalogFile(), JSON.stringify(catalogCache)); } catch {}
+});
+function invStatus() {
+  return { pets: [...pets.values()].map((p) => p.invInfo()), trade: currentTrade, history: tradeLog, sellGlobal: sellGlobal() };
+}
+function sendInvStatus() {
+  if (invWin && !invWin.isDestroyed()) invWin.webContents.send("inv:status", invStatus());
+}
+function openInv() {
+  if (invWin && !invWin.isDestroyed()) { invWin.show(); invWin.focus(); return; }
+  invWin = new BrowserWindow({
+    width: 980, height: 780, title: "物品欄與交易", autoHideMenuBar: true,
+    icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "inv-preload.js") },
+  });
+  invWin.loadFile(path.join(__dirname, "ui", "inv.html"));
+  invTimer = setInterval(() => { if (invWin && !invWin.isDestroyed() && !currentTrade) sendInvStatus(); }, 3000);
+  invWin.on("closed", () => { invWin = undefined; clearInterval(invTimer); invTimer = undefined; });
+}
+const fromInv = (e) => invWin && !invWin.isDestroyed() && e.sender === invWin.webContents;
+function endTrade(result, text) {
+  if (!currentTrade) return;
+  const t = currentTrade;
+  currentTrade = null;
+  clearInterval(tradeTimer); tradeTimer = undefined;
+  for (const id of [t.fromId, t.toId]) pets.get(id)?.setTrade(null);
+  tradeLog.unshift({ at: Date.now(), from: t.fromName, to: t.toName, items: t.items.map((i) => i.label), gold: t.gold, result, text });
+  tradeLog.splice(20);
+  sendInvStatus();
+}
+// 交易進行中：把給的那隻的房號轉給收的那隻；兩邊都做完（或有一邊失敗）就結束
+// 計時器只在交易中開著（endTrade 會關），物品欄視窗的更新也只在視窗開著時跑：桌寵全關後不留計時器
+let tradeTimer;
+function startTradeWatch() { if (!tradeTimer) tradeTimer = setInterval(tradeWatch, 1000); }
+function tradeWatch() {
+  if (!currentTrade) { clearInterval(tradeTimer); tradeTimer = undefined; return; }
+  const t = currentTrade, giver = pets.get(t.fromId), taker = pets.get(t.toId);
+  if (!giver || !taker) return endTrade("error", "有一隻桌寵關掉了");
+  const g = giver.invInfo().trade, r = taker.invInfo().trade;
+  const gs = g?.id === t.id ? g : null, rs = r?.id === t.id ? r : null;
+  if (gs?.meet?.mapId && JSON.stringify(t.meet) !== JSON.stringify(gs.meet)) { t.meet = gs.meet; taker.setTrade({ ...t.takeJob, meet: gs.meet }); }
+  // 收的一方在主城走到旁邊、準備好了，才叫給的一方發邀請
+  if (rs?.ready && !t.ready) { t.ready = true; giver.setTrade({ ...t.giveJob, ready: true }); }
+  if (gs?.error || rs?.error) return endTrade("error", (gs?.error && gs.step) || rs.step);
+  if (gs?.ok && rs?.ok) return endTrade("ok", "交易成功");
+  if (Date.now() - t.startedAt > 10 * 60 * 1000) return endTrade("error", "超過 10 分鐘沒有完成，已取消");
+  sendInvStatus();
+}
+ipcMain.handle("inv:get", (e) => (fromInv(e) ? invStatus() : null));
+ipcMain.handle("inv:warehouse",async(e,req)=>{
+  if(!fromInv(e))return {error:"not allowed"};
+  const pet=pets.get(req?.petId);
+  if(!pet||pet.info().status!=="ingame")return {ready:false,error:"這隻桌寵尚未進入遊戲"};
+  if(!["get","move"].includes(req?.method)||!["personal","guild"].includes(req?.kind))return {error:"不允許的倉庫操作"};
+  if(req.method==="move"&&currentTrade&&[currentTrade.fromId,currentTrade.toId].includes(req.petId))return {error:"這隻桌寵正在交易，請先完成交易"};
+  const result=await pet.warehouseCall(req.method,{kind:req.kind,action:req.action,slot:req.slot,n:req.n,sig:req.sig,characterId:req.characterId,guildId:req.guildId});
+  if(pets.get(req.petId)!==pet)return {error:"這隻桌寵已關閉"};
+  sendInvStatus();return result;
+});
+// 物品欄的遊戲圖示：內容都是遊戲自己畫好的 HTML（見 game-hook.js）
+const itemsPet = (e, id) => (fromInv(e) ? pets.get(id ?? null) : null);
+ipcMain.handle("inv:slots", (e, id, list) => itemsPet(e, id)?.itemsCall("slots", Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(0, 120) : []) ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:hover", (e, id, sig, where) => itemsPet(e, id)?.itemsCall("hover", String(sig).slice(0, 300), String(where || "").slice(0, 10)) ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:figure", (e, id) => itemsPet(e, id)?.itemsCall("figure") ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:style", (e, id) => itemsPet(e, id)?.itemsCall("style") ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:catalog", (e) => (fromInv(e) ? catalog() : null));
+// 改販售設定：scope "global"＝全部桌寵；其他＝那隻桌寵的 accountId（"null" 是沒有帳號的那隻）
+ipcMain.handle("inv:sell-set", (e, scope, cfg) => {
+  if (!fromInv(e)) return { error: "not allowed" };
+  if (scope === "global") setSellGlobal(cfg);
+  else { const p = pets.get(scope === "null" ? null : scope); if (!p) return { error: "找不到這隻桌寵" }; p.setSell(cfg); }
+  sendInvStatus();
+  return {};
+});
+ipcMain.handle("inv:trade", (e, req) => {
+  if (!fromInv(e)) return { error: "not allowed" };
+  if (currentTrade) return { error: "已經有一筆交易在進行，先等它完成或取消" };
+  const giver = pets.get(req?.fromId ?? null), taker = pets.get(req?.toId ?? null);
+  if (!giver || !taker || giver === taker) return { error: "請選要交給哪一隻桌寵" };
+  const G = giver.invInfo(), T = taker.invInfo();
+  for (const p of [G, T]) {
+    if (p.status !== "ingame" || !p.name) return { error: `${p.label} 還沒進到遊戲` };
+    if ((p.level || 0) < 25) return { error: `${p.name} 等級未滿 25，遊戲不能交易` };
+  }
+  const bag = G.inv?.bag || [];
+  const items = (Array.isArray(req.items) ? req.items : []).map((it) => bag.find((b) => b && b.slot === it.slot && b.sig === it.sig)).filter(Boolean);
+  if (items.length !== (req.items || []).length) return { error: "有選的物品已經不在背包裡了，請重新選" };
+  if (items.length > 20) return { error: "一次最多交易 20 格物品" };
+  const gold = Math.max(0, Math.floor(Number(req.gold) || 0));
+  if (gold > (G.inv?.gold || 0)) return { error: `${G.name} 的金幣不夠` };
+  if (!items.length && !gold) return { error: "請選物品或填金幣" };
+  const id = `t${Date.now()}-${++tradeSeq}`;
+  const giveJob = { id, role: "give", to: T.name, items: items.map((i) => ({ slot: i.slot, sig: i.sig, name: i.name })), gold };
+  const takeJob = { id, role: "take", from: G.name, count: items.length, gold, meet: null };
+  currentTrade = { id, fromId: req.fromId ?? null, toId: req.toId ?? null, fromName: G.name, toName: T.name, gold, startedAt: Date.now(), takeJob, giveJob,
+    items: items.map((i) => ({ ...i, label: `${i.name}${i.n > 1 ? ` ×${i.n}` : ""}` })) };
+  giver.setTrade(giveJob);
+  taker.setTrade(takeJob);
+  startTradeWatch();
+  sendInvStatus();
+  return {};
+});
+ipcMain.handle("inv:cancel", (e) => { if (!fromInv(e)) return { error: "not allowed" }; endTrade("canceled", "手動取消"); return {}; });
+
+// 公會操作只接受整合設定視窗，對象限目前開啟的桌寵。
+const fromGuild = e => isTraining(e.sender) && trainingTab === "guild";
+ipcMain.handle("guild:get",async e=>{
+  if(!fromGuild(e))return {error:"not allowed"};
+  const rows=await Promise.all([...pets.values()].map(async p=>{
+    const details=p.info().status==="ingame"?await p.guildCall("get"):{ready:false};
+    return {...details,...p.info()};
+  }));
+  return {pets:rows,targetId:trainingTarget};
+});
+ipcMain.handle("guild:invite",async(e,req)=>{
+  if(!fromGuild(e))return {error:"not allowed"};
+  const from=pets.get(req?.fromId),to=pets.get(req?.toId);
+  if(!from||!to||from===to)return {error:"請選擇兩隻不同的桌寵"};
+  const a=from.info(),b=to.info();
+  if(a.status!=="ingame"||b.status!=="ingame"||!b.character)return {error:"兩隻桌寵都必須先進入遊戲"};
+  const result=await from.guildCall("invite",b.character);
+  if(result?.sent)await guildAuto.tick();
+  return result;
+});
+ipcMain.handle("guild:answer",async(e,req)=>{
+  if(!fromGuild(e))return {error:"not allowed"};
+  const p=pets.get(req?.petId);
+  if(!p||p.info().status!=="ingame"||typeof req.accept!=="boolean")return {error:"桌寵已關閉或尚未進入遊戲"};
+  return p.guildCall("answer",{invite:req.invite,accept:req.accept});
+});
+
+// 設定頁可在同一視窗切換已開啟桌寵；其餘 IPC 仍只影響自己的帳號。
+const settingsRouter = require("./settings-router")({ pets, owner: e => {
+  if(isTraining(e.sender)&&["auto","idle"].includes(trainingTab))return {accountId:trainingTarget,settingsKind:()=>trainingTab};
+  return owner(e);
+} });
+ipcMain.handle("settings:context", e => settingsRouter.context(e.sender));
+ipcMain.handle("settings:select", (e,id) => {
+  const result=settingsRouter.select(e.sender,id);
+  if(!result?.error&&isTraining(e.sender))trainingTarget=id;
+  return result;
+});
+ipcMain.handle("settings:call", (e,request) => settingsRouter.call(e.sender,request));
+
+// 依來源視窗路由，遊戲和桌寵的訊息只能影響自己的帳號。
+for (const name of ["game:state", "game:auto-log", "game:chat", "game:pending-storage", "game:saved-prefs", "game:prefs", "auto:set", "pet:interactive", "pet:toggle-game", "pet:menu"]) {
+  ipcMain.on(name, (e, ...args) => {
+    const p = owner(e);
+    if (!p) { if (name === "game:pending-storage" || name === "game:saved-prefs") e.returnValue = null; return; }
+    if (name === "pet:menu" || name === "pet:toggle-game") selected = p.accountId;
+    const before=name==="game:state"?p.teamInfo():null;
+    p.events.get(name)?.(e, ...args);
+    if(before){const after=p.teamInfo();if(["status","mapId","mapName","town","dead"].some(k=>before[k]!==after[k]))sendTeamStatus();}
+  });
+}
+for (const name of ["auto:get", "codex:char", "codex:set-target", "codex:open-team", "life:get", "life:set", "dismantle:get", "dismantle:set", "dismantle:run", "chat:get", "chat:send","chat:extras", "chat:emote", "chat:say", "chat:item", "chat:detail", "chat:style", "chat:act", "chat:close-detail", "idle:get", "idle:set", "idle:share", "pet:asset", "pet:art"]) {
+  ipcMain.handle(name, (e, ...args) => owner(e)?.handlers.get(name)?.(e, ...args));
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on("second-instance", openAccounts);
+  app.whenReady().then(() => {
+    countStartup();
+    accounts.load();
+    loadTeam();
+    let roster;
+    try { roster = JSON.parse(fs.readFileSync(rosterFile(), "utf8")); } catch {}
+    if (!Array.isArray(roster)) {
+      let old;
+      try { old = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "pet-settings.json"), "utf8")); } catch {}
+      roster = [old?.account && accounts.find(old.account) ? old.account : null];
+      if (old && roster[0]) {
+        const dest = path.join(app.getPath("userData"), `pet-settings-${roster[0]}.json`);
+        if (!fs.existsSync(dest)) fs.writeFileSync(dest, JSON.stringify(old));
+      }
+    }
+    // 剛啟動只開一隻：帳號清單裡的第一個帳號（不寫死哪個帳號，給其他玩家用也一樣；清單沒有帳號才用上次開著的）；
+    // 要多開由玩家自己到「桌寵管理」一隻一隻加（使用者 2026-11-21 指定）
+    const main = accounts.all()[0]?.id;
+    const first = main ?? [...new Set(roster)].find(id => id === null || accounts.find(id));
+    if (first !== undefined) openPet(first, true);
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 }));
+    const trayMenu = () => Menu.buildFromTemplate([
+      ...managerList(), { type: "separator" },
+      ...[...pets.values()].map(p => ({ label: p.info().label, submenu: p.menu() })),
+      { type: "separator" }, { label: "結束全部桌寵", click: () => app.quit() },
+    ]);
+    tray.on("click", openAccounts);
+    tray.on("right-click", () => tray.popUpContextMenu(trayMenu()));
+    globalShortcut.register("Control+Alt+R", () => activePet()?.toggleGame());
+    globalShortcut.register("Control+Alt+P", () => activePet()?.focusMode());
+    changed();
+    if (shell) {
+      // 更新的消息由目前選到的那隻桌寵講
+      shell.updates.start({ say: (text) => activePet()?.say(text) });
+      // 啟動 20 秒還好好的：告訴外殼這一份內容能跑（新下載的版本才不會被當成壞的退回去）
+      setTimeout(() => { if (!quitting) shell.markHealthy(); }, 20000);
+    }
+    if (!pets.size || process.argv.includes("--accounts")) openAccounts();
+    if (process.argv.includes("--show-game")) activePet()?.toggleGame();
+    if (process.argv.includes("--open-auto")) activePet()?.openAutoSettings();
+    if (process.argv.includes("--open-idle")) activePet()?.openIdleSettings();
+    if (process.argv.includes("--login")) activePet()?.login();
+    if (process.argv.includes("--snap")) {
+      let capturing = false;
+      snapTimer = setInterval(async () => {
+        if (capturing || quitting) return;
+        capturing = true;
+        try {
+          const dir = app.getPath("userData");
+          let first = true;
+          for (const p of pets.values()) {
+            await p.snapshot(dir, `-${p.accountId || "legacy"}`);
+            if (first) { await p.snapshot(dir); first = false; }
+          }
+          if (accountsWin) fs.writeFileSync(path.join(dir, "snap-accounts.png"), (await accountsWin.webContents.capturePage()).toPNG());
+        } catch (err) { console.error("snap", err.message); }
+        finally { capturing = false; }
+      }, 10000);
+    }
+  });
+}
+app.on("before-quit", () => { quitting = true; clearInterval(snapTimer); clearInterval(petCheckTimer); clearInterval(guildAcceptTimer); clearInterval(guideTimer); clearInterval(teamRelayTimer); clearInterval(teamResumeTimer); for (const p of pets.values()) p.dispose(); });
+app.on("will-quit", () => globalShortcut.unregisterAll());
+app.on("window-all-closed", () => {});
