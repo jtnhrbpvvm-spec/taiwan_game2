@@ -8,6 +8,11 @@
 
 const N = "[\\w$]+"; // 一個名字
 const FINDERS = [
+  // 公會倉庫：舊版沒有此功能時略過；沿用遊戲原生的數量和權限檢查。
+  { keys: ["guildBoxPutLimit"], optional: true, re: /function ([\w$]+)\(e,t,n\)\{let r=t\.bag\[n\];return!r\?\.length\|\|/ },
+  { keys: ["guildBoxPutReason"], optional: true, re: /function ([\w$]+)\(e,t,n\)\{let r=t\.bag\[n\];if\(!r\?\.length\)return\x60空格\x60;/ },
+  { keys: ["guildBoxTakeLimit"], optional: true, re: /function ([\w$]+)\(e,t,n\)\{let r=e\.slots\[n\];return r\?\.length\?/ },
+  { keys: ["guildBoxTakeReason"], optional: true, re: /function ([\w$]+)\(e,t,n,r,i\)\{return [\w$]+\(e,r,i\)\|\|\(/ },
   // 遊戲的連線物件：request({op,…}) 會自己編號、等回應
   { keys: ["net"], re: new RegExp(`(${N})=new ${N}\\(\\{onState:`) },
   // 點怪物鎖定實體，以及實體第10欄的首領種類（只選 boss，不把菁英當首領）。
@@ -130,7 +135,7 @@ function patchBoot(code) {
   for (const f of FINDERS) {
     let m = null;
     for (const re of f.res || [f.re]) if ((m = code.match(re))) break; // 有好幾種樣式的：依序試，第一個找到的算
-    f.keys.forEach((k, i) => (m ? (found[k] = m[i + 1]) : missing.push(k)));
+    f.keys.forEach((k, i) => (m ? (found[k] = m[i + 1]) : !f.optional && missing.push(k)));
     if (m && f.wrap) wraps[f.keys[0]] = f.wrap;
   }
   // 每個各自 try：萬一某個名字不在最外層（拿不到），不會連累其他的

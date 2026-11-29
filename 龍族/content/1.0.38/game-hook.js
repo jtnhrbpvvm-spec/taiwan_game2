@@ -1742,6 +1742,16 @@
     if(JSON.stringify(current.byMap[mapId]||[])!==JSON.stringify(list))setUpkeep({targetMonstersByMap:byMap});
     return {ok:true};
   }
+  function writeUserNativeTargets(mapId,monsters){
+    const result=writeNativeTargets(mapId,monsters);
+    const cmd=AUTO?.nativeTarget;
+    if(result.ok&&cmd?.mapId===mapId){
+      nativeCommandDone=cmd.id;
+      const id=G()?.state?.().character?.id;
+      if(id&&typeof localStorage!=="undefined")localStorage.setItem("idle:petTargetsCommand:"+id,cmd.id);
+    }
+    return result;
+  }
   let nativeCommandDone="",nativeMigrated=false;
   function syncNativeTargets(){
     if(!nativeTargets().available)return false;
@@ -1772,6 +1782,7 @@
     return true;
   }
 
+  Object.defineProperty(window,"__rajaPetTargets",{value:Object.freeze({get:nativeTargets,set:writeUserNativeTargets})});
   function huntTargetSettings() {
     if(TEAM)return {huntMob:TEAM.mob||0,huntMobMap:TEAM.mapId||"",huntBossFirst:TEAM.bossFirst===true,huntBossMap:TEAM.mapId||""};
     return AUTO?.supply||{};
@@ -2394,6 +2405,94 @@
     } catch {} finally { guildBusy = false; }
   }
 
+  // 倉庫操作只由物品頁明確觸發，不自動重送存取，物品改變時必須重新選擇。
+  let warehouseBusy = false;
+  const warehouseErrors = { GUILD_NONE:"這個角色沒有公會",GUILD_BOX_FORMAL:"正式公會才能使用公會倉庫",GUILD_BOX_CHANGED:"倉庫內容已變動，請重新整理後選擇",GUILD_BOX_FULL:"公會倉庫已滿",GUILD_BOX_NEW:"入會滿 3 天才能取出",GUILD_BOX_QUOTA:"今天的取出件數已用完",GUILD_BOX_ITEM:"這種道具不能放進公會倉庫",GUILD_BOX_TOWN:"要在主城才能存取公會倉庫",BAG_FULL:"背包已滿",BOX_FULL:"個人倉庫已滿",ITEM_LOCKED:"物品已鎖定",ITEM_BOUND:"物品已綁定",INVALID_SLOT:"格子內容已變動，請重新選擇" };
+  const warehouseError = e => warehouseErrors[errText(e)] || errText(e) || "倉庫操作未完成，請重新整理確認結果";
+  function warehouseItem(stack,slot){
+    if(!Array.isArray(stack)||!stack.length)return null;
+    const g=G(),label=itemLabel(stack);let tags=[];
+    try{tags=g.itemTags?.(stack)||[];}catch{}
+    return {slot,no:stack[0],name:label?.name||g.item?.(stack[0])?.name||"#"+stack[0],n:stack.length===2?stack[1]:1,tags:tags.map(String),sig:JSON.stringify(stack)};
+  }
+  async function warehouseRead(kind,same){
+    const g=G(),response=await timed(g.net.request({op:"guild"}),20000,"確認公會資格");same();
+    if(response?.op!=="guild")throw Error("讀不到公會資格，請重新整理");
+    guildReceive(response);
+    const guild=response.info||null,inv=invNow();if(!inv)throw Error("背包資料尚未載入");
+    let box=null,error="";
+    if(kind==="guild"&&guild){
+      if(guild.formal!==1)error="正式公會才能使用公會倉庫";
+      else{const r=await timed(g.net.request({op:"guildBox"}),20000,"讀取公會倉庫");same();if(r?.op!=="guildBox"||!r.box)throw Error("讀不到公會倉庫資料");box=r.box;}
+    }
+    const rows=kind==="guild"?(box?.slots||[]):inv.box||[];
+    const view={ready:true,kind,characterId:g.state().character.id,guildId:guild?.id??null,canGuild:!!guild,guildName:guild?.name||"",town:!!S.town,
+      cap:kind==="guild"?(box?.cap||0):(inv.box?.length||90),left:box?.left??null,bag:[],stored:[],error:kind==="guild"&&!guild?"這個角色沒有公會":error,
+      note:kind==="guild"?"公會取出的物品會綁定，不能交易；資格與額度依遊戲規則。":"個人倉庫依遊戲方式整格存取；操作時會走到主城銀行。"};
+    const label=(stack,slot,action)=>{
+      const item=warehouseItem(stack,slot);if(!item)return null;
+      let reason=!S.town?"請先回主城":S.dead?"倒下時不能存取":"",limit=item.n;
+      if(kind==="guild"){
+        if(!guild||!box){reason=view.error||"公會倉庫尚未就緒";limit=0;}
+        else if(action==="put"){
+          if(!g.guildBoxPutReason||!g.guildBoxPutLimit){reason="遊戲公會倉庫介面尚未就緒";limit=0;}
+          else try{reason=reason||g.guildBoxPutReason(box,inv,slot)||"";limit=g.guildBoxPutLimit(box,inv,slot);}catch{reason="讀不到可存數量";limit=0;}
+        }else{
+          if(!g.guildBoxTakeReason||!g.guildBoxTakeLimit){reason="遊戲公會倉庫介面尚未就緒";limit=0;}
+          else try{reason=reason||g.guildBoxTakeReason(box,inv,slot,Date.now(),!!S.town)||"";limit=g.guildBoxTakeLimit(box,inv,slot);}catch{reason="讀不到可取數量";limit=0;}
+        }
+      }
+      return {...item,limit:reason?0:Math.max(0,limit),reason};
+    };
+    view.bag=(inv.bag||[]).map((s,i)=>label(s,i,"put")).filter(Boolean);
+    view.stored=rows.map((s,i)=>label(s,i,"take")).filter(Boolean);
+    return {view,inv,box,guild};
+  }
+  async function warehouseBank(same){
+    const g=G();if(!g.currentTown||!g.npcList||!g.talkNpc||!g.npcSheet)throw Error("銀行導航介面尚未就緒");
+    const area=g.currentTown(),entry=g.npcList().find(e=>e.fn?.kind==="bank");
+    if(!area||!entry||!area.npcs[entry.npcIndex])throw Error("這個主城找不到銀行 NPC");
+    const npc=area.npcs[entry.npcIndex],opened=()=>g.npcSheet.getState().open?.npc===npc;
+    if(!opened()){
+      g.talkNpc(entry.npcIndex,{kind:"bank"});
+      const ok=await waitFor(()=>{same();if(!S.town)throw Error("已離開主城，請重新操作");return opened();},30000);
+      same();if(!ok||!opened())throw Error("還沒走到銀行，請稍後再操作");
+    }
+  }
+  async function warehouseCall(method,req){
+    const g=G(),id=g?.state?.().character?.id;
+    if(!id||S.status!=="ingame"||!g?.net)return {ready:false,error:"角色尚未進入遊戲"};
+    if(!["get","move"].includes(method)||!["personal","guild"].includes(req?.kind))return {error:"不允許的倉庫操作"};
+    if(warehouseBusy||method==="move"&&(busy||TRADE))return {error:"角色正在進行其他動作，請稍候"};
+    const same=()=>{if(g.state().character?.id!==id||S.status!=="ingame")throw Error("角色已切換或離線，請重新整理");};
+    if(method==="move"){if(req.characterId!==id)return {error:"角色已切換，請重新整理"};warehouseBusy=true;busy=true;}
+    try{
+      const ctx=await warehouseRead(req.kind,same);same();
+      if(method==="get")return ctx.view;
+      if(!S.town||S.dead)throw Error("請先回主城並復活後再存取");
+      if(ctx.view.error)throw Error(ctx.view.error);
+      if(!["put","take"].includes(req.action)||!Number.isInteger(req.slot)||req.slot<0||!Number.isSafeInteger(req.n)||req.n<1)throw Error("存取資料不正確");
+      if(req.kind==="guild"&&(!ctx.guild||ctx.guild.id!==req.guildId))throw Error("公會資格已變動，請重新整理");
+      const list=req.action==="put"?ctx.view.bag:ctx.view.stored,item=list.find(i=>i.slot===req.slot);
+      if(!item||item.sig!==req.sig)throw Error("物品內容已變動，請重新整理後選擇");
+      if(item.reason||req.n>item.limit)throw Error(item.reason||"數量超過可存取的數量");
+      if(req.kind==="personal"){
+        if(req.n!==item.n)throw Error("個人倉庫請整格存取");
+        await warehouseBank(same);same();
+      }
+      const inv=invNow(),source=req.action==="put"?inv?.bag:(req.kind==="guild"?ctx.box.slots:inv?.box),stack=source?.[req.slot];
+      if(!stack?.length||JSON.stringify(stack)!==req.sig)throw Error("物品內容已變動，請重新選擇");
+      if(req.kind==="guild"&&guildDetail?.id!==ctx.guild.id)throw Error("公會資格已變動，請重新整理");
+      const body=req.kind==="guild"?(req.action==="put"?{op:"guildBoxPut",from:req.slot,n:req.n,expected:[...stack]}:{op:"guildBoxTake",slot:req.slot,n:req.n,expected:[...stack]}):
+        req.action==="put"?{op:"boxPutMany",slots:[req.slot],expected:[[...stack]]}:{op:"boxTake",from:req.slot};
+      same();await timed(g.net.request(body),20000,"倉庫存取");same();
+      log("倉庫："+(req.action==="put"?"存入":"取出")+item.name+" ×"+req.n);
+      const next=await warehouseRead(req.kind,same);return {...next.view,moved:true};
+    }catch(e){return {error:warehouseError(e)};}
+    finally{if(method==="move"){warehouseBusy=false;busy=false;}}
+  }
+  Object.defineProperty(window,"__rajaPetWarehouse",{value:Object.freeze({call:warehouseCall})});
+
   // 公會管理僅由設定頁明確操作；不自動接受陌生邀請、不自動退會。
   let guildDetail = null, guildDetailAt = 0, guildOwner, guildInvite = null, guildActionBusy = false;
   const guildCharacter = () => G()?.state?.().character?.id;
@@ -3005,7 +3104,7 @@
   function prefsSet(key, v) {
     const g = G();
     switch (key) {
-      case "targetMonsters": {const r=writeNativeTargets(v?.mapId,v?.monsters);if(r.error)return {...prefsSnapshot(),error:r.error};break;}
+      case "targetMonsters": {const r=writeUserNativeTargets(v?.mapId,v?.monsters);if(r.error)return {...prefsSnapshot(),error:r.error};break;}
       case "graphics": if (GRAPHICS.includes(v)) g.graphicsStore.getState().setChoice(v); break;
       case "effects": if (EFFECTS.includes(v)) g.effectsStore.getState().setChoice(v); break;
       case "soundOn": g.sound.setEnabled(!!v); break;

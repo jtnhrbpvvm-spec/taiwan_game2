@@ -37,17 +37,23 @@ if (kind === "auto") api.onStatus = cb => {
 };
 if(["auto","idle"].includes(kind))contextBridge.exposeInMainWorld(`${kind}Api`, api);
 
-contextBridge.exposeInMainWorld("teamApi", {
-  get: () => ipcRenderer.invoke("team:get"),
-  start: (req) => ipcRenderer.invoke("team:start", req),
-  stop: () => ipcRenderer.invoke("team:stop"),
-  solo: (req) => ipcRenderer.invoke("team:solo", req),
-  room: (req) => ipcRenderer.invoke("team:room", req),
-  priority: (on) => ipcRenderer.invoke("team:priority", on),
-  rooms: (req) => ipcRenderer.invoke("team:rooms", req),
-  onPreset: (cb) => ipcRenderer.on("team:preset", (_e, p) => cb(p)),
-  onStatus: (cb) => ipcRenderer.on("team:status", (_e, st) => cb(st)),
+let teamGroup=1;
+const acceptTeamState=st=>{if(st&&[1,2].includes(st.groupId))teamGroup=st.groupId;return st;};
+const teamRequest=req=>({...req,groupId:req?.groupId??teamGroup});
+contextBridge.exposeInMainWorld("teamApi",{
+  get:async()=>acceptTeamState(await ipcRenderer.invoke("team:get")),
+  select:async group=>acceptTeamState(await ipcRenderer.invoke("team:select",group)),
+  draft:req=>ipcRenderer.invoke("team:draft",teamRequest(req)),
+  start:req=>ipcRenderer.invoke("team:start",teamRequest(req)),
+  stop:()=>ipcRenderer.invoke("team:stop",{groupId:teamGroup}),
+  solo:req=>ipcRenderer.invoke("team:solo",teamRequest(req)),
+  room:req=>ipcRenderer.invoke("team:room",teamRequest(req)),
+  priority:on=>ipcRenderer.invoke("team:priority",{groupId:teamGroup,on}),
+  rooms:req=>ipcRenderer.invoke("team:rooms",teamRequest(req)),
+  onPreset:cb=>ipcRenderer.on("team:preset",(_e,p)=>cb(p)),
+  onStatus:cb=>ipcRenderer.on("team:status",(_e,st)=>cb(acceptTeamState(st))),
 });
+
 
 contextBridge.exposeInMainWorld("trainingApi",{
   context:()=>ipcRenderer.invoke("training:context"),
@@ -60,4 +66,6 @@ contextBridge.exposeInMainWorld("guildApi",{
   answer:(petId,invite,accept)=>ipcRenderer.invoke("guild:answer",{petId,invite,accept}),
 });
 
-contextBridge.exposeInMainWorld("soloApi",{get:()=>ipcRenderer.invoke("solo:get"),select:id=>ipcRenderer.invoke("solo:select",id),start:req=>ipcRenderer.invoke("solo:start",req)});
+contextBridge.exposeInMainWorld("soloApi",{get:()=>ipcRenderer.invoke("solo:get"),select:id=>ipcRenderer.invoke("solo:select",id),start:req=>ipcRenderer.invoke("solo:start",req),onStatus:cb=>ipcRenderer.on("team:status",(_e,state)=>cb(state))});
+
+contextBridge.exposeInMainWorld("nativeTargetsApi",{get:petId=>ipcRenderer.invoke("training:targets",{method:"get",petId,groupId:teamGroup}),set:(petId,mapId,monsters)=>ipcRenderer.invoke("training:targets",{method:"set",petId,mapId,monsters,groupId:teamGroup})});

@@ -6,6 +6,26 @@ const unkey = (k) => (k === "null" ? null : k);
 let latest = null;
 const picked = new Set(); // 勾選的隊員（accountId 的 key）
 
+let displayedGroup=null,switchingGroup=false,draftQueue=Promise.resolve(true),draftRevision=0,draftDirty=false;
+const groupOf=st=>st?.groupId||1;
+function otherGroup(id,st=latest){return st?.teams?.find(g=>g.groupId!==groupOf(st)&&[g.team,g.draft].some(t=>t&&(t.leaderId===id||t.memberIds?.includes(id))))?.groupId;}
+function draftSnapshot(){if(!$("leader").value)return null;return {groupId:groupOf(latest),leaderId:unkey($("leader").value),memberIds:[...picked].filter(k=>k!==$("leader").value).map(unkey),mapId:$("map").value,mob:Number($("mob").value)||0,bossFirst:$("bossFirst").checked,spot:$("spot").checked,room:parseRoom($("room").value)};}
+function editDraft(){draftDirty=true;return saveDraft();}
+function saveDraft(){
+  if(!draftDirty)return draftQueue;
+  if(!window.teamApi.draft||latest?.team||latest?.pending)return Promise.resolve(true);
+  const req=draftSnapshot();if(!req)return Promise.resolve(true);const revision=++draftRevision;
+  draftQueue=draftQueue.then(async()=>{const result=await window.teamApi.draft(req);if(result?.error){if(groupOf(latest)===req.groupId){$("msg").className="bad";$("msg").textContent=result.error;render(await window.teamApi.get());}return false;}
+    if(revision===draftRevision&&groupOf(latest)===req.groupId){draftDirty=false;render(result);}return true;
+  }).catch(()=>{$("msg").textContent="組隊設定儲存失敗，請重試";return false;});return draftQueue;
+}
+async function switchGroup(group){
+  if(switchingGroup||group===groupOf(latest)||!window.teamApi.select)return;switchingGroup=true;
+  for(const b of document.querySelectorAll("#teamGroups button"))b.disabled=true;
+  try{if(!await saveDraft())return;const state=await window.teamApi.select(group);if(state?.error){$("msg").textContent=state.error;return;}render(state);}finally{switchingGroup=false;for(const b of document.querySelectorAll("#teamGroups button"))b.disabled=false;}
+}
+for(const b of document.querySelectorAll("#teamGroups button"))b.onclick=()=>switchGroup(Number(b.dataset.group));
+
 function petLine(p) {
   if (p.status !== "ingame") return `<span class="warn">${p.status === "login" || p.status === "expired" ? "還沒登入" : "連線中"}</span>`;
   const where = p.dead ? `<span class="bad">倒下中</span>` : p.town ? "在主城" : "在練功地圖";
@@ -20,11 +40,12 @@ function fillMobs(maps, team) {
   const map = maps.find((m) => m.id === $("map").value);
   const mobs = map?.monsters || [];
   const native=latest?.pets.find(p=>key(p.accountId)===$("leader").value)?.nativeTargets?.available;
+  if(native&&window.NativeMonsterTargets){window.NativeMonsterTargets.mount("mob",unkey($("leader").value),map);return;}window.NativeMonsterTargets?.hide("mob");
   const sig = JSON.stringify([native,map?.id, mobs.map((m) => m.no)]);
   const want = sel.dataset.user || (native?"-1":team ? String(team.mob || 0) : sel.value || "0");
   if (sel.dataset.sig !== sig) {
     const lv = (m) => `Lv ${m.levelMin === m.levelMax ? m.levelMin : `${m.levelMin}～${m.levelMax}`}`;
-    sel.replaceChildren(...(native?[new Option("沿用遊戲掛機自動化設定","-1")]:[]),new Option("不指定（照自動戰鬥）", "0"), ...mobs.map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
+    sel.replaceChildren(new Option("不指定（照自動戰鬥）", "0"), ...mobs.map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
     sel.dataset.sig = sig;
   }
   sel.value = [...sel.options].some((o) => o.value === want) ? want : "0";
@@ -83,20 +104,21 @@ async function loadRooms(more) {
   const petKey = team ? key(team.leaderId) : $("leader").value;
   const mapId = $("map").value;
   if (!mapId) return;
-  const k = roomKeyOf(petKey, mapId);
+  const k = roomKeyOf(petKey, mapId),requestGroup=groupOf(latest);
   const after = more && rooms?.key === k ? rooms.list.at(-1)?.[0] : 0;
   const prev = more && rooms?.key === k ? rooms.list : [];
   rooms = { list: [], total: 0, ...(rooms?.key === k && !rooms.error ? rooms : {}), key: k, loading: true, error: "" };
   fillRooms();
   const r = await window.teamApi.rooms({ petId: unkey(petKey), mapId, after });
+  if(groupOf(latest)!==requestGroup)return;
   if (curRoomKey() !== k) { rooms = null; fillRooms(); return; } // 讀的時候換了地圖／隊長
   rooms = r?.error ? { key: k, error: r.error, list: [] } : { key: k, total: r.total, list: [...prev, ...r.rooms], more: r.more, here: r.here, max: r.max || 16 };
   fillRooms();
 }
 $("roomsLoad").addEventListener("click", () => loadRooms(false));
 $("roomsMore").addEventListener("click", () => loadRooms(true));
-$("room").addEventListener("change", () => { $("room").dataset.user = $("room").value; fillRooms(); });
-$("roomBest").addEventListener("change", () => { $("roomBest").dataset.user = "1"; fillRooms(); });
+$("room").addEventListener("change", () => { $("room").dataset.user = $("room").value; fillRooms();editDraft(); });
+$("roomBest").addEventListener("change", () => { $("roomBest").dataset.user = "1"; fillRooms();editDraft(); });
 $("roomGo").addEventListener("click", async () => {
   const r = await window.teamApi.room({ ...parseRoom($("room").value), mapId: $("map").value, mob: Number($("mob").value) || 0 });
   $("msg").className = r?.error ? "bad" : "ok";
@@ -120,9 +142,9 @@ function autoLoadRooms() {
 // 偵測桌寵們已經在同一個遊戲隊伍 → 自動帶入隊長、勾好隊員，按「開始組隊」就接著用（已在隊伍裡不會重新邀請）
 let partySeen = "";
 function detectParty(st) {
-  const lead = st.pets.find((p) => p.party && p.name && p.party.leader === p.name && p.party.members.length > 1);
+  const lead = st.pets.find((p) => !otherGroup(p.accountId,st)&&p.party && p.name && p.party.leader === p.name && p.party.members.length > 1);
   if (!lead) { partySeen = ""; $("partyFound")?.remove(); return; }
-  const mates = st.pets.filter((p) => p !== lead && p.name && lead.party.members.includes(p.name));
+  const mates = st.pets.filter((p) => !otherGroup(p.accountId,st)&&p !== lead && p.name && lead.party.members.includes(p.name));
   if (!mates.length) return;
   const sig = JSON.stringify([key(lead.accountId), ...mates.map((p) => key(p.accountId))]);
   if (sig !== partySeen) {
@@ -139,23 +161,34 @@ function detectParty(st) {
 }
 
 function render(st) {
-  latest = st;
-  const team = st.team;
+  if(!st?.pets||st.error)return;
+  const changed=displayedGroup!==groupOf(st);latest=st;
+  if(changed){
+    displayedGroup=groupOf(st);draftDirty=false;picked.clear();for(const id of st.draft?.memberIds||[])picked.add(key(id));
+    for(const id of ["leader","map","mob","room","roomBest","bossFirst"]){const el=$(id);for(const k of ["sig","key","user","initialized"])delete el.dataset[k];if(el.tagName==="SELECT")el.value="";}
+    rooms=null;roomAutoKey="";partySeen="";$("msg").textContent="";
+    $("spot").checked=st.draft?.spot!==false;$("bossFirst").checked=!!st.draft?.bossFirst;$("roomBest").checked=!!st.draft?.room?.best;
+    if(st.draft){$("room").dataset.user=roomValue(st.draft.room);$("bossFirst").dataset.initialized="1";}
+  }
+  for(const b of document.querySelectorAll("#teamGroups button")){b.setAttribute("aria-selected",String(Number(b.dataset.group)===displayedGroup));b.style.background=Number(b.dataset.group)===displayedGroup?"#c9973f":"#3a2f20";b.style.color=Number(b.dataset.group)===displayedGroup?"#1b120a":"#f2d9a6";}
+  $("groupHint").textContent="　目前設定第 "+displayedGroup+" 組";
+  for(const k of [...picked])if(otherGroup(unkey(k),st))picked.delete(k);
+  const team = st.team||st.pending;
   const leaderSel = $("leader");
-  const ready = st.pets.filter((p) => p.status === "ingame" && p.name);
-  const want = team ? key(team.leaderId) : leaderSel.value || key(ready[0]?.accountId ?? st.pets[0]?.accountId ?? null);
-  const opts = st.pets.map((p) => new Option(`${p.name || "（未登入）"}・${p.label}`, key(p.accountId)));
-  const sig = JSON.stringify(opts.map((o) => o.text));
+  const ready = st.pets.filter((p) => !otherGroup(p.accountId,st)&&p.status === "ingame" && p.name);
+  const want = team ? key(team.leaderId) : leaderSel.value || (st.draft?key(st.draft.leaderId):key(ready[0]?.accountId ?? st.pets.find(p=>!otherGroup(p.accountId,st))?.accountId ?? null));
+  const opts = st.pets.map(p=>{const other=otherGroup(p.accountId,st),o=new Option(`${p.name||"（未登入）"}・${p.label}${other?"（第 "+other+" 組）":""}`,key(p.accountId));o.disabled=!!other;return o;});
+  const sig = JSON.stringify(opts.map((o) => [o.text,o.disabled]));
   if (leaderSel.dataset.sig !== sig) { leaderSel.replaceChildren(...opts); leaderSel.dataset.sig = sig; }
-  leaderSel.value = want;
+  leaderSel.value=opts.some(o=>o.value===want&&!o.disabled)?want:opts.find(o=>!o.disabled)?.value||"";
   if (team) { picked.clear(); team.memberIds.forEach((id) => picked.add(key(id))); }
-  else detectParty(st);
+  else if(!st.draft) detectParty(st);
 
   const leader = st.pets.find((p) => key(p.accountId) === leaderSel.value);
   const mapSel = $("map");
   const maps = leader?.huntMaps || [];
   const mapSig = JSON.stringify(maps.map((m) => m.id));
-  const mapWant = mapSel.dataset.user || (team ? team.mapId : null) || mapSel.value || leader?.huntMap || leader?.lastHuntMap?.id || "";
+  const mapWant = mapSel.dataset.user || (team ? team.mapId : changed?st.draft?.mapId:null) || mapSel.value || leader?.huntMap || leader?.lastHuntMap?.id || "";
   if (mapSel.dataset.sig !== mapSig) {
     mapSel.replaceChildren(...(maps.length ? maps.map((m) => new Option(`${m.name}｜怪物 Lv.${m.levelMin}${m.levelMin === m.levelMax ? "" : `–${m.levelMax}`}`, m.id)) : [new Option("（隊長連上遊戲後才會列出地圖）", "")]));
     mapSel.dataset.sig = mapSig;
@@ -174,15 +207,16 @@ function render(st) {
     const div = document.createElement("div");
     div.className = "pet";
     const k = key(p.accountId);
-    div.innerHTML = `<input type="checkbox" data-k="${esc(k)}" ${picked.has(k) ? "checked" : ""} ${team ? "disabled" : ""} />` +
-      `<div class="who"><b>${esc(p.name || "（未登入）")}</b>　<span class="muted">${esc(p.label)}</span><div class="state">${petLine(p)}</div></div>`;
+    div.innerHTML = `<input type="checkbox" data-k="${esc(k)}" ${picked.has(k) ? "checked" : ""} ${team||otherGroup(p.accountId,st) ? "disabled" : ""} />` +
+      `<div class="who"><b>${esc(p.name || "（未登入）")}</b>　<span class="muted">${esc(p.label)}</span><div class="state">${otherGroup(p.accountId,st)?"第 "+otherGroup(p.accountId,st)+" 組已使用；":""}${petLine(p)}</div></div>`;
     return div;
   }));
   if (!st.pets.some((p) => key(p.accountId) !== leaderSel.value)) $("pets").innerHTML = `<div class="hint">只有一隻桌寵：請到上方「自己練功」分頁。要組隊先到「帳號與桌寵管理」多開幾隻。</div>`;
 
   for (const id of ["leader", "spot"]) $(id).disabled = !!team; // 地圖、怪物、房間組隊中也能改，按「套用」生效
-  $("start").disabled = !!team;
-  $("stop").disabled = !team && !st.pets.some((p) => p.party); // 遊戲裡還在隊伍也能解散
+  $("start").disabled = !!team||!leaderSel.value||!picked.size;
+  $("bossFirst").disabled=!!st.pending&&!st.team;
+  $("stop").disabled = !team&&!st.draft&&!st.pending; // 遊戲裡還在隊伍也能解散
 
   if (team) {
     const L = st.pets.find((p) => key(p.accountId) === key(team.leaderId));
@@ -191,6 +225,7 @@ function render(st) {
     lines.push(`隊長：${L ? petLine(L) : "桌寵已關閉"}`);
     $("now").innerHTML = lines.join("<br />");
   } else $("now").textContent = "沒有在組隊。";
+  if(st.pending&&!st.team){$("now").textContent="本組正在等待角色登入，將自動恢復組隊練功。";$("roomGo").disabled=true;}
   const log = st.pets.flatMap((p) => (p.log || []).map((l) => `${l.slice(0, 8)} [${p.name || p.label}] ${l.slice(9)}`)).sort().reverse();
   $("log").textContent = log.length ? log.join("\n") : "（還沒有）";
 }
@@ -198,14 +233,16 @@ function render(st) {
 $("pets").addEventListener("change", (e) => {
   const k = e.target.dataset?.k;
   if (k === undefined) return;
+  if(otherGroup(unkey(k)))return;
   if (e.target.checked) picked.add(k); else picked.delete(k);
+  $("start").disabled=!picked.size||!$("leader").value;editDraft();
 });
-$("map").addEventListener("change", () => { if (latest?.team) $("map").dataset.user = $("map").value; latest && render(latest); });
-$("mob").addEventListener("change", () => { $("mob").dataset.user = $("mob").value; latest && render(latest); });
-$("leader").addEventListener("change", () => { picked.delete($("leader").value); delete $("bossFirst").dataset.initialized; delete $("bossFirst").dataset.user; $("map").dataset.sig = ""; $("map").value = ""; latest && render(latest); });
+$("map").addEventListener("change", () => { if (latest?.team) $("map").dataset.user = $("map").value; latest && render(latest);editDraft(); });
+$("mob").addEventListener("change", () => { $("mob").dataset.user = $("mob").value; latest && render(latest);editDraft(); });
+$("leader").addEventListener("change", () => { picked.delete($("leader").value); delete $("bossFirst").dataset.initialized; delete $("bossFirst").dataset.user; $("map").dataset.sig = ""; $("map").value = ""; latest && render(latest);editDraft(); });
 $("bossFirst").addEventListener("change",async()=>{
   const el=$("bossFirst");el.dataset.user="1";
-  if(!latest?.team)return;
+  if(!latest?.team){editDraft();return;}
   el.disabled=true;
   try{
     const r=await window.teamApi.priority(el.checked);
@@ -215,6 +252,7 @@ $("bossFirst").addEventListener("change",async()=>{
   }finally{el.disabled=false;}
 });
 $("start").addEventListener("click", async () => {
+  await draftQueue;
   const r = await window.teamApi.start({ leaderId: unkey($("leader").value), memberIds: [...picked].filter((k) => k !== $("leader").value).map(unkey), mapId: $("map").value,
     mob: Number($("mob").value) || 0, bossFirst: $("bossFirst").checked, spot: $("spot").checked, room: parseRoom($("room").value) });
   $("msg").className = r?.error ? "bad" : "ok";
@@ -238,7 +276,7 @@ function applyPreset() {
     return;
   }
   $("map").value = map.id;
-  render(latest);
+  render(latest);editDraft();
   const mob = p.mobName && (map.monsters || []).find((m) => m.name === p.mobName);
   if (mob) $("mob").value = String(mob.no);
   $("msg").className = "ok";
@@ -247,10 +285,12 @@ function applyPreset() {
 window.teamApi.onPreset((p) => { pendingPreset = p; applyPreset(); });
 
 $("stop").addEventListener("click", async () => {
-  await window.teamApi.stop();
+  const result=await window.teamApi.stop();if(result?.error){$("msg").textContent=result.error;return;}
+  picked.clear();draftDirty=false;displayedGroup=null;
   $("msg").className = "ok";
   $("msg").textContent = "已解散";
   render(await window.teamApi.get());
 });
+$("spot").addEventListener("change",editDraft);
 window.teamApi.onStatus(render);
 window.teamApi.get().then((st) => { render(st); applyPreset(); });

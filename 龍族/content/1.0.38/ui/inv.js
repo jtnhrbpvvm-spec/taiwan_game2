@@ -150,6 +150,7 @@ function render(st) {
   renderInv(p);
   renderTrade(st, p);
   renderSell(st);
+  window.WarehouseUI?.update(p,!$("pane-warehouse").hidden);
 }
 // 右邊分頁：指定交易／自動販售
 $("rtabs").addEventListener("click", (e) => {
@@ -158,6 +159,8 @@ $("rtabs").addEventListener("click", (e) => {
   for (const b of $("rtabs").children) b.classList.toggle("on", b.dataset.tab === t);
   $("pane-trade").hidden = t !== "trade";
   $("pane-sell").hidden = t !== "sell";
+  $("pane-warehouse").hidden = t !== "warehouse";
+  window.WarehouseUI?.update(curPet(),t==="warehouse",true);
 });
 for (const r of document.querySelectorAll("input[name=scope]")) r.addEventListener("change", () => latest && renderSell(latest));
 $("scope-opts").addEventListener("change", (e) => {

@@ -460,7 +460,7 @@ let team = null, teamLeave = 0;
 // 不組隊自己打：{ id, mapId }，hook 看到新的 id 就去那張圖一次（只放記憶體）
 let goHunt = null;
 let nativeTarget=null,nativeTargetSeq=0;
-function setNativeTarget(mapId,mob){if(!mapId)return;nativeTarget={id:String(Date.now())+":"+(++nativeTargetSeq),mapId,monsters:mob>0?[mob]:[]};}
+function setNativeTarget(mapId,mob){if(!mapId)return;nativeTarget={id:String(Date.now())+":"+(++nativeTargetSeq),mapId,monsters:Array.isArray(mob)?mob:mob>0?[mob]:[]};}
 // 指定交易（main.js 的物品欄視窗指定）：{ id, role:"give", to, items, gold } 或 { id, role:"take", from, count, gold, meet }
 let trade = null;
 // 「全部桌寵」的販售規則（main.js 管、存在 sell-global.json）：{ enabled, rules }
@@ -1369,7 +1369,7 @@ function buildMenu() {
       const s = game.state, a = s?.auto;
       return {
         accountId, label: accountLabel(), status: s?.status || "connecting", name: s?.character?.name || "", level: s?.character?.level,
-        town: !!s?.town, dead: !!s?.dead, watching: game.shown, inv: a?.inv ?? null, trade: a?.trade ?? null, job: trade,
+        town: !!s?.town, dead: !!s?.dead, watching: game.shown, inv: a?.inv ?? null, trade: a?.trade ?? null, job: trade, guild:a?.guild??null,
         sell: settings.auto.sell, sellNow: a?.sell ?? null, sellActive: sellRules().length,
         log: autoLog.filter((l) => / 交易/.test(l)).slice(-8),
       };
@@ -1379,7 +1379,7 @@ function buildMenu() {
       return {
         accountId, label: accountLabel(), status: s?.status || "connecting",
         name: s?.character?.name || "", level: s?.character?.level, classId: a?.char?.classId,
-        mapId: s?.mapId, town: !!s?.town, dead: !!s?.dead, watching: game.shown,
+        mapId: s?.mapId, mapName:s?.roomName||(a?.huntMaps||[]).find(m=>m.id===s?.mapId)?.name||(s?.lastHuntMap?.id===s?.mapId?s?.lastHuntMap?.name:null)||s?.mapId||"", town: !!s?.town, dead: !!s?.dead, watching: game.shown,
         huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, nativeTargets:a?.nativeTargets||{available:false}, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
         party: a?.party ?? null, teamState: a?.teamState || "", team, teamRoom: a?.teamRoom ?? null, teamStuck: a?.teamStuck ?? null, room: a?.room ?? null,
         log: autoLog.filter((l) => / 組隊|復活|倒下/.test(l)).slice(-8),
@@ -1398,6 +1398,20 @@ function buildMenu() {
         if(method==="share")return inGame(`window.__rajaPetPrefs.share(${typeof args[0]==="boolean"?args[0]:"undefined"})`);
       }
       return {error:"not allowed"};
+    },
+    warehouseCall(method,req){
+      if(!["get","move"].includes(method))return Promise.resolve({error:"不允許的倉庫操作"});
+      return inGame(`window.__rajaPetWarehouse ? window.__rajaPetWarehouse.call(${JSON.stringify(method)},${JSON.stringify(req)}) : {ready:false,error:"倉庫介面尚未載入，請重新啟動桌寵"}`);
+    },
+    async nativeTargetsCall(method,mapId,monsters){
+      if(!["get","set"].includes(method))return {error:"不允許的指定怪物操作"};
+      const args=method==="set"?[mapId,monsters].map(v=>JSON.stringify(v)).join(","):"";
+      const result=await inGame(`window.__rajaPetTargets ? window.__rajaPetTargets.${method}(${args}) : {available:false}`);
+      if(result?.available&&game.state?.auto)game.state.auto.nativeTargets=result;
+      if(result?.error||method==="get")return result;
+      const state=await inGame("window.__rajaPetTargets ? window.__rajaPetTargets.get() : {available:false}");
+      if(game.state?.auto&&state?.available)game.state.auto.nativeTargets=state;
+      onChange();return state;
     },
     guildCall(method, value) {
       if(!["get","invite","answer"].includes(method))return Promise.resolve({error:"不允許的公會操作"});

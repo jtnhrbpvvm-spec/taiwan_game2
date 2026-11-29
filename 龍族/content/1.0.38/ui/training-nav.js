@@ -12,7 +12,7 @@
   }
   document.body.prepend(nav);
   // 只有補給頁需要按「儲存」。組隊頁由開始／套用及即時開關生效，不顯示儲存警告。
-  if(active==="auto")for(const type of ["input","change"])document.addEventListener(type,e=>{if(!nav.contains(e.target)&&!e.target.closest?.("#pet-settings-switcher"))dirty=true;});
+  if(active==="auto")for(const type of ["input","change"])document.addEventListener(type,e=>{if(!nav.contains(e.target)&&!e.target.closest?.("#pet-settings-switcher,.native-monster-targets"))dirty=true;});
   // 重新載入帳號資料後，新的表單尚未編輯。
   window.addEventListener("training:saved",()=>{dirty=false;});
   window.addEventListener("petsettings:change",()=>{dirty=false;});

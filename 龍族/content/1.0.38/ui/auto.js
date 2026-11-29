@@ -131,13 +131,14 @@ function fillMobs(st) {
   const map = (st.huntMaps || []).find((m) => m.id === mapId);
   const saved = st.settings.supply;
   const native=st.nativeTargets?.available;
+  if(native&&window.NativeMonsterTargets){const ctx=window.petSettingsApi;ctx.context().then(c=>{if(c?.available&&latestStatus===st&&mobMapId(st)===mapId)window.NativeMonsterTargets.mount("sup-mob",c.targetId,map);});$("mob-state").textContent=st.mobState||"";return;}window.NativeMonsterTargets?.hide("sup-mob");
   const want = sel.dataset.initialized ? Number(sel.value) || 0 : native?-1:(saved.huntMob || 0);
   const wantMap = sel.dataset.initialized ? sel.dataset.map : saved.huntMobMap || "";
   const key = JSON.stringify([native,mapId, map?.monsters || []]);
   if (sel.dataset.key !== key) {
     sel.dataset.key = key;
     const lv = (m) => `Lv ${m.levelMin === m.levelMax ? m.levelMin : `${m.levelMin}～${m.levelMax}`}`;
-    sel.replaceChildren(...(native?[new Option("沿用遊戲掛機自動化設定","-1")]:[]),new Option("不指定（照自動戰鬥）", "0"),
+    sel.replaceChildren(new Option("不指定（照自動戰鬥）", "0"),
       ...(map?.monsters || []).map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
     if (!map) sel.append(new Option(mapId ? "（地圖資料還沒讀到，連上遊戲後會列出）" : "（先選地圖，或到練功圖打一下）", "-1"));
   }

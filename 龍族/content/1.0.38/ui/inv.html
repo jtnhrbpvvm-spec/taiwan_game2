@@ -56,7 +56,26 @@
     <main>
       <div id="left"><div class="muted">讀取中…</div></div>
       <div id="right">
-        <div id="rtabs"><button type="button" data-tab="trade" class="on">指定交易</button><button type="button" data-tab="sell">自動販售</button></div>
+        <div id="rtabs"><button type="button" data-tab="trade" class="on">指定交易</button><button type="button" data-tab="sell">自動販售</button><button type="button" data-tab="warehouse">倉庫</button></div>
+        <div id="pane-warehouse" hidden>
+          <section>
+            <h2 style="margin-top:0">倉庫</h2>
+            <div class="row"><select id="warehouse-kind" aria-label="選擇倉庫"><option value="personal">個人倉庫</option><option value="guild" disabled>公會倉庫</option></select><button id="warehouse-refresh" type="button" class="small">重新整理</button></div>
+            <div id="warehouse-info" class="hint">選擇角色後讀取倉庫。</div>
+            <div id="warehouse-note" class="hint"></div>
+            <div id="warehouse-message" class="hint" role="status"></div>
+          </section>
+          <section>
+            <h2 style="margin-top:0">背包 → 倉庫</h2>
+            <select id="warehouse-put-item" size="5" style="width:100%" aria-label="選擇要存入的背包物品"></select>
+            <div class="row"><label>數量 <input type="number" id="warehouse-put-n" min="1" value="1" /></label><button id="warehouse-put" type="button" class="main" disabled>存入</button></div>
+          </section>
+          <section>
+            <h2 style="margin-top:0">倉庫 → 背包</h2>
+            <select id="warehouse-take-item" size="8" style="width:100%" aria-label="選擇要取出的倉庫物品"></select>
+            <div class="row"><label>數量 <input type="number" id="warehouse-take-n" min="1" value="1" /></label><button id="warehouse-take" type="button" class="main" disabled>取出</button></div>
+          </section>
+        </div>
         <div id="pane-sell" hidden>
           <section>
             <h2 style="margin-top:0">規則範圍</h2>
@@ -113,6 +132,7 @@
       </div>
     </main>
     <script src="../codex-data.js"></script>
+    <script src="warehouse.js"></script>
     <script src="inv.js"></script>
   </body>
 </html>
