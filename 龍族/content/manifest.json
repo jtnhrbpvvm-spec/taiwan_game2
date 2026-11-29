@@ -1,5 +1,5 @@
 {
-  "version": "1.0.23",
+  "version": "1.0.24",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "codex-data.js",
-      "sha256": "ec19c6493e8edf27f75c0468e3bdb81ffe8439f57159673200f6396a9b8e9054",
-      "size": 552914
+      "sha256": "4ad6191e401159735882affeed5932c5a428d5d4a369aebb01a585efda880d7b",
+      "size": 565291
     },
     {
       "path": "codex-preload.js",
@@ -59,8 +59,8 @@
     },
     {
       "path": "game-patch.js",
-      "sha256": "0184b6fa2c887ee748d8cb9cef5ac8e49ca28dbdbaf25e4572f80e4c7b5103fa",
-      "size": 14436
+      "sha256": "c3af96644888248920ea7061a3c9c1253af95437497209af9b097563c7c60c02",
+      "size": 14404
     },
     {
       "path": "game-preload.js",
@@ -174,13 +174,13 @@
     },
     {
       "path": "ui/codex.html",
-      "sha256": "9feedae7f3776692f9edb375ed40e17981e31730cd79763339222ca4b0448a57",
-      "size": 6604
+      "sha256": "c29a68c1a2bf692372fcf1f38339c800d6ad2f51c1f796de37bd465f6def13ce",
+      "size": 6906
     },
     {
       "path": "ui/codex.js",
-      "sha256": "8feff77d4ee6f45e1768b098516f0d1d125c9c183b23be466228b94718b50cad",
-      "size": 17384
+      "sha256": "423f5865bc36f72619c11fa20e76c91576151198a542088de4ef9578962e2908",
+      "size": 18877
     },
     {
       "path": "ui/dismantle.html",
