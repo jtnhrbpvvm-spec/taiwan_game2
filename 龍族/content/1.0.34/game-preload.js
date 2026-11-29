@@ -129,7 +129,7 @@ window.addEventListener("message", (e) => {
 // 遊戲的掛機設定（localStorage）有變就送給主程式存起來：
 //   idle:upkeep＝自動施放條件（每格快捷技能）、幫隊友施法、撿物、賣物、修理…；idle:autoPotion／idle:potionPriority＝自動喝藥；
 //   idle:junk:<角色>、idle:tracked-affixes:<角色>＝賣物時要留的（跟 upkeep 一起送給伺服器）
-const PREF_RE = /^idle:(upkeep|autoPotion|potionPriority|junk:.+|tracked-affixes:.+|skillsets:.+|sound|soundVolume|music|musicVolume|graphics|effects|shake)$/;
+const PREF_RE = /^idle:(upkeep|autoPotion|potionPriority|junk:.+|tracked-affixes:.+|petTargetsNative:.+|petTargetsCommand:.+|skillsets:.+|sound|soundVolume|music|musicVolume|graphics|effects|shake)$/;
 let lastPrefs = "";
 function reportPrefs() {
   if (location.origin !== "https://play.17raja.com") return;

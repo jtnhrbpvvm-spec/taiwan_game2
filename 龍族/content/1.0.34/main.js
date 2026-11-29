@@ -344,7 +344,7 @@ ipcMain.handle("team:start", (e, req) => {
   const map = L.huntMaps.find((m) => m.id === req.mapId);
   if (!map) return { error: "請選要去的練功地圖" };
   // 指定怪物（這張圖的怪，0＝不指定）、倒下復活後走回倒下的地方（使用者 2026-11-22 加在組隊頁）
-  const mobNo = Number(req.mob) || 0;
+  const mobNo = Math.max(0,Number(req.mob)||0);
   const mob = mobNo && (map.monsters || []).find((m) => m.no === mobNo);
   if (mobNo && !mob) return { error: "指定的怪物不在這張地圖" };
   const spot = req.spot !== false;
@@ -355,6 +355,7 @@ ipcMain.handle("team:start", (e, req) => {
   const shared = { mapId: map.id, mob: mob ? mob.no : 0, bossFirst: req.bossFirst === true, spot, room };
   leader.setTeam({ role: "leader", members: members.map((m) => m.name), mapName: map.name, ...shared });
   for (const id of memberIds) pets.get(id).setTeam({ role: "member", leader: L.name, ...shared });
+  if(Number(req.mob)!==-1)for(const id of [req.leaderId,...memberIds])pets.get(id)?.setNativeTarget(map.id,mob?mob.no:0);
   startTeamRelay();
   saveTeam();
   sendTeamStatus();
@@ -405,12 +406,13 @@ ipcMain.handle("team:room", (e, req) => {
   const L = pets.get(currentTeam.leaderId)?.teamInfo();
   const map = (L?.huntMaps || []).find((m) => m.id === (req?.mapId || currentTeam.mapId));
   if (!map) return { error: "請選要去的練功地圖" };
-  const mobNo = Number(req?.mob ?? currentTeam.mob) || 0;
+  const mobNo = Math.max(0,Number(req?.mob ?? currentTeam.mob)||0);
   const mob = mobNo && (map.monsters || []).find((m) => m.no === mobNo);
   Object.assign(currentTeam, { room, dest: null, mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "" });
   const where = { mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0 };
   pets.get(currentTeam.leaderId)?.setTeamRoom(room, where);
   for (const id of currentTeam.memberIds) pets.get(id)?.setTeamRoom(room, where);
+  if(req.mob!==undefined&&Number(req.mob)!==-1)for(const id of [currentTeam.leaderId,...currentTeam.memberIds])pets.get(id)?.setNativeTarget(map.id,mob?mob.no:0);
   saveTeam();
   sendTeamStatus();
   return {};
@@ -442,7 +444,7 @@ ipcMain.handle("solo:start",(e,req)=>{
   if(!info||info.status!=="ingame"||!info.name)return {error:"這隻桌寵尚未進入遊戲"};
   const map=info.huntMaps.find(m=>m.id===req.mapId);
   if(!map)return {error:"請選擇這隻桌寵能前往的地圖"};
-  const mobNo=Number(req.mob)||0,mob=mobNo&&(map.monsters||[]).find(m=>m.no===mobNo);
+  const mobNo=Math.max(0,Number(req.mob)||0),mob=mobNo&&(map.monsters||[]).find(m=>m.no===mobNo);
   if(mobNo&&!mob)return {error:"指定怪物不在這張地圖"};
   const active=currentTeam||pendingTeam;
   if(active?.leaderId===req.petId)return {error:"這隻桌寵正在帶隊；請先到組隊練功解散隊伍，再改成自己練功"};
@@ -458,7 +460,7 @@ ipcMain.handle("solo:start",(e,req)=>{
     savedTeam=pendingTeam;
     fs.writeFileSync(teamFile(),JSON.stringify(savedTeam));
   }
-  p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:req.bossFirst===true,spot:req.spot!==false});
+  p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:req.bossFirst===true,spot:req.spot!==false,keepNativeTargets:Number(req.mob)===-1});
   trainingTarget=req.petId;sendTeamStatus();return {name:info.name,mapName:map.name};
 });
 // 舊頁面不可再把多隻桌寵一起改成相同地點。

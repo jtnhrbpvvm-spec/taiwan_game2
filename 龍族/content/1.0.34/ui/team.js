@@ -19,11 +19,12 @@ function fillMobs(maps, team) {
   const sel = $("mob");
   const map = maps.find((m) => m.id === $("map").value);
   const mobs = map?.monsters || [];
-  const sig = JSON.stringify([map?.id, mobs.map((m) => m.no)]);
-  const want = sel.dataset.user || (team ? String(team.mob || 0) : sel.value || "0");
+  const native=latest?.pets.find(p=>key(p.accountId)===$("leader").value)?.nativeTargets?.available;
+  const sig = JSON.stringify([native,map?.id, mobs.map((m) => m.no)]);
+  const want = sel.dataset.user || (native?"-1":team ? String(team.mob || 0) : sel.value || "0");
   if (sel.dataset.sig !== sig) {
     const lv = (m) => `Lv ${m.levelMin === m.levelMax ? m.levelMin : `${m.levelMin}～${m.levelMax}`}`;
-    sel.replaceChildren(new Option("不指定（照自動戰鬥）", "0"), ...mobs.map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
+    sel.replaceChildren(...(native?[new Option("沿用遊戲掛機自動化設定","-1")]:[]),new Option("不指定（照自動戰鬥）", "0"), ...mobs.map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
     sel.dataset.sig = sig;
   }
   sel.value = [...sel.options].some((o) => o.value === want) ? want : "0";
@@ -200,7 +201,7 @@ $("pets").addEventListener("change", (e) => {
   if (e.target.checked) picked.add(k); else picked.delete(k);
 });
 $("map").addEventListener("change", () => { if (latest?.team) $("map").dataset.user = $("map").value; latest && render(latest); });
-$("mob").addEventListener("change", () => { if (latest?.team) $("mob").dataset.user = $("mob").value; latest && render(latest); });
+$("mob").addEventListener("change", () => { $("mob").dataset.user = $("mob").value; latest && render(latest); });
 $("leader").addEventListener("change", () => { picked.delete($("leader").value); delete $("bossFirst").dataset.initialized; delete $("bossFirst").dataset.user; $("map").dataset.sig = ""; $("map").value = ""; latest && render(latest); });
 $("bossFirst").addEventListener("change",async()=>{
   const el=$("bossFirst");el.dataset.user="1";

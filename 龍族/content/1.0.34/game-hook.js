@@ -1718,6 +1718,60 @@
   // 指定怪物（自動補給設定裡選的；只在那隻怪出現的地圖生效）：
   //   目標不是指定的怪、身邊 MOB_NEAR 格內也沒有正在打的 → 用遊戲「怪物」選單的 seek 走過去；走到旁邊就開回自動戰鬥（放技能）。
   //   被別的怪貼身（目前目標在 3 格內）就先照自動戰鬥打掉再找（使用者 2026-11-22 選「先打身邊的再找」）。
+  function mobsOf(m){
+    const g=G();
+      try { if (g.mapMonsters) return g.mapMonsters(m).monsters.map(x => ({ no: x.no, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, boss: !!x.boss })); } catch {}
+      return (m.monsters || []).map(x => ({ no: x.no, name: `#${x.no}`, levelMin: x.levelMin, levelMax: x.levelMax, boss: false }));
+  }
+
+  // 原生掛機指定怪物：讀寫遊戲 targetMonstersByMap，由遊戲自己選怪與尋路。
+  function nativeTargets(){
+    try{const u=G()?.upkeepGet?.();if(!u||!("targetMonstersByMap" in u))return {available:false};
+      return {available:true,byMap:u.targetMonstersByMap||{},mapId:S.mapId||""};
+    }catch{return {available:false};}
+  }
+  function writeNativeTargets(mapId,monsters){
+    const current=nativeTargets();
+    if(!current.available)return {error:"遊戲原生指定怪物尚未就緒"};
+    const map=(G().huntMaps||[]).find(m=>m.id===mapId);
+    if(!map||!Array.isArray(monsters)||monsters.length>32)return {error:"指定怪物的地圖或數量不正確"};
+    const allowed=new Set(mobsOf(map).map(m=>m.no));
+    if(monsters.some(n=>!Number.isInteger(n)||!allowed.has(n)))return {error:"指定怪物不在這張地圖"};
+    const list=[...new Set(monsters)],byMap={...current.byMap};
+    if(list.length)byMap[mapId]=list;else delete byMap[mapId];
+    if(JSON.stringify(current.byMap[mapId]||[])!==JSON.stringify(list))setUpkeep({targetMonstersByMap:byMap});
+    return {ok:true};
+  }
+  let nativeCommandDone="",nativeMigrated=false;
+  function syncNativeTargets(){
+    if(!nativeTargets().available)return false;
+    if(!AUTO)return true;
+    if(!nativeMigrated){
+      const id=G()?.state?.().character?.id;
+      if(id&&typeof localStorage!=="undefined"){
+        const key="idle:petTargetsNative:"+id;
+        if(!localStorage.getItem(key)){
+          for(const old of [AUTO.supply,TEAM&&{huntMob:TEAM.mob,huntMobMap:TEAM.mapId}]){
+            if(old?.huntMob>0&&old.huntMobMap&&!Object.prototype.hasOwnProperty.call(nativeTargets().byMap,old.huntMobMap))writeNativeTargets(old.huntMobMap,[old.huntMob]);
+          }
+          localStorage.setItem(key,"1");
+        }
+        nativeMigrated=true;
+      }
+    }
+    const cmd=AUTO.nativeTarget;
+    if(cmd&&cmd.id!==nativeCommandDone){
+      const id=G()?.state?.().character?.id;
+      const key=id?"idle:petTargetsCommand:"+id:null;
+      if(key&&typeof localStorage!=="undefined"&&localStorage.getItem(key)===cmd.id){nativeCommandDone=cmd.id;return true;}
+      const result=writeNativeTargets(cmd.mapId,cmd.monsters);
+      nativeCommandDone=cmd.id;
+      if(key&&typeof localStorage!=="undefined")localStorage.setItem(key,cmd.id);
+      if(result.error)log("指定怪物："+result.error,"warn");
+    }
+    return true;
+  }
+
   function huntTargetSettings() {
     if(TEAM)return {huntMob:TEAM.mob||0,huntMobMap:TEAM.mapId||"",huntBossFirst:TEAM.bossFirst===true,huntBossMap:TEAM.mapId||""};
     return AUTO?.supply||{};
@@ -1750,6 +1804,7 @@
   }
   let lastSeekAt = 0, seekMissUntil = 0, seekNo = 0, seekPending = false;
   function mobTick() {
+    const native=syncNativeTargets();
     if (wbIn()) { seekPending = false; wbFight(); return; } // 世界王戰場：只打王
     // 組隊練功有指定怪物就用組隊的（只在組隊那張圖），不然用自動補給設定裡的
     const sup = huntTargetSettings();
@@ -1764,6 +1819,7 @@
       return;
     }
     if(bossFirst&&preferBoss(g,me,mode))return;
+    if(native){seekPending=false;return;} // 原生掛機接手後不再另外送 seek。
     if(!no||(g.net.supports&&!g.net.supports("seek")))return;
     if (no !== seekNo) { seekNo = no; seekMissUntil = 0; seekPending = false; }
     const now = Date.now();
@@ -1827,6 +1883,11 @@
   setInterval(() => { try { autoWatch(); } catch {} }, 2000);
   /** 設定視窗顯示用：指定怪物現在在做什麼。 */
   function mobState() {
+    const native=nativeTargets();
+    if(native.available){
+      const list=native.byMap[S.mapId]||[];
+      return list.length?"使用遊戲原生掛機指定怪物："+list.map(no=>{const map=(G().huntMaps||[]).find(m=>m.id===S.mapId);return (map&&mobsOf(map).find(m=>m.no===no)?.name)||String(no);}).join("、"):"使用遊戲原生掛機選怪（目前地圖不指定）";
+    }
     const sup = huntTargetSettings();
     const bossFirst=!!sup?.huntBossFirst;
     if (!sup || (!sup.huntMob&&!bossFirst)) return "";
@@ -2705,12 +2766,9 @@
       Date.now() < nextSupplyAt ? `${supplyError || "補給完成後稍候"}（約 ${Math.ceil((nextSupplyAt - Date.now()) / 1000)} 秒後檢查）` :
       busy ? "正在執行補給、復活或合成" : "每 5 秒檢查藥水，主城內也會補給";
     // 每張圖的怪物（跟遊戲小地圖下方「怪物」選單同一份：同名合併、等級範圍、首領）
-    const mobsOf = (m) => {
-      try { if (g.mapMonsters) return g.mapMonsters(m).monsters.map(x => ({ no: x.no, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, boss: !!x.boss })); } catch {}
-      return (m.monsters || []).map(x => ({ no: x.no, name: `#${x.no}`, levelMin: x.levelMin, levelMax: x.levelMax, boss: false }));
-    };
     auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m) }));
     auto.mobState = mobState();
+    auto.nativeTargets = nativeTargets();
     // 目前有幾瓶、各檔可以合幾件（設定視窗顯示，方便決定數字）
     try {
       const inv = g.store && g.invView ? invNow() : null;
@@ -2891,6 +2949,7 @@
       hp: g.potionChoices.hp.map((t) => ({ itemNo: t.itemNo, name: t.name, heal: t.healHp })),
       mp: g.potionChoices.mp.map((t) => ({ itemNo: t.itemNo, name: t.name, heal: t.healMp })),
     }));
+    get("nativeTargets",()=>({...nativeTargets(),maps:(g.huntMaps||[]).map(m=>({id:m.id,name:m.name,monsters:mobsOf(m)}))}));
     get("upkeep", () => {
       const u = g.upkeepGet();
       // 遊戲 beta-v1.2.2264 起「自動幫隊友施法」開關改成「支援對象」三選一（allySupport：self／party／nearby）；舊版只有 allyCast
@@ -2946,6 +3005,7 @@
   function prefsSet(key, v) {
     const g = G();
     switch (key) {
+      case "targetMonsters": {const r=writeNativeTargets(v?.mapId,v?.monsters);if(r.error)return {...prefsSnapshot(),error:r.error};break;}
       case "graphics": if (GRAPHICS.includes(v)) g.graphicsStore.getState().setChoice(v); break;
       case "effects": if (EFFECTS.includes(v)) g.effectsStore.getState().setChoice(v); break;
       case "soundOn": g.sound.setEnabled(!!v); break;

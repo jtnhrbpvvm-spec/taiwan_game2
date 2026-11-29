@@ -459,6 +459,8 @@ const autoLog = []; // 最近的紀錄（設定視窗顯示）
 let team = null, teamLeave = 0;
 // 不組隊自己打：{ id, mapId }，hook 看到新的 id 就去那張圖一次（只放記憶體）
 let goHunt = null;
+let nativeTarget=null,nativeTargetSeq=0;
+function setNativeTarget(mapId,mob){if(!mapId)return;nativeTarget={id:String(Date.now())+":"+(++nativeTargetSeq),mapId,monsters:mob>0?[mob]:[]};}
 // 指定交易（main.js 的物品欄視窗指定）：{ id, role:"give", to, items, gold } 或 { id, role:"take", from, count, gold, meet }
 let trade = null;
 // 「全部桌寵」的販售規則（main.js 管、存在 sell-global.json）：{ enabled, rules }
@@ -469,7 +471,7 @@ function sellRules() {
   return cleanRules([...(own.enabled ? own.rules : []), ...(sellGlobal.enabled && own.useGlobal ? sellGlobal.rules : [])]);
 }
 function sendAuto() {
-  if (game.win && !game.win.isDestroyed()) game.win.webContents.send("auto:settings", { ...settings.auto, paused: !!settings.paused, lifeOnly: trainMode() === "life", team, teamLeave, goHunt, trade, sellRules: sellRules() }, game.shown, settings.lastHuntMap ?? null);
+  if (game.win && !game.win.isDestroyed()) game.win.webContents.send("auto:settings", { ...settings.auto, paused: !!settings.paused, lifeOnly: trainMode() === "life", team, teamLeave, goHunt, nativeTarget, trade, sellRules: sellRules() }, game.shown, settings.lastHuntMap ?? null);
   autoWin?.webContents.send("auto:status", autoStatus());
 }
 function autoStatus() {
@@ -489,6 +491,7 @@ function autoStatus() {
     supplyOk: !!a?.supplyOk,
     supplyState: a?.supplyState || "",
     mobState: a?.mobState || "",
+    nativeTargets:a?.nativeTargets||{available:false},
     fuseOk: !!a?.fuseOk,
     char: a?.char ?? null,
     allocTarget: allocInfo(),
@@ -530,6 +533,7 @@ function openAutoSettings() {
 }
 ipcMain.handle("auto:get", () => autoStatus());
 function saveAuto(a) {
+  const oldSupply=settings.auto.supply;
   const keep = settings.auto.alloc;
   // 設定視窗只送補給／合成／復活／配點；販售規則（物品欄視窗管）、生活技能（生活技能視窗管）要沿用，
   // 不然每按一次「儲存」就被清空（使用者 2026-11-24：自動販售清單一直消失）
@@ -537,6 +541,7 @@ function saveAuto(a) {
   if (a?.alloc?.target === null && keep.target) { settings.auto.alloc.target = keep.target; endTarget("canceled"); } // 設定視窗按了「取消目標」
   else settings.auto.alloc.target = keep.target;
   settings.auto.alloc.history = keep.history;
+  if(!a?.supply?.nativeKeepTargets&&(a?.supply?.nativeKeepTargets===false||oldSupply.huntMob!==settings.auto.supply.huntMob||oldSupply.huntMobMap!==settings.auto.supply.huntMobMap))setNativeTarget(settings.auto.supply.huntMobMap||settings.auto.supply.huntMap,settings.auto.supply.huntMob);
   saveSettings();
   sendAuto();
   return autoStatus();
@@ -721,7 +726,7 @@ function openIdleSettings() {
   idleWin.on("closed", () => (idleWin = undefined));
 }
 const PREF_KEYS = new Set(["graphics", "effects", "soundOn", "soundVolume", "musicOn", "musicVolume", "shake", "potionAt", "hpItem", "mpItem",
-  "hold", "allySupport", "repair", "expLock", "sell", "pickupMin", "sellRarity", "rule", "allRulesOff", "allyTarget",
+  "targetMonsters", "hold", "allySupport", "repair", "expLock", "sell", "pickupMin", "sellRarity", "rule", "allRulesOff", "allyTarget",
   "castStyle", "follow", "followRange", "followStay", "skillSetSave", "skillSetDelete", "skillSetApply", "quickSlot"]);
 function inGame(code) {
   if (!game.win || game.win.isDestroyed() || game.loading) return Promise.resolve({ ready: false });
@@ -1295,6 +1300,7 @@ function buildMenu() {
   return {
     accountId, events, handlers,
     /** 組隊練功：主程式指定這隻當隊長／隊員；null＝不組隊（leave＝順便離開遊戲裡的隊伍）。 */
+    setNativeTarget(mapId,mob){setNativeTarget(mapId,mob);sendAuto();},
     setTeam(t, leave = false) {
       team = t || null;
       if (leave) teamLeave = Date.now();
@@ -1330,7 +1336,7 @@ function buildMenu() {
       return game.win.webContents.executeJavaScript(`window.__rajaPetRooms ? window.__rajaPetRooms.list(${args}) : { error: "遊戲還沒載入" }`).catch(() => ({ error: "讀不到公開房" }));
     },
     /** 不組隊自己打（組隊練功頁）：離開隊伍，練功地圖、指定怪物記進自動補給設定，馬上去那張圖開打；停止練功中也一併恢復。 */
-    goSolo({ mapId, mapName, mob, mobName, bossFirst, spot }) {
+    goSolo({ mapId, mapName, mob, mobName, bossFirst, spot, keepNativeTargets }) {
       team = null;
       teamLeave = Date.now();
       const sup = settings.auto.supply;
@@ -1343,6 +1349,7 @@ function buildMenu() {
       if (settings.auto.life.enabled) settings.auto.life = cleanLife({ ...settings.auto.life, enabled: false });
       updateGameMenu(); updateGameTitle();
       goHunt = { id: Date.now(), mapId };
+      if(!keepNativeTargets)setNativeTarget(mapId,mob);
       saveSettings();
       logGame(`自己打：去「${mapName}」${mobName ? `，指定怪物「${mobName}」` : ""}`);
       sendAuto();
@@ -1373,7 +1380,7 @@ function buildMenu() {
         accountId, label: accountLabel(), status: s?.status || "connecting",
         name: s?.character?.name || "", level: s?.character?.level, classId: a?.char?.classId,
         mapId: s?.mapId, town: !!s?.town, dead: !!s?.dead, watching: game.shown,
-        huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
+        huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, nativeTargets:a?.nativeTargets||{available:false}, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
         party: a?.party ?? null, teamState: a?.teamState || "", team, teamRoom: a?.teamRoom ?? null, teamStuck: a?.teamStuck ?? null, room: a?.room ?? null,
         log: autoLog.filter((l) => / 組隊|復活|倒下/.test(l)).slice(-8),
       };

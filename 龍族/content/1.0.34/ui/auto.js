@@ -130,13 +130,14 @@ function fillMobs(st) {
   const mapId = mobMapId(st);
   const map = (st.huntMaps || []).find((m) => m.id === mapId);
   const saved = st.settings.supply;
-  const want = sel.dataset.initialized ? Number(sel.value) || 0 : (saved.huntMob || 0);
+  const native=st.nativeTargets?.available;
+  const want = sel.dataset.initialized ? Number(sel.value) || 0 : native?-1:(saved.huntMob || 0);
   const wantMap = sel.dataset.initialized ? sel.dataset.map : saved.huntMobMap || "";
-  const key = JSON.stringify([mapId, map?.monsters || []]);
+  const key = JSON.stringify([native,mapId, map?.monsters || []]);
   if (sel.dataset.key !== key) {
     sel.dataset.key = key;
     const lv = (m) => `Lv ${m.levelMin === m.levelMax ? m.levelMin : `${m.levelMin}～${m.levelMax}`}`;
-    sel.replaceChildren(new Option("不指定（照自動戰鬥）", "0"),
+    sel.replaceChildren(...(native?[new Option("沿用遊戲掛機自動化設定","-1")]:[]),new Option("不指定（照自動戰鬥）", "0"),
       ...(map?.monsters || []).map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
     if (!map) sel.append(new Option(mapId ? "（地圖資料還沒讀到，連上遊戲後會列出）" : "（先選地圖，或到練功圖打一下）", "-1"));
   }
@@ -148,6 +149,7 @@ function fillMobs(st) {
     if (![...sel.options].some((o) => o.value === String(want))) sel.append(new Option(`已儲存：#${want}`, String(want)));
     value = String(want);
   }
+  if(native&&want<0)value="-1";
   sel.value = value;
   sel.dataset.map = mapId;
   sel.dataset.initialized = "true";
@@ -232,7 +234,7 @@ function render(st) {
 $("save").addEventListener("click", async () => {
   const mob = Math.max(0, Number($("sup-mob").value) || 0);
   const supply = { enabled: $("sup-on").checked, town: $("sup-town").value, huntMap: $("sup-hunt").value, hpItem: Number($("hp-item").value) || 0, mpItem: Number($("mp-item").value) || 0,
-    huntMob: mob, huntMobMap: mob ? $("sup-mob").dataset.map || "" : "" };
+    huntMob: mob, huntMobMap: mob ? $("sup-mob").dataset.map || "" : "",nativeKeepTargets:Number($("sup-mob").value)<0 };
   for (const [id, key] of Object.entries(FIELDS)) supply[key] = Number($(id).value) || 0;
   if (supply.hpTo < supply.hpMin) supply.hpTo = supply.hpMin;
   if (supply.mpTo < supply.mpMin) supply.mpTo = supply.mpMin;

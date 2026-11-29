@@ -24,6 +24,25 @@ const CAST_STYLES = [[0, "均衡"], [1, "補助優先"], [2, "戰鬥優先"]];
 const FOLLOW_RANGES = [[4, "4 格"], [6, "6 格"], [8, "8 格"]];
 let setsKey = "";
 
+let nativeTargetSnapshot,nativeTargetKey="";
+function nativeTargetEditor(s){
+  const n=s.nativeTargets;nativeTargetSnapshot=n;
+  $("nativeTargetsRow").hidden=!n?.available;
+  if(!n?.available)return;
+  const map=$("nativeTargetMap"),maps=n.maps||[],previous=map.value;
+  const listKey=JSON.stringify(maps.map(m=>[m.id,m.name]));
+  if(map.dataset.key!==listKey){map.dataset.key=listKey;map.replaceChildren(...maps.map(m=>new Option(m.name,m.id)));if(maps.some(m=>m.id===previous))map.value=previous;else if(maps.some(m=>m.id===n.mapId))map.value=n.mapId;}
+  const selected=maps.find(m=>m.id===map.value),chosen=n.byMap?.[map.value]||[];
+  const key=JSON.stringify([map.value,selected?.monsters,chosen]);
+  if(nativeTargetKey!==key){nativeTargetKey=key;$("nativeTargetList").replaceChildren(...(selected?.monsters||[]).map(m=>{
+    const label=document.createElement("label"),input=document.createElement("input");label.style.cssText="display:inline-flex;gap:4px;margin:6px 12px 6px 0";input.type="checkbox";input.value=String(m.no);input.checked=chosen.includes(m.no);
+    input.onchange=()=>{const monsters=[...$("nativeTargetList").querySelectorAll("input:checked")].map(i=>Number(i.value));set("targetMonsters",{mapId:map.value,monsters});};
+    label.append(input,document.createTextNode((m.boss?"【首領】":"")+m.name));return label;
+  }));}
+}
+$("nativeTargetMap").onchange=()=>{nativeTargetKey="";nativeTargetEditor({nativeTargets:nativeTargetSnapshot});};
+$("nativeTargetClear").onclick=()=>set("targetMonsters",{mapId:$("nativeTargetMap").value,monsters:[]});
+
 /** 送一個設定給遊戲，拿回最新的狀態重畫。 */
 async function set(key, value) {
   busy = true;
@@ -32,6 +51,7 @@ async function set(key, value) {
     const s = await api.set(key, value);
     if(epoch!==viewEpoch||s?.stale)return null;
     if (s && s.ready) render(s);
+    if(key==="targetMonsters"&&s?.error)$("nativeTargetMessage").textContent=s.error;
     if (s?.turnedOff?.length) skillMsg(`已自動關掉：${s.turnedOff.join("、")}`, "warn");
     else if (s?.error && (key === "quickSlot" || key === "rule")) skillMsg(`沒有成功：${s.error}`, "warn");
     return s;
@@ -102,6 +122,7 @@ function render(s) {
     potionSelect($("mpItem"), "mp", s.potionChoices.mp, s.potionPriority.mp);
   }
 
+  nativeTargetEditor(s);
   const u = s.upkeep;
   if (u) {
     // 遊戲 beta-v1.2.2989 拿掉自動修理：repair 是 null 就藏起那一列
@@ -420,7 +441,7 @@ for (const b of document.querySelectorAll(".tabs button")) {
 }
 
 window.addEventListener("petsettings:change",()=>{
-  viewEpoch++;snap=null;shareState=null;skillsKey="";setsKey="";barKey="";pickSlot=null;busy=false;
+  viewEpoch++;nativeTargetKey="";delete $("nativeTargetMap").dataset.key;$("nativeTargetMap").value="";snap=null;shareState=null;skillsKey="";setsKey="";barKey="";pickSlot=null;busy=false;
   $("picker").hidden=true;$("shareRow").hidden=true;$("skillMsg").textContent="";$("setMsg").textContent="";
   $("status").textContent="正在讀取所選桌寵…";refresh();
 });
