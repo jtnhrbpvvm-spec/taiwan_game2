@@ -1,5 +1,5 @@
 {
-  "version": "1.0.26",
+  "version": "1.0.28",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "3c952186c0411e26cfa79b69a1a54042d681f6b7ff9efef6ae9196fd3d4b3d15",
-      "size": 74559
+      "sha256": "687296466742d10bff62cca5ee9052238f2cb3cad9666388b960c6decc2a4cb6",
+      "size": 76046
     },
     {
       "path": "dismantle-preload.js",
@@ -94,8 +94,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "40dabb799b4f1f3e9b3450f720d1fe0d081b7f0ab2890e2d361725552a08da92",
-      "size": 33011
+      "sha256": "43da594034bc1743e90607407ac8b25e9fc3bbcd69ba31383c15d9cefdc2f707",
+      "size": 36765
     },
     {
       "path": "pet-preload.js",
@@ -109,8 +109,8 @@
     },
     {
       "path": "pet/pet.js",
-      "sha256": "3171de4dc807ddae13df2ab400eb5054b6a4d22005f9cb6b9795eb67f47c44c0",
-      "size": 20031
+      "sha256": "a23290aa7fe5636d00806dc20f2babe3515c7f0051a22355c09a6c546cbb601d",
+      "size": 20210
     },
     {
       "path": "potion-supply.js",
