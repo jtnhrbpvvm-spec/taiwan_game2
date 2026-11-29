@@ -144,7 +144,7 @@ function fillMobs(st) {
   const key = JSON.stringify([native,mapId, map?.monsters || []]);
   if (sel.dataset.key !== key) {
     sel.dataset.key = key;
-    const lv = (m) => `Lv ${m.levelMin === m.levelMax ? m.levelMin : `${m.levelMin}～${m.levelMax}`}`;
+    const lv = (m) => `Lv ${m.levelMax ?? m.levelMin}`;
     sel.replaceChildren(new Option("不指定（照自動戰鬥）", "0"),
       ...(map?.monsters || []).map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
     if (!map) sel.append(new Option(mapId ? "（地圖資料還沒讀到，連上遊戲後會列出）" : "（先選地圖，或到練功圖打一下）", "-1"));

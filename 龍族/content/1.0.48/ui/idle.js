@@ -37,7 +37,7 @@ function nativeTargetEditor(s){
   if(nativeTargetKey!==key){nativeTargetKey=key;$("nativeTargetList").replaceChildren(...(selected?.monsters||[]).map(m=>{
     const label=document.createElement("label"),input=document.createElement("input");label.style.cssText="display:inline-flex;gap:4px;margin:6px 12px 6px 0";input.type="checkbox";input.value=String(m.no);input.checked=chosen.includes(m.no);
     input.onchange=()=>{const monsters=[...$("nativeTargetList").querySelectorAll("input:checked")].map(i=>Number(i.value));set("targetMonsters",{mapId:map.value,monsters});};
-    label.append(input,document.createTextNode((m.boss?"【首領】":"")+m.name));return label;
+    label.append(input,document.createTextNode((m.boss?"【首領】":"")+m.name+(Number.isFinite(m.levelMax??m.levelMin)?"（Lv."+(m.levelMax??m.levelMin)+"）":"")));return label;
   }));}
 }
 $("nativeTargetMap").onchange=()=>{nativeTargetKey="";nativeTargetEditor({nativeTargets:nativeTargetSnapshot});};

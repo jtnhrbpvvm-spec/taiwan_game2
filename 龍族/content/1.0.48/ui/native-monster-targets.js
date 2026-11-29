@@ -1,6 +1,8 @@
 "use strict";
 (()=>{
   const views=new Map();
+  // 怪物名稱後面的等級
+  const lvOf=m=>Number.isFinite(m.levelMax??m.levelMin)?"（Lv."+(m.levelMax??m.levelMin)+"）":"";
   async function read(v){
     if(v.busy||v.reading||!window.nativeTargetsApi)return;v.reading=true;const token=v.token,id=v.petId,change=v.change||0;
     try{const state=await window.nativeTargetsApi.get(id);if(v.token!==token||v.busy||(v.change||0)!==change)return;
@@ -13,7 +15,7 @@
     v.list.replaceChildren(...v.monsters.map(m=>{
       const label=document.createElement("label"),input=document.createElement("input");label.style.cssText="display:inline-flex;align-items:center;gap:4px;margin:4px 12px 4px 0";input.type="checkbox";input.value=String(m.no);input.checked=v.values.includes(m.no);input.disabled=v.busy;
       input.onchange=()=>write(v,[...v.list.querySelectorAll("input:checked")].map(e=>Number(e.value)));
-      label.append(input,document.createTextNode((m.boss?"【首領】":"")+m.name));return label;
+      label.append(input,document.createTextNode((m.boss?"【首領】":"")+m.name+lvOf(m)));return label;
     }));if(!v.monsters.length)v.list.textContent="這張地圖沒有可選的怪物。";
   }
   async function write(v,values){

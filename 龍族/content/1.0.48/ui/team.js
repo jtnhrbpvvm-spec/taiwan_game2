@@ -45,7 +45,7 @@ function fillMobs(maps, team) {
   const sig = JSON.stringify([native,map?.id, mobs.map((m) => m.no)]);
   const want = sel.dataset.user || (native?"-1":team ? String(team.mob || 0) : sel.value || "0");
   if (sel.dataset.sig !== sig) {
-    const lv = (m) => `Lv ${m.levelMin === m.levelMax ? m.levelMin : `${m.levelMin}～${m.levelMax}`}`;
+    const lv = (m) => `Lv ${m.levelMax ?? m.levelMin}`;
     sel.replaceChildren(new Option("不指定（照自動戰鬥）", "0"), ...mobs.map((m) => new Option(`${m.boss ? "【首領】" : ""}${m.name}｜${lv(m)}`, String(m.no))));
     sel.dataset.sig = sig;
   }

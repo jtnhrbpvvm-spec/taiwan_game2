@@ -1,7 +1,8 @@
 "use strict";
+const lvOf=m=>Number.isFinite(m.levelMax??m.levelMin)?"（Lv."+(m.levelMax??m.levelMin)+"）":"";
 const $=id=>document.getElementById(id),key=id=>JSON.stringify(id);let latest,busy=false,changing=false,epoch=0;
 const selected=()=>latest?.pets.find(p=>key(p.accountId)===$("pet").value);
-function monsters(want){const p=selected(),map=p?.huntMaps.find(m=>m.id===$("map").value);if(p?.nativeTargets?.available&&window.NativeMonsterTargets){window.NativeMonsterTargets.mount("mob",p.accountId,map);return;}window.NativeMonsterTargets?.hide("mob");$("mob").replaceChildren(new Option("不指定（一般自動戰鬥）","0"),...(map?.monsters||[]).map(m=>new Option((m.boss?"【首領】":"")+m.name,String(m.no))));$("mob").value=[...$("mob").options].some(o=>o.value===String(want))?String(want):"0";}
+function monsters(want){const p=selected(),map=p?.huntMaps.find(m=>m.id===$("map").value);if(p?.nativeTargets?.available&&window.NativeMonsterTargets){window.NativeMonsterTargets.mount("mob",p.accountId,map);return;}window.NativeMonsterTargets?.hide("mob");$("mob").replaceChildren(new Option("不指定（一般自動戰鬥）","0"),...(map?.monsters||[]).map(m=>new Option((m.boss?"【首領】":"")+m.name+lvOf(m),String(m.no))));$("mob").value=[...$("mob").options].some(o=>o.value===String(want))?String(want):"0";}
 function fill(){const p=selected();$("map").replaceChildren(...(p?.huntMaps||[]).map(m=>new Option(`${m.name}｜怪物 Lv.${m.levelMin===m.levelMax?m.levelMin:m.levelMin+"～"+m.levelMax}`,m.id)));const want=p?.huntMap||p?.lastHuntMap?.id; if(want&&[...$("map").options].some(o=>o.value===want))$("map").value=want;$("bossFirst").checked=!!p?.bossFirst;$("spot").checked=p?.spot!==false;monsters(p?.nativeTargets?.available?-1:p?.huntMob||0);$("start").disabled=busy||p?.status!=="ingame"||!$("map").value;}
 function summary(){
   $("locations").textContent=(latest?.pets||[]).map(p=>{
