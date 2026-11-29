@@ -1,5 +1,5 @@
 {
-  "version": "1.0.29",
+  "version": "1.0.30",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "af2669a6004a4b893728dcb54a92550ef86de5b90b0477fac6c955f604759de3",
-      "size": 76087
+      "sha256": "10615c9a17db66c078e99d42c114bbebe1f3dd1efd5104984157c2cdb585b3f0",
+      "size": 76537
     },
     {
       "path": "dismantle-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "debe05bf6030c0787250cc3bdeaf142a6cb349bc9f2a93400cdf615fa0fb79e2",
-      "size": 170346
+      "sha256": "19a10a0d20ea41ec2e9396fe2448b7f4411de7e7dd7891257f7ed0c48efb8484",
+      "size": 184299
     },
     {
       "path": "game-patch.js",
-      "sha256": "e338bc98fe75ced24ea7eebc961da90729977c16fe002f68db727bdd096090f4",
-      "size": 15910
+      "sha256": "b063be9b569c0d4e9b1d2288e4aade5e212ba7a8a15a3c98ad71f555196f14f9",
+      "size": 16323
     },
     {
       "path": "game-preload.js",
@@ -164,13 +164,13 @@
     },
     {
       "path": "ui/auto.html",
-      "sha256": "836171c17acf3e32800c6d7f08186a169774f1aa4a6240e01773b8a1d31373ae",
-      "size": 9556
+      "sha256": "77b9950b3e89687647d6ecd881f4a3e25b325a16da2c1b5dcab6883bde2a2228",
+      "size": 10819
     },
     {
       "path": "ui/auto.js",
-      "sha256": "d144b48424f5a793065e087e92f71bbae87e2a565df98f6fa50c8a860d203bfe",
-      "size": 14692
+      "sha256": "488e298194eff1fba6120d0c52ae605ff071c34c479ba4d379b66aba4665e24d",
+      "size": 15426
     },
     {
       "path": "ui/chat.html",

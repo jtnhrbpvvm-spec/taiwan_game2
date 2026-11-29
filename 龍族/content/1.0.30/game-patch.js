@@ -98,6 +98,9 @@ const FINDERS = [
   // 補血類魔法（可選「我方低於 80%／有人受傷就放／有魔力就放」）、補助類（「HP 低於 50%」會變成看我方）
   { keys: ["skillHeal"], re: new RegExp(`(${N})=e=>${N}\\[e\\]!==void 0;function ${N}\\(e\\)\\{return e===179\\?`) },
   { keys: ["skillSupport"], re: new RegExp(`(${N})=e=>${N}\\(e\\)\\|\\|${N}\\(e\\)\\|\\|${N}\\(e\\)\\|\\|e===164,`) },
+  // 世界王：狀態倉庫（state：phase 0 沒有／1 預告／2 進行中／3 結束、bossId、startsAt、endsAt、prog）、王的資料（bossId → name、arena）
+  { keys: ["wbStore"], re: new RegExp(`(${N})=${N}(?:\\(\\))?\\(e=>\\(\\{state:null,hazards:\\[\\],mech:null`) },
+  { keys: ["wbBoss"], re: new RegExp(`(${N})=e=>(${N})\\[e\\]\\?\\?\\2\\[0\\],${N}=\\{idle:0,warn:1,active:2,ended:3\\}`) },
   // 戰技資料（weaponMask 可用武器、weapon 說明）、武器熟練 → 武器種類（戰技「武器不合」用同一套）
   { keys: ["combatDef"], re: new RegExp(`function ${N}\\(e,t,n\\)\\{let r=(${N})\\(n\\),i=${N}\\(e,n\\);if\\(${N}\\(n\\)\\)return\`UNSUPPORTED\``) },
   { keys: ["weaponKindOf", "weaponKinds"], re: new RegExp(`t=(${N})\\(e\\?${N}\\(e\\)\\?\\.skillAbility\\?\\?0:0\\)\\?\\?(${N})\\.grapple`) },

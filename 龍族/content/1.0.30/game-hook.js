@@ -173,7 +173,7 @@
         // 倒下：血量 0＋事件 [6, 自己]；復活：事件 [7, 自己]（2026-11-21 在 Chrome 實錄）
         if (msg.mep && typeof msg.mep.hp === "number") {
           if (msg.mep.hp <= 0) {
-            if (!S.dead) { deathTimes.push(Date.now()); noteDeathSpot(); } // 血量 0 跟事件 [6] 常在同一包，先到的這邊就要記
+            if (!S.dead && !wbIn()) { deathTimes.push(Date.now()); noteDeathSpot(); } // 血量 0 跟事件 [6] 常在同一包，先到的這邊就要記
             S.dead = true;
           } else S.dead = false;
         }
@@ -182,7 +182,7 @@
             if (Array.isArray(ev) && ev[0] === 18) { noteUpkeep(ev); continue; } // 掛機自動化的通知（遊戲右上角跳的那種）
             if (!Array.isArray(ev) || ev[1] !== S.selfId) continue;
             if (ev[0] === 6) {
-              if (!S.dead) { deathTimes.push(Date.now()); noteDeathSpot(); }
+              if (!S.dead && !wbIn()) { deathTimes.push(Date.now()); noteDeathSpot(); }
               S.dead = true;
             } else if (ev[0] === 7) S.dead = false;
           }
@@ -227,7 +227,7 @@
     if (typeof info.mapId === "string") S.mapId = info.mapId;
     if (typeof info.code === "string") S.roomCode = info.code; // 房號：別隻桌寵用 joinRoom(地圖,{code}) 進同一間（交易用）
     S.town = !!info.town;
-    if (!S.town && S.mapId) S.lastHuntMap = { id: S.mapId, name: S.roomName || S.mapId };
+    if (!S.town && S.mapId && info.worldBoss === undefined) S.lastHuntMap = { id: S.mapId, name: S.roomName || S.mapId };
     readMembers(info.members);
   }
 
@@ -1611,6 +1611,7 @@
   /** 回練功地圖，自動戰鬥恢復成 autoMode（離開練功圖前的樣子）。 */
   async function backToHunt(target, autoMode, what, supplyCfg) {
     const g = G();
+    if (wbWant()) { wbRemember(target, autoMode); log(`${what}：世界王進行中，先去世界王`); return; }
     if (LIFE_ONLY) { log(`${what}，練生活技能中：留在主城`); return; }
     try { await topUpInTown(what, supplyCfg); } catch (e) { log(`${what}：喝藥補滿沒有完成（${errText(e)}），照樣回去`, "warn"); }
     // 組隊中：回隊伍的房間；隊員還沒有隊伍房間就留在主城等隊長
@@ -1748,6 +1749,7 @@
   }
   let lastSeekAt = 0, seekMissUntil = 0, seekNo = 0, seekPending = false;
   function mobTick() {
+    if (wbIn()) { seekPending = false; wbFight(); return; } // 世界王戰場：只打王
     // 組隊練功有指定怪物就用組隊的（只在組隊那張圖），不然用自動補給設定裡的
     const sup = huntTargetSettings();
     const no = sup && sup.huntMob;
@@ -1807,6 +1809,7 @@
     if (!g || !g.state || !g.net) return;
     const mode = (g.state().auto || {}).mode || "";
     if (mode !== modeNow) { modeNow = mode; modeSince = Date.now(); }
+    if (wbIn()) return; // 世界王戰場由 wbFight 管
     if (mode === "auto" || !AUTO || S.dead || S.town || S.status !== "ingame" || busy || walking || watching || PAUSED || reviveHolding()) return;
     const held = Date.now() - modeSince;
     if (Date.now() - lastAutoFixAt < 30000) return;
@@ -2018,6 +2021,7 @@
       log(`復活：10 分鐘內倒下 ${recent.length} 次，先在主城休息 30 分鐘再回去（按「停止練功」再「開始練功」可以馬上回去）`, "warn");
       return;
     }
+    if (wbWant()) { wbRemember(target, autoMode); log("復活：世界王進行中，先去世界王"); return; }
     const wantSupply = rcfg.supply && scfg && (scfg.hpTo > 0 || scfg.mpTo > 0 || scfg.ammoTo > 0);
     if (wantSupply) {
       // 補給的主城沒指定時就在復活的這個主城買
@@ -2144,6 +2148,187 @@
       ({ bag, slots } = allowed());
     }
     if (ok + fail) log(`合成（${TIER_NAMES[tier]}）完成：成功 ${ok} 次、失敗 ${fail} 次`, ok ? "good" : "info");
+  }
+
+  // ---------- 世界王（使用者 2026-11-29：世界王出來，不論如何優先前往）----------
+  // 伺服器推 {op:"worldBoss", state}，遊戲存在 wbStore。按「立即參戰」＝joinRoom(王的戰場地圖, {worldBoss:true})；在戰場裡 roomMeta.worldBoss 有值。
+  // 規則（17raja.com/worldboss）：倒下 15 秒原地復活；對王命中 5 下＋待滿 10 秒才有獎；結束後遊戲自己送回原本的地方（約 12～20 秒）。
+  // 在戰場裡：補給、販售、組隊跟隨、復活回城…全部先停，只維持自動戰鬥、鎖定王。停止練功（玩家按的）時不去。
+  const WB_ACTIVE = 2, WB_RETRY_MS = 20000;
+  let wbBack = null, nextWbAt = 0, wbErrKey = "", wbOutAt = 0, wbEndedAt = 0, wbAutoAt = 0, wbMoveAt = 0, wbDoneEvent = "";
+  function wbState() { try { return (G().wbStore && G().wbStore.getState().state) || null; } catch { return null; } }
+  function wbIn() { const m = roomMetaNow(); return !!m && m.worldBoss !== undefined; }
+  function wbInfo(bossId) {
+    try { const b = G().wbBoss && G().wbBoss(bossId); if (b && b.arena) return b; } catch {}
+    return ((codex && codex.worldBosses) || []).find((b) => b.id === bossId && b.arena) || null;
+  }
+  const wbOn = () => !!(AUTO && AUTO.worldBoss && AUTO.worldBoss.enabled) && !PAUSED;
+  /** 世界王進行中、要去、現在不在戰場。 */
+  function wbWant() {
+    if (!wbOn() || S.status !== "ingame" || wbIn()) return false;
+    const s = wbState(), m = roomMetaNow();
+    return !!s && s.phase === WB_ACTIVE && !!wbInfo(s.bossId) && !(m && m.duel) && has(["joinRoom", "wbStore", "net", "state"]);
+  }
+  /** 打完要回哪：在練功圖記地圖和自動戰鬥；補給、復活途中被叫去的由 backToHunt 記。 */
+  function wbRemember(target, autoMode) {
+    if (wbBack) return;
+    const hunting = !S.town;
+    let t = target || null;
+    if (!t && hunting) { try { t = { id: S.mapId, name: S.roomName || S.mapId }; } catch {} }
+    wbBack = { hunt: !!target || hunting, target: t, mode: autoMode || (hunting && (G().state().auto || {}).mode) || "auto" }; // 主城裡自動戰鬥一律是關的，不能當成要恢復的樣子
+  }
+  async function wbRun() {
+    const g = G(), s = wbState(), boss = s && wbInfo(s.bossId);
+    if (!boss) return;
+    nextWbAt = Date.now() + WB_RETRY_MS;
+    wbRemember();
+    log(`世界王「${boss.name}」出現了，放下手邊的事前往「${boss.arena.name || boss.arena.mapId}」`);
+    closeShop();
+    await sleep(randMs(1000, 6000)); // 好幾隻桌寵不要同一瞬間進場
+    if (!wbWant()) return;
+    try {
+      const err = await timed(g.joinRoom(boss.arena.mapId, { worldBoss: true }), 30000, "前往世界王");
+      if (err) throw new Error(err);
+      if (!(await waitFor(wbIn, 15000))) throw new Error("等太久還沒進到世界王戰場");
+      wbErrKey = "";
+      await sleep(1000);
+      restoreAuto("auto");
+      log(`世界王：已參戰「${boss.name}」`, "good");
+    } catch (e) {
+      const key = s.eventId + errText(e);
+      if (key !== wbErrKey) log(`世界王：進不去（${errText(e)}），每 20 秒再試到結束`, "warn");
+      wbErrKey = key;
+    }
+  }
+  /** 在戰場裡（每 1.5 秒）：自動戰鬥開著、鎖定王（小怪不算命中門檻）；開了「原地自動戰鬥」打不到王就自己走近。 */
+  function wbFight() {
+    const g = G(), s = wbState();
+    if (!g || !g.net || !wbOn() || S.dead || busy || !s || s.phase !== WB_ACTIVE) return;
+    const mode = (g.state().auto || {}).mode, now = Date.now();
+    if (mode === "locked" && now - wbAutoAt > 5000) { wbAutoAt = now; autoOn(); }
+    const me = g.world && g.selfPos && g.selfPos();
+    if (!me) return;
+    const boss = liveBosses(me)[0], info = wbInfo(s.bossId);
+    const at = boss ? [boss[2], boss[3]] : info && info.arena.bossX ? [info.arena.bossX, info.arena.bossY] : null;
+    let hold = false;
+    try { hold = !!g.upkeepGet().hold; } catch {}
+    const ranged = ["archer", "mage", "priest"].includes(S.character && S.character.classId);
+    const reach = ranged ? 7 : 3;
+    if (at && (hold || !boss) && cheb(me, at) > reach && now - wbMoveAt > 4000) {
+      wbMoveAt = now;
+      const step = (d) => Math.sign(d) * Math.min(Math.abs(d), reach); // 停在王旁邊，不踩到王身上
+      g.net.post({ op: "move", x: at[0] + step(me[0] - at[0]), y: at[1] + step(me[1] - at[1]) });
+      return;
+    }
+    preferBoss(g, me, mode);
+  }
+  /** 離開戰場後：回到原本在做的事（遊戲自己會送回原本的地方，這裡把自動戰鬥接回來，沒回到就自己回去）。 */
+  async function wbFinish() {
+    const back = wbBack;
+    wbBack = null;
+    const s = wbState();
+    const prog = s && Array.isArray(s.prog) ? s.prog : null;
+    log(`世界王結束${s && s.killed ? "（討伐成功）" : ""}${prog ? `：命中 ${prog[0]}/5、在場 ${prog[1]}/10 秒` : ""}，回到原本的工作`);
+    if (!back || !back.hunt) return; // 原本就在主城（生活技能、休息）
+    if (LIFE_ONLY) { if (!S.town) lifeTownPending = true; return; }
+    if (TEAM) { nextTeamAt = 0; if (!S.town) restoreAuto(teamAutoMode || "auto"); return; } // 組隊的進出交給 teamTick
+    if (reviveHolding()) return; // 休息中：時間到自己回去
+    if (S.town || (back.target && S.mapId !== back.target.id)) await backToHunt(back.target, back.mode, "世界王結束");
+    else restoreAuto(back.mode);
+  }
+  /** 每 5 秒：回傳 true＝這一輪由世界王處理，其他自動功能都不做。 */
+  async function wbTick() {
+    const s = wbState(), now = Date.now();
+    if (wbIn()) {
+      wbOutAt = 0;
+      if (s && s.phase === WB_ACTIVE) { wbEndedAt = 0; return true; }
+      // 結束了：遊戲約 12～20 秒會自己送回，60 秒還在就自己走
+      if (!wbEndedAt) wbEndedAt = now;
+      if (now - wbEndedAt > 60000 && !S.dead) {
+        wbEndedAt = now;
+        const t = wbBack && wbBack.hunt && wbBack.target;
+        const own = (G().towns || []).find((x) => x.nation === S.nation);
+        const err = t ? await timed(G().joinRoom(t.id, {}), 30000, "離開世界王") : own ? await timed(G().joinRoom(own.mapId, { town: true }), 30000, "離開世界王") : null;
+        if (err) log(`世界王結束，離開戰場失敗（${err}），1 分鐘後再試`, "warn");
+      }
+      return true;
+    }
+    if (wbWant()) {
+      wbOutAt = 0;
+      if (S.dead) return false; // 先復活（復活完由 backToHunt 讓路給世界王）
+      if (now >= nextWbAt) await wbRun();
+      return true;
+    }
+    if (wbBack) {
+      // 剛離開戰場：等遊戲把人送回（最多 25 秒），倒下的先復活
+      if (!wbOutAt) wbOutAt = now;
+      const m = roomMetaNow();
+      if (PAUSED) { wbBack = null; return false; }
+      if (S.dead) return false;
+      if ((!m || S.mapId === undefined) && now - wbOutAt < 25000) return true;
+      if (now - wbOutAt < 4000) return true;
+      await wbFinish();
+      return true;
+    }
+    return false;
+  }
+  /** 設定視窗顯示用。 */
+  function wbText() {
+    const s = wbState();
+    if (!has(["joinRoom", "wbStore"])) return "這一版遊戲找不到世界王要用的函式，自動前往停用。";
+    if (wbIn()) return S.dead ? "在世界王戰場，倒下中（15 秒後原地復活）" : `在世界王戰場${s && Array.isArray(s.prog) ? `：命中 ${s.prog[0]}/5、在場 ${s.prog[1]}/10 秒` : ""}`;
+    const b = s && wbInfo(s.bossId);
+    const hm = (t) => { try { return new Date(t).toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+    if (s && s.phase === 1 && b) return `預告：${b.name}，${hm(s.startsAt)} 開戰`;
+    if (s && s.phase === WB_ACTIVE && b) return `進行中：${b.name}${PAUSED ? "（停止練功中，不前往）" : ""}`;
+    return s && s.nextAt ? `目前沒有世界王，下一場 ${hm(s.nextAt)}` : "目前沒有世界王";
+  }
+
+  // ---------- 公會（讀狀態、自動簽到，2026-11-29）----------
+  // 跟打開遊戲「公會」頁一樣送 {op:"guild"}，回 {op:"guild", info?}；沒公會＝沒有 info。info.checkedIn＝今天簽到了沒、checkinToday＝今天幾人簽到。
+  // 沒簽到、開了 AUTO.guild.checkin、沒停止練功就送 guildCheckin（跟按「每日簽到」一樣；成功回新的 guild info）。結果放 S.auto.guild，狀態有變才記一行。
+  const GUILD_POLL = 30 * 60000;
+  let guildInfo = null, guildAt = 0, guildChar, guildBusy = false, guildTried = false, guildSaid = "";
+  async function guildTick() {
+    const g = G(), id = g && g.state && g.state().character && g.state().character.id;
+    if (!id || !g.net || S.status !== "ingame" || guildBusy) return;
+    if (id !== guildChar) { guildChar = id; guildInfo = null; guildSaid = ""; guildAt = 0; guildTried = false; }
+    const wantSign = !!(AUTO && AUTO.guild && AUTO.guild.checkin && !PAUSED);
+    // 剛打開簽到、剛恢復練功：已知沒簽就不等 30 分鐘（但同一次讀取只試簽一次，失敗等下一輪）
+    const early = wantSign && guildInfo && guildInfo.checkedIn === false && !guildTried;
+    if (guildAt && !early && Date.now() - guildAt < GUILD_POLL) return;
+    guildAt = Date.now();
+    guildBusy = true;
+    guildTried = !!early; // 提早讀的這次不管成不成，下次都等 30 分鐘，免得讀取失敗時每 3 秒重試
+    try {
+      const same = () => { const me = g.state().character; return !!me && me.id === id; };
+      const r = await timed(g.net.request({ op: "guild" }), 20000, "讀取公會");
+      if (!r || r.op !== "guild" || !same()) return;
+      let i = r.info;
+      if (i && i.checkedIn === false && wantSign) {
+        guildTried = true;
+        await humanPause();
+        // 等待中可能換角色、停止練功、關掉開關、斷線：再看一次
+        if (same() && S.status === "ingame" && !PAUSED && AUTO && AUTO.guild && AUTO.guild.checkin) {
+          try {
+            const c = await timed(g.net.request({ op: "guildCheckin" }), 20000, "公會簽到");
+            if (!same()) return;
+            if (c && c.op === "guild" && c.info) i = c.info;
+            if (i.checkedIn === true) log(`公會「${i.name}」：自動簽到成功`, "good");
+            else log("公會簽到：伺服器沒有回報已簽到，30 分鐘後再看", "warn");
+          } catch (e) {
+            if (errText(e) === "GUILD_COOLDOWN") i = { ...i, checkedIn: true }; // 今天已經簽過
+            else log(`公會簽到沒有成功：${errText(e)}。30 分鐘後再試`, "warn");
+          }
+        }
+      }
+      guildInfo = i ? { name: i.name, level: i.level || 1, exp: i.exp || 0, members: (i.members || []).length, rank: i.rank,
+        checkedIn: typeof i.checkedIn === "boolean" ? i.checkedIn : null, checkinToday: i.checkinToday ?? null, at: Date.now() } : { name: "", at: Date.now() };
+      const say = i ? `公會「${i.name}」：${guildInfo.checkedIn === true ? "今日已簽到" : guildInfo.checkedIn === false ? "今日尚未簽到" : "讀不到簽到狀態"}（今日 ${guildInfo.checkinToday ?? "?"} 人簽到）` : "";
+      const key = i ? `${i.name}|${guildInfo.checkedIn}` : "";
+      if (say && key !== guildSaid) log(say, guildInfo.checkedIn === false ? "warn" : undefined);
+      guildSaid = key;
+    } catch {} finally { guildBusy = false; }
   }
 
   // ---------- 自動分解（遊戲 beta-v1.2.2989 背包「分解」）----------
@@ -2276,16 +2461,53 @@
   }
 
   let nextReviveAt = 0;
+  // 等待祭司復活（使用者 2026-11-29）：倒下先躺在原地等祭司的「回溯聖言」，3 分鐘沒人救才回城念咒語
+  const PRIEST_WAIT_MS = 3 * 60 * 1000;
+  let deadAt = 0, priestWait = false, priestMode, priestAutoPending = false;
+  /** 每 5 秒更新；回傳 true＝還在等祭司（先不回城）。 */
+  function priestWaitTick() {
+    const rev = AUTO && AUTO.revive, now = Date.now();
+    if (!S.dead) {
+      if (priestWait) {
+        priestWait = false;
+        // 沒有回城就活過來＝被救起來：自動戰鬥接回倒下前的樣子
+        if (!S.town && !PAUSED) { log("被祭司救起來了，原地繼續打", "good"); priestAutoPending = true; }
+      }
+      deadAt = 0;
+      return false;
+    }
+    if (!deadAt) { deadAt = now; priestMode = autoBeforeDeath; }
+    const want = !!(rev && rev.enabled && rev.wait) && !S.town && !PAUSED && !wbIn() && !wbWant();
+    if (!want) { priestWait = false; return false; }
+    const left = PRIEST_WAIT_MS - (now - deadAt);
+    if (left <= 0) {
+      if (priestWait) { priestWait = false; log("等了 3 分鐘沒有祭司來救，回城復活", "warn"); }
+      return false;
+    }
+    if (!priestWait) { priestWait = true; log("倒下了：先在原地等祭司復活，3 分鐘沒人救才回城"); }
+    return true;
+  }
   setInterval(async () => {
     applyPowerSave();
     noteLifeIdle();
     // 記下還活著時的自動戰鬥模式，復活回去後照這個恢復
-    if (!S.dead) try { autoBeforeDeath = (G() && G().state && G().state().auto && G().state().auto.mode) || autoBeforeDeath; } catch {}
+    const waitingPriest = priestWaitTick();
+    if (priestAutoPending && !S.dead && S.status === "ingame") {
+      priestAutoPending = false;
+      try { restoreAuto(TEAM ? teamAutoMode || "auto" : priestMode); } catch {}
+    } else if (!S.dead) try { autoBeforeDeath = (G() && G().state && G().state().auto && G().state().auto.mode) || autoBeforeDeath; } catch {}
     if (busy || !AUTO || S.status !== "ingame") return;
     // 遊戲視窗開著（玩家在看）時補給、合成先停，但倒下了照樣自動復活（使用者 2026-11-21：看著弓手倒下卻沒復活）
     const rev = AUTO.revive;
+    // 世界王：比什麼都優先（停止練功除外）；在戰場裡其他自動功能全部先停（倒下會原地復活，不回城）
+    if (wbIn() ? !(PAUSED && !pauseTownDone) : wbWant() || wbBack) {
+      busy = true;
+      try { if (await wbTick()) return; }
+      catch (e) { log(`世界王沒有完成：${errText(e)}。20 秒後再試`, "warn"); nextWbAt = Date.now() + WB_RETRY_MS; return; }
+      finally { busy = false; }
+    }
     // 倒下就復活（休息中、停止練功中也一樣，只是復活後留在主城）
-    const reviveNow = rev && rev.enabled && S.dead && Date.now() >= nextReviveAt && has(REVIVE_NEED);
+    const reviveNow = !waitingPriest && rev && (rev.enabled || wbWant()) && S.dead && Date.now() >= nextReviveAt && has(REVIVE_NEED);
     // 休息時間到了：回去繼續打（跟按「開始練功」一樣）
     if (reviveHoldUntil && !reviveHolding()) { reviveHoldUntil = 0; if (!PAUSED) { resumePending = true; log("復活：休息 30 分鐘了，回去繼續打"); } }
     // 停止練功、開始練功、休息中都是玩家看著遊戲時也要照做的（按鈕就在遊戲視窗上）
@@ -2456,6 +2678,9 @@
         next: Date.now() < nextSellAt ? nextSellAt : 0 };
     } catch {}
     auto.trade = tradeStatus;
+    guildTick();
+    try { auto.worldBoss = wbText(); } catch {}
+    if (guildInfo) auto.guild = guildInfo;
     // 組隊（組隊練功視窗要用）
     try {
       const party = partyNow();

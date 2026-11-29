@@ -54,9 +54,13 @@ const DEFAULT_AUTO = {
   supply: { enabled: false, town: "", huntMap: "", hpItem: 0, mpItem: 0, hpMin: 0, hpTo: 0, mpMin: 0, mpTo: 0, ammoMin: 0, ammoTo: 0 },
   fuse: [{ enabled: false, count: 5 }, { enabled: false, count: 5 }, { enabled: false, count: 5 }],
   // 自動復活：倒下後回主城念咒語復活；supply＝復活後照「自動補給」的設定買藥，再回練功地圖
-  revive: { enabled: false, supply: true, rest: true },
+  revive: { enabled: false, supply: true, rest: true, wait: false }, // wait＝先等祭司復活 3 分鐘
   // 自動修理損壞的裝備（遊戲 beta-v1.2.2989 起強化失敗會損壞）：買同名裝備當材料修，買不到就不管那件
   repair: { enabled: true },
+  // 每天自動公會簽到（有公會、今天還沒簽才簽）
+  guild: { checkin: true },
+  // 世界王出來就優先前往（停止練功除外）
+  worldBoss: { enabled: true },
   // 自動分解（遊戲 beta-v1.2.2989 背包「分解」）：背包剩 freeSlots 格以下就把普通裝拆成強化素材
   // rarities＝[普通, 稀有, 高級, 史詩] 要不要拆；parts＝武器／防具／飾品（跟遊戲分解視窗一樣）；設定在分解視窗 ui/dismantle.html
   dismantle: { enabled: false, freeSlots: 10, rarities: [true, false, false, false], parts: { weapon: true, armor: true, acc: true } },
@@ -167,8 +171,10 @@ function cleanAuto(a) {
       ammoMin: num(s.ammoMin, 0, 9999), ammoTo: num(s.ammoTo, 0, 9999),
     },
     fuse: [0, 1, 2].map((i) => ({ enabled: !!a?.fuse?.[i]?.enabled, count: num(a?.fuse?.[i]?.count ?? 5, 5, 96) })),
-    revive: { enabled: !!a?.revive?.enabled, supply: a?.revive?.supply !== false, spot: a?.revive?.spot !== false, rest: a?.revive?.rest !== false },
+    revive: { enabled: !!a?.revive?.enabled, supply: a?.revive?.supply !== false, spot: a?.revive?.spot !== false, rest: a?.revive?.rest !== false, wait: a?.revive?.wait === true },
     repair: { enabled: a?.repair?.enabled !== false },
+    guild: { checkin: a?.guild?.checkin !== false },
+    worldBoss: { enabled: a?.worldBoss?.enabled !== false },
     dismantle: cleanDismantle(a?.dismantle),
     sell: cleanSell(a?.sell),
     life: cleanLife(a?.life),
@@ -477,6 +483,8 @@ function autoStatus() {
     counts: a?.counts ?? null,
     fusable: a?.fusable ?? null,
     fuseSkipped: a?.fuseSkipped ?? null,
+    guild: a?.guild ?? null,
+    worldBoss: a?.worldBoss || "",
     supplyOk: !!a?.supplyOk,
     supplyState: a?.supplyState || "",
     mobState: a?.mobState || "",

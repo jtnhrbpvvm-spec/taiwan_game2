@@ -18,9 +18,12 @@ function fill(st) {
     $(`f${i}-n`).value = f.count;
   });
   $("rev-on").checked = !!a.revive?.enabled;
+  $("rev-wait").checked = a.revive?.wait === true;
   $("rev-supply").checked = a.revive?.supply !== false;
   $("rev-spot").checked = a.revive?.spot !== false;
   $("rev-rest").checked = a.revive?.rest !== false;
+  $("wb-on").checked = a.worldBoss?.enabled !== false;
+  $("guild-on").checked = a.guild?.checkin !== false;
   $("rep-on").checked = a.repair?.enabled !== false;  $("al-on").checked = !!a.alloc?.enabled;
   filled = true;
 }
@@ -63,6 +66,10 @@ function showFuseSkip(st) {
 $("fuse-skip-q").addEventListener("input", renderFuseSkip);
 function showStatus(st) {
   showFuseSkip(st);
+  $("wb-info").textContent = st.worldBoss || "";
+  const gi = st.guild;
+  $("guild-info").textContent = !gi ? "還沒讀到公會資料（進遊戲後會讀）。" : !gi.name ? "這個角色沒有公會。" :
+    `公會「${gi.name}」Lv.${gi.level}：${gi.checkedIn === true ? "今日已簽到" : gi.checkedIn === false ? "今日尚未簽到" : "讀不到簽到狀態"}，今日 ${gi.checkinToday ?? "?"} 人簽到。`;
   const parts = [];
   if (!st.connected) parts.push(`<span class="warn">遊戲還沒連上（或還沒登入），連上後才會開始自動補給、合成。</span>`);
   else parts.push(`<span class="ok">遊戲已連上。</span>`);
@@ -231,10 +238,12 @@ $("save").addEventListener("click", async () => {
   if (supply.mpTo < supply.mpMin) supply.mpTo = supply.mpMin;
   if (supply.ammoTo < supply.ammoMin) supply.ammoTo = supply.ammoMin;
   const fuse = [0, 1, 2].map((i) => ({ enabled: $(`f${i}-on`).checked, count: Math.max(5, Number($(`f${i}-n`).value) || 5) }));
-  const revive = { enabled: $("rev-on").checked, supply: $("rev-supply").checked, spot: $("rev-spot").checked, rest: $("rev-rest").checked };
+  const revive = { enabled: $("rev-on").checked, supply: $("rev-supply").checked, spot: $("rev-spot").checked, rest: $("rev-rest").checked, wait: $("rev-wait").checked };
   const alloc = { enabled: $("al-on").checked, ratio: ratioNow() };
   const repair = { enabled: $("rep-on").checked };
-  const result=await window.autoApi.set({ supply, fuse, revive, repair, alloc });
+  const worldBoss = { enabled: $("wb-on").checked };
+  const guild = { checkin: $("guild-on").checked };
+  const result=await window.autoApi.set({ supply, fuse, revive, repair, guild, worldBoss, alloc });
   if(result?.stale||result?.error)return;
   for (const [id, key] of Object.entries(FIELDS)) $(id).value = supply[key];
   fuse.forEach((f, i) => ($(`f${i}-n`).value = f.count));
