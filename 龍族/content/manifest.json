@@ -1,5 +1,5 @@
 {
-  "version": "1.0.51",
+  "version": "1.0.52",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "297a1d200a0d49af3b24dabb22bcb94b2d77e62ba4ae3816b4b2c1f30f1a7346",
-      "size": 84613
+      "sha256": "c43606721758e6a36b02c738cfe343de2002287835a60b8fec01a929d6a32cc3",
+      "size": 85183
     },
     {
       "path": "dismantle-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "8a6e1d9c4c15d4659d55bd3ac572fda00fc30a6113b5dc6a544d4ca0def06790",
-      "size": 226882
+      "sha256": "236e86c803d0c1d9dcd71319481b5d96f9db7cd9ebe1d078011f836a09af474f",
+      "size": 229542
     },
     {
       "path": "game-patch.js",
-      "sha256": "db80f762d086f5b322a17e65db7a5318bef9f2e623c60128bbf2eefaa49b297f",
-      "size": 19416
+      "sha256": "18f4f9d3f2076fc27a19e09a9e86321e60c605e4790536a26016da438abc12b5",
+      "size": 19607
     },
     {
       "path": "game-preload.js",
@@ -89,8 +89,8 @@
     },
     {
       "path": "life-preload.js",
-      "sha256": "fc14705b89cd9010c9b8005455c2e494e0098236cd91e51f65b3bbb39dd2c3f7",
-      "size": 411
+      "sha256": "5083f121d3590d267083eb0ec0b85e636f3b2f197ea990ef6d6eef1acdf8882a",
+      "size": 476
     },
     {
       "path": "login-browser.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "2577ace53fe60a9caebb2ae9795ed851b58d6373c055a4c480911620de78ee1e",
-      "size": 53616
+      "sha256": "7eba4d4f674c36dd91d5b00633e2cf42efdd3bed18b7adce1284fe9de09b4963",
+      "size": 53645
     },
     {
       "path": "pet-preload.js",
@@ -129,13 +129,13 @@
     },
     {
       "path": "settings-preload.js",
-      "sha256": "6433bb98a14004bb5fd103ce5bea938e6b54740d3223d2e44debfa0421776f50",
-      "size": 1850
+      "sha256": "6468e19bbb250e3de5ed8d7ac56d0975ce03ebbe509ad697a6c9ed98bd311eb3",
+      "size": 1901
     },
     {
       "path": "settings-router.js",
-      "sha256": "804ccf3e7b727f78ff42e4848049a6d7a4f0be7356b17edfc1dacf58b4772fbb",
-      "size": 2817
+      "sha256": "dac9c48b2bdddb11742c1a9269c9788b09e29bf6c5e2042e2dd5661af74ba59a",
+      "size": 2828
     },
     {
       "path": "stat-alloc.js",
@@ -254,8 +254,8 @@
     },
     {
       "path": "ui/life.js",
-      "sha256": "13a37d73acac28c25e6811131c45a534152a2f02a0996228a85a4dbdf579954b",
-      "size": 11901
+      "sha256": "b8fe8cdb546761994539d4de8edf30025fd52838aec000e22cae56171832534b",
+      "size": 13098
     },
     {
       "path": "ui/native-monster-targets.js",
