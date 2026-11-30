@@ -430,7 +430,7 @@ function cleanTeamRoom(r, rev) {
   // best＝自動進人數最多、擠得下全隊的公開房（使用者 2026-11-23）；skip＝這次不要挑的房號（隊員進不去的那間）
   if (r && r.kind === "public" && r.best) return { kind: "public", no: 0, best: true, rev, ...(Number(r.skip) > 0 ? { skip: Math.floor(Number(r.skip)) } : {}) };
   if (r && r.kind === "public") return { kind: "public", no: Math.max(0, Math.min(1e6, Math.floor(Number(r.no) || 0))), rev };
-  return { kind: "private", rev };
+  return { kind: "private", tier: Number.isInteger(r?.tier) && r.tier >= 0 && r.tier <= 3 ? r.tier : 0, rev };
 }
 let teamRelayTimer;
 function startTeamRelay() {
@@ -571,7 +571,7 @@ ipcMain.handle("solo:start",(e,req)=>{
     if(slot.current){pets.get(slot.current.leaderId)?.setTeamMembers(slot.current.memberIds.map(id=>pets.get(id)?.teamInfo().name).filter(Boolean));saveTeam(group);}
     else persistTeams();
   }
-  p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:req.bossFirst===true,spot:req.spot!==false,keepNativeTargets:Number(req.mob)===-1});
+  p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:req.bossFirst===true,spot:req.spot!==false,room:req.room?.kind==="private"?cleanTeamRoom(req.room,0):{kind:"public"},keepNativeTargets:Number(req.mob)===-1});
   trainingTarget=req.petId;sendTeamStatus();return {name:info.name,mapName:map.name};
 });
 // 舊頁面不可再把多隻桌寵一起改成相同地點。

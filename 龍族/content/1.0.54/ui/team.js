@@ -62,7 +62,7 @@ function curRoomKey() {
 function roomValue(r) { return r && r.kind === "public" ? `pub:${r.no || 0}` : "private"; }
 function parseRoom(v) {
   if ($("roomBest").checked) return { kind: "public", no: 0, best: true }; // 自動進人數最多的公開房（使用者 2026-11-23）
-  return v && v.startsWith("pub:") ? { kind: "public", no: Number(v.slice(4)) || 0 } : { kind: "private" };
+  return v && v.startsWith("pub:") ? { kind: "public", no: Number(v.slice(4)) || 0 } : { kind: "private", tier: Number($("tier").value) || 0 };
 }
 function fillRooms() {
   const sel = $("room"), team = latest?.team;
@@ -89,7 +89,12 @@ function fillRooms() {
   $("roomsLoad").disabled = !!rooms?.loading;
   $("roomsMore").disabled = !!rooms?.loading;
   $("roomGo").hidden = !team;
-  $("roomGo").disabled = !team || ((best.checked ? !!team.room?.best : sel.value === using && !team.room?.best) && $("map").value === team.mapId && $("mob").value === String(team.mob || 0));
+  if (!$("tier").dataset.user && team) $("tier").value = String(team.room?.tier || 0);
+  $("tier").disabled = best.checked || sel.value !== "private";
+  const leader = latest?.pets.find(p=>key(p.accountId)===$("leader").value);
+  RoomDifficulty.draw({tiers:leader?.roomTiers,map:leader?.huntMaps.find(m=>m.id===$("map").value),privateRoom:!$("tier").disabled,levels:(latest?.pets||[]).filter(p=>key(p.accountId)===$("leader").value||picked.has(key(p.accountId))).map(p=>p.level)});
+  const tierSame = $("tier").disabled || Number($("tier").value) === (team?.room?.tier || 0);
+  $("roomGo").disabled = !team || (tierSame && (best.checked ? !!team.room?.best : sel.value === using && !team.room?.best) && $("map").value === team.mapId && $("mob").value === String(team.mob || 0));
   const hint = $("roomHint");
   if (rooms?.loading) hint.dataset.state = "正在讀取公開房…";
   else if (rooms?.error && rooms.key === curRoomKey()) hint.dataset.state = `讀不到公開房：${rooms.error}`;
@@ -119,12 +124,13 @@ async function loadRooms(more) {
 $("roomsLoad").addEventListener("click", () => loadRooms(false));
 $("roomsMore").addEventListener("click", () => loadRooms(true));
 $("room").addEventListener("change", () => { $("room").dataset.user = $("room").value; fillRooms();editDraft(); });
+$("tier").addEventListener("change", () => { $("tier").dataset.user = "1"; fillRooms(); editDraft(); });
 $("roomBest").addEventListener("change", () => { $("roomBest").dataset.user = "1"; fillRooms();editDraft(); });
 $("roomGo").addEventListener("click", async () => {
   const r = await window.teamApi.room({ ...parseRoom($("room").value), mapId: $("map").value, mob: Number($("mob").value) || 0 });
   $("msg").className = r?.error ? "bad" : "ok";
   $("msg").textContent = r?.error || "隊長換地圖／房間中，隊員會跟過去";
-  if (!r?.error) for (const id of ["room", "map", "mob", "roomBest"]) delete $(id).dataset.user;
+  if (!r?.error) for (const id of ["room", "map", "mob", "roomBest", "tier"]) delete $(id).dataset.user;
   render(await window.teamApi.get());
 });
 let roomAutoKey = "";
@@ -166,9 +172,9 @@ function render(st) {
   const changed=displayedGroup!==groupOf(st);latest=st;
   if(changed){
     displayedGroup=groupOf(st);draftDirty=false;picked.clear();for(const id of st.draft?.memberIds||[])picked.add(key(id));
-    for(const id of ["leader","map","mob","room","roomBest","bossFirst"]){const el=$(id);for(const k of ["sig","key","user","initialized"])delete el.dataset[k];if(el.tagName==="SELECT")el.value="";}
+    for(const id of ["leader","map","mob","room","roomBest","bossFirst","tier"]){const el=$(id);for(const k of ["sig","key","user","initialized"])delete el.dataset[k];if(el.tagName==="SELECT")el.value="";}
     rooms=null;roomAutoKey="";partySeen="";$("msg").textContent="";
-    $("spot").checked=st.draft?.spot!==false;$("bossFirst").checked=!!st.draft?.bossFirst;$("roomBest").checked=!!st.draft?.room?.best;
+    $("tier").value=String((st.team||st.pending||st.draft)?.room?.tier||0);$("spot").checked=st.draft?.spot!==false;$("bossFirst").checked=!!st.draft?.bossFirst;$("roomBest").checked=!!st.draft?.room?.best;
     if(st.draft){$("room").dataset.user=roomValue(st.draft.room);$("bossFirst").dataset.initialized="1";}
   }
   for(const b of document.querySelectorAll("#teamGroups button")){b.setAttribute("aria-selected",String(Number(b.dataset.group)===displayedGroup));b.style.background=Number(b.dataset.group)===displayedGroup?"#c9973f":"#3a2f20";b.style.color=Number(b.dataset.group)===displayedGroup?"#1b120a":"#f2d9a6";}
@@ -197,6 +203,8 @@ function render(st) {
   if ([...mapSel.options].some((o) => o.value === mapWant)) mapSel.value = mapWant;
   fillMobs(maps, team);
   fillRooms();
+  RoomDifficulty.draw({ tiers: leader?.roomTiers, map: maps.find(m=>m.id===mapSel.value), privateRoom: !$("tier").disabled,
+    levels: st.pets.filter(p=>key(p.accountId)===leaderSel.value||picked.has(key(p.accountId))).map(p=>p.level) });
   autoLoadRooms();
   $("spot").checked = team ? team.spot !== false : $("spot").checked;
   if(!$("bossFirst").dataset.user){
@@ -223,7 +231,7 @@ function render(st) {
   if (team) {
     const L = st.pets.find((p) => key(p.accountId) === key(team.leaderId));
     const lines = [`<span class="ok">組隊中</span>：隊長 <b>${esc(L?.name || "?")}</b>，目的地「${esc(team.mapName)}」` +
-      `${team.room?.kind === "public" ? `公開房${team.room.best ? "（自動挑人最多的）" : ""}${team.dest ? ` ${esc(team.dest.no)}` : team.room.no ? ` ${esc(team.room.no)}（隊長前往中）` : team.room.best ? " 隊長找房間中" : "（快速加入，隊長前往中）"}` : "私人房"}${team.bossFirst ? "，先找 BOSS" : ""}${team.mobName ? `，指定怪物「${esc(team.mobName)}」` : ""}（${new Date(team.startedAt).toLocaleTimeString("zh-TW", { hour12: false })} 開始）`];
+      `${team.room?.kind === "public" ? `公開房${team.room.best ? "（自動挑人最多的）" : ""}${team.dest ? ` ${esc(team.dest.no)}` : team.room.no ? ` ${esc(team.room.no)}（隊長前往中）` : team.room.best ? " 隊長找房間中" : "（快速加入，隊長前往中）"}` : "私人房・" + RoomDifficulty.name(team.room?.tier)}${team.bossFirst ? "，先找 BOSS" : ""}${team.mobName ? `，指定怪物「${esc(team.mobName)}」` : ""}（${new Date(team.startedAt).toLocaleTimeString("zh-TW", { hour12: false })} 開始）`];
     lines.push(`隊長：${L ? petLine(L) : "桌寵已關閉"}`);
     $("now").innerHTML = lines.join("<br />");
   } else $("now").textContent = "沒有在組隊。";
@@ -254,7 +262,7 @@ $("pets").addEventListener("click", async (e) => {
   let r;
   try { r = await window.teamApi.transfer(unkey(k)); } catch { r = { error: "轉移隊長沒成功，請再試一次" }; }
   transferring = false;
-  for (const id of ["room", "map", "mob", "roomBest"]) delete $(id).dataset.user;
+  for (const id of ["room", "map", "mob", "roomBest", "tier"]) delete $(id).dataset.user;
   rooms = null;
   render(await window.teamApi.get());
   $("msg").className = r?.error ? "bad" : "ok";

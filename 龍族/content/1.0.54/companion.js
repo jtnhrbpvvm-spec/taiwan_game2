@@ -162,6 +162,7 @@ function cleanAuto(a) {
       enabled: !!s.enabled,
       town: typeof s.town === "string" ? s.town.slice(0, 40) : "",
       huntMap: typeof s.huntMap === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(s.huntMap) ? s.huntMap : "",
+      huntRoom: s.huntRoom?.kind === "private" ? { kind: "private", tier: num(s.huntRoom.tier, 0, 3) } : { kind: "public" },
       huntBossFirst: s.huntBossFirst === true,
       huntBossMap: typeof s.huntBossMap === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(s.huntBossMap) ? s.huntBossMap : "",
       huntMob: num(s.huntMob, 0, 999999), // 指定怪物（遊戲怪物編號，0＝不指定）
@@ -573,7 +574,7 @@ function saveAuto(a) {
   const keep = settings.auto.alloc;
   // 設定視窗只送補給／合成／復活／配點；販售規則（物品欄視窗管）、生活技能（生活技能視窗管）要沿用，
   // 不然每按一次「儲存」就被清空（使用者 2026-11-24：自動販售清單一直消失）
-  settings.auto = cleanAuto({ ...a, supply: { huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
+  settings.auto = cleanAuto({ ...a, supply: { huntRoom: settings.auto.supply.huntRoom, huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
   if (a?.alloc?.target === null && keep.target) { settings.auto.alloc.target = keep.target; endTarget("canceled"); } // 設定視窗按了「取消目標」
   else settings.auto.alloc.target = keep.target;
   settings.auto.alloc.history = keep.history;
@@ -1426,11 +1427,11 @@ function buildMenu() {
       return game.win.webContents.executeJavaScript(`window.__rajaPetRooms ? window.__rajaPetRooms.list(${args}) : { error: "遊戲還沒載入" }`).catch(() => ({ error: "讀不到公開房" }));
     },
     /** 不組隊自己打（組隊練功頁）：離開隊伍，練功地圖、指定怪物記進自動補給設定，馬上去那張圖開打；停止練功中也一併恢復。 */
-    goSolo({ mapId, mapName, mob, mobName, bossFirst, spot, keepNativeTargets }) {
+    goSolo({ mapId, mapName, mob, mobName, bossFirst, spot, room, keepNativeTargets }) {
       team = null;
       teamLeave = Date.now();
       const sup = settings.auto.supply;
-      settings.auto.supply = { ...sup, huntMap: mapId, huntMob: mob || 0, huntMobMap: mob ? mapId : "", huntBossFirst: bossFirst === true, huntBossMap: bossFirst ? mapId : "" };
+      settings.auto.supply = { ...sup, huntRoom: room?.kind === "private" ? room : { kind: "public" }, huntMap: mapId, huntMob: mob || 0, huntMobMap: mob ? mapId : "", huntBossFirst: bossFirst === true, huntBossMap: bossFirst ? mapId : "" };
       settings.auto.revive = { ...settings.auto.revive, spot: spot !== false };
       settings.auto = cleanAuto(settings.auto);
       // 自己打＝打怪練功：停止練功、練生活技能都切回來（生活技能開著會把它拉回主城）
@@ -1438,7 +1439,7 @@ function buildMenu() {
       settings.trainMode = "hunt";
       if (settings.auto.life.enabled) settings.auto.life = cleanLife({ ...settings.auto.life, enabled: false });
       updateGameMenu(); updateGameTitle();
-      goHunt = { id: Date.now(), mapId };
+      goHunt = { id: Date.now(), mapId, room: settings.auto.supply.huntRoom };
       if(!keepNativeTargets)setNativeTarget(mapId,mob);
       saveSettings();
       logGame(`自己打：去「${mapName}」${mobName ? `，指定怪物「${mobName}」` : ""}`);
@@ -1470,7 +1471,7 @@ function buildMenu() {
         accountId, label: accountLabel(), status: s?.status || "connecting",
         name: s?.character?.name || "", level: s?.character?.level, classId: a?.char?.classId,
         mapId: s?.mapId, mapName:s?.roomName||(a?.huntMaps||[]).find(m=>m.id===s?.mapId)?.name||(s?.lastHuntMap?.id===s?.mapId?s?.lastHuntMap?.name:null)||s?.mapId||"", town: !!s?.town, dead: !!s?.dead, watching: game.shown,
-        huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, nativeTargets:a?.nativeTargets||{available:false}, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
+        roomTiers: a?.roomTiers ?? null, huntRoom: settings.auto.supply.huntRoom, huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, nativeTargets:a?.nativeTargets||{available:false}, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
         party: a?.party ?? null, teamState: a?.teamState || "", team, teamRoom: a?.teamRoom ?? null, teamStuck: a?.teamStuck ?? null, room: a?.room ?? null,
         log: autoLog.filter((l) => / 組隊|復活|倒下/.test(l)).slice(-8),
       };

@@ -8,6 +8,8 @@
 
 const N = "[\\w$]+"; // 一個名字
 const FINDERS = [
+  // 遊戲私人房難度的完整資料表。
+  { keys: ["roomTiers"], optional: true, re: new RegExp(`(${N})=\\[\\{name:\x60普通\x60,hp:100,attack:100,density:100,elite:5,bossRespawn:100,reward:100(?:,expReward:100)?\\}`) },
   // 採集頁缺工具時的「買用具」使用的道具表。
   { keys: ["gatherToolItems"], optional: true, re: /([\w$]+)=\{50:5004,52:5005,69:5007,53:5008,56:5011,55:5010,58:5019\}/ },
   // 「立即下線」使用的遊戲原生函式；背景省電時也可正常下線並保留工作。
@@ -20,7 +22,7 @@ const FINDERS = [
   // 遊戲的連線物件：request({op,…}) 會自己編號、等回應
   { keys: ["net"], re: new RegExp(`(${N})=new ${N}\\(\\{onState:`) },
   // 點怪物鎖定實體，以及實體第10欄的首領種類（只選 boss，不把菁英當首領）。
-  { keys: ["targetEntity"], re: /function ([\w$]+)\(e\)\{if\(![\w$]+\(\)\)return!1;(?:if\([\w$]+\(\)\.roomMeta\?\.duel\)return [\w$]+\(\{op:\x60target\x60,id:e\}\),!0;)?let t=[\w$]+\.entities\.get\(e\);return t&&/ },
+  { keys: ["targetEntity"], re: /function ([\w$]+)\(e\)\{if\(![\w$]+\(\)\)return!1;(?:if\((?:[\w$]+\(\),)?[\w$]+\(\)\.roomMeta\?\.duel\)return [\w$]+\(\{op:\x60target\x60,id:e\}\),!0;)?let t=[\w$]+\.entities\.get\(e\);return t&&/ },
   { keys: ["monsterKinds"], re: /([\w$]+)=\{normal:0,boss:1,guard:2,healer:3,elite:4\}/ },
   // 狀態倉庫的取值函式 $()（角色、背包…）、追蹤詞綴清單
   { keys: ["tracked", "state"], re: new RegExp(`tracked:(${N})\\((${N})\\(\\)\\.character\\?\\.id\\)`) },
@@ -99,6 +101,8 @@ const FINDERS = [
   // 掛機自動化（idle:upkeep）：讀、寫（寫的時候遊戲會存起來並送給伺服器）
   // 正式版 v1.3.3058 在讀取設定與更新回呼之間加入賣裝預覽狀態。
   // 用設定倉庫及正規化寫入函式找讀寫介面，避免 UI 新增欄位造成失效。
+  // 暫時只送伺服器的選怪設定，不寫入玩家永久勾選清單（首領優先）。
+  { keys: ["upkeepSend"], optional: true, re: /function ([\w$]+)\(e\)\{let\{targetMonstersByMap:t,\.\.\.n\}=e,r=/ },
   { keys: ["upkeepGet"], re: /\{on:([\w$]+)\(\)\.expLock\}/ },
   { keys: ["upkeepSet"], re: /function ([\w$]+)\(e\)\{e=\{\.\.\.e,lootFilter:[\w$]+\(e\.lootFilter\)\},[\w$]+\(e\),[\w$]+\(\)&&[\w$]+\(e\)\}/ },
   // 自動施放：遊戲功能開關（quickAutoOff）、技能名稱、技能圖示、能不能指定隊友

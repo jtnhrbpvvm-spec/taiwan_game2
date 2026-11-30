@@ -938,7 +938,7 @@
     const g = G();
     const name = team.mapName || team.mapId;
     log(`組隊：帶隊伍去「${name}」私人房`);
-    const err = await timed(g.joinRoom(team.mapId, { hunt: "private" }), 30000, "進私人房");
+    const err = await timed(g.joinRoom(team.mapId, { hunt: "private", ...(roomTier(team.room) ? { tier: roomTier(team.room) } : {}) }), 30000, "進私人房");
     if (err) throw new Error(`進不了「${name}」私人房（${err}）`);
     if (!(await waitFor(() => !S.town && S.mapId === team.mapId, 20000))) throw new Error(`等太久還沒進到「${name}」`);
     await sleep(1000);
@@ -1152,7 +1152,7 @@
       }
       // 組隊中隊長從公開房換回私人房：重開一間私人房（隊員照遊戲「跟上隊伍」過來）
       const privRev = (team.room && team.room.rev) || 0;
-      if (party.destination && privRev !== leaderPrivRev) {
+      if (party.destination && (privRev !== leaderPrivRev || (roomCode() === party.destination.code && (roomMetaNow()?.tier || 0) !== roomTier(team.room)))) {
         await humanPause();
         await enterPrivate(team);
         leaderPrivRev = privRev;
@@ -2082,12 +2082,40 @@
     if (used.hp || used.mp) log(`${what}：回練功前喝藥補滿（紅水 ${used.hp} 瓶、藍水 ${used.mp} 瓶，HP ${c.hp}/${c.maxHp}、MP ${c.mp}/${c.maxMp}）`);
   }
 
+
+  const roomTier = room => Number.isInteger(room?.tier) && room.tier >= 0 && room.tier <= 3 ? room.tier : 0;
+  let soloPrivate = null;
+  async function enterSoloPrivate(target, room) {
+    const g = G(), tier = roomTier(room), c = soloPrivate;
+    if (c && c.mapId === target.id && c.tier === tier) {
+      if (roomCode() === c.code && !S.town && S.mapId === c.mapId) return;
+      const err = await timed(g.joinRoom(target.id, { code: c.code }), 30000, '回單人私人房');
+      if (!err && await waitFor(() => !S.town && S.mapId === target.id && roomCode() === c.code, 10000)) return;
+      soloPrivate = null;
+    }
+    if (!partyNow()) await partyReq({ act: 'create', open: false });
+    const err = await timed(g.joinRoom(target.id, { hunt: 'private', ...(tier ? { tier } : {}) }), 30000, '開單人私人房');
+    if (err) throw new Error('開不了單人私人房：' + err);
+    if (!await waitFor(() => !S.town && S.mapId === target.id, 20000)) throw new Error('等待單人私人房逾時');
+    const code = roomCode();
+    soloPrivate = code ? { mapId: target.id, tier, code } : null;
+  }
+
   /** 回練功地圖，自動戰鬥恢復成 autoMode（離開練功圖前的樣子）。 */
   async function backToHunt(target, autoMode, what, supplyCfg) {
     const g = G();
     if (wbWant()) { wbRemember(target, autoMode); log(`${what}：世界王進行中，先去世界王`); return; }
     if (LIFE_ONLY) { log(`${what}，練生活技能中：留在主城`); return; }
     try { await topUpInTown(what, supplyCfg); } catch (e) { log(`${what}：喝藥補滿沒有完成（${errText(e)}），照樣回去`, "warn"); }
+    const soloRoom = (supplyCfg || AUTO?.supply)?.huntRoom;
+    if (!TEAM && soloRoom?.kind === 'private' && target) {
+      await humanPause();
+      await enterSoloPrivate(target, soloRoom);
+      restoreAuto(autoMode);
+      log(`${what}，回到「${target.name}」單人私人房（${['普通','困難','地獄','煉獄'][roomTier(soloRoom)]}）繼續打`);
+      await walkBackToSpot(autoMode);
+      return;
+    }
     // 組隊中：回隊伍的房間；隊員還沒有隊伍房間就留在主城等隊長
     const dest = teamDest();
     if (dest) {
@@ -2108,6 +2136,10 @@
         await leaderToPublic(TEAM);
         await walkBackToSpot(autoMode);
         return;
+      }
+      if (TEAM?.role === 'leader' && !teamPublic() && TEAM.mapId) {
+        await humanPause(); await enterPrivate(TEAM); leaderPrivRev = TEAM.room?.rev || 0;
+        await walkBackToSpot(autoMode); return;
       }
       if (LIFE_ON) { log(`${what}，練生活技能中：留在主城`); return; }
       if (!target) { log(`${what}，不知道要回哪張練功地圖，先停在主城`, "warn"); return; }
@@ -2368,13 +2400,33 @@
     return liveMonsters().filter(e=>e[10]===g.monsterKinds.boss)
       .sort((a,b)=>cheb(me,[a[2],a[3]])-cheb(me,[b[2],b[3]])||a[0]-b[0]);
   }
+
+  let bossNativeActive = false, bossNativeSignature = '', bossNativeAt = 0;
+  function bossNativeFilter(g, bosses) {
+    if (!g?.upkeepSend || !g.upkeepGet) return;
+    const prefs = g.upkeepGet();
+    if (!prefs || !('targetMonstersByMap' in prefs)) return;
+    if (!bosses.length) {
+      if (bossNativeActive) { g.upkeepSend(prefs); bossNativeActive = false; bossNativeSignature = ''; }
+      return;
+    }
+    const list = [...new Set(bosses.map(b => b[12]).filter(n => Number.isInteger(n) && n > 0))];
+    if (!list.length) return;
+    const temporary = { ...prefs, targetMonstersByMap: { ...prefs.targetMonstersByMap, [S.mapId]: list } };
+    const sig = JSON.stringify(temporary), now = Date.now();
+    if (sig === bossNativeSignature && now - bossNativeAt < 5000) return;
+    // 用遊戲原函式傳送一次性設定；upkeepGet、localStorage、UI 勾選都保留原值。
+    g.upkeepSend(temporary); bossNativeActive = true; bossNativeSignature = sig; bossNativeAt = now;
+  }
+
   let lastBossTargetAt=0,bossTargetId=0;
   function preferBoss(g,me,mode) {
     if(typeof g.targetEntity!=="function")return false;
     const bosses=liveBosses(me);
-    if(!bosses.length){bossTargetId=0;return false;}
+    if(!bosses.length){bossTargetId=0;bossNativeFilter(g,[]);return false;}
+    bossNativeFilter(g,bosses);
     const target=currentTarget();
-    if(target&&bosses.some(b=>b[0]===target[0])){
+    if(target&&bosses.some(b=>b[0]===target[0]) && (g.state().auto?.lockId === undefined || g.state().auto.lockId === target[0])){
       seekPending=false;seekMissUntil=0;
       if(mode==="manual")autoOn();
       return true;
@@ -2390,7 +2442,7 @@
   let lastSeekAt = 0, seekMissUntil = 0, seekNo = 0, seekPending = false;
   function mobTick() {
     const native=syncNativeTargets();
-    if (wbIn()) { seekPending = false; wbFight(); return; } // 世界王戰場：只打王
+    if (wbIn()) { bossNativeFilter(G(),[]); seekPending = false; wbFight(); return; } // 世界王戰場：只打王
     // 組隊練功有指定怪物就用組隊的（只在組隊那張圖），不然用自動補給設定裡的
     const sup = huntTargetSettings();
     const no = sup && sup.huntMob;
@@ -2400,10 +2452,12 @@
     const me = g && g.world && g.selfPos && g.selfPos();
     if ((!no&&!bossFirst) || PAUSED || LIFE_ONLY || reviveHolding() || busy || walking || watching || S.dead || S.town || S.status !== "ingame" || !me || !g.net ||
       (sup.huntMobMap && sup.huntMobMap !== S.mapId) || mode === "locked") { // locked＝玩家關掉自動戰鬥
+      bossNativeFilter(g,[]);
       seekPending = false; // 中斷過就重新算
       return;
     }
     if(bossFirst&&preferBoss(g,me,mode))return;
+    bossNativeFilter(g,[]);
     if(native){seekPending=false;return;} // 原生掛機接手後不再另外送 seek。
     if(!no||(g.net.supports&&!g.net.supports("seek")))return;
     if (no !== seekNo) { seekNo = no; seekMissUntil = 0; seekPending = false; }
@@ -2469,7 +2523,7 @@
   /** 設定視窗顯示用：指定怪物現在在做什麼。 */
   function mobState() {
     const native=nativeTargets();
-    if(native.available){
+    if(native.available && !huntTargetSettings()?.huntBossFirst){
       const list=native.byMap[S.mapId]||[];
       return list.length?"使用遊戲原生掛機指定怪物："+list.map(no=>{const map=(G().huntMaps||[]).find(m=>m.id===S.mapId);return (map&&mobsOf(map).find(m=>m.no===no)?.name)||String(no);}).join("、"):"使用遊戲原生掛機選怪（目前地圖不指定）";
     }
@@ -2491,7 +2545,8 @@
         if(!g.targetEntity||!g.monsterKinds)return "遊戲首領鎖定介面尚未就緒，暫用原本尋怪";
         const bosses=liveBosses(g.selfPos());
         if(bosses.length)return tgt&&bosses.some(b=>b[0]===tgt[0])?"優先打 BOSS：正在攻擊首領":"優先找 BOSS：正在鎖定首領";
-        if(!sup.huntMob)return "先找 BOSS：目前沒有存活首領，照一般自動戰鬥";
+        if(native.available && native.byMap[S.mapId]?.length) return "先找 BOSS：目前沒有存活首領，繼續打遊戲指定的怪物";
+        if(!sup.huntMob)return "先找 BOSS：目前沒有存活首領，" + (native.available && native.byMap[S.mapId]?.length ? "繼續打遊戲指定的怪物" : "照一般自動戰鬥");
       }
       if (tgt && tgt[12] === sup.huntMob) return "正在打指定的怪";
       if (Date.now() < seekMissUntil) return "附近找不到指定的怪，稍後再找（先打身邊的）";
@@ -2718,7 +2773,13 @@
         log("自己打：已離開隊伍");
       }
       const target = huntTarget({ huntMap: job.mapId });
-      if (S.town || S.mapId !== target.id) { // 已經在這張圖就不換房間
+      const room = job.room || AUTO?.supply?.huntRoom;
+      const wasPrivate = !!soloPrivate;
+      if (room?.kind === 'private') {
+        soloPrivate = null;
+        await enterSoloPrivate(target, room);
+      } else if (S.town || S.mapId !== target.id || wasPrivate || (roomMetaNow()?.vis !== undefined && roomMetaNow().vis !== 0)) { // 一般房沿用原設定；從私人房切換時確實離開
+        soloPrivate = null;
         const err = await timed(g.joinRoom(target.id, {}), 30000, "去練功地圖");
         if (err) throw new Error(`進不了「${target.name}」（${err}）`);
         if (!(await waitFor(() => !S.town && S.mapId === target.id, 20000))) throw new Error(`等太久還沒進到「${target.name}」`);
@@ -2726,7 +2787,7 @@
       }
       restoreAuto("auto");
       goHuntDone = job.id;
-      log(`自己打：到「${target.name}」開打`);
+      log(`自己打：到「${target.name}」${room?.kind === "private" ? "私人房・" + ["普通","困難","地獄","煉獄"][roomTier(room)] : "一般房"}開打`);
     } catch (e) {
       log(`自己打沒有完成：${errText(e)}。30 秒後再試`, "warn");
       goHuntAt = Date.now() + 30000;
@@ -3440,6 +3501,7 @@
       Date.now() < nextSupplyAt ? `${supplyError || "補給完成後稍候"}（約 ${Math.ceil((nextSupplyAt - Date.now()) / 1000)} 秒後檢查）` :
       busy ? "正在執行補給、復活或合成" : "每 5 秒檢查藥水，主城內也會補給";
     // 每張圖的怪物（跟遊戲小地圖下方「怪物」選單同一份：同名合併、等級範圍、首領）
+    auto.roomTiers = g.roomTiers || null;
     auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m) }));
     auto.mobState = mobState();
     auto.nativeTargets = nativeTargets();

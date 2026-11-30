@@ -1,5 +1,5 @@
 {
-  "version": "1.0.53",
+  "version": "1.0.54",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "4d3decf691bbd43b69e84d70394517346cb075219fa65e004d1df79776baee99",
-      "size": 86214
+      "sha256": "db9301814e88e1a00296b673d791e293d621d1d16a8f4adb21e2c55f7b8a7e58",
+      "size": 86561
     },
     {
       "path": "dismantle-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "9349da48b03d71fe8a2e06fac872eeb195e218b92497f1054d88083c5d8a8947",
-      "size": 235483
+      "sha256": "c57332e541d0e8549946ffe91c9eb573bd7117fe97b7e765442efb79c837df51",
+      "size": 239381
     },
     {
       "path": "game-patch.js",
-      "sha256": "18f4f9d3f2076fc27a19e09a9e86321e60c605e4790536a26016da438abc12b5",
-      "size": 19607
+      "sha256": "998167faf0f7281c937dfab2cb99e07fcdaaebf6972705bb3de301a067a9f254",
+      "size": 20069
     },
     {
       "path": "game-preload.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "df711c2254b2977bbb4a3aa7eed8999f4372491f98907707d2aa7484d2fb78bc",
-      "size": 53666
+      "sha256": "a74cbdebb3caa9c87ac7fb644a7d301891bfcb9074fc0bb140af9c0b4161e38e",
+      "size": 53816
     },
     {
       "path": "pet-preload.js",
@@ -263,19 +263,24 @@
       "size": 3763
     },
     {
+      "path": "ui/room-difficulty.js",
+      "sha256": "63da6e7e0331eeaff1861779d6dad25c513abe40ba1d0d227b3165ee84aaffa0",
+      "size": 3960
+    },
+    {
       "path": "ui/settings-switcher.js",
       "sha256": "50078c26690461906a63f03388a4ac32de60ac8a89ffb0e15f8f59b9f26388f0",
       "size": 3365
     },
     {
       "path": "ui/solo.html",
-      "sha256": "07ba4c54cb16886f90c74976f9e9d6a5f11d3836b4f746aba74283a54a1bfdaa",
-      "size": 2190
+      "sha256": "384250d039d4b872fbea7e9d9b045e3469dca4a4d011e1bfc340beb493b506bb",
+      "size": 2683
     },
     {
       "path": "ui/solo.js",
-      "sha256": "2f8e55bda72a3f00ec5da71e9170c869c030141b5d7d76d741d6594d34bb51f6",
-      "size": 4417
+      "sha256": "1e7df02e4f322d593b9cfec64479f5a6a6266fbb3f1ad719e76db7f89053cee8",
+      "size": 5001
     },
     {
       "path": "ui/support-overlap.js",
@@ -284,13 +289,13 @@
     },
     {
       "path": "ui/team.html",
-      "sha256": "a6c6e066decbd32d4718a78e4083e068f7f4d2ad4dda71cf8881cd8a5256b49e",
-      "size": 6664
+      "sha256": "e8b5f8bfc36ba09a7e69b78e6f5cf616d709e18f3251363998a5a175aba7f2e5",
+      "size": 7066
     },
     {
       "path": "ui/team.js",
-      "sha256": "4a2ab4bd8cadecba8fa897fb28addb34ad48c320e6b0ef677c9184cdc73fe0c5",
-      "size": 22034
+      "sha256": "201b00d58954d64beea086d5ebd0d3121608650d9bf34636464f38eead4d22b5",
+      "size": 23139
     },
     {
       "path": "ui/training-nav.js",
