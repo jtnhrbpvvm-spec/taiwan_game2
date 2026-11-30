@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261125.1';
+const D2ZH_GAME_BUILD = '20261130.2';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V73';
+const D2ZH_VERSION = 'V74';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,114 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261130.2
+"With a mouse, the I and II tabs over the left skill button now show which weapon set is on, once set II holds something": "使用滑鼠時，只要武器組 II 放了東西，左側技能按鈕上方的 I、II 標籤會顯示目前使用哪一組武器",
+"In The Siege, a skill or passive boon card now shows what it does when you hover it, or hold it on a touch screen": "圍城中，把滑鼠停在技能或被動的恩賜卡片上（觸控螢幕長按）會顯示它的效果",
+"In Tools of the Trade, the handicaps you took are now listed under the item, not among its own lines": "工欲善其事中，你承受的代價現在列在物品下方，不會混在物品本身的能力裡",
+"The portals where The Smith falls in Tools of the Trade no longer open inside a lava pool": "工欲善其事中，鐵匠倒下處的傳送門不會再開在岩漿池裡",
+"Once The Smith falls, the Esc menu no longer says leaving loses your crafted item": "鐵匠倒下後，Esc 選單不會再說離開會失去打造的物品",
+"Charsi no longer keeps your crafted item waiting after The Smith falls": "鐵匠倒下後，恰西不會再扣著你打造的物品",
+"In Tools of the Trade, the fourth card of a pick can now be chosen": "工欲善其事中，每次選擇的第四張卡片現在可以選了",
+"The Siege and The Infernal Siege no longer have a leaderboard, so the boards are the Terror tiers' and Hardcore's": "圍城和煉獄圍城不再有排行榜，排行榜只剩恐懼層和專家模式",
+// 20261130.1
+"Kept cards on the stash's Uniques tab have a Keep, so the loot filter picks up every copy of that item you find": "儲物箱獨特分頁裡已收藏的卡片多了「保留」，物品過濾會撿起你找到的每一件該物品",
+"Akara keeps your build from before her re-draft or stats reset, so you can restore it for free until your hero's next Baal or Terror tier": "阿卡拉會保留你重新抽選或重置屬性前的配置，在該英雄下次打倒巴爾或通過恐懼層之前可以免費恢復",
+"Tools of the Trade opens at Charsi once your hero clears Terror 100, to craft an item in waves in the River of Flame": "英雄通過恐懼第 100 層後，恰西會開放「工欲善其事」：在火焰之河一波一波打造一件物品",
+"Each wave ends in a pick of four cards, the first for the item's base, each after for one of its stat lines": "每一波結束時從四張卡片選一張，第一次選物品的底材，之後每次選它的一條能力",
+"Each stat line comes with a handicap, a drawback such as -20% Faster Cast Rate that lasts until the run ends": "每條能力都附帶一項代價，例如 -20% 快速施法率，會持續到這一局結束",
+"Beat The Smith to keep your crafted item, in Diablo II's orange, and temper it at Charsi's Forge like any other": "打倒鐵匠就能留下打造的物品，它用暗黑破壞神 II 的橙色顯示，也能像其他物品一樣在恰西的熔爐淬鍊",
+"The Charged Essence of Hatred rerolls a pick's four cards": "充能的憎恨精華可以重抽一次選擇的四張卡片",
+"The Festering Essence of Destruction raises a card one tier, from Normal up to Unique, for 1, 2 or 3 essences by its tier": "潰爛的毀滅精華可以把一張卡片提升一級，從普通一直到獨特，依卡片等級花費 1、2 或 3 個精華",
+"Both essences drop as each wave ends, the Charged Essence of Hatred more often, and both more often the deeper the wave": "兩種精華都會在每一波結束時掉落，充能的憎恨精華比較常見，波次越深兩種都越常掉",
+"The Smith always drops a Festering Essence of Destruction": "鐵匠一定會掉落一個潰爛的毀滅精華",
+"The Siege, on the waypoint's Act V tab after Hell's Baal, is one long run from Terror 1 whose tier climbs with the clock": "打倒地獄的巴爾後，傳送點的第五幕分頁會出現「圍城」：從恐懼第 1 層開始的一整局，層數隨時間上升",
+"Each act boss in The Siege opens a blue portal home with everything and three red portals onward, each saying what its act holds": "圍城中每個幕首領會開啟一道帶著一切回家的藍色傳送門，和三道繼續前進的紅色傳送門，各自標明下一幕的內容",
+"The Infernal Siege opens once your hero clears Terror 300, and starts there with better drops": "英雄通過恐懼第 300 層後會開放煉獄圍城，直接從那裡開始，掉落也更好",
+"In Hardcore a hero's death also wipes that class's Siege record, so The Infernal Siege must be opened again": "專家模式中英雄死亡也會清除該職業的圍城紀錄，必須重新開放煉獄圍城",
+"In The Siege, kills fill a bar under the experience bar, and each time it fills you pick one of three boons for the run": "圍城中擊殺會累積經驗條下方的進度條，每次集滿可以從三個本局有效的恩賜中選一個",
+"If monsters fill the field for a whole minute, the gate falls and The Siege ends with your hero alive": "如果怪物佔滿戰場整整一分鐘，城門就會失守，圍城結束，英雄仍然存活",
+"The camp's book has a Siege tab beside Terror's, ranking each class's deepest run of The Siege or The Infernal Siege by tier and time": "營地的排行榜在恐懼旁新增圍城分頁，依層數和時間排列每個職業在圍城或煉獄圍城最深的紀錄",
+"The website's ladder has a Siege tab beside Terror's, and a player's page and the camp book's Find tab list their runs of The Siege": "網站的排行榜在恐懼旁新增圍城分頁，玩家頁面和營地排行榜的搜尋分頁也會列出圍城紀錄",
+"In Terror tiers monsters drop only potions and keys, and the act boss drops the tier's items and gold": "恐懼層中怪物只掉落藥水和鑰匙，由幕首領掉落該層的物品和金幣",
+"A tier's act boss pays more the deeper the tier, with one more item every 100 tiers and a pile of a quarter of the tier's gold": "層數越深幕首領給得越多，每 100 層多一件物品，另外還有一堆相當於該層四分之一的金幣",
+"Key holders in Terror tiers drop their keys half as often at every depth, as The Siege is where keys are farmed": "恐懼層中帶鑰匙的怪物在任何深度掉落鑰匙的機率都減半，鑰匙改到圍城刷",
+"In Terror tiers a champion pack's or a super unique's chest still evolves a skill that's ready, and gives two potions otherwise": "恐懼層中冠軍怪群或超級獨特怪的寶箱仍會進化已就緒的技能，沒有的話給兩瓶藥水",
+"Every endgame mode ends a level the same way, with a blue portal home and named red portals onward": "所有終局模式結束關卡的方式都一樣：一道回家的藍色傳送門，和標明去處的紅色傳送門",
+"After a Terror tier's boss, one red portal starts the next tier at once and another plays the tier again, with no screen between": "打倒恐懼層首領後，一道紅色傳送門會立刻開始下一層，另一道重玩這一層，中間沒有任何畫面",
+"When The Smith falls in Tools of the Trade, a red Craft Again portal starts another craft and the blue one takes you back to the camp": "工欲善其事中鐵匠倒下後，紅色的「再次打造」傳送門會開始另一次打造，藍色的帶你回營地",
+"Picking a class on the boards jumps to the highest Terror tier that class has cleared, and the book opens there on your hero's class": "在排行榜選職業會跳到該職業通過的最高恐懼層，營地的排行榜也會直接打開你英雄職業的那一頁",
+"A caught treasure thief also drops Burning Essences of Terror, as many as a tier's boss always drops in The Siege": "被抓到的寶物盜賊也會掉落燃燒的恐懼精華，數量和圍城中該層首領必掉的一樣",
+"Akara can reset only your stats, giving back Strength, Dexterity, Vitality and Energy to spend again while your skills stay as they are": "阿卡拉可以只重置屬性：退回力量、敏捷、體力和精力的點數重新分配，技能維持不變",
+"Essences no longer take inventory space, and each kind is kept as a count beside the keys, shared by every hero": "精華不再佔用物品欄，每一種改成在鑰匙旁邊顯示數量，所有英雄共用",
+"To use Larzuk's Essence, click it beside the keys (tap it twice on a phone), then click the item to socket": "要使用拉蘇克的精華，點鑰匙旁邊的它（手機點兩下），再點要打洞的物品",
+"The automap marks the named monsters that quests and keys ask for, like Rakanishu, the Countess and Nihlathak, with a yellow crowned skull": "自動地圖會用戴著皇冠的黃色骷髏標出任務和鑰匙需要的有名字的怪物，例如拉卡尼休、女伯爵和尼拉塞克",
+"An item whose Hellforge failed now says Hellforge Failed in red in its box, so you can tell which items lost their one Hellforge": "地獄熔爐失敗過的物品，說明框會用紅字顯示「地獄熔爐失敗」，看得出哪些物品用掉了唯一一次機會",
+"A unique that drops in the Cow tier is The Stone of Jordan 4 times as often, on top of its +100% Magic Find": "奶牛層掉落的獨特物品是喬丹之石的機率變成 4 倍，另外還有 +100% 尋獲魔法物品機率",
+"Past Terror 266, each tier's monsters have 0.68% more life than the tier before, so every tier is a step up": "恐懼第 266 層之後，每一層的怪物生命比前一層多 0.68%，每層都會更難",
+"The crowd on screen grows with the Terror tier, up to three times as many monsters at Terror 1,000": "畫面上的怪物數量隨恐懼層增加，到恐懼第 1,000 層最多是三倍",
+"The faster your hero kills in a Terror tier, the more monsters come at once, so a strong build is never left waiting for the next wave": "恐懼層中英雄殺得越快，一次出現的怪物越多，強大的配置不用再等下一波",
+"Heroes past Terror 250 start again by their deepest tier, at Terror 250 up to 800 for the deepest, keeping level, build and gear": "超過恐懼第 250 層的英雄依最深層數重新開始，從第 250 層到最深的第 800 層，等級、配置和裝備都保留",
+"The stash's Collect button takes from your inventory only, so the copies you set apart in your stash stay there": "儲物箱的「收集」按鈕只從物品欄拿，你放在儲物箱裡的不會動",
+"Shift-click, Ctrl-click or hold an item in Gheed's gamble to gamble it until your inventory is full or your gold runs out": "在基德的賭博對物品按 Shift＋點擊、Ctrl＋點擊或長按，會一直賭到物品欄滿了或金幣用完",
+"The camp's stash keeps three gear sets for each hero, so one click puts a whole set on from your stash or another hero": "營地的儲物箱為每位英雄保存三套裝備組，點一下就能從儲物箱或其他英雄身上換上整套",
+"WIKI in the main menu's corner opens the wiki, and in the desktop app its own copy in a window beside the game, offline": "主選單角落的「維基」會打開維基；電腦版會在遊戲旁邊的視窗打開離線版",
+"COPY TO OFFLINE on the ACCOUNT screen copies your online heroes into offline play on this device, each mode to its own": "帳號畫面的「複製到離線」會把線上英雄複製到這台裝置的離線遊戲，各模式對應各自的存檔",
+"When online play is closed or the server can't be reached, PLAY ONLINE still offers COPY TO OFFLINE for your online heroes": "線上遊戲關閉或連不上伺服器時，「線上遊戲」仍可以把線上英雄複製到離線",
+"The character screen shows your Weapon Damage as Diablo II does, so an ethereal base or a +damage charm shows what it adds": "角色畫面照暗黑破壞神 II 的方式顯示武器傷害，看得出無形底材或 +傷害護符增加了多少",
+"Attract, Mind Blast, Conversion, Valkyrie, Blizzard and Hurricane each have an option that draws the pack in as Grim Ward's Lure does": "吸引、心靈爆震、轉化、女武神、暴風雪和暴風各多一個選項，像殘酷嚇阻的「引誘」一樣把怪群吸過來",
+"Larzuk can make the training ground's dummies unkillable, so you can read your damage over a fight as long as you like": "拉蘇克可以讓訓練場的假人殺不死，想測多久傷害都行",
+"Larzuk can set the training ground's dummies to a Terror tier, from 1 to 1000, so they stand as that tier's monsters": "拉蘇克可以把訓練場的假人設成恐懼第 1 到 1000 層，等同該層的怪物",
+"The mouse wheel over the stash steps through its tabs": "在儲物箱上滾動滑鼠滾輪可以切換分頁",
+"The Standard of Heroes has a place on the stash's Uniques tab, so the loot filter can sell the copies after the first": "英雄旗幟在儲物箱獨特分頁有了位置，物品過濾可以賣掉第一面之後的旗幟",
+"Your mercenary wears an amulet and two rings beside his other gear, on his panel": "傭兵除了原本的裝備，還能在他的面板戴一個護身符和兩枚戒指",
+"A stash chest stands by the portals at each act boss's fall in The Siege, to put loot away mid-run in Softcore": "圍城中每個幕首領倒下時，傳送門旁會出現儲物箱，一般模式可以在途中存放戰利品",
+"The desktop app runs on Intel Macs too, with a download of its own beside the one for Apple silicon": "電腦版現在也能在 Intel 的 Mac 執行，在 Apple 晶片版旁邊有自己的下載",
+"In The Siege, an elite now and then leaves a golden chest with sparks that holds one more boon, yours to take or leave for free": "圍城中精英偶爾會留下冒火花的金色寶箱，裡面多一個恩賜，免費選擇拿或不拿",
+"A fallen mercenary gets up again on his own after 30 seconds, his portrait lighting up as he comes back": "倒下的傭兵 30 秒後會自己站起來，頭像會隨著恢復逐漸亮起",
+"Your mercenary's ethereal weapon raises his damage as much as in Diablo II, about 40% more on an ethereal Infinity where it added about 5%": "傭兵的無形武器照暗黑破壞神 II 的幅度提高傷害，無形無限從約 5% 變成約 40%",
+"The loot filter always picks up Annihilus, Hellfire Torches and Gheed's Fortunes, so IN MY COLLECTION never sells a second one unseen": "物品過濾一律會撿起毀滅、地獄火炬和吉黑得的運氣，「已收藏」不會再偷偷賣掉第二件",
+"The Necromancer's Amplify Damage reaches up to three times as far and lasts up to eight times as long, as in Diablo II": "死靈法師的傷害加深照暗黑破壞神 II，範圍最多三倍，持續時間最多八倍",
+"Decrepify lasts twice as long, longer with +skills, and halves monsters' damage, as in Diablo II": "衰老持續時間加倍，+技能可以更久，並讓怪物的傷害減半，跟暗黑破壞神 II 一樣",
+"Monsters raised by Revive walk half again as fast, as in Diablo II": "重生復活的怪物走路速度加快一半，跟暗黑破壞神 II 一樣",
+"Holy Fire, Holy Freeze and Holy Shock now strike every 2 seconds, raised by Skill Damage on items rather than Energy, as in Diablo II": "聖火、神聖冰凍和神聖衝擊改為每 2 秒打擊一次，由物品的技能傷害而不是精力提升，跟暗黑破壞神 II 一樣",
+"The Secret Cow Level is no longer a Terror tier offer and waits behind The Siege's red portals, where Wirt's Leg also opens it": "秘密奶牛關不再是恐懼層的選項，改在圍城的紅色傳送門後面，維特之腳也能在那裡打開它",
+"The Esc menu no longer counts down ranked pause time in Tools of the Trade, the Pandemonium levels or Uber Tristram, which never rank": "在從不計入排名的工欲善其事、混沌關卡和超級崔斯特姆中，Esc 選單不再倒數計入排名的暫停時間",
+"The treasure thief no longer comes in Terror tiers": "寶物盜賊不再出現在恐懼層",
+"In a Terror tier, Acts I and II are now as hard as Act V, their monsters tougher and hitting harder": "恐懼層的第一幕和第二幕現在和第五幕一樣難，怪物更耐打、打得更痛",
+"In a Terror tier, Acts III and IV no longer hit far harder than Act V": "恐懼層的第三幕和第四幕不再比第五幕痛很多",
+"Summons and your mercenary now come to your hero's side once left off the screen, instead of trailing far behind, as in Diablo II": "召喚物和傭兵離開畫面後會回到英雄身邊，不會遠遠落在後面，跟暗黑破壞神 II 一樣",
+"Enhanced Damage, Minimum Damage and Maximum Damage now say what they do to your weapon skills, as in Diablo II": "增強傷害、最小傷害和最大傷害現在會說明對武器技能的作用，跟暗黑破壞神 II 一樣",
+"Fire, cold, lightning and magic damage on your gear add what they say to weapon skills, as in Diablo II, not a share of the skill's damage": "裝備上的火焰、冰寒、閃電和魔法傷害照標示的數值加到武器技能，跟暗黑破壞神 II 一樣，不再是技能傷害的一部分",
+"Barbarian, Amazon and Druid weapon skills gain more from +skills": "野蠻人、亞馬遜和德魯伊的武器技能從 +技能得到更多提升",
+"The Barbarian's weapon masteries and Throwing Mastery give Diablo II's damage, +28% damage at level 1 and 5% more each level": "野蠻人的武器專精和支配飛擲照暗黑破壞神 II 的傷害：1 級 +28%，每級再加 5%",
+"Attract's Lure now draws from farther and for longer as the skill rises, as Grim Ward's Lure does": "吸引的「引誘」現在跟殘酷嚇阻的一樣，技能等級越高吸得越遠、越久",
+"Blade Fury's Return now sends six blades through every monster and back, as Lacerator's axes do": "刃之怒的「回旋」現在丟出六把刀刃穿過所有怪物再飛回來，像撕裂者的飛斧一樣",
+"Revive raises one more monster for each +1 to skills from gear, as in Diablo II": "重生依裝備的 +技能每 +1 多復活一隻怪物，跟暗黑破壞神 II 一樣",
+"The Paladin's Blessed Hammer, Fist of the Heavens and Holy Bolt grow as much with +skills as the casters' spells do": "聖騎士的祝福之鎚、天堂之拳和聖光彈從 +技能得到的成長和施法職業的法術一樣",
+"Vitality also raises maximum life by 3% a level, and Replenish Life restores 0.2% of maximum life a second a level": "體力每級另外增加 3% 生命上限，補充生命每級每秒恢復生命上限的 0.2%",
+"The Assassin's traps and Shock Web's webs land in the thickest pack nearby, not by the nearest monster": "刺客的陷阱和雷電網會落在附近最密集的怪群，而不是最近的怪物旁",
+"War Cry strikes with a share of your weapon's damage, and Leap Attack strikes every monster where it lands with its whole blow": "戰鬥狂嗥以武器傷害的一部分攻擊，跳躍攻擊對落地處的每隻怪物造成完整一擊",
+"Howl's and Terror's frightened monsters run to your Grim Ward's or Attract's Lure when one stands, not away from you": "狂嗥和恐懼嚇跑的怪物，在殘酷嚇阻或吸引的「引誘」存在時會往那裡跑，不會逃離你",
+"Half of Concentration's bonus multiplies Blessed Hammer and Zakarum's Hand, as in Diablo II, where it was added to their magic": "專注加成的一半現在是乘上祝福之鎚和撒卡蘭姆之手，跟暗黑破壞神 II 一樣，以前是加進它們的魔法傷害",
+"Conversion's Beacon draws the pack in with one converted monster at a time, not each of them at once": "轉化的「信標」一次只由一隻被轉化的怪物吸引怪群，不會全部一起吸",
+"Past Terror tier 300, monsters you revive or convert keep tier 300's strength, their blows growing with your skills, not the tier": "恐懼第 300 層之後，你復活或轉化的怪物維持第 300 層的強度，攻擊隨你的技能而不是層數成長",
+"The desktop app's setup reads the game's older copy of a damaged Diablo II: Resurrected index file instead of stopping": "電腦版設定遇到損壞的《暗黑破壞神 II：獄火重生》索引檔時，會改讀遊戲的舊副本，不會中斷",
+"CAN'T CONNECT offers SIGN OUT when the server answered with an error, so a broken sign-in can no longer keep you out of online play": "伺服器回應錯誤時，「無法連線」會提供「登出」，登入壞掉不會再把你擋在線上遊戲外",
+"The Rogue Scout's Inner Sight is as strong as the Amazon's at her level, up from 30%": "羅格斥候的內視和同等級亞馬遜一樣強，以前是 30%",
+"The Barbarian mercenary's Battle Cry is as strong as the Barbarian's at his level, up from 40%": "野蠻人傭兵的戰嗥和同等級野蠻人一樣強，以前是 40%",
+"The Iron Wolf's Static Field takes its full share of an elite's or a boss's life, where it took a third": "鐵狼的靜態立場對精英和首領也照完整比例扣生命，以前只有三分之一",
+"The Iron Wolf's Enchant adds Diablo II's full fire damage to your hero's attacks, up from 30%": "鐵狼的強化給英雄的攻擊加上暗黑破壞神 II 的完整火焰傷害，以前是 30%",
+"Carrying Wirt's Leg no longer keeps Act V out of the acts you're offered": "帶著維特之腳時，可選的幕不會再少了第五幕",
+"Online, starting a run twice in quick succession no longer ends the new run early and loses its progress": "線上遊戲快速連續開始兩次，新的一局不會再提早結束而失去進度",
+"Online runs started with your inventory or a trade window still open from the camp are no longer refused": "線上遊戲從營地開著物品欄或交易視窗就開局，紀錄不會再被拒收",
+"Monsters no longer zigzag between several Grim Ward totems standing at once, so a frightened monster flees one way": "同時有好幾座殘酷嚇阻圖騰時，怪物不會再在中間來回亂跑，受驚的怪物只往一個方向逃",
+"Charsi's anvil is now empty each time you open the Forge, so a temper never lands on an item you put away earlier": "每次打開熔爐時恰西的鐵砧都是空的，不會再淬鍊到你之前收起來的物品",
+"The hover of a skill your gear casts says how many arrows or bolts it really fires, no longer counting your +all skills": "裝備施放的技能，說明現在顯示實際射出的箭或彈數，不再算入 +所有技能",
+"Collecting your crafted item from Charsi no longer freezes the game, and online Charsi says when it isn't ready yet": "向恰西領取打造的物品不會再讓遊戲卡死，線上遊戲物品還沒好時恰西也會告訴你",
+"In Tools of the Trade nothing is picked up after The Smith falls, so your crafted item is never held back for it": "工欲善其事中鐵匠倒下後不會再撿起任何東西，打造的物品不會因此被扣住",
+"The hover of a skill your gear casts shows its damage for your hero, as your own skills' hovers do": "裝備施放的技能，說明現在照你的英雄顯示傷害，和自己技能的說明一樣",
+"In The Siege a caster is no longer offered boons of weapon skills like Zeal or Berserk, so a Sorceress gets skill cards that help": "圍城中不會再給施法職業白熱、狂戰士這類武器技能的恩賜，女巫拿到的技能卡會真的有用",
+"The Necromancer's skeletons, skeletal mages and revives grow in number with +skills on Diablo II's curve, sharing the same total damage": "死靈法師的骷髏、骷髏法師和重生的怪物依暗黑破壞神 II 的曲線隨 +技能增加數量，總傷害不變、由牠們分攤",
 // 20261125.1
 "The game now plays in Traditional Chinese, picked in Options or chosen by a Taiwan or Hong Kong system": "遊戲現在支援繁體中文，可以在選項中選擇，台灣或香港的系統會自動使用",
 "Online runs where you left a smith's window while the server was slow to answer are no longer refused": "線上遊戲中在伺服器回應較慢時離開鐵匠視窗，紀錄不會再被拒收",
@@ -1287,7 +1395,7 @@ set(v) { own(this, 'use', v); },
 });
 }
 function d2sockDragHint() {
-d2sockToast('拉蘇克的精華要按右鍵（手機長按）使用，再點要打洞的物品。拖到物品上只會交換位置，不會打洞');
+d2sockToast('點鑰匙旁邊的拉蘇克的精華（手機點兩下），再點要打洞的物品');
 }
 // 畫面下方的提示框（遊戲角色畫面那一行很窄，詳細原因放這裡）
 function d2sockToast(msg) {
@@ -2225,7 +2333,7 @@ try { localStorage.setItem(D2ED_ENDPULL_KEY, on ? '0' : '1'); } catch (e) { aler
 d2edRender(); d2edToast(on ? '過關吸取物品已關閉' : '過關吸取物品已開啟');
 };
 return d2edEl('section', { class: 'd2ed-sec' }, d2edEl('h3', {}, '過關吸取物品'),
-d2edEl('p', { class: 'd2ed-note' }, '打完這一幕、遊戲把經驗寶石吸到身邊時，地上的裝備和物品（鑰匙、精華、器官等）也一起飛過來撿起。不會吸你自己丟下的、或物品過濾設成隱藏的；物品欄滿了會留在腳邊。'),
+d2edEl('p', { class: 'd2ed-note' }, '打完這一幕、遊戲把經驗寶石吸到身邊時，地上的裝備和物品（鑰匙、精華、器官等）也一起飛過來撿起。不會吸你自己丟下的、或物品過濾設成隱藏的；物品欄放不下的會留在原地。'),
 d2edEl('div', { class: 'd2ed-row' }, d2edEl('button', { type: 'button', class: on ? '' : 'd2ed-main', onclick: toggle }, on ? '關閉過關吸取物品' : '開啟過關吸取物品'),
 d2edEl('span', { class: 'd2ed-note', style: 'align-self: center' }, on ? '目前：開啟' : '目前：關閉')));
 }
@@ -2318,27 +2426,21 @@ return { ...r, text: 'All tempers doubled', color: 'gold' };
 return r;
 };
 }
-// 燃燒的恐懼精華（type 'essence'，數量在 count）：記下每一堆所在的陣列、位置和數量，淬鍊失敗後照原樣補回（整堆用完被移除的也放回去）
+// 燃燒的恐懼精華（20261130 起都放在 save.essences，所有英雄共用；一疊只剩 1 個時沒有 count，全部用完時遊戲會刪掉 save.essences）：
+// 記下淬鍊前的恐懼精華，失敗就整份放回去（其他種類的精華不動）
+const D2FORGE_ESSENCE = 'Burning Essence of Terror';
+const d2forgeEssences = save => Array.isArray(save && save.essences) ? save.essences : [];
+const d2forgeEssenceCount = save => d2forgeEssences(save).reduce((n, v) => n + (v && v.base === D2FORGE_ESSENCE ? v.count || 1 : 0), 0);
 function d2forgeEssenceSnap(save) {
-const out = [], seen = new Set();
-const walk = (o, depth) => {
-if (!o || typeof o !== 'object' || seen.has(o) || depth > 7) return;
-seen.add(o);
-if (Array.isArray(o)) o.forEach((v, i) => { if (v && typeof v === 'object' && v.type === 'essence' && typeof v.count === 'number') out.push({ arr: o, i, item: v, count: v.count, copy: JSON.parse(JSON.stringify(v)) }); });
-for (const v of Array.isArray(o) ? o : Object.values(o)) walk(v, depth + 1);
-};
-walk(save, 0);
-return out;
+return { count: d2forgeEssenceCount(save), list: JSON.parse(JSON.stringify(d2forgeEssences(save).filter(v => v && v.base === D2FORGE_ESSENCE))) };
 }
 function d2forgeEssenceRestore(game, cls, snap) {
-const fix = snap.filter(s => !s.arr.includes(s.item) || s.item.count < s.count);
-if (!fix.length || typeof game.changeGear !== 'function') return false;
+if (!snap.list.length || d2forgeEssenceCount(game.save) >= snap.count || typeof game.changeGear !== 'function') return false;
 game.changeGear(cls, () => {
-for (const s of fix) {
-if (s.arr.includes(s.item)) s.item.count = s.count;
-else if (s.arr[s.i] == null) s.arr[s.i] = s.copy;
-else s.arr.splice(s.i, 0, s.copy);
-}
+const keep = d2forgeEssences(game.save).filter(v => v && v.base !== D2FORGE_ESSENCE);
+const list = JSON.parse(JSON.stringify(snap.list));
+if (Array.isArray(game.save.essences)) game.save.essences.splice(0, game.save.essences.length, ...list, ...keep);
+else game.save.essences = [...list, ...keep];
 });
 return true;
 }
@@ -2506,7 +2608,7 @@ function d2ieSelect(item) {
 D2IE.pick = item;
 d2ieList();
 const box = D2IE.overlay.querySelector('.d2ec-editor');
-const rarityZh = { normal: '普通', magic: '魔法', rare: '稀有', unique: '獨特', set: '套裝', runeword: '符文之語' }[item.rarity] || item.rarity;
+const rarityZh = { normal: '普通', magic: '魔法', rare: '稀有', unique: '獨特', set: '套裝', runeword: '符文之語', crafted: '打造' }[item.rarity] || item.rarity;
 const head = d2edEl('div', { class: 'd2ec-title d2ec-r-' + item.rarity }, d2ecIcon(item.rarity, item.name, item.base),
 d2edEl('div', {}, d2edEl('b', {}, d2ecTr(item.name)), d2edEl('small', {}, `${rarityZh}・${d2ecTr(item.base)}`)));
 box.replaceChildren(head, ...d2ieTemperPart(item), ...(D2IE_AFFIX_SHOW ? d2ieAffixPart(item) : []), d2edEl('div', { class: 'd2ec-actions' }, d2edEl('span', { class: 'd2ec-msg' })));
@@ -2618,6 +2720,7 @@ return out;
 }
 // 獨特、套裝、符文之語：每一行能力在物品表的上下限內調整（跟裝備創造一樣）
 function d2ieStatsPart(item) {
+if (item.rarity === 'crafted') return [d2edEl('p', { class: 'd2ec-fixed' }, '打造物品（工欲善其事）的能力由配方決定，改了會被遊戲判定不合規，所以不提供調整；上面的指定強化可以使用。')];
 const api = D2EC.api;
 const def = api.all.find(d => d.rarity === item.rarity && d.name === item.name);
 let groups = null;
@@ -2654,15 +2757,16 @@ return out;
 const D2EC = { api: null, overlay: null, sel: null, cat: 'head' };
 const D2EC_GRID = { columns: 10, rows: 4 };
 const D2EC_FIXED_FUNCS = new Set([15, 16, 11, 19]);
-const D2EC_RARITY = { unique: '獨特', set: '套裝', runeword: '符文之語', misc: '道具', base: '底材' };
+const D2EC_RARITY = { unique: '獨特', set: '套裝', runeword: '符文之語', misc: '道具', base: '底材', crafted: '打造' };
 // 鑰匙和器官是任務物品（base＝代碼），放進物品欄時遊戲自己登記到存檔 pandemonium（itemArt 的 Kv，物品欄金幣旁的數量就是看這裡），一把一個 id；
 // 精華是一般物品，一疊最多 99 個，carry 會自動疊在一起
 const D2EC_MISC = [
 { name: 'Key of Terror', base: 'pk1', kind: 'quest', max: 50 }, { name: 'Key of Hate', base: 'pk2', kind: 'quest', max: 50 }, { name: 'Key of Destruction', base: 'pk3', kind: 'quest', max: 50 },
 { name: 'Mephisto\'s Brain', base: 'mbr', kind: 'quest', max: 50 }, { name: 'Diablo\'s Horn', base: 'dhn', kind: 'quest', max: 50 }, { name: 'Baal\'s Eye', base: 'bey', kind: 'quest', max: 50 },
 { name: 'Burning Essence of Terror', base: 'Burning Essence of Terror', kind: 'essence', max: 99 },
+{ name: 'Charged Essence of Hatred', base: 'Charged Essence of Hatred', kind: 'essence', max: 99 }, { name: 'Festering Essence of Destruction', base: 'Festering Essence of Destruction', kind: 'essence', max: 99 },
 ];
-const d2ecBaseLabel = def => def.rarity === 'misc' ? (def.kind === 'essence' ? '精華' : '鑰匙／器官') : def.rarity === 'base' ? '無能力底材' : d2ecTr(def.base);
+const d2ecBaseLabel = def => def.rarity === 'misc' ? (def.kind === 'essence' ? '精華' : '鑰匙／器官') : def.rarity === 'base' ? '無能力底材' : def.rarity === 'crafted' ? '工欲善其事' : d2ecTr(def.base);
 // 「底材」分頁只列這些部位（戒指、護身符、護符、珠寶不會有普通品質）
 const D2EC_PLAIN_TYPES = ['weapon', 'shield', 'head', 'body', 'gloves', 'belt', 'boots'];
 // 普通品質的底材：用遊戲的掉落產生器做一件同底材的物品，只留底材本身的固有能力（implicit，例如武器傷害），拿掉詞綴和底材附加能力
@@ -2862,6 +2966,10 @@ anvilLines: find(s => s.includes('hellforge:{open:')),   // 鐵砧畫面的行�
 makers: fns.filter(([f, s]) => f.length === 3 && /\.roll=\[\d,/.test(s)).map(([f]) => f),   // 20261103 起 roll 版本從 1 變 2
 cats: exportsAll.find(v => Array.isArray(v) && v[0] && Array.isArray(v[0].uniques) && v[0].label),
 make: {},
+// 工欲善其事（打造）：依配方產生物品、底材的能力表、職業可打造的底材。後兩個要靠新版主程序補匯出（ecExports 6），找不到就沒有「打造」分頁
+craftMake: find((s, f) => f.length === 5 && s.includes('rarity:`crafted`') && s.includes('craft:{lines:')),
+craftLines: find((s, f) => f.length === 2 && /return\[\];let \w[\w$]*=[\w$]+\([\w$]+,[\w$]+\)\.map\([\w$]+\)\.filter\(/.test(s) && s.includes('`sockets`')),
+craftBases: find((s, f) => f.length === 1 && /\.type!==`quiver`&&/.test(s) && s.includes('new Set')),
 // 掉落產生器（物品表、等級、…）：用來收集底材可能出現的隨機職業技能（staff）和底材自帶屬性（auto）。找不到就不提供這兩個選項
 rollers: fns.filter(([f, s]) => f.length === 4 && (/\?`rare`:`magic`/.test(s) || /\.get\(\w+\.base\),`rare`,/.test(s))).map(([f]) => f),
 };
@@ -2869,7 +2977,7 @@ const runewords = exportsAll.find(v => Array.isArray(v) && v[0] && Array.isArray
 const bestBase = find((s, f) => f.length === 1 && /Math\.max\(\w+\.lvl,41\)/.test(s));
 if (!api.tables || !api.normalize || !api.lines || !api.runewordStats || !api.size || !api.baseInfo || !api.isType || !api.cats || !runewords || !bestBase || !api.tables()) return null;
 // 分類表是遊戲倉庫在用的物件，複製一份再加欄位
-api.cats = api.cats.map(c => ({ ...c, uniques: c.uniques.map(d => ({ ...d })) }));
+api.cats = api.cats.map(c => ({ ...c, uniques: c.uniques.filter(d => !d.quest).map(d => ({ ...d })) }));   // 20261130 起分類表多了任務物品（英雄旗幟），不是裝備，沒有能力表
 // 三把鑰匙、三個器官、燃燒的恐懼精華放在「護符」分頁最後（遊戲倉庫沒有這幾樣）
 const misc = D2EC_MISC.map(m => ({ ...m, rarity: 'misc', lvl: 0 }));
 const charmCat = api.cats.find(c => c.id === 'charm');
@@ -2887,6 +2995,12 @@ const info = api.baseInfo({ base: name });
 return info && D2EC_PLAIN_TYPES.includes(typeOf[info.itype]);
 }).map(name => ({ name, base: name, rarity: 'base', type: typeOf[api.baseInfo({ base: name }).itype], lvl: 0 }));
 if (plain.length) api.cats.splice(charmCat ? api.cats.indexOf(charmCat) + 1 : api.cats.length, 0, { id: 'bases', label: '底材', uniques: plain });
+if (api.craftMake && api.craftLines && api.craftBases) {
+const by = new Map();
+for (const cls of D2EC_CRAFT_CLS) { try { for (const base of api.craftBases(cls)) { if (!by.has(base)) by.set(base, []); by.get(base).push(cls); } } catch (_) { /* 這個職業沒有就跳過 */ } }
+const list = [...by].filter(([base]) => tbl.bases[base]).map(([base, classes]) => ({ name: base, base, rarity: 'crafted', classes, lvl: 0 }));
+if (list.length) { const at = api.cats.findIndex(c => c.id === 'bases'); api.cats.splice(at >= 0 ? at + 1 : api.cats.length, 0, { id: 'crafted', label: '打造', uniques: list }); }
+}
 api.all = api.cats.flatMap(c => c.uniques);
 for (const rarity of ['unique', 'set']) {
 const def = api.all.find(d => d.rarity === rarity);
@@ -2896,7 +3010,7 @@ if (!api.make[rarity]) return null;
 // 符文之語可以做在很多底材上：遊戲沒有匯出底材表，用 itype 認類型，從獨特和套裝的底材查裝備欄位
 api.typeOfItype = {};
 for (const d of api.all) {
-if (d.rarity === 'runeword' || d.rarity === 'misc') continue;
+if (d.rarity === 'runeword' || d.rarity === 'misc' || d.rarity === 'crafted') continue;
 const info = api.baseInfo({ base: d.base });
 if (info) api.typeOfItype[info.itype] = d.type;
 }
@@ -3063,6 +3177,20 @@ const sel = D2EC.sel;
 if (!sel) return;
 const world = D2ED.world;
 if (!world || typeof world.carry !== 'function') { d2ecNotice('還沒抓到遊戲世界，請進入地圖後再試一次。'); return; }
+if (sel.craft) {
+const item = sel.make();
+if (!item) { d2ecNotice('遊戲不接受這樣的能力組合，沒有建立。'); return; }
+if (!sel.rows.length) { d2ecNotice('請先加入至少一條能力。'); return; }
+const ready = D2EC.api.normalize(JSON.parse(JSON.stringify(item)));
+if (!ready || !ready.craft) { d2ecNotice('遊戲不接受這件打造裝備的資料，沒有建立。'); return; }
+if (!world.carry(ready)) { d2ecNotice('物品欄已滿，請整理背包。'); return; }
+d2ecInventory();
+const msg = D2EC.overlay.querySelector('.d2ec-msg');
+msg.textContent = `已放入物品欄：${d2ecTr(ready.name)}`;
+clearTimeout(msg._h);
+msg._h = setTimeout(() => { msg.textContent = ''; }, 3000);
+return;
+}
 if (sel.plain) {
 const item = d2ecPlainItem(sel.base);
 if (!item.type) item.type = sel.def.type;   // 沒有掉落產生器（舊版電腦版主程序）時用分類表的部位
@@ -3197,7 +3325,114 @@ if (sockets > 0 && !item.stats.some(s => s.stat === 'item_numsockets')) out.push
 }
 return out;
 }
+// ====== 裝備創造「打造」分頁：工欲善其事的橙色裝備（遊戲 20261130 起） ======
+// 遊戲只存配方（craft：{ lines: [[能力鍵, 級數 0～3], …], seed }），讀檔時照配方重做一次，跟物品對不上就判定不合規。
+// 所以這裡只讓玩家挑配方，物品一律用遊戲自己的產生函式（api.craftMake）做出來，跟真的打造出來的一樣。
+// 能力表：api.craftLines(底材, 職業) → [{ key, kind: affix 一般詞綴／unique 專屬能力／socket 凹槽, group, stats }]；可打造的底材：api.craftBases(職業)。
+// 同一組（group）或有相同 stat 的能力不能並存，最多 6 條。名稱和防禦由 seed 決定。
+const D2EC_CRAFT_MAX = 6;
+const D2EC_CRAFT_LEVEL = 905;   // 遊戲打造出來的物品等級
+const D2EC_CRAFT_TIER = ['普通', '魔法', '稀有', '獨特'];
+const D2EC_CRAFT_CLS = ['amazon', 'assassin', 'barbarian', 'druid', 'necromancer', 'paladin', 'sorceress'];
+const D2EC_CRAFT_CLS_ZH = { amazon: '亞馬遜', assassin: '刺客', barbarian: '野蠻人', druid: '德魯伊', necromancer: '死靈法師', paladin: '聖騎士', sorceress: '女巫' };
+const d2ecCraftKeys = l => [l.group, ...l.stats.map(s => 'd:' + s.stat)];
+function d2ecCraftMake(sel, lines, seed) {
+const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+try { return D2EC.api.craftMake(sel.base, sel.cls, { lines, seed: seed >>> 0 }, id, D2EC_CRAFT_LEVEL); } catch (_) { return null; }
+}
+// 這條能力某一級的文字（這一級不存在就回 null）
+function d2ecCraftText(sel, line, tier) {
+const it = d2ecCraftMake(sel, [[line.key, tier]], 1);
+if (!it) return null;
+if (line.kind === 'socket') return it.sockets ? `有凹槽（${it.sockets}）` : null;
+return d2ecLineTexts(it.stats.map(s => ({ ...s }))).join('、') || null;
+}
+// 換名字：防禦也由 seed 決定，從 200 個 seed 裡挑防禦最高的
+function d2ecCraftSeed(sel) {
+let best = null;
+for (let i = 0; i < 200; i++) {
+const seed = Math.floor(Math.random() * 4294967296);
+const it = d2ecCraftMake(sel, [], seed);
+if (!it) break;
+if (!best || (it.defense || 0) > best.defense) best = { seed, defense: it.defense || 0 };
+if (it.defense === undefined) break;
+}
+return best ? best.seed : 1;
+}
+function d2ecCraftSelect(def) {
+const box = D2EC.overlay.querySelector('.d2ec-editor');
+const mine = D2ED.player && D2ED.player.cls;
+const sel = D2EC.sel = { def, base: def.base, craft: true, cls: def.classes.includes(mine) ? mine : def.classes[0], rows: [] };
+for (const b of D2EC.overlay.querySelectorAll('.d2ec-result')) b.classList.toggle('on', b._def === def);
+const wrap = d2edEl('div', {}), preview = d2edEl('div', {});
+let pool = [];
+const texts = new Map();
+const text = (line, tier) => {
+const k = `${sel.cls}|${line.key}|${tier}`;
+if (!texts.has(k)) texts.set(k, d2ecCraftText(sel, line, tier));
+return texts.get(k);
+};
+const tiers = line => [0, 1, 2, 3].filter(t => text(line, t) !== null);
+const load = () => {
+try { pool = D2EC.api.craftLines(sel.base, sel.cls).map(l => ({ ...l, top: tiers(l).pop() })).filter(l => l.top !== undefined); } catch (_) { pool = []; }
+sel.rows = sel.rows.filter(r => pool.some(l => l.key === r.key));
+};
+const recipe = () => sel.rows.map(r => [r.key, r.tier]);
+sel.make = () => d2ecCraftMake(sel, recipe(), sel.seed);
+const draw = () => {
+wrap.replaceChildren();
+sel.rows.forEach((r, k) => {
+const line = pool.find(l => l.key === r.key);
+const pick = d2edEl('select', { style: 'flex: 1; min-width: 0', onchange: e => { r.tier = Number(e.target.value); draw(); } }, ...tiers(line).map(t => {
+const o = d2edEl('option', { value: String(t) }, `【${D2EC_CRAFT_TIER[t]}】${text(line, t)}`);
+if (t === r.tier) o.selected = true;
+return o;
+}));
+wrap.append(d2edEl('label', { class: 'd2ec-row' }, pick, d2edEl('button', { type: 'button', onclick: e => { e.preventDefault(); sel.rows.splice(k, 1); draw(); } }, '移除')));
+});
+if (!sel.rows.length) wrap.append(d2edEl('p', { class: 'd2ec-fixed' }, '（還沒有能力，從下面加入，最多 6 條）'));
+if (sel.rows.length < D2EC_CRAFT_MAX) {
+const used = new Set(sel.rows.flatMap(r => d2ecCraftKeys(pool.find(l => l.key === r.key))));
+const free = pool.filter(l => !d2ecCraftKeys(l).some(x => used.has(x)));
+const group = (label, kind) => {
+const list = free.filter(l => l.kind === kind).map(l => [l, text(l, l.top)]).sort((a, b) => a[1].localeCompare(b[1], 'zh-Hant'));
+return list.length ? d2edEl('optgroup', { label: `${label}（${list.length}）` }, ...list.map(([l, t]) => d2edEl('option', { value: l.key }, t))) : null;
+};
+const add = d2edEl('select', { class: 'd2ec-craft-add', style: 'flex: 1; min-width: 0', onchange: e => {
+const line = pool.find(l => l.key === e.target.value);
+if (!line) return;
+sel.rows.push({ key: line.key, tier: line.top });
+draw();
+} }, d2edEl('option', { value: '' }, `加入能力…（第 ${sel.rows.length + 1} 條，共 6 條）`), ...[group('專屬能力', 'unique'), group('一般詞綴', 'affix'), group('凹槽', 'socket')].filter(Boolean));
+wrap.append(d2edEl('label', { class: 'd2ec-row' }, add));
+}
+const it = sel.make();
+preview.replaceChildren(it
+? d2edEl('div', {}, d2edEl('p', { class: 'd2ec-fixed', style: 'color: #ffa800; font-weight: bold' }, d2ecTr(it.name)),
+d2edEl('p', { class: 'd2ec-range', style: 'margin: 2px 0' }, d2ecTr(it.base) + (it.defense !== undefined ? `・防禦 ${it.defense}` : '') + (it.sockets ? `・有凹槽（${it.sockets}）` : '')),
+...d2ecLineTexts(it.stats.map(s => ({ ...s }))).map(t => d2edEl('p', { class: 'd2ec-fixed' }, t)))
+: d2edEl('p', { class: 'd2ec-fixed', style: 'color: #ff8a7a' }, '遊戲不接受這樣的組合'));
+};
+const clsRow = d2edEl('label', { class: 'd2ec-row' }, d2edEl('span', { class: 'd2ec-label' }, '用哪個職業打造'),
+d2edEl('select', { onchange: e => { sel.cls = e.target.value; load(); draw(); } }, ...def.classes.map(c => {
+const o = d2edEl('option', { value: c }, D2EC_CRAFT_CLS_ZH[c] || c);
+if (c === sel.cls) o.selected = true;
+return o;
+})));
+sel.seed = d2ecCraftSeed(sel);
+load();
+draw();
+box.replaceChildren(d2edEl('div', { class: 'd2ec-title d2ec-r-crafted' }, d2ecIcon('crafted', def.name, def.base), d2edEl('div', {}, d2edEl('b', {}, d2ecTr(def.base)), d2edEl('small', {}, '打造・工欲善其事'))),
+clsRow, d2edEl('h4', {}, '能力'), wrap,
+d2edEl('p', { class: 'd2ec-range', style: 'margin: 4px 0' }, '跟恰西「工欲善其事」的卡片一樣：每條能力分普通／魔法／稀有／獨特四級，數值由級數決定；同類的能力只能選一條。職業不同，可選的技能類能力也不同。'),
+d2edEl('h4', {}, '完成的樣子'), preview,
+d2edEl('div', { class: 'd2ec-actions' },
+d2edEl('button', { type: 'button', class: 'd2ec-ok', onclick: d2ecCreate }, '確定'),
+d2edEl('button', { type: 'button', onclick: () => { sel.seed = d2ecCraftSeed(sel); draw(); } }, '換名字'),
+d2edEl('span', { class: 'd2ec-msg' })));
+}
 function d2ecSelect(def, base = def.base) {
+if (def.rarity === 'crafted') { d2ecCraftSelect(def); return; }
 const box = D2EC.overlay.querySelector('.d2ec-editor');
 if (def.rarity === 'base') {   // 無能力底材：只調防禦和洞數
 const sel = D2EC.sel = { def, base: def.base, plain: true };
@@ -3221,7 +3456,7 @@ if (def.rarity === 'misc') {   // 鑰匙、器官、精華：只選數量
 const sel = D2EC.sel = { def, misc: true };
 for (const b of D2EC.overlay.querySelectorAll('.d2ec-result')) b.classList.toggle('on', b._def === def);
 const head = d2edEl('div', { class: 'd2ec-title d2ec-r-unique' }, d2ecIcon('misc', def.name, def.base), d2edEl('div', {}, d2edEl('b', {}, def.zh), d2edEl('small', {}, `道具・${d2ecBaseLabel(def)}`)));
-const note = def.kind === 'quest' ? '每一個都會算進物品欄金幣旁邊的數量（每次最多 ' + def.max + ' 個）' : '一疊最多 99 個，會自動疊到物品欄裡現有的精華上';
+const note = def.kind === 'quest' ? '每一個都會算進物品欄金幣旁邊的數量（每次最多 ' + def.max + ' 個）' : '會直接加到物品欄鑰匙旁邊的數量，所有英雄共用（每次最多 99 個）';
 box.replaceChildren(head, d2edEl('p', { class: 'd2ec-fixed' }, note),
 d2ecNumberRow(v => `數量 ${v}`, 1, def.max, 1, read => { sel.count = read; }),
 d2edEl('div', { class: 'd2ec-actions' }, d2edEl('button', { type: 'button', class: 'd2ec-ok', onclick: d2ecCreate }, '確定'), d2edEl('span', { class: 'd2ec-msg' })));
@@ -3305,6 +3540,7 @@ const t = d2edEl('button', { type: 'button', onclick: () => { D2EC.cat = c.id; s
 t._id = c.id;
 tabs.append(t);
 }
+if (!api.craftLines && window.__D2ZH_DESKTOP && (window.__D2ZH_DESKTOP.ecExports || 0) < 6) tabs.append(d2edEl('button', { type: 'button', disabled: '', title: '電腦版主程序更新後要完全關閉遊戲再開一次' }, '打造（重開遊戲後可用）'));
 picker.append(d2edEl('div', { class: 'd2ec-head' }, d2edEl('b', {}, '獨特物品'), d2edEl('span', { class: 'd2ec-grow' }), d2edEl('button', { type: 'button', class: 'd2ec-x', 'aria-label': '關閉', onclick: () => picker.remove() }, '×')), tabs, slots);
 overlay.append(picker);
 show();
@@ -3577,6 +3813,12 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V74', date: '2026-11-30', game: '遊戲 20261130.2', items: [
+'翻譯遊戲 20261130.2 新增的文字：圍城與煉獄圍城、工欲善其事、裝備組、恩賜、複製到離線、武器傷害說明，以及這次的更新紀錄',
+'拉蘇克的精華改放在鑰匙旁，打洞的提示跟著改：點鑰匙旁的精華（手機點兩下），再點要打洞的物品',
+'修正「過關吸取物品」在物品欄放不下時仍把裝備全部拉到腳邊，蓋住圍城出口的傳送門、點不到傳送門的問題：現在放得下才吸',
+'修正名稱含連字號的物品（例如 Bec-de-Corbin、Silver-edged Axe、Two-Handed Sword）加上後綴時被翻成「第…筆，共…筆」',
+'功能優化'] },
 { ver: 'V73', date: '2026-11-25', game: '遊戲 20261125.1', items: [
 '之後遊戲改版、中文化還沒跟上時：畫面先用遊戲內建的官方繁體中文（避免疊字），離線的書籤修改功能仍可使用；第一次打開時會提醒版本不符，並可先備份存檔',
 '電腦版：存檔很大時匯入會顯示「作為存檔代碼，這太長了」的限制已放寬（重開遊戲一次後生效）',
@@ -4108,6 +4350,7 @@ background: linear-gradient(180deg, #221a12, #120d08); border: 2px solid #8f743e
 #d2ec-overlay small { display: block; color: #a89a7c; font-size: 12px; }
 #d2ec-overlay .d2ec-r-unique, #d2ec-overlay .d2ec-r-runeword { color: #d9c27e; }
 #d2ec-overlay .d2ec-r-set { color: #4bd04b; }
+#d2ec-overlay .d2ec-r-crafted { color: #ffa800; }
 #d2ec-overlay .d2ec-r-rare { color: #ffe86a; }
 #d2ec-overlay .d2ec-r-magic { color: #8f9cff; }
 #d2ec-overlay .d2ec-title { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
@@ -4175,7 +4418,7 @@ delete D2ZH_EXTRA.skillTags[name];
 // # = 數字、* = 任意文字，{0}{1}… 依序代入（* 代入的文字會再翻譯一次）。words 也會拿來翻句子裡的單字（例如稀有物品名稱的前後綴）。
 const D2ZH_FIX = {
 words: {
-'Barb': '倒鉤', 'Bludgeon': '重棍', 'Glare': '怒視', 'Impaler': '穿刺者', 'Gem': '寶石',
+"Slayer's": '殺戮者', 'Barb': '倒鉤', 'Bludgeon': '重棍', 'Glare': '怒視', 'Impaler': '穿刺者', 'Gem': '寶石',
 'January': '一月', 'February': '二月', 'March': '三月', 'April': '四月', 'May': '五月', 'June': '六月', 'July': '七月',
 'August': '八月', 'September': '九月', 'October': '十月', 'November': '十一月', 'December': '十二月', "Angel's": '天使', 'Antimagic': '反魔法', "Arch-Angel's": '大天使', "Archer's": '弓箭手',
 "Athlete's": '運動員', 'Berserker': '狂戰士', "Berserker's": '狂戰士', 'Blighting': '枯萎',
@@ -4208,6 +4451,286 @@ prefix: { Beast: '野獸', Eagle: '老鷹', Raven: '渡鴉', Viper: '蝮蛇', Gh
 suffix: { Bite: '咬', Scratch: '抓', Scalpel: '小刀', Fang: '尖牙', Gutter: '血槽', Thirst: '渴望', Razor: '剃刀', Scythe: '鐮刀', Edge: '刃', Saw: '鋸', Splitter: '劈裂者', Cleaver: '切肉刀', Sever: '斷裂者', Sunder: '撕碎者', Rend: '撕裂', Mangler: '亂砍者', Slayer: '屠殺者', Reaver: '強奪者', Spawn: '子嗣', Gnash: '咬牙', Star: '星', Blow: '重擊', Smasher: '擊碎者', Bane: '剋星', Crusher: '壓碎者', Breaker: '破壞者', Grinder: '研磨者', Crack: '破裂', Mallet: '木槌', Knell: '喪鐘', Lance: '長槍', Spike: '釘', Impaler: '刺穿者', Skewer: '串列者', Prod: '戳刺', Scourge: '鞭', Wand: '魔杖', Wrack: '摧殘', Barb: '倒鉤', Needle: '針', Dart: '鏢', Bolt: '箭矢', Quarrel: '弩箭', Fletch: '箭雨', Flight: '翔', Nock: '箭尾', Horn: '角', Stinger: '有刺者', Quill: '羽', Goad: '刺棒', Branch: '枝', Spire: '尖塔', Song: '歌', Call: '呼喚', Cry: '哭號', Spell: '法術', Chant: '吟唱', Weaver: '編織者', Gnarl: '樹瘤', Visage: '臉', Crest: '頂飾', Circlet: '飾環', Veil: '面紗', Hood: '兜帽', Mask: '面具', Brow: '額頭', Casque: '盔', Visor: '面甲', Cowl: '蒙頭斗蓬', Hide: '獸皮', Pelt: '毛皮', Carapace: '甲殼', Coat: '外衣', Wrap: '包裹', Suit: '套裝', Cloak: '斗蓬', Shroud: '壽衣', Jack: '皮甲', Mantle: '披風', Guard: '守衛', Badge: '徽章', Rock: '磐石', Aegis: '庇護', Ward: '保護', Tower: '高塔', Shield: '盾護', Wing: '翼', Mark: '標記', Emblem: '象徵', Hand: '手', Fist: '拳', Claw: '爪', Clutches: '手爪', Grip: '緊握', Grasp: '抓取', Hold: '掌握', Touch: '觸碰', Finger: '手指', Knuckle: '指節', Shank: '脛', Spur: '馬刺', Tread: '踏步', Stalker: '潛行者', Greaves: '脛甲', Blazer: '烈焰', Nails: '釘', Trample: '蹂躪', Brogues: '粗皮鞋', Track: '足跡', Slippers: '便鞋', Clasp: '扣鉤', Buckle: '釦帶', Harness: '挽具', Lock: '鎖', Fringe: '邊飾', Winding: '捲繞', Chain: '鏈條', Strap: '皮帶', Lash: '鞭笞', Cord: '繩索', Knot: '繩結', Circle: '環', Loop: '圈', Eye: '之眼', Turn: '迴旋', Spiral: '螺旋', Coil: '盤繞', Gyre: '旋迴', Band: '箍', Whorl: '螺層', Talisman: '護符', Heart: '心', Noose: '套索', Necklace: '項鍊', Collar: '項圈', Beads: '串珠', Torc: '金絲項圈', Gorget: '頸甲', Scarab: '聖甲蟲', Wood: '木', Brand: '烙印', Bludgeon: '棍棒', Cudgel: '木棒', Loom: '織布機', Harp: '豎琴', Master: '專家', Bar: '鐵棒', Hew: '劈砍', Crook: '鉤', Mar: '損毀', Shell: '甲殼', Stake: '棍子', Picket: '尖木', Pale: '尖樁', Flange: '凸緣' }
 },
 text: {
+// 遊戲 20261130.2：圍城、工欲善其事、裝備組、精華改放鑰匙旁、複製到離線、武器傷害說明
+"Click again to enter": "再點擊一次以進入",
+"Tap again to enter": "再點一下以進入",
+"Terror * reached · * survived": "抵達恐懼第 {0} 層 · 存活 {1}",
+"Terror * reached · * survived · your best": "抵達恐懼第 {0} 層 · 存活 {1} · 個人最佳",
+"Terror tiers rebalanced": "恐懼層已重新平衡",
+"Made by one developer": "本遊戲由一人開發",
+"Online servers are expensive, and I pay for them myself. Keeping them running depends on donations, or one day they will have to shut down.": "線上伺服器費用高昂，由我自己承擔。伺服器能否繼續運行取決於贊助，否則終有一天將不得不關閉。",
+"A tip unlocks nothing in the game.": "贊助不會解鎖遊戲中的任何內容。",
+"DISMISS": "關閉",
+"WIKI": "維基",
+"Shift-click: gamble until your inventory is full": "Shift+點擊：賭博直到物品欄裝滿",
+"Hold: gamble until your inventory is full": "按住：賭博直到物品欄裝滿",
+"Restore your last build": "恢復之前的配置",
+"Kept until your hero's next Baal or Terror tier": "保留到你的英雄下次擊敗巴爾或通過恐懼層為止",
+"Your build as it is now is replaced.": "目前的配置將被取代。",
+"Click again to restore": "再點擊一次以恢復",
+"Tap again to restore": "再點一下以恢復",
+"Your build from before the reset is back": "已恢復重置前的配置",
+"Reset your stats": "重置屬性",
+"Strength, Dexterity, Vitality and Energy come back to spend": "力量、敏捷、體力和精力點數返還，可重新分配",
+"Lam Esen's Tomes come back to read again": "蘭姆·艾森之書返還，可再次閱讀",
+"Each paid reset or re-draft costs * more, up to * gold": "每次付費重置或重新抽選都會多花 {0} 金幣，最多 {1} 金幣",
+"No stat points placed yet": "尚未分配任何屬性點",
+"Your stat points are back to spend on the character screen": "屬性點已返還，請在角色畫面中分配",
+"The monsters around each Valkyrie are drawn in to it, from farther as the skill rises, as a Grim Ward draws them.": "每個女武神周圍的怪物都會被吸引到女武神身邊，技能等級越高，吸引得越遠，如同殘酷嚇阻。",
+"The blades fly a third as far, through every monster and back, but each hit deals 42% of the damage.": "刀刃飛行距離縮短為三分之一，穿透所有怪物並飛回，但每次命中只造成 42% 的傷害。",
+"No stun and 25% less damage, but the blast's middle draws in the monsters around it, farther and longer as it rises.": "不再暈眩，傷害降低 25%，但心靈爆震中心會吸引周圍的怪物，等級越高，吸引得越遠、越久。",
+"The storm reaches half as far for 20% more damage, and its eye draws in the monsters around you, farther as it rises.": "風暴範圍縮小一半，傷害提高 20%，風暴之眼會吸引你周圍的怪物，等級越高，吸引得越遠。",
+"A bone totem by a pack off you draws in the monsters near it, farther and longer as Attract rises. None turn on another.": "在稍遠處的怪群旁豎起骨之圖騰，吸引周圍的怪物，吸引等級越高，吸引得越遠、越久。怪物不會互相攻擊。",
+"Each converted monster draws in the monsters around it while it fights for you, farther and longer as Conversion rises.": "每個被轉化的怪物在為你戰鬥時會吸引周圍的怪物，轉化等級越高，吸引得越遠、越久。",
+"It no longer slows. Every 3 seconds it freezes monsters around you for 0.6 seconds, dealing 1.5 times the damage.": "不再緩速。每 3 秒凍結你周圍的怪物 0.6 秒，造成 1.5 倍傷害。",
+"It jolts every 3 seconds instead of every 2, for 1.5 times the damage, stunning for 0.3 seconds.": "電擊每 3 秒一次而非每 2 秒一次，造成 1.5 倍傷害，並暈眩 0.3 秒。",
+"The storm's middle draws in the monsters around it, from farther and longer as Blizzard rises. It deals 8% less damage.": "暴風雪的中心會吸引周圍的怪物，暴風雪等級越高，吸引得越遠、越久。傷害降低 8%。",
+"Every one you find is kept": "找到的每一件都會保留",
+"IN MY COLLECTION decides which ones you keep": "由「已收藏」決定保留哪些",
+"RUNEWORDS decides which ones you keep": "由「符文之語」決定保留哪些",
+"Click to keep every one": "點擊以全部保留",
+"Click to let the loot filter decide": "點擊以交由物品過濾決定",
+"Tap here to keep every one": "點擊此處以全部保留",
+"Tap here to let the loot filter decide": "點擊此處以交由物品過濾決定",
+"Unkillable: Yes": "不死：是",
+"Unkillable: No": "不死：否",
+"Their life never runs out": "生命永不耗盡",
+"They fall and stand up again": "倒下後會重新站起",
+"Gear set *": "裝備組 {0}",
+"Click to wear it": "點擊以穿戴",
+"Tap again to wear it": "再點一下以穿戴",
+"Right-click to save what you wear in it": "按右鍵，將目前穿戴的裝備存入此組",
+"Hold to save what you wear in it": "長按，將目前穿戴的裝備存入此組",
+"Click to save what you wear in it": "點擊，將目前穿戴的裝備存入此組",
+"Tap again to save what you wear in it": "再點一下，將目前穿戴的裝備存入此組",
+"No room in your stash for what comes off": "儲物箱沒有空間放下卸下的裝備",
+"You already wear gear set *": "你已穿戴裝備組 {0}",
+"Gear set * saved": "裝備組 {0} 已儲存",
+"Gear set * cleared": "裝備組 {0} 已清空",
+"Gear set * on": "已穿戴裝備組 {0}",
+"1 item of the set was not found": "該組有 1 件物品未找到",
+"* items of the set were not found": "該組有 {0} 件物品未找到",
+"Taken from your *": "取自你的{0}",
+"Preparing your game files for the beta...": "正在為測試版準備你的遊戲檔案…",
+"Your game files couldn't be sent to the beta server. Try again in a minute.": "無法將你的遊戲檔案傳送到測試版伺服器。請稍後再試。",
+"Charged Essence of Hatred": "充能的憎恨精華",
+"Festering Essence of Destruction": "潰爛的毀滅精華",
+"Tools of the Trade": "工欲善其事",
+"Craft an item in the River of Flame": "在火焰之河打造一件物品",
+"Tools of the Trade opens once your hero clears Terror 100": "你的英雄通過恐懼第 100 層後，「工欲善其事」即會開啟",
+"Your crafted item waits with Charsi in the camp": "你打造的物品在營地的恰西處等你",
+"The item you were crafting is lost": "你正在打造的物品已遺失",
+"Collect your crafted item": "領取你打造的物品",
+"Charsi can't hand this item over yet. Try Collect again later": "恰西暫時還不能交出這件物品。請稍後再來領取",
+"Not ready yet": "尚未就緒",
+"Collect your crafted item from Charsi first": "請先找恰西領取你打造的物品",
+"No room for your crafted item: collect it from Charsi in the camp": "沒有空間放下你打造的物品：請到營地找恰西領取",
+"No room for it": "沒有空間放下它",
+"+*% Monsters Each Wave": "每波怪物 +{0}%",
+"Monsters Have +*% Life": "怪物生命 +{0}%",
+"+*% Elite Packs": "精英怪群 +{0}%",
+"Griswold and Hephasto Join The Smith": "格瑞斯華爾德和海法斯特加入鐵匠",
+"Griswold Joins The Smith": "格瑞斯華爾德加入鐵匠",
+"The smiths have come": "鐵匠們來了",
+"Raise": "提升",
+"Pick the item's base": "選擇物品的底材",
+"Pick a card to raise it a tier": "選一張卡提升一級",
+"Raise costs * Festering Essences": "提升需要 {0} 個潰爛的毀滅精華",
+"THE SIEGE · TERROR #": "圍城 · 恐懼第 {0} 層",
+"THE INFERNAL SIEGE · TERROR #": "煉獄圍城 · 恐懼第 {0} 層",
+"Enter or Esc: back to the camp": "Enter 或 Esc：返回營地",
+"Lost: 10% of a level's experience.": "損失：一級經驗的 10%。",
+"Face The Smith": "迎戰鐵匠",
+"Craft Again": "再次打造",
+"The blue portal takes you home with everything. A red one goes on": "藍色傳送門帶著一切送你回城。紅色傳送門繼續前進",
+"You left *": "你離開了{0}",
+"CONTINUE starts this act of * over, at level *.": "「繼續」將以等級 {1} 重新開始{0}的這一幕。",
+"The Siege": "圍城",
+"The Infernal Siege": "煉獄圍城",
+"The treasure thief": "寶物盜賊",
+"Town Portal · leave with everything": "城鎮傳送門 · 帶著一切離開",
+"Clear Terror 300 to open": "通過恐懼第 300 層後開放",
+"* · from Terror 1": "{0} · 從恐懼第 1 層開始",
+"One long run from Terror 1, its tier climbing with the clock": "從恐懼第 1 層開始的一整局，層數隨時間攀升",
+"Loot, gold and keys drop all run, and each act boss opens a portal home": "整局都會掉落物品、金幣和鑰匙，每個幕首領都會開啟一道回城傳送門",
+"Clear Terror 300 to open The Infernal Siege": "通過恐懼第 300 層後即可開啟煉獄圍城",
+"The Siege from Terror 300, harder at every minute": "從恐懼第 300 層開始的圍城，每過一分鐘都更難",
+"Better items and more keys": "更好的物品和更多鑰匙",
+"Boons": "恩賜",
+"Pick a card to banish its boon until this run ends": "選擇一張卡片，將其恩賜放逐至本局結束",
+"Lasts this run": "本局內有效",
+"Breakpoint #%": "門檻 {0}%",
+"Held +#%": "已有 +{0}%",
+"Held +#": "已有 +{0}",
+"The gate fell": "城門已被攻破",
+"The field stood full for a minute": "戰場被填滿了整整一分鐘",
+"Only the boss drops items and gold · a death costs a tier": "只有首領掉落物品和金幣 · 死亡會失去一層",
+"Only the boss drops items and gold": "只有首領掉落物品和金幣",
+"a death costs a tier": "死亡會失去一層",
+"Clear Terror 100 to open": "通過恐懼第 100 層後開放",
+"Tools of the Trade is open: see Charsi": "「工欲善其事」已開啟：去找恰西",
+"Leave the craft?": "離開製作？",
+"Leaving ends this craft: its item and the essences spent on it are lost.": "離開會結束這次製作：其物品和已花費的精華都將失去。",
+"Next wave: Terror *": "下一波：恐懼第 {0} 層",
+"Next: The Smith": "下一個：鐵匠",
+"Clear Terror 300 to open · best Terror *": "通過恐懼第 300 層後開放 · 最佳 恐懼第 {0} 層",
+"Infernal": "煉獄",
+"Each act boss opens three ways on, and a stash chest in Softcore": "每個幕首領會開啟三條前進之路，一般模式下還有一個儲物箱",
+"Kills fill a bar of boons for the run; a field full for a minute ends it": "擊殺會填充本局的恩賜條；戰場滿員一分鐘則本局結束",
+"No boons yet": "尚無恩賜",
+"The next brings three boon cards": "下一級會帶來三張恩賜卡片",
+"Click, then click the item to socket": "點擊，然後點擊要打洞的物品",
+"Tap again, then tap the item to socket": "再點一下，然後點一下要打洞的物品",
+"Hellforge Failed": "地獄熔爐失敗",
+"This item's Hellforge failed": "這件物品的地獄熔爐失敗了",
+"COPY TO OFFLINE": "複製到離線",
+"Softcore goes to offline Softcore, Hardcore to offline Hardcore.": "一般模式複製到離線一般模式，專家模式複製到離線專家模式。",
+"COPY": "複製",
+"Offline now: # gold, # upgrades, # items": "目前離線：{0} 金幣，{1} 項強化，{2} 件物品",
+"Online now: # gold, # upgrades, # items": "目前線上：{0} 金幣，{1} 項強化，{2} 件物品",
+"REPLACE YOUR OFFLINE SAVE?": "覆蓋你的離線存檔？",
+"Your offline * save on this device is replaced by your online one.": "此裝置上的離線{0}存檔將被你的線上存檔取代。",
+"Your online * save holds nothing yet.": "你的線上{0}存檔中還沒有任何內容。",
+"COPIED TO OFFLINE": "已複製到離線",
+"COULDN'T COPY": "無法複製",
+"This device wouldn't keep the copy. Your offline save is as it was.": "此裝置無法保存這份副本。你的離線存檔保持原樣。",
+"COPY TO OFFLINE copies your online heroes into offline play on this device.": "「複製到離線」會將你的線上英雄複製到此裝置的離線遊戲中。",
+"The server won't send your online save now. Try again later.": "伺服器現在無法傳送你的線上存檔。請稍後再試。",
+"The server can't be reached. This device kept a copy of your online save.": "無法連線到伺服器。此裝置保留了你的線上存檔副本。",
+"Your online * save as of *": "你的線上{0}存檔，截至 {1}",
+"No online * save is kept on this device.": "此裝置上沒有保留線上{0}存檔。",
+"Online play has closed. Copy your online save to offline:": "線上遊戲已關閉。將你的線上存檔複製到離線：",
+"Your online save stays readable for a while, so you can copy it again.": "你的線上存檔在一段時間內仍可讀取，因此你可以再次複製。",
+"Compel": "強迫",
+"Beacon": "信標",
+"a monster where it lands": "落地處每隻怪物",
+"One converted monster at a time draws in the monsters around it, farther and longer as Conversion rises.": "每次一隻被轉化的怪物會吸引周圍的怪物，轉化等級越高，吸引得越遠、越久。",
+"Reroll spends Charged Essences, Raise Festering Essences": "重抽消耗充能的憎恨精華，提升消耗潰爛的毀滅精華",
+"Raise costs 1 Festering Essence": "提升需要 1 個潰爛的毀滅精華",
+"Tempers and improves items at Charsi's Forge": "在恰西的熔爐淬鍊並改進物品",
+"Rerolls the cards in Tools of the Trade": "在「工欲善其事」中重抽卡片",
+"Raises a Tools of the Trade card one tier": "將「工欲善其事」的一張卡片提升一個品級",
+"COPY MY LIVE SAVE": "複製我的正式服存檔",
+"Sign in with your live account. Its online save is only read: nothing on live changes.": "用你的正式服帳號登入。只讀取其線上存檔：正式服上的一切都不會改變。",
+"Copies your live online heroes, their gear and the stash into this beta, in place of your beta save. Live is only read: nothing there changes.": "把你正式服的線上英雄、裝備和儲物箱複製到此測試版，取代你的測試版存檔。正式服只被讀取：那裡的一切都不會改變。",
+"Softcore goes to beta Softcore, Hardcore to beta Hardcore.": "一般模式複製到測試版一般模式，專家模式複製到測試版專家模式。",
+"Your live * save holds nothing yet.": "你的正式服{0}存檔還沒有任何內容。",
+"Beta now: # gold, # upgrades, # items": "目前測試版：{0} 金幣，{1} 項強化，{2} 件物品",
+"Live now: # gold, # upgrades, # items": "目前正式服：{0} 金幣，{1} 項強化，{2} 件物品",
+"REPLACE YOUR BETA SAVE?": "覆蓋你的測試版存檔？",
+"Your beta * save is replaced by your live one.": "你的測試版{0}存檔將被你的正式服存檔取代。",
+"COPIED TO THE BETA": "已複製到測試版",
+"Your live * save is now your beta * save. Live, nothing changed.": "你的正式服{0}存檔現在是你的測試版{1}存檔。正式服上沒有任何改變。",
+"A run is under way on this beta account. Copy once it ends.": "此測試版帳號有一局遊戲正在進行。請在結束後再複製。",
+"Your live save couldn't be read by the beta.": "測試版無法讀取你的正式服存檔。",
+"Your live save is from a newer build than the beta. Update the beta first.": "你的正式服存檔來自比測試版更新的版本。請先更新測試版。",
+"Sign in with your live account: the same email, Google or Discord you play online with.": "用你的正式服帳號登入：就是你線上遊戲時使用的電子郵件、Google 或 Discord。",
+"The first time, your live online save is copied to the beta. Nothing on live changes.": "首次進入時，你的正式服線上存檔會複製到測試版。正式服上的一切都不會改變。",
+"Entering the beta...": "正在進入測試版…",
+"Copying your live save to the beta...": "正在把你的正式服存檔複製到測試版…",
+"WELCOME TO THE BETA": "歡迎來到測試版",
+"Your beta heroes are your own: nothing you do here reaches live.": "測試版英雄獨立存在：你在這裡的一切都不會影響正式服。",
+"Your live account has no online save to copy yet.": "你的正式服帳號還沒有可複製的線上存檔。",
+"Your live * save was copied to the beta.": "你的正式服{0}存檔已複製到測試版。",
+"Your live * save couldn't be copied. COPY MY LIVE SAVE tries again.": "無法複製你的正式服{0}存檔。可透過「複製我的正式服存檔」再試一次。",
+"Live didn't accept this sign-in. Sign in again.": "正式服不接受此次登入。請重新登入。",
+"Live's server didn't answer. Try again in a minute.": "正式服伺服器沒有回應。請稍後再試。",
+"Empty": "空",
+"Wave # of #": "第 {0}/{1} 波",
+"Infernal Siege": "煉獄圍城",
+"Siege": "圍城",
+"Wave # of # · # left # elite": "第 {0}／{1} 波 · 剩 {2} 隻 · 精英 {3}",
+"Wave # of # · # left # elites": "第 {0}／{1} 波 · 剩 {2} 隻 · 精英 {3}",
+"Searing Jewel": "灼熱珠寶",
+"Raise (*)": "提升({0})",
+"Face The Smith (*)": "迎戰鐵匠({0})",
+"Base": "底材",
+"is yours": "已歸你所有",
+"* is yours": "{0}已歸你所有",
+"+# tiers": "+{0} 層",
+"Best: *": "最佳：{0}",
+"Elites: *": "精英：{0}",
+"your best": "個人最佳",
+"* survived": "存活 {0}",
+"Cleared in *, under * · *": "用時 {0} 通關（快於 {1}）· {2}",
+"Cleared in * · *": "用時 {0} 通關 · {1}",
+"Terror * is open. Under * opens * tiers.": "恐懼第 {0} 層已開放。{1} 內通關可前進 {2} 層。",
+"Clear by *: +* tiers": "{0} 前通關：+{1} 層",
+"Clear in *: +* min": "{0} 內通關：+{1} 分鐘",
+"Act cleared in *, under *: +* min, +* tiers": "用時 {0} 通關此幕（快於 {1}）：+{2} 分鐘，+{3} 層",
+"Act cleared in *, under *: +* min, +* tier": "用時 {0} 通關此幕（快於 {1}）：+{2} 分鐘，+{3} 層",
+"Terror * reached": "抵達恐懼第 {0} 層",
+"Terror # in *": "{1} 後升到恐懼 {0}",
+"The Siege is open": "圍城已開放",
+"The Infernal Siege is open": "煉獄圍城已開放",
+"The Siege: a fast act brings the siege on": "圍城：快速通關一幕會讓圍城提前逼近",
+"The Infernal Siege: a fast act brings the siege on": "煉獄圍城：快速通關一幕會讓圍城提前逼近",
+"The Infernal Siege is open on the waypoint's Act V tab": "煉獄圍城已在傳送點的第五幕分頁開放",
+"Uniques: *": "獨特怪物：{0}",
+"Terror tier: *": "恐懼層：{0}",
+"1 item": "1 件物品",
+"# items": "{0} 件物品",
+"Run Level #": "本局等級 {0}",
+"Run Level #: # / # kills": "本局等級 {0}：{1} / {2} 擊殺",
+"+# maximum life and +#% maximum life": "生命上限 +{0} 和 +{1}%",
+"+20 maximum life and +3% maximum life": "生命上限 +20 和 +3%",
+"River of Flame": "火焰之河",
+"The River of Flame": "火焰之河",
+"Town Portal": "城鎮傳送門",
+"Monsters Deal +*% Damage": "怪物傷害 +{0}%",
+"*% Healing": "治療效果 {0}%",
+"On your weapon, its jewels' too: raises the weapon's own damage, as in D2": "在武器上（包含鑲在上面的珠寶）：提高武器本身的傷害，跟 D2 一樣",
+"On other gear: adds to the percentage Strength and your +% Damage add to": "在其他裝備上：和力量、你的 +% 傷害加在同一個百分比",
+"Added to your weapon's least damage after its Enhanced Damage, as in D2": "在增強傷害之後加到武器的最小傷害，跟 D2 一樣",
+"Added to your weapon's most damage after its Enhanced Damage, as in D2": "在增強傷害之後加到武器的最大傷害，跟 D2 一樣",
+"Added to every weapon skill's hit as fire": "武器技能的每一擊都加上這些火焰傷害",
+"Added to every weapon skill's hit as cold": "武器技能的每一擊都加上這些冰寒傷害",
+"Added to every weapon skill's hit as lightning": "武器技能的每一擊都加上這些閃電傷害",
+"Your weapon's damage as Diablo II's screen shows it, in its points": "照暗黑破壞神 II 角色畫面的方式和數值顯示武器傷害",
+"Its base (half again if ethereal) with its own Enhanced Damage, then +Minimum and +Maximum Damage": "武器的基礎傷害（無形再加一半）加上本身的增強傷害，再加 +最小傷害和 +最大傷害",
+"Times Strength's and Dexterity's bonus, the masteries, your +% Damage and Enhanced Damage from other gear": "再乘上力量和敏捷的加成、專精、你的 +% 傷害，以及其他裝備的增強傷害",
+"Weapon skills hit with it and their own +% damage: each skill's hit is on Damage": "武器技能用它加上自己的 +% 傷害打擊：各技能的傷害看「傷害」頁",
+"Raises the fire, cold, lightning and magic that auras, Enchant and Fire Claws add to weapon skills, not your gear's own": "提高靈氣、強化和焰爪加到武器技能的火焰、冰寒、閃電和魔法傷害，裝備本身的不算",
+"And the skills that take a share of your weapon without striking with it: blades, shadows and traps": "也包括取用部分武器傷害、但不用武器打擊的技能：刀刃、影子和陷阱",
+"Your weapon skills' physical damage goes by Weapon Damage": "武器技能的物理傷害看「武器傷害」",
+"Fallen: back on his feet soon": "已倒下：很快會自己站起來",
+"Fallen: back in your next run": "已倒下：下一局回來",
+"Put every missing one from your inventory in your collection": "把物品欄裡收藏還沒有的全部放進去",
+"Never hides or sells new uniques, Annihilus, Torches, Gheed's Fortunes, quest items or your drops. Buy Back keeps sales": "絕不隱藏或出售新的獨特物品、毀滅、地獄火炬、吉黑得的運氣、任務物品和你丟下的東西。賣掉的可以在「回購」找回",
+"Pick a line for your item": "為你的物品選一條能力",
+"Not legit: not what its recipe makes": "不合規：和它的配方做出來的不一樣",
+"Each line's red handicap lasts until the run ends": "每條能力的紅色代價會持續到本局結束",
+"Keeps your skills and level * · free": "保留技能和等級 {0} · 免費",
+"Keeps your skills and level * · * gold": "保留技能和等級 {0} · {1} 金幣",
+"Your level * build from before your last reset · free": "上次重置前等級 {0} 的配置 · 免費",
+"Copies your online heroes, their gear and the stash into offline play on this device. Online, nothing changes.": "把你的線上英雄、裝備和儲物箱複製到這台裝置的離線遊戲。線上的一切不會改變。",
+"Your online * heroes are in offline play now: PLAY OFFLINE, then START. Online, nothing changed.": "你的線上{0}英雄已經在離線遊戲：選「離線遊戲」再按「開始」。線上的一切沒有改變。",
+"Your online * save is now your offline * save on this device. PLAY OFFLINE, then START.": "你的線上{0}存檔現在是這台裝置的離線{1}存檔。選「離線遊戲」再按「開始」。",
+"The camp's waypoint now lists Terror tier 1 for your level-* *, under the act it starts in: one act of Hell at monster level *. Clear it to open the next. The Siege waits on Act V's tab.": "營地的傳送點現在會為你的 {0} 級{1}列出恐懼層 1，放在它開始的那一幕底下：一幕怪物等級 {2} 的地獄。通關後開啟下一層。圍城在第五幕分頁。",
+"Deep Terror tiers are much harder now, so your * starts again at Terror *. Your hero keeps level, build and gear.": "深層的恐懼層現在難很多，所以你的{0}從恐懼第 {1} 層重新開始。英雄的等級、配置和裝備都會保留。",
+"Regenerate # life and #% of maximum life per second": "每秒恢復 {0} 生命和生命上限的 {1}%",
+"# webs of lightning shock the thickest pack for # damage # times a second for #s.": "{0} 張閃電網電擊最密集的怪群，{3} 秒內每秒 {2} 次，每次 {1} 傷害。",
+"* of lightning shock the thickest pack for # damage # times a second for #s.": "{0}閃電電擊最密集的怪群，{3} 秒內每秒 {2} 次，每次 {1} 傷害。",
+"A sentry in the thickest pack fires # or more bursts of # or more bolts of # damage.": "在最密集的怪群放置哨兵，發射至少 {0} 輪、每輪至少 {1} 道充能彈，每道造成 {2} 傷害。",
+"A trap in the thickest pack emits # waves of fire that burn all they pass for #.": "在最密集的怪群設下陷阱，放出 {0} 波火焰，燒傷經過的所有怪物，造成 {1}。",
+"A trap in the thickest pack sprays fire # times, each # flames that deal # to all in their path, longer and further with Wake of Fire.": "在最密集的怪群放置陷阱，噴火 {0} 次，每次 {1} 道火焰，對路徑上所有怪物造成 {2}；學會火焰復甦時噴得更久更遠。",
+"A sentry in the thickest pack shoots lightning # times for # damage through all in line.": "在最密集的怪群設下哨兵，射出閃電 {0} 次，穿過直線上所有怪物，造成 {1} 傷害。",
+"Strikes all nearby monsters for * weapon damage and stuns them for * seconds.": "打擊附近所有怪物，造成 {0} 武器傷害並暈眩 {1} 秒。",
+"Leaps into the thickest pack, or at a boss, striking every monster where it lands for * weapon damage.": "跳進最密集的怪群或跳向首領，對落地處的每隻怪物造成 {0} 武器傷害。",
+"Crowded while hurt, you send monsters fleeing for #s, to your Lure if one stands. Bosses flee less, act bosses never.": "你受傷時被怪物圍住，會讓牠們逃跑 {0} 秒，有「引誘」時逃向那裡。首領逃跑時間較短，幕首領不會逃。",
+"Monsters within # of the nearest flee for #s, to your Lure if one stands, and don't attack (not act bosses).": "最近的怪物周圍 {0} 內的怪物逃跑 {1} 秒且不會攻擊（幕首領除外），有「引誘」時逃向那裡。",
+"Burns monsters around you every # seconds, and adds # times that to your attacks.": "每 {0} 秒燃燒你周圍的怪物，並把 {1} 倍的傷害加到你的攻擊上。",
+"Jolts monsters around you every # seconds, and adds # times that to your attacks.": "每 {0} 秒電擊你周圍的怪物，並把 {1} 倍的傷害加到你的攻擊上。",
+"D2 Survivors is free and has no ads.": "D2 Survivors 免費而且沒有廣告。",
+"I pay for its servers myself, and they aren't cheap.": "伺服器費用由我自己負擔，而且不便宜。",
+"If you'd like to chip in, you can tip me on Ko-fi.": "如果你願意支持，可以在 Ko-fi 贊助我。",
+"A tip supports me, the developer, and unlocks nothing in the game.": "贊助是支持開發者，不會解鎖遊戲中的任何內容。",
+"No thanks, play": "不用了，開始玩",
+"CONTINUE goes on into Act I of *, at level *.": "「繼續」將以等級 {1} 進入{0}的第一幕。",
+"CONTINUE goes on into Act II of *, at level *.": "「繼續」將以等級 {1} 進入{0}的第二幕。",
+"CONTINUE goes on into Act III of *, at level *.": "「繼續」將以等級 {1} 進入{0}的第三幕。",
+"CONTINUE goes on into Act IV of *, at level *.": "「繼續」將以等級 {1} 進入{0}的第四幕。",
+"CONTINUE goes on into Act V of *, at level *.": "「繼續」將以等級 {1} 進入{0}的第五幕。",
 // 遊戲 20261122.1：協助檢查紀錄、線上遊戲重新解壓縮遊戲檔案
 "HELP CHECK RUNS": "協助檢查紀錄",
 "HELP CHECK RUNS: *": "協助檢查紀錄：{0}",
@@ -4750,7 +5273,7 @@ text: {
 "Set it to SELL once every hero has read all ten": "每位英雄都讀完十本後，可以設成「出售」",
 "Larzuk's Essence": "拉蘇克的精華",
 "Quantity:": "數量：",
-"Choose the item to which you wish to add sockets.": "按右鍵（手機長按）使用，再點要加上凹槽的物品",
+"Choose the item to which you wish to add sockets.": "選擇要加上凹槽的物品",
 "That item has sockets already": "這件物品已經有凹槽了",
 "That item can't hold sockets": "這件物品不能打凹槽",
 "JEWELS": "珠寶",
@@ -5011,7 +5534,7 @@ text: {
 'Balance changed: tap to reload, or your Terror runs stop counting': '平衡已改動：點一下重新載入，否則你的恐懼層紀錄不會列入計算',
 // 2026-10-26 遊戲改版（build 20261026.1／.2）新增的字串
 // 恐懼層波數、跳層
-'Cleared in *': '{0} 內通關', 'Terror * is open.': '恐懼第 {0} 層已開放。', 'Terror * is open, * tiers ahead.': '恐懼第 {0} 層已開放，跳過 {1} 層。',
+'Cleared in *': '用時 {0} 通關', 'Terror * is open.': '恐懼第 {0} 層已開放。', 'Terror * is open, * tiers ahead.': '恐懼第 {0} 層已開放，跳過 {1} 層。',
 'A replay opens no tier. Terror * stays open.': '重玩不會開放新的層。恐懼第 {0} 層維持開放。', '+* under *': '{1} 內 +{0}', '+1 slower': '較慢 +1',
 'All five acts in *': '五幕全部在 {0} 內完成', 'Terror starts again': '恐懼層重新開始',
 'Terror tiers now come in nine waves of monsters, then the boss. Every hero climbs again from tier 1, and the Terror leaderboard starts empty. Your heroes keep their levels, builds and gear.': '恐懼層現在是九波怪物，最後才是首領。每位英雄都從第 1 層重新攀升，恐懼層排行榜也清空重來。英雄的等級、技能配置和裝備都會保留。',
@@ -5719,7 +6242,7 @@ text: {
 '2 to 15 letters, one - or _ inside': '2 到 15 個字母，中間可有一個 - 或 _', '2 to 15 letters': '2 到 15 個字母', 'Letters only, and one - or _ inside': '只能用字母，中間可有一個 - 或 _', 'That name can\'t be used': '這個名字不能使用', 'Send my runs: On': '傳送我的紀錄：開', 'Send my runs: Off': '傳送我的紀錄：關', 'Each clear of a difficulty or a tier goes to the leaderboard': '每次通過難度或恐懼層都會上傳到排行榜', 'Your clears stay on this device': '你的通關紀錄只留在這台裝置',
 'A run sends your hero: her class, level, build, gear and stats, and your name': '上傳的內容是你的英雄：職業、等級、技能配置、裝備、屬性，以及你的名字', 'Nothing else: no account, no address': '沒有其他資料：沒有帳號，沒有地址', 'Edited or modded runs don\'t count': '修改過存檔或改過遊戲的紀錄不算', 'The leaderboard refuses them': '排行榜會拒收', 'Marked runs: Shown': '有標記的紀錄：顯示', 'Marked runs: Hidden': '有標記的紀錄：隱藏', 'Shown with D2\'s red mark': '以 D2 的紅色標記顯示',
 'Left off the boards': '不列入排行榜', '1 run waiting to be sent': '1 筆紀錄等待傳送', '* runs waiting to be sent': '{0} 筆紀錄等待傳送', 'A dev build sends nothing': '開發版不會傳送任何資料', 'More stat points than D2 gives at her level': '屬性點數超過 D2 在她這個等級給的', 'Attributes that don\'t add up': '屬性數值對不上', 'A level no hero can have': '英雄不可能有的等級', 'Faster than the bosses come': '比首領出現還快', 'Gear she can\'t wear': '她無法穿戴的裝備',
-'Skills she can\'t have': '她不可能有的技能', 'Higher ranks': '較高名次', 'Lower ranks': '較低名次', 'A replay of a cleared tier': '重玩已通過的層', '1 run': '1 筆紀錄', '* runs': '{0} 筆紀錄', 'The first clear comes here': '第一筆通關紀錄會出現在這裡', 'Can\'t reach the leaderboard': '無法連線到排行榜', 'Click to try again': '點擊重試', 'No runs yet': '還沒有紀錄', '#-# of #': '第 {0}-{1} 筆，共 {2} 筆', '*-* of *': '第 {0}-{1} 筆，共 {2} 筆', '* · best * · *': '{0} · 最佳 {1} · {2}',
+'Skills she can\'t have': '她不可能有的技能', 'Higher ranks': '較高名次', 'Lower ranks': '較低名次', 'A replay of a cleared tier': '重玩已通過的層', '1 run': '1 筆紀錄', '* runs': '{0} 筆紀錄', 'The first clear comes here': '第一筆通關紀錄會出現在這裡', 'Can\'t reach the leaderboard': '無法連線到排行榜', 'Click to try again': '點擊重試', 'No runs yet': '還沒有紀錄', '#-# of #': '第 {0}-{1} 筆，共 {2} 筆', '* · best * · *': '{0} · 最佳 {1} · {2}',
 'Her mercenary': '她的傭兵', 'Her mercenary (O)': '她的傭兵（O）', 'A mercenary no hire can be': '不可能僱用到的傭兵', 'Lower tiers': '較低層', 'Higher tiers': '較高層', 'Name': '名字', 'Class': '職業', 'Build': '配置', 'Time': '時間', 'Date': '日期', '1 hero': '1 位英雄', '* heroes': '{0} 位英雄', 'Loath': '憎惡', 'Glyph': '符紋', 'Imp': '小惡魔', 'Hailstone': '冰雹', 'Carrion': '腐屍', 'Bitter': '受難', 'Visor': '面甲', 'Shell': '甲殼', 'Wrap': '包裹', 'Cloak': '斗蓬', 'Flange': '凸緣', 'Whorl': '螺層',
 'Empyrian': '天國', 'Rule': '統治', 'Wood': '木', 'Bar': '鐵棒', 'Crook': '鉤', 'Loom': '織布機', 'Harp': '豎琴', 'Mar': '損毀', 'Picket': '尖木', 'Pale': '尖樁', 'Order': '秩序', 'Blow': '重擊', 'Breaker': '破壞者', 'Grinder': '研磨者', 'Gnash': '咬牙', 'Sever': '斷裂者', 'Reaver': '強奪者', 'Rock': '磐石', 'Grasp': '抓取', 'Harness': '挽具', 'Fringe': '邊飾', 'Winding': '捲繞', 'Tread': '踏步', 'Brogues': '粗皮鞋', 'Entropy': '幽冥', 'Corruption': '腐化', 'Master': '專家',
 'Keep a copy of your save: save it as a file in SAVES': '請備份存檔：在「存檔」把它存成檔案', 'Your save is kept only in this browser. A crash or clearing its data can lose it. Save it as a file now and then, and keep the file somewhere safe.': '你的存檔只放在這個瀏覽器裡，當機或清除瀏覽器資料都可能讓它不見。請不時把它存成檔案，放在安全的地方。',
@@ -7849,7 +8372,29 @@ const D2ED_ENDPULL_KEY = 'd2zh:endPull';
 function d2edEndPullOn() {
 try { return localStorage.getItem(D2ED_ENDPULL_KEY) !== '0'; } catch (_) { return true; }
 }
+// 放得下才吸（20261130.2 圍城起）：圍城一路都會掉裝備、背包常是滿的，全部拉到腳邊會蓋住出口的傳送門，遊戲又優先點物品，傳送門就點不到。
+// 物品欄 10×4 格，扣掉現有的和已經在飛的，剩下的空間放得下才吸；精華、鑰匙、器官（不佔格）和物品過濾會直接賣掉的照樣吸。
+// 讀不到物品大小或存檔時照舊全部吸。
+const d2pullFree = it => it.type === 'essence' || (it.type === 'quest' && /^(pk[1-3]|mbr|dhn|bey)$/.test(it.base));
+function d2pullGrid() {
+const g = D2GAME.game, size = D2EC.api && D2EC.api.size;
+const list = g && g.kit && g.save && g.save.inventoryByClass && g.save.inventoryByClass[g.kit.id];
+if (!size || !Array.isArray(list)) return null;
+const cells = Array.from({ length: D2EC_GRID.rows }, () => new Array(D2EC_GRID.columns).fill(false));
+const put = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (cells[j] && i < D2EC_GRID.columns) cells[j][i] = true; };
+for (const it of list) if (it && it.at) { const [w, h] = size(it); put(it.at.x, it.at.y, w, h); }
+return it => {
+const [w, h] = size(it);
+for (let x = 0; x + w <= D2EC_GRID.columns; x++) for (let y = 0; y + h <= D2EC_GRID.rows; y++) {
+let ok = true;
+for (let j = y; j < y + h && ok; j++) for (let i = x; i < x + w; i++) if (cells[j][i]) { ok = false; break; }
+if (ok) { put(x, y, w, h); return true; }
+}
+return false;
+};
+}
 function d2endPullInstall() {
+let going = new Set(), checkedAt = 0, loading = false;   // going：確定放得下、正在飛過來的
 const arrived = new WeakSet();   // 已經送到腳邊的（物品欄滿了撿不起來），之後不再拖著走
 let lastTime = null, lastWorld = null;
 const clearing = () => {
@@ -7868,9 +8413,18 @@ const dt = lastTime === null || typeof t !== 'number' ? 0 : Math.min(0.1, Math.m
 lastTime = t;
 if (!dt) return;
 const pl = world.player, reach = (pl.radius || 16) + 16;
+if (!D2EC.api && !loading) { loading = true; d2ecLoad().catch(() => null); }
+const wanted = p => !p.dead && p.item && !p.flippy && !p.dropped && !p.discarded && !(p.loot === 'hide' || (p.loot === 'hidesell' && !world.sell));
+const now = performance.now();
+if (now - checkedAt > 250) {
+checkedAt = now;
+const fits = d2pullGrid();
+const far = p => Math.hypot(p.x - pl.x, p.y - pl.y);
+const list = world.pickups.filter(wanted).sort((a, b) => (going.has(b) - going.has(a)) || far(a) - far(b));
+going = new Set(list.filter(p => !fits || d2pullFree(p.item) || p.loot === 'sell' || p.loot === 'hidesell' || fits(p.item)));
+}
 for (const p of world.pickups) {
-if (p.dead || !p.item || p.flippy || p.dropped || p.discarded || arrived.has(p)) continue;
-if (p.loot === 'hide' || (p.loot === 'hidesell' && !world.sell)) continue;
+if (!wanted(p) || arrived.has(p) || !going.has(p)) continue;
 const s = p.sprite;
 if (!s || s.destroyed) continue;
 const ox = pl.x - p.x, oy = pl.y - p.y, c = Math.hypot(ox, oy) || 1;
@@ -8004,6 +8558,7 @@ return { x: best.x, y: best.y };
 };
 D2ED.shardDebug = () => ({ spot: state.spot, missed: !!state.missed, ready: state.ready, probing: !!probe });   // 測試用：看書籤算出的碎片位置
 // 給「書籤修改」面板顯示目前狀態（不透露方向），方便判斷為什麼沒有光暈
+D2ED.siegeStill = () => { const n = document.getElementById("notices"); return !!n && (n.classList.contains("under-hero") || n.classList.contains("from-top")); };   // 圍城打倒幕首領後層數停住
 D2ED.shardStatus = () => {
 const world = D2ED.world;
 if (document.body.classList.contains('no-run') || !world || !world.player) return '不在遊戲中';
@@ -8012,6 +8567,7 @@ const n = found();
 if (n === null) return '讀不到存檔';
 if (n >= 10) return '十塊碎片都找到了';
 const key = `${world.light}:${world.act}:${world.difficulty}:${world.terror?.tier ?? 0}`;
+if (world.siege && !state.ready && !D2ED.siegeStill()) return `已找到 ${n} 塊：圍城的層數一直上升，每升一層遊戲就重新決定碎片的位置，打倒幕首領前無法偵測`;
 if (key === state.key && !state.ready) return `已找到 ${n} 塊：剛進入這一幕，${Math.max(1, Math.ceil((SETTLE - (performance.now() - state.enteredAt)) / 1000))} 秒後開始偵測`;
 if (key === state.key && n > state.count) return `已找到 ${n} 塊：這一幕的碎片已經撿到了`;
 if (!plan(world, n)) return `已找到 ${n} 塊：這一幕沒有碎片`;
@@ -8119,7 +8675,7 @@ if (p) {
 const zh = d2zhLang() === 'zh-Hant';
 const left = Math.ceil(p.at - (world.time - world.actStart));
 if (left > 0) text = `${zh ? '距離碎片出現' : 'Shard appears in'}\n${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-else if (state.missed) text = zh ? '碎片已出現\n偵測位置中' : 'Shard is out\nlocating…';   // 沒看到出現那一刻，正在用 shardProbe 重新找位置
+else if (state.missed || !state.ready) text = zh ? '碎片已出現\n偵測位置中' : 'Shard is out\nlocating…';   // 沒看到出現那一刻，正在用 shardProbe 重新找位置
 else text = zh ? '碎片已出現!' : 'Shard is out!';
 ready = true;
 }
