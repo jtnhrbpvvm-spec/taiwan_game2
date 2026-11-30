@@ -1,5 +1,5 @@
 {
-  "version": "1.0.52",
+  "version": "1.0.53",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "c43606721758e6a36b02c738cfe343de2002287835a60b8fec01a929d6a32cc3",
-      "size": 85183
+      "sha256": "4d3decf691bbd43b69e84d70394517346cb075219fa65e004d1df79776baee99",
+      "size": 86214
     },
     {
       "path": "dismantle-preload.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "236e86c803d0c1d9dcd71319481b5d96f9db7cd9ebe1d078011f836a09af474f",
-      "size": 229542
+      "sha256": "9349da48b03d71fe8a2e06fac872eeb195e218b92497f1054d88083c5d8a8947",
+      "size": 235483
     },
     {
       "path": "game-patch.js",
@@ -64,8 +64,8 @@
     },
     {
       "path": "game-preload.js",
-      "sha256": "e869c720fd3a4cb316c79963761031ed53b4d757b61a4938f0ab5fe0d90189a0",
-      "size": 9209
+      "sha256": "2bc632fd1c452e0ffb1e21444bc2ff5fe11916095a7107e977fbe3870ba05972",
+      "size": 9568
     },
     {
       "path": "guild-auto.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "7eba4d4f674c36dd91d5b00633e2cf42efdd3bed18b7adce1284fe9de09b4963",
-      "size": 53645
+      "sha256": "df711c2254b2977bbb4a3aa7eed8999f4372491f98907707d2aa7484d2fb78bc",
+      "size": 53666
     },
     {
       "path": "pet-preload.js",
