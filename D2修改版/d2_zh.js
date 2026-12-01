@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261130.2';
+const D2ZH_GAME_BUILD = '20261130.3';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V74';
+const D2ZH_VERSION = 'V75';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,16 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261130.3
+"Charsi's Tools of the Trade now crafts rings and amulets too, with up to six lines like any other base": "恰西的工欲善其事現在也能打造戒指和護身符，跟其他底材一樣最多六條能力",
+"Terror tiers drop items and gold all run again, from monsters, elites' chests and barrels, and the treasure thief comes there again": "恐懼層恢復整場都會掉落物品和金幣（怪物、精英的寶箱和木桶），寶物盜賊也會再次出現",
+"A Terror tier's act boss drops two items and a pile of gold again, and key holders drop their keys as often as in The Siege": "恐懼層的幕首領恢復掉落兩件物品和一堆金幣，帶鑰匙的怪物掉落鑰匙的機率和圍城一樣",
+"The Siege's act bosses drop Burning Essences of Terror and Larzuk's Essence as a Terror tier's boss does at the tier reached": "圍城的幕首領會掉落燃燒的恐懼精華和拉蘇克的精華，機率等同所到層數的恐懼層首領",
+"Any item a Terror tier or The Siege drops may now and then bring a Burning Essence of Terror beside it": "恐懼層或圍城掉落的任何物品，旁邊偶爾會多掉一個燃燒的恐懼精華",
+"The Siege's first boon pick of a run has an Auto-pick button that picks every card for you after it, for idle play": "圍城每一局第一次選恩賜時會有「自動選擇」按鈕，開啟後之後的每張卡片都會自動幫你選，方便掛機",
+"With many +skills, an ethereal weapon or a damage charm no longer lowers your damage": "+技能很多時，無形武器或 +傷害的護符不會再讓傷害變低",
+"An honest online Tools of the Trade win is no longer refused, nor its crafted item taken back": "線上遊戲正當通過工欲善其事，不會再被拒絕，打造的物品也不會被收回",
+"After The Smith falls in Tools of the Trade, the blue portal back to town now works even with loot lying next to it": "工欲善其事中鐵匠倒下後，回城的藍色傳送門旁邊有掉落物時也能正常使用",
 // 20261130.2
 "With a mouse, the I and II tabs over the left skill button now show which weapon set is on, once set II holds something": "使用滑鼠時，只要武器組 II 放了東西，左側技能按鈕上方的 I、II 標籤會顯示目前使用哪一組武器",
 "In The Siege, a skill or passive boon card now shows what it does when you hover it, or hold it on a touch screen": "圍城中，把滑鼠停在技能或被動的恩賜卡片上（觸控螢幕長按）會顯示它的效果",
@@ -2999,6 +3009,7 @@ if (api.craftMake && api.craftLines && api.craftBases) {
 const by = new Map();
 for (const cls of D2EC_CRAFT_CLS) { try { for (const base of api.craftBases(cls)) { if (!by.has(base)) by.set(base, []); by.get(base).push(cls); } } catch (_) { /* 這個職業沒有就跳過 */ } }
 const list = [...by].filter(([base]) => tbl.bases[base]).map(([base, classes]) => ({ name: base, base, rarity: 'crafted', classes, lvl: 0 }));
+list.sort((a, b) => D2EC_CRAFT_JEWEL.includes(b.base) - D2EC_CRAFT_JEWEL.includes(a.base));   // 戒指、護身符排最前面
 if (list.length) { const at = api.cats.findIndex(c => c.id === 'bases'); api.cats.splice(at >= 0 ? at + 1 : api.cats.length, 0, { id: 'crafted', label: '打造', uniques: list }); }
 }
 api.all = api.cats.flatMap(c => c.uniques);
@@ -3333,6 +3344,7 @@ return out;
 const D2EC_CRAFT_MAX = 6;
 const D2EC_CRAFT_LEVEL = 905;   // 遊戲打造出來的物品等級
 const D2EC_CRAFT_TIER = ['普通', '魔法', '稀有', '獨特'];
+const D2EC_CRAFT_JEWEL = ['Ring', 'Amulet'];   // 遊戲 20261130.3 起戒指、護身符也能打造
 const D2EC_CRAFT_CLS = ['amazon', 'assassin', 'barbarian', 'druid', 'necromancer', 'paladin', 'sorceress'];
 const D2EC_CRAFT_CLS_ZH = { amazon: '亞馬遜', assassin: '刺客', barbarian: '野蠻人', druid: '德魯伊', necromancer: '死靈法師', paladin: '聖騎士', sorceress: '女巫' };
 const d2ecCraftKeys = l => [l.group, ...l.stats.map(s => 'd:' + s.stat)];
@@ -3813,6 +3825,10 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V75', date: '2026-12-02', game: '遊戲 20261130.3', items: [
+'翻譯遊戲 20261130.3 新增的文字：圍城的自動選擇，以及這次的更新紀錄',
+'修正裝備能力漏翻：每次擊殺回復法力、依角色等級吸收冰寒傷害、復活為歸來者、傷害加深；「每級」與「每次命中」的能力語序改通順',
+'功能優化'] },
 { ver: 'V74', date: '2026-11-30', game: '遊戲 20261130.2', items: [
 '翻譯遊戲 20261130.2 新增的文字：圍城與煉獄圍城、工欲善其事、裝備組、恩賜、複製到離線、武器傷害說明，以及這次的更新紀錄',
 '拉蘇克的精華改放在鑰匙旁，打洞的提示跟著改：點鑰匙旁的精華（手機點兩下），再點要打洞的物品',
@@ -6510,6 +6526,15 @@ text: {
 'Throws an axe from each hand for # damage, passing through # monsters.': '雙手各丟出一把斧頭，每把造成 {0} 傷害，穿透 {1} 隻怪物。', 'Lowers every monster\'s fire, cold, lightning and poison resistance by #%, up to #% (a fifth if immune).': '降低所有怪物的火焰、冰寒、閃電和毒素抗性 {0}%，最多 {1}%（免疫的只有五分之一）。', '# hammer spirals out around you for # damage to all it passes.': '{0} 把鎚子在你周圍向外旋出，對經過的所有怪物造成 {1} 傷害。',
 '# hammers spiral out around you for # damage to all they pass.': '{0} 把鎚子在你周圍向外旋出，對經過的所有怪物造成 {1} 傷害。',
 'SHOW DAMAGE: *': '顯示傷害：{0}', 'Fires # spark of lightning for # damage each.': '射出 {0} 道閃電火花，每道造成 {1} 傷害。', 'Fires # sparks of lightning for # damage each.': '射出 {0} 道閃電火花，每道造成 {1} 傷害。', 'Fires # bolt of lightning through all in line for # damage.': '射出 {0} 道閃電，穿過直線上所有怪物，造成 {1} 傷害。', 'Fires # bolts of lightning through all in line for # damage.': '射出 {0} 道閃電，穿過直線上所有怪物，造成 {1} 傷害。', 'Fires # bolt at the nearest monsters for # damage.': '向最近的怪物射出 {0} 道法術彈，造成 {1} 傷害。', 'Fires # bolts at the nearest monsters for # damage.': '向最近的怪物射出 {0} 道法術彈，造成 {1} 傷害。', 'Fires # bolt of holy light that pierces #, for # damage (double to the undead).': '射出 {0} 道聖光彈，穿透 {1} 隻，造成 {2} 傷害（對不死生物加倍）。', 'Fires # bolts of holy light that pierce #, for # damage (double to the undead).': '射出 {0} 道聖光彈，穿透 {1} 隻，造成 {2} 傷害（對不死生物加倍）。',
+// V75：裝備能力漏翻（每次擊殺回復法力、每級吸收冰寒傷害、復活為歸來者、傷害加深），和「每級」「每次命中」語序不通順的
+'# to Mana after each Kill': '每次擊殺 {0} 法力', '# Life after each Kill': '每次擊殺 {0} 生命', '# Life after each Demon Kill': '每次擊殺惡魔 {0} 生命',
+'# Absorbs Fire Damage (Based on Character Level)': '{0} 吸收火焰傷害（依角色等級）', '# Absorbs Cold Damage (Based on Character Level)': '{0} 吸收冰寒傷害（依角色等級）', '# Absorbs Lightning Damage (Based on Character Level)': '{0} 吸收閃電傷害（依角色等級）',
+'#% Reanimate as: Returned': '{0}% 機率復活為：歸來者', '# to Amplify Damage': '{0} 傷害加深', '# to Monster Defense Per Hit': '每次命中使怪物防禦 {0}',
+'#% Better Chance of Getting Magic Items (Based on Character Level)': '尋獲魔法物品機率提高 {0}%（依角色等級）', '#% Extra Gold from Monsters (Based on Character Level)': '從怪物身上多獲得 {0}% 金幣（依角色等級）',
+'#% Better Chance of Getting Magic Items per Level': '每級尋獲魔法物品機率提高 {0}%', '#% Extra Gold from Monsters per Level': '每級從怪物身上多獲得 {0}% 金幣',
+'#% Damage to Demons per Level': '每級 {0}% 對惡魔的傷害', '#% Damage to Undead per Level': '每級 {0}% 對不死生物的傷害', '#% Enhanced Maximum Damage per Level': '每級 {0}% 增強最大傷害', '#% Bonus to Attack Rating per Level': '每級 {0}% 攻擊準確率加成', 'Lightning Resist #% per Level': '每級閃電抗性 {0}%', 'Attacker Takes Damage of # per Level': '每級攻擊者受到 {0} 傷害',
+// 20261130.3
+'Auto-pick: On': '自動選擇：開', 'Auto-pick: Off': '自動選擇：關', 'It works in desktop Chrome, Edge, Firefox and Safari.': '可在電腦版 Chrome、Edge、Firefox 和 Safari 使用。', 'Play on a computer: here on the website, or in the desktop app.': '請用電腦遊玩：在這個網站，或使用電腦版。',
 'Increase Maximum Life #%': '生命上限增加 {0}%', '+# to Attack Rating against Undead (Based on Character Level)': '+{0} 對不死生物的攻擊準確率（依角色等級）', '+# to Attack Rating against Demons (Based on Character Level)': '+{0} 對惡魔的攻擊準確率（依角色等級）',
 '+# to Attack Rating against Undead': '+{0} 對不死生物的攻擊準確率', '+# to Attack Rating against Demons': '+{0} 對惡魔的攻擊準確率', '+# to Attack Rating against Undead per Level': '每級 +{0} 對不死生物的攻擊準確率', '+# to Attack Rating against Demons per Level': '每級 +{0} 對惡魔的攻擊準確率',
 '+# to Maximum Fire Damage (Based on Character Level)': '+{0} 最大火焰傷害（依角色等級）', '+# to Maximum Cold Damage (Based on Character Level)': '+{0} 最大冰寒傷害（依角色等級）', '+# to Maximum Lightning Damage (Based on Character Level)': '+{0} 最大閃電傷害（依角色等級）',
@@ -7431,6 +7456,9 @@ if (exact !== undefined) return exact;
 // 稀有物品名稱：字典裡已有同名的（例如獨特物品 Rune Master）照字典
 const rare = /^(\S+) (\S+)$/.exec(text);
 if (rare && D2ZH_FIX.rare.prefix[rare[1]] && D2ZH_FIX.rare.suffix[rare[2]] && !lookup.has(text.toLowerCase())) return D2ZH_FIX.rare.prefix[rare[1]] + D2ZH_FIX.rare.suffix[rare[2]];
+// 能力行後面接數值範圍（遊戲選項 STAT RANGES：「+3 to Mana after each Kill [1-5]」）：前面照能力翻，範圍照抄
+const ranged = /^(.+?) (\[-?\d+-{1,2}\d+\])$/.exec(text);
+if (ranged) return translate(ranged[1]) + ' ' + ranged[2];
 for (const w of fixWild) {
 const m = w.re.exec(text);
 if (!m) continue;
