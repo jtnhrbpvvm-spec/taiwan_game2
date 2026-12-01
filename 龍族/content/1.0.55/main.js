@@ -1,5 +1,5 @@
 "use strict";
-const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, globalShortcut, powerMonitor } = require("electron");
+const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, globalShortcut, powerMonitor, dialog } = require("electron");
 // 關掉 Windows 的「視窗被遮住就停畫」判斷：它會卡在「被遮住」，桌寵就整隻不見（使用者 2026-11-29）
 app.commandLine?.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
 const fs = require("fs");
@@ -25,7 +25,7 @@ function countStartup() {
   } catch (_) {}
 }
 
-const MAX_PETS = 5;
+const PET_WARNING_AFTER = 5; // 無硬上限；第六隻起由使用者確認連線與效能風險。
 const pets = new Map();
 let tray, accountsWin, selected = null, quitting = false;
 let lastInfo;
@@ -36,7 +36,7 @@ const owner = e => [...pets.values()].find(p => p.owns(e.sender));
 const activePet = () => pets.get(selected) || pets.values().next().value;
 function saveRoster() { fs.writeFileSync(rosterFile(), JSON.stringify([...pets.keys()])); }
 function accountsInfo() {
-  return { accounts: accounts.all(), pets: [...pets.values()].map(p => p.info()), maxPets: MAX_PETS };
+  return { accounts: accounts.all(), pets: [...pets.values()].map(p => p.info()), maxPets: null, warningAfter: PET_WARNING_AFTER };
 }
 function changed() {
   if (quitting) return;
@@ -52,7 +52,7 @@ function changed() {
   const key = JSON.stringify(info);
   if (key !== lastInfo) accountsWin?.webContents.send("accounts:changed", info);
   lastInfo = key;
-  tray?.setToolTip(`龍族桌寵（${pets.size}/${MAX_PETS}）`);
+  tray?.setToolTip(`龍族桌寵（${pets.size} 隻）`);
 }
 /** 每 2 秒把同一間房的桌寵座標互相轉一次（死亡、回補後離太遠時，桌寵靠這個帶角色走回隊友旁邊）。 */
 async function guideRelay() {
@@ -92,12 +92,22 @@ function openPet(id, restoring = false) {
   if (id !== null && !accounts.find(id)) throw new Error("找不到這個帳號");
   const existing = pets.get(id);
   if (existing) { selected = id; existing.show(); return existing; }
-  if (pets.size >= MAX_PETS) throw new Error("最多同時開啟五隻桌寵，請先關閉其中一隻");
+  if (pets.size >= PET_WARNING_AFTER) {
+    const options = {
+      type: 'warning', title: '多開桌寵提醒',
+      message: `即將開啟第 ${pets.size + 1} 隻桌寵`,
+      detail: '同時開啟超過五隻桌寵，可能造成連線不穩、斷線或電腦效能不足。每隻桌寵都會持續使用記憶體、CPU 與網路資源（隱藏時也會在背景運行）。請依自己的電腦與網路狀況決定是否繼續。',
+      buttons: ['取消', '繼續開啟'], defaultId: 0, cancelId: 0, noLink: true,
+    };
+    const answer = accountsWin && !accountsWin.isDestroyed() ? dialog.showMessageBoxSync(accountsWin, options) : dialog.showMessageBoxSync(options);
+    if (answer !== 1) throw new Error('已取消開啟桌寵');
+  }
   if (!restoring && id !== null && pets.size === 1 && pets.has(null) && !pets.get(null).info().character) {
     pets.get(null).dispose(); pets.delete(null);
   }
   const usedSlots = new Set([...pets.values()].map(p => p.slot));
-  const slot = [0, 1, 2, 3, 4].find(n => !usedSlots.has(n));
+  let slot = 0;
+  while (usedSlots.has(slot)) slot++;
   const pet = createCompanion({ accountId: id, slot, onChange: changed, onClose: () => closePet(id), managerMenu: () => managerMenu(id), openTraining, onTeamLog: sendTeamStatus, openTeam: (preset) => openTeam({ ...preset, petId: id }) });
   pet.slot = slot; pets.set(id, pet); selected = id;
   pet.start(); pet.setSellGlobal(sellGlobal()); saveRoster(); changed();
@@ -146,7 +156,7 @@ function managerMenu(forPetId) {
     guild: { label: "公會管理與邀請…", enabled: !!pets.size, click: () => openTraining("guild", forPetId === undefined ? selected : forPetId) },
     inv: { label: currentTrade ? "物品欄與交易（交易中）…" : "物品欄與交易…", click: openInv },
     // 開關、登入、隱藏／顯示桌寵都在這個視窗（使用者 2026-11-30：原本的「其他桌寵」子選單、「桌寵顯示／隱藏」拿掉）
-    manage: { label: `桌寵管理（${pets.size}/${MAX_PETS}）…`, click: openAccounts },
+    manage: { label: `桌寵管理（${pets.size} 隻）…`, click: openAccounts },
   };
 }
 

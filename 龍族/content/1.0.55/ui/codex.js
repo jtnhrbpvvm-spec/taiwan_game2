@@ -252,7 +252,7 @@ function renderExtraInfo() {
   box.id="extra-info";
   box.innerHTML='<summary>世界王與稱號資料</summary><div class="extra-content"><h2>世界王</h2><div id="boss-info"></div><p class="hint">守護捲軸可由世界王獎勵、打怪及賭石取得。領獎條件與時段以遊戲畫面為準。</p><h2>角色稱號</h2><input type="search" id="title-q" placeholder="搜尋稱號或取得條件" aria-label="搜尋稱號或取得條件" /><span id="title-count" class="hint"></span><div id="title-info"></div></div>';
   document.querySelector('header').append(box);
-  $("boss-info").innerHTML=(codex.worldBosses||[]).map(b=>'<p><b>'+esc(b.name)+'・'+esc(b.subtitle)+'</b>（'+esc(b.arena.name)+'）<br />獎勵項鍊：'+esc(b.necklaceName)+'<br /><span class="hint">'+esc(b.hint)+'</span></p>').join('');
+  $("boss-info").innerHTML=(codex.worldBosses||[]).map(b=>'<p><b>'+esc(b.name)+'・'+esc(b.subtitle)+'</b>（'+esc(b.arena.name)+'）<br />獎勵裝備：'+esc(b.rewardName || b.necklaceName || codex.itemNames[b.rewardNo ?? b.necklaceNo] || '依遊戲結算')+'<br /><span class="hint">'+esc(b.hint)+'</span></p>').join('');
   const draw=()=>{const q=$("title-q").value.trim(),list=(codex.titles||[]).filter(t=>!q||t.name.includes(q)||t.rule.includes(q));$("title-count").textContent=' '+list.length+' 個稱號';$("title-info").innerHTML=list.map(t=>'<p><b>'+esc(t.name)+'</b>：'+esc(t.rule)+'</p>').join('');};
   $("title-q").addEventListener('input',draw);draw();
 }

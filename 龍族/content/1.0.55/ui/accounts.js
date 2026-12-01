@@ -29,8 +29,8 @@ function visibleButton(pet, pets) {
   b.title = last ? "至少要留一隻桌寵顯示" : pet.hidden ? "把桌面上的娃娃顯示出來" : "把桌面上的娃娃藏起來，遊戲照常在背景掛機";
   return b;
 }
-function render({ accounts, pets = [], maxPets = 5 }) {
-  $("pet-count").textContent = `（${pets.length}/${maxPets}）`;
+function render({ accounts, pets = [] }) {
+  $("pet-count").textContent = `（已開啟 ${pets.length} 隻）`;
   const legacy = pets.find(p => p.accountId === null);
   $("legacy").replaceChildren();
   if (legacy) {
@@ -68,7 +68,7 @@ function render({ accounts, pets = [], maxPets = 5 }) {
       row.append(btn(pet.loggingIn ? "登入好了" : "重新登入", "main", () => act(pet.loggingIn ? api.finishLogin(a.id) : api.login(a.id))));
       row.append(btn("遊戲", "", () => act(api.showGame(a.id))));
       row.append(btn("關閉桌寵", "", () => act(api.close(a.id))));
-    } else row.append(btn("開啟桌寵", "main", () => act(api.use(a.id)), pets.length >= maxPets));
+    } else row.append(btn("開啟桌寵", "main", () => act(api.use(a.id))));
     row.append(btn("修改", "", () => edit(a)));
     row.append(btn("刪除", "danger", async () => {
       if (!confirm(`確定刪除「${a.label || a.username}」？（只刪桌寵記住的帳號密碼，不會動到遊戲帳號）`)) return;

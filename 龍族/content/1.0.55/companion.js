@@ -1226,7 +1226,7 @@ function createPetWindow() {
     petWin.webContents.send("pet:size", settings.size);
     petWin.webContents.send("pet:stay", settings.stay);
     if (clickThrough) petWin.webContents.send("pet:click-through", true);
-    petWin.webContents.send("pet:position", (slot + 1) / 6);
+    petWin.webContents.send("pet:position", slot < 5 ? (slot + 1) / 6 : 0.1 + 0.8 * (((slot - 4) * 0.61803398875) % 1));
     game.lastLook = undefined;
     sendState();
   });

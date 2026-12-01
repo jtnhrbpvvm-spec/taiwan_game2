@@ -22,7 +22,7 @@ const FINDERS = [
   // 遊戲的連線物件：request({op,…}) 會自己編號、等回應
   { keys: ["net"], re: new RegExp(`(${N})=new ${N}\\(\\{onState:`) },
   // 點怪物鎖定實體，以及實體第10欄的首領種類（只選 boss，不把菁英當首領）。
-  { keys: ["targetEntity"], re: /function ([\w$]+)\(e\)\{if\(![\w$]+\(\)\)return!1;(?:if\((?:[\w$]+\(\),)?[\w$]+\(\)\.roomMeta\?\.duel\)return [\w$]+\(\{op:\x60target\x60,id:e\}\),!0;)?let t=[\w$]+\.entities\.get\(e\);return t&&/ },
+  { keys: ["targetEntity"], re: /function ([\w$]+)\(e\)\{if\(![\w$]+\(\)\)return!1;(?:if\((?:[\w$]+\(\),)?[\w$]+\(\)\.roomMeta\?\.duel\)return [\w$]+(?:\.post)?\(\{op:\x60target\x60,id:e\}\),!0;)?let t=[\w$]+\.entities\.get\(e\);return t&&/ },
   { keys: ["monsterKinds"], re: /([\w$]+)=\{normal:0,boss:1,guard:2,healer:3,elite:4\}/ },
   // 狀態倉庫的取值函式 $()（角色、背包…）、追蹤詞綴清單
   { keys: ["tracked", "state"], re: new RegExp(`tracked:(${N})\\((${N})\\(\\)\\.character\\?\\.id\\)`) },
@@ -60,7 +60,7 @@ const FINDERS = [
   ] },
   // ── 分流（遊戲 2026-11-24 beta-v1.2.2753 起有好幾個分流：/ws/N；隊伍、房間都在某個分流上） ──
   // 遊戲的「組隊」動作 party{act,…}：接受邀請／加入時隊伍在別的分流，會先切過去再做（直接送封包會回 PARTY_NONE）
-  { keys: ["partyAct"], re: /async function ([\w$]+)\(e(?:,t=!0)?\)\{let [\w$]+=\(\)=>\{let\{self:t,count:n\}=[\w$]+\.view;if\(e\.act===\x60accept\x60\)/ },
+  { keys: ["partyAct"], re: /async function ([\w$]+)\(e(?:,t=!0(?:,n)?)?\)\{let [\w$]+=\(\)=>\{let\{self:[\w$]+,count:[\w$]+\}=[\w$]+\.view;if\(e\.act===\x60accept\x60\)/ },
   // 分流管理（view.self＝現在在第幾個分流、view.count＝共幾個）、公開房號在哪個分流
   { keys: ["lines"], re: new RegExp(`let\\{self:n,count:r\\}=(${N})\\.view,i=t\\.rooms\\.filter`) },
   { keys: ["roomLine"], re: new RegExp(`function (${N})\\(e,t\\)\\{if\\(!Number\\.isInteger\\(e\\)\\|\\|e<${N}\\.min\\|\\|e>${N}\\.max\\)return;if\\(t<=1\\)return 0;`) },

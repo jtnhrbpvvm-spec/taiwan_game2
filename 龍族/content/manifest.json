@@ -1,5 +1,5 @@
 {
-  "version": "1.0.54",
+  "version": "1.0.55",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "codex-data.js",
-      "sha256": "4ad6191e401159735882affeed5932c5a428d5d4a369aebb01a585efda880d7b",
-      "size": 565291
+      "sha256": "5f9ebc0419e4476e75585d40e61de16febd0dc04966d9260338f0675d87c44c3",
+      "size": 577384
     },
     {
       "path": "codex-preload.js",
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "db9301814e88e1a00296b673d791e293d621d1d16a8f4adb21e2c55f7b8a7e58",
-      "size": 86561
+      "sha256": "c521be126f2e1f73e42140eaf110ae02ae46d46afa29164c4b33eeb438537319",
+      "size": 86621
     },
     {
       "path": "dismantle-preload.js",
@@ -59,8 +59,8 @@
     },
     {
       "path": "game-patch.js",
-      "sha256": "998167faf0f7281c937dfab2cb99e07fcdaaebf6972705bb3de301a067a9f254",
-      "size": 20069
+      "sha256": "6852098573e5414af64e89839d5d8b1a4d61463f97d6f4b52f63a198b9735f94",
+      "size": 20097
     },
     {
       "path": "game-preload.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "a74cbdebb3caa9c87ac7fb644a7d301891bfcb9074fc0bb140af9c0b4161e38e",
-      "size": 53816
+      "sha256": "414e71b7efe18573be5bc1e31153e92a0c3d282d766928d143d0c50b4a7cedcd",
+      "size": 54553
     },
     {
       "path": "pet-preload.js",
@@ -164,13 +164,13 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "8086a1bdd388b1e5ffea9346bceae87c2ae9812a452368462447bc5adddfbba9",
-      "size": 3464
+      "sha256": "7aceafe753d676df62aadfb6bcc7a439564cfbbc1a42e391e70f78b4c0ab67ba",
+      "size": 3590
     },
     {
       "path": "ui/accounts.js",
-      "sha256": "59829fc35aea33379f94758064b1618c3c77c341bc6a83d0e8572f803a4c9e96",
-      "size": 4866
+      "sha256": "aefabfa9d418a335bb4a87e230ddb8d91dfe9b2717e7eeac3b567802161208e6",
+      "size": 4832
     },
     {
       "path": "ui/auto.html",
@@ -199,8 +199,8 @@
     },
     {
       "path": "ui/codex.js",
-      "sha256": "423f5865bc36f72619c11fa20e76c91576151198a542088de4ef9578962e2908",
-      "size": 18877
+      "sha256": "aee95232287dcba068b0ee08808cf4cd1b5956b4856e1803352a201b0287ff38",
+      "size": 18961
     },
     {
       "path": "ui/dismantle.html",
