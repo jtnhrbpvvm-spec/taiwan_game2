@@ -113,6 +113,8 @@ for(const m of monsters.values()){
   }
   // 魔法娃娃成長藥劑：BOSS 必掉 1～3、一般怪 0.3%
   if(byId.has(60219)){const p=m.boss?100:0.3;m.drops.push({id:60219,min:1,max:m.boss?3:1,p});give(60219,'drop',{mob:m.id,p});}
+  // 賦予祝福卷軸：60 級以上怪物固定掉落，一般 0.3%、BOSS 1%（db-game-rules.js extraDrops 依怪物等級判斷，地圖查詢抓不到）
+  if(byId.has(990201)&&m.level>=60&&!m.drops.some(d=>d.id===990201)){const p=m.boss?1:0.3;m.drops.push({id:990201,min:1,max:1,p});give(990201,'drop',{mob:m.id,p});}
   m.drops.sort((a,b)=>b.p-a.p);
 }
 // 全圖／地圖掉落
@@ -175,6 +177,10 @@ const quests=QUESTS.map(q=>{
 
 // 每日任務獎勵箱
 for(const id of [990101,49138,44104,990102])give(id,'other',{text:'每日任務'});
+
+// 鑽石商店（diamond-shop-data.js）與傭兵團點數商店（mercenary-data.js）
+for(const p of R('typeof DIAMOND_SHOP_PRODUCTS!=="undefined"?DIAMOND_SHOP_PRODUCTS:[]'))give(p.itemId,'other',{text:'鑽石商店（'+p.cost+' 鑽石'+(p.count>1?'，'+p.count+' 個':'')+'）'});
+for(const p of R('typeof MERCENARY_RULES!=="undefined"?MERCENARY_RULES.shop||[]:[]')){const id=+String(p.key).split(':')[1];give(id,'other',{text:'傭兵團點數商店（'+p.cost+' 點'+(p.count>1?'，'+p.count+' 個':'')+'）'});}
 
 // 扭蛋（目前免費）
 for(const t of DOLL_GACHA.tiers)if(t.rate>0)for(const id of t.ids)give(id,'other',{text:'魔法娃娃扭蛋機（'+t.tier+'）'});
@@ -260,7 +266,8 @@ for(const id of obtain){
   if(it.kind==='weapon'){o.dmg=it.damage;o.two=!!it.twoHand;}
   if(it.kind==='armor'||it.ac)o.ac=it.ac;
   if(it.kind==='weapon'||it.kind==='armor'){const eq=CLASS_NAMES.filter(c=>{try{return canEquip(c,it)}catch{return false}});if(eq.length<CLASS_NAMES.length)o.eq=eq;}
-  else if(it.allowed&&CLASS_NAMES.some(c=>!it.allowed.includes(c)))o.cls=it.allowed.filter(c=>CLASS_NAMES.includes(c));
+  // 賦予祝福卷軸、毀損修復捲：遊戲說明少列油傘女，但實測全職業可用（2026-12-02）
+  else if(it.allowed&&![990201,990202].includes(it.id)&&CLASS_NAMES.some(c=>!it.allowed.includes(c)))o.cls=it.allowed.filter(c=>CLASS_NAMES.includes(c));
   const b=Object.entries(it.bonuses||{}).filter(([,v])=>v);if(b.length)o.b=Object.fromEntries(b);
   const sr=it.sourceRules||{};const keep={};for(const k of ['safenchant','range','hitmodifier','dmgmodifier','m_def','damage_reduction','sp','hpr','mpr','exp_point','min_lvl','max_lvl','defense_water','defense_wind','defense_fire','defense_earth','regist_stone','regist_sleep','regist_freeze','regist_sustain','regist_stun','regist_blind','bowhitrate','bowdmgrate','double_dmg_chance','magicdmgmodifier','haste_item','weight_reduction'])if(sr[k]!==undefined&&sr[k]!==0&&sr[k]!=='')keep[k]=sr[k];
   if(Object.keys(keep).length)o.r=keep;

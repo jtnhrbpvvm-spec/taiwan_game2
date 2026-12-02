@@ -18,7 +18,7 @@ const GEN={
  starter(){
   const common=W.starterKit.common.map(([id,n])=>itemLink(id,n)).join('、');
   const per=Object.entries(W.starterKit).filter(([k])=>k!=='common').map(([k,l])=>`<tr><td>${k}</td><td>${l.map(([id,n])=>itemLink(id,n)).join('、')}</td></tr>`);
-  return `<p><b>所有職業：</b>${common}</p>`+table(['職業','職業專屬'],per)+((W.starterNoShield||[]).length?`<p class="small muted">${W.starterNoShield.join('、')}不能用盾牌，所以沒有皮盾牌。</p>`:'');
+  return `<p><b>所有職業：</b>${common}</p>`+table(['職業','職業專屬'],per)+((W.starterNoShield||[]).length?`<p class="small muted">${W.starterNoShield.join('、')}的新手背包沒有皮盾牌。</p>`:'');
  },
  // 油傘女技能
  oil(){
