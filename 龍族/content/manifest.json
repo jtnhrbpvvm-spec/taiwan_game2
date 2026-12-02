@@ -1,5 +1,5 @@
 {
-  "version": "1.0.56",
+  "version": "1.0.60",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "c521be126f2e1f73e42140eaf110ae02ae46d46afa29164c4b33eeb438537319",
-      "size": 86621
+      "sha256": "5fbe3bb84404578eeb7548e479eac96d247738c9da9870ee82c23de8b043a443",
+      "size": 86630
     },
     {
       "path": "dismantle-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "c57332e541d0e8549946ffe91c9eb573bd7117fe97b7e765442efb79c837df51",
-      "size": 239381
+      "sha256": "64491590731145e408794e0f28f1b39ae84f24a6c80be4bcaa169b26de230135",
+      "size": 239531
     },
     {
       "path": "game-patch.js",
-      "sha256": "0eff56f9bc68c3afc292cfe56d54b4c8b67e01d188fd047593a7879c13ea1182",
-      "size": 20295
+      "sha256": "235c43baf8535a1a64af42035193271522a2872a5fc30a84902496433a255a20",
+      "size": 20662
     },
     {
       "path": "game-preload.js",
@@ -144,8 +144,8 @@
     },
     {
       "path": "team-preload.js",
-      "sha256": "2923ec40c2c7fd8834ccfbba8f05d87b0bea275938669dc2c4911262bde15504",
-      "size": 1166
+      "sha256": "71b426bdf3d5914dc6a8ec5f2db4761bc98dcfecafe222a4b45061fc7e8c0f79",
+      "size": 1165
     },
     {
       "path": "tools/fill-login.ps1",
