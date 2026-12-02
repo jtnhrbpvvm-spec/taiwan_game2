@@ -38,6 +38,7 @@ function fillTowns(st) {
 
 function showStatus(st) {
   const parts = [];
+  if (!st.appVersion || Number(st.appVersion.split(".")[0]) < 1) parts.push('<strong class="warn">舊版更新器需升級：請覆蓋安裝 APK 1.0.56，帳號與設定會保留。</strong> <a href="https://raw.githubusercontent.com/jtnhrbpvvm-spec/taiwan_game2/main/%E9%BE%8D%E6%97%8F/raja-pet-1.0.56.apk">下載新版 APK</a>');
   if (!st.connected) parts.push(`<span class="warn">遊戲還沒連上（或還沒登入），連上後才會開始自動補給、合成。</span>`);
   else if (st.watching) parts.push(`<span class="warn">遊戲畫面開著仍會執行自動功能；需要停止時請到功能頁停止練功。</span>`);
   else parts.push(`<span class="ok">遊戲已連上。</span>`);

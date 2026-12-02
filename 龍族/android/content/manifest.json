@@ -1,5 +1,5 @@
 {
-  "version": "0.3.3",
+  "version": "1.0.56",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "patch-finders.json",
-      "size": 13473,
-      "sha256": "5655e3a975679d1d9c0049d1820f11ced50ec66ae7d74e99c9d5078f0c3723a7"
+      "size": 13728,
+      "sha256": "a0f1fa54c9e99d32f34af7b854501f503d8f0437f0e1165e3d85028268f6e56e"
     },
     {
       "path": "potion-supply.js",
@@ -64,23 +64,23 @@
     },
     {
       "path": "ui/auto.js",
-      "size": 6465,
-      "sha256": "4c6d47d35511b70ebdb978099fb637b96964335fc512e8b7c95796a7722b2fc8"
+      "size": 6797,
+      "sha256": "1e1cd0969bac315273a50b771e422a1db82b32c28d9dd9a1536926c666b833ad"
     },
     {
       "path": "ui/mobile.css",
-      "size": 1556,
-      "sha256": "7e3ab33f7a0d94d2ea323e56d2162cf01ca8fbc181aa3e89f5eebaaf290da1a7"
+      "size": 2148,
+      "sha256": "1650f1a462dfe044cfd07475d222df6757d7e65e40ccb80d07492b0bbc86b1ab"
     },
     {
       "path": "ui/mobile.html",
-      "size": 766,
-      "sha256": "f4cfe974bdfcaaabbac8404451827789f8ae34ed2abc5ef2a0a4b296c73b9b84"
+      "size": 1253,
+      "sha256": "d7978f143a1d3f7d02a52b795b83a40a46471a05e562e0d907884bba00b425d7"
     },
     {
       "path": "ui/mobile.js",
-      "size": 16052,
-      "sha256": "1fbafe35c6db36619315ff119e591659f18c00e8c506019053a153a572c9df08"
+      "size": 17418,
+      "sha256": "bc6ce0851c4439ae8c0549f8721ae95045919ec28a082f1523de28fc8697bf7b"
     },
     {
       "path": "ui/room-difficulty.js",

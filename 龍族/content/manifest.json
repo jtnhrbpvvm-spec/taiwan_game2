@@ -1,5 +1,5 @@
 {
-  "version": "1.0.55",
+  "version": "1.0.56",
   "shell": 1,
   "files": [
     {
@@ -59,8 +59,8 @@
     },
     {
       "path": "game-patch.js",
-      "sha256": "6852098573e5414af64e89839d5d8b1a4d61463f97d6f4b52f63a198b9735f94",
-      "size": 20097
+      "sha256": "0eff56f9bc68c3afc292cfe56d54b4c8b67e01d188fd047593a7879c13ea1182",
+      "size": 20295
     },
     {
       "path": "game-preload.js",

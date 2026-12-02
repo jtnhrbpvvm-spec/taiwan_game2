@@ -464,7 +464,11 @@
   "keys": [
    "chatEmoji"
   ],
-  "re": "([\\w$]+)=\\[\\[`😀`,`開心`\\]",
+  "res": [
+   "([\\w$]+)=\\[\\[\\x60😀\\x60,\\x60開心\\x60\\]",
+   "([\\w$]+)=\\[\\{id:\\x60face\\x60,icon:\\x60😀\\x60,label:\\x60臉部\\x60,items:\\[\\[\\x60😀\\x60,\\x60開心\\x60\\]"
+  ],
+  "wrap": "(__RAJA_FUNCTION__[0]?.items?__RAJA_FUNCTION__.flatMap(e=>e.items):__RAJA_FUNCTION__)",
   "optional": false
  },
  {

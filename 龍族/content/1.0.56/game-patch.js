@@ -132,7 +132,10 @@ const FINDERS = [
   { keys: ["dismantleOk"], re: new RegExp(`function (${N})\\(e,t\\)\\{return!e\\|\\|!${N}\\(e\\)\\|\\|t\\.keep\\.includes\\(e\\[0\\]\\)\\?!1:`) },
   // ── 聊天（遊戲 beta-v1.2.2989：聊天框的表情選擇器、快捷語、貼道具） ──
   // 訊息表情 [[字, 名稱]…]（插進文字裡）；快捷語 [文字…]（送 say{phrase:第幾句}）；角色表情 [{cmd,name}…]（送 emote{no}，圖在 /ui/emote/編號.webp）
-  { keys: ["chatEmoji"], re: new RegExp(`(${N})=\\[\\[\`😀\`,\`開心\`\\]`) },
+  { keys: ["chatEmoji"], wrap: v => "(" + v + "[0]?.items?" + v + ".flatMap(e=>e.items):" + v + ")", res: [
+    /([\w$]+)=\[\[\x60😀\x60,\x60開心\x60\]/,
+    /([\w$]+)=\[\{id:\x60face\x60,icon:\x60😀\x60,label:\x60臉部\x60,items:\[\[\x60😀\x60,\x60開心\x60\]/,
+  ] },
   { keys: ["chatPhrases", "chatEmotes"], re: new RegExp(`(${N})=\\[\`大家好！\`[^\\]]*\\],(${N})=\\[\\{cmd:`) },
   // 「XX 貼的道具」視窗（點聊天裡的道具打開的那個）：getState().showItem(道具格, 誰貼的)／close()
   { keys: ["itemSheet"], re: new RegExp(`(${N})=${N}\\(\\)\\(e=>\\(\\{stack:null,owner:\`\`,peek:null,showItem:`) },
