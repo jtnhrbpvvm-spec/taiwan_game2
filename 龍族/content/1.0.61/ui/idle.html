@@ -126,6 +126,16 @@
         <div class="hint">背包剩 20 格以下時，賣掉下面勾選稀有度的裝備（鎖定、★、追蹤詞綴、裝備組、強化或升階過、壞掉的不賣）。</div>
         <div class="checks" id="sellRarity"></div></div>
 
+      <div id="comboSection">
+        <h2 style="margin-top:12px">連技設定</h2>
+        <div class="hint" id="comboInfo"></div>
+        <div class="hint">主招命中後，由遊戲判定副招。副招仍受冷卻、魔力及目標條件限制；多波雷擊只能放主招。</div>
+        <div id="comboRows"></div>
+        <button type="button" class="small" id="comboMage">套用法師純攻擊建議</button>
+        <button type="button" class="small" id="comboSave">儲存連技</button>
+        <button type="button" class="small" id="comboReload">重新讀取</button>
+        <div class="hint" id="comboMsg" aria-live="polite"></div>
+      </div>
       <h2 style="margin-top: 12px">自動施放設定</h2>
       <div class="hint">新放入快捷欄的技能預設只手動施放。可在這裡選擇掛機時要用的招式。點下面快捷欄的格子就能換技能。同一類會互相蓋掉的（保護類、魔力微增／增幅、武器加持／祈禱）又放給同一人時，開了自動施放後其他格同類的會自動關掉；其他互衝（絕對障壁、消除魔力、持續型戰技、攻擊戰技、回復類戰技、戰技武器不合）只提醒。補血魔法多三種條件：我方低於 80%、有人受傷就放、有魔力就放（不管有沒有受傷）。</div>
       <div class="hint" style="margin-top:6px">快捷欄（點一格換技能）：</div>
@@ -138,7 +148,7 @@
 
       <div class="newOpt">
         <h2 style="margin-top: 14px">快捷技能組</h2>
-        <div class="hint">跟遊戲快捷列的「技能組」一樣：最多 6 組，每組記住快捷欄 12 格的技能、自動施放條件和指定隊友，一鍵切換。存在這隻桌寵的遊戲視窗裡（跟 Chrome 裡玩的分開），桌寵也會備份一份。</div>
+        <div class="hint">跟遊戲快捷列的「技能組」一樣：最多 6 組，每組記住快捷欄 12 格的技能、自動施放條件、指定隊友及連技，一鍵切換。存在這隻桌寵的遊戲視窗裡（跟 Chrome 裡玩的分開），桌寵也會備份一份。</div>
         <div id="skillSets"></div>
         <div id="setMsg" class="hint"></div>
       </div>

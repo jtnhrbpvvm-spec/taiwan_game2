@@ -783,7 +783,7 @@ function openIdleSettings() {
 }
 const PREF_KEYS = new Set(["graphics", "effects", "soundOn", "soundVolume", "musicOn", "musicVolume", "shake", "potionAt", "hpItem", "mpItem",
   "targetMonsters", "hold", "allySupport", "repair", "expLock", "sell", "pickupMin", "sellRarity", "rule", "allRulesOff", "allyTarget",
-  "castStyle", "follow", "followRange", "followStay", "skillSetSave", "skillSetDelete", "skillSetApply", "quickSlot"]);
+  "castStyle", "follow", "followRange", "followStay", "skillSetSave", "skillSetDelete", "skillSetApply", "quickSlot", "combos"]);
 function inGame(code) {
   if (!game.win || game.win.isDestroyed() || game.loading) return Promise.resolve({ ready: false });
   return game.win.webContents.executeJavaScript(`window.__rajaPetPrefs ? ${code} : { ready: false }`).catch(() => ({ ready: false }));

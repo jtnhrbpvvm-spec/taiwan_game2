@@ -122,6 +122,7 @@ function render(s) {
     potionSelect($("mpItem"), "mp", s.potionChoices.mp, s.potionPriority.mp);
   }
 
+  renderCombos(s);
   nativeTargetEditor(s);
   const u = s.upkeep;
   if (u) {
@@ -402,6 +403,63 @@ function renderSkills(s) {
   }
 }
 
+
+let comboDraft=null,comboBase=null,comboKey="",comboDirty=false,comboBusy=false;
+function comboMessage(text){$("comboMsg").textContent=text;}
+function renderCombos(s,force=false) {
+  const c=s.combos,box=$("comboRows");
+  $("comboInfo").textContent=c?.available?"目前解鎖 "+c.slots+"／5 組（轉職後增加）。":"遊戲連技尚未就緒，請重新開啟遊戲視窗。";
+  for(const id of ["comboMage","comboSave","comboReload"])$(id).disabled=!c?.available||!s.connected||comboBusy;
+  if(!c?.available){box.replaceChildren();return;}
+  const key=JSON.stringify([c,s.connected]);
+  if(!force&&(comboDirty||comboKey===key||box.contains(document.activeElement)))return;
+  comboKey=key;
+  if(!comboDirty){comboBase=c.pairs.map(p=>[...p]);comboDraft=c.pairs.map(p=>[...p]);}
+  box.replaceChildren(...Array.from({length:5},(_,i)=>{
+    const row=document.createElement("div");row.className="item";
+    const label=document.createElement("span");label.textContent="第 "+(i+1)+" 組";row.append(label);
+    if(i>=c.slots){const text=document.createElement("span");const p=comboDraft[i];text.textContent="（"+i+" 轉解鎖）"+(p?" 已保留："+p.map(id=>c.skills.find(m=>m.id===id)?.name||id).join(" → "):"");row.append(text);return row;}
+    for(const side of [0,1]){
+      const sel=document.createElement("select");sel.setAttribute("aria-label","第 "+(i+1)+" 組"+(side?"副招":"主招"));sel.style.maxWidth="40%";
+      sel.append(new Option(side?"選擇副招":"未設定",0));
+      const main=comboDraft[i]?.[0],allowed=c.compatible.find(p=>p[0]===main)?.[1]||[];
+      for(const m of c.skills){
+        const why=side?m.subReason:m.mainReason;
+        if(why&&why!=="多波大招只能當主技能"&&why!=="持續地面效果只能當主技能"&&m.id!==comboDraft[i]?.[side])continue;
+        const opt=new Option(m.name+(why?"（"+why+"）":""),m.id);opt.disabled=!!why||(side&&!allowed.includes(m.id));sel.append(opt);
+      }
+      sel.value=String(comboDraft[i]?.[side]||0);sel.disabled=!s.connected||comboBusy;
+      sel.onchange=()=>{const value=Number(sel.value);if(!comboDraft[i])comboDraft[i]=[0,0];comboDraft[i][side]=value;if(!side)comboDraft[i][1]=0;comboDirty=true;comboMessage("尚未儲存");renderCombos(s,true);};row.append(sel);
+      if(!side)row.append(document.createTextNode(" → "));
+    }
+    const p=comboDraft[i],sub=c.skills.find(m=>m.id===p?.[1]);
+    if(sub){const note=document.createElement("div");note.className="hint";note.textContent=sub.description.join(" ");row.append(note);}
+    return row;
+  }));
+}
+$("comboReload").onclick=()=>{comboDirty=false;comboKey="";comboMessage("");if(snap)renderCombos(snap,true);};
+$("comboMage").onclick=()=>{
+  const c=snap?.combos;if(!c?.available||comboBusy)return;
+  const plan=[[54,36],[45,36],[36,45]].slice(0,c.slots);
+  if(plan.some(([m,n])=>!c.compatible.find(p=>p[0]===m)?.[1].includes(n))){comboMessage("目前角色尚未學會這組法師技能，請手動選擇。");return;}
+  const dormant=comboBase.slice(c.slots);
+  if(dormant.some(p=>plan.some(q=>q[0]===p[0]))){comboMessage("休眠格有相同主招，請先在遊戲中調整。");return;}
+  comboDraft=[...plan,...dormant];comboDirty=true;comboMessage("已填入建議，按儲存連技後生效。");renderCombos(snap,true);
+};
+$("comboSave").onclick=async()=>{
+  if(comboBusy||!snap?.connected)return;
+  const pairs=(comboDraft||[]).filter(p=>p&&p.some(Boolean));
+  if(pairs.some(p=>!p.every(Boolean))){comboMessage("每組都需要主招和副招。");return;}
+  const epoch=viewEpoch;comboBusy=true;renderCombos(snap,true);
+  try{
+    const result=await set("combos",{pairs,expected:comboBase});
+    if(epoch!==viewEpoch||!result)return;
+    if(result.error){comboMessage("儲存失敗："+result.error);return;}
+    comboDirty=false;comboKey="";renderCombos(result,true);comboMessage("連技已儲存，與遊戲角色連技共用。");
+  }catch(e){if(epoch===viewEpoch)comboMessage("儲存失敗，請重新讀取確認。");}
+  finally{if(epoch===viewEpoch){comboBusy=false;if(snap)renderCombos(snap,true);}}
+};
+
 async function refresh() {
   if (busy) return;
   const epoch=viewEpoch;
@@ -441,6 +499,7 @@ for (const b of document.querySelectorAll(".tabs button")) {
 }
 
 window.addEventListener("petsettings:change",()=>{
+  comboDraft=null;comboBase=null;comboKey="";comboDirty=false;comboBusy=false;comboMessage("");
   viewEpoch++;nativeTargetKey="";delete $("nativeTargetMap").dataset.key;$("nativeTargetMap").value="";snap=null;shareState=null;skillsKey="";setsKey="";barKey="";pickSlot=null;busy=false;
   $("picker").hidden=true;$("shareRow").hidden=true;$("skillMsg").textContent="";$("setMsg").textContent="";
   $("status").textContent="正在讀取所選桌寵…";refresh();

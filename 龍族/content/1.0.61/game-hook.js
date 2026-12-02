@@ -3638,6 +3638,49 @@
     if (off.length) setUpkeep({ rules });
     return off;
   }
+
+  // 連技資料由遊戲原生規則判定；改版時缺少接點就停用，避免猜測規則。
+  const COMBO_KEYS = ["comboSet","comboWho","comboDecode","comboMainReason","comboSubReason","comboCompatible","comboAll","comboDescribe"];
+  const comboAvailable = () => { const g=G(); return !!g?.feature?.("freeCombo") && COMBO_KEYS.every(k=>typeof g[k]==="function"); };
+  const comboPairs = () => G().comboDecode(G().state().freeCombo).pairs.map(p=>[...p]);
+  function comboSnapshot() {
+    if(!comboAvailable()) return {available:false};
+    const g=G(),st=g.state(),c=st.character;
+    if(!c)return {available:false};
+    const weaponNo=invNow()?.equip?.[0]?.[0],who=g.comboWho(c,st.magic||[],st.combatSkills,weaponNo?(g.item(weaponNo)?.skillAbility||0):0,weaponNo);
+    const reason=r=>r?(g.comboReasonText?.[r]||r):"";
+    const skills=g.comboAll().map(m=>{const desc=g.comboDescribe(m.id);return {id:m.id,name:g.skillName(m.id)||desc?.label||String(m.id),
+      mainReason:reason(g.comboMainReason(m.id,who)),subReason:reason(g.comboSubReason(m.id,who)),description:desc?.lines||[]};});
+    return {available:true,slots:Math.max(1,Math.min(5,1+Math.trunc(c.ds||0))),pairs:comboPairs(),skills,
+      compatible:skills.filter(m=>!m.mainReason).map(m=>[m.id,skills.filter(s=>!s.subReason&&s.id!==m.id&&g.comboCompatible(m.id,s.id)).map(s=>s.id)])};
+  }
+  function validateCombos(pairs, dormant=false) {
+    const s=comboSnapshot();
+    if(!s.available)return "遊戲連技介面尚未就緒，請重新開啟遊戲視窗";
+    if(!Array.isArray(pairs)||pairs.length>5||pairs.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isInteger)||p.some(n=>n<=0)))return "連技格式不正確";
+    if(new Set(pairs.map(p=>p[0])).size!==pairs.length)return "每個主招只能設定一次";
+    if(pairs.length>s.slots&&!G().feature("dualRedo"))return "目前可用的連技格數不足";
+    for(const [i,[main,sub]] of pairs.entries()) {
+      if(dormant&&i>=s.slots)continue; // 退轉後保留遊戲原有的休眠設定。
+      if(!s.compatible.find(p=>p[0]===main)?.[1].includes(sub))return "第 "+(i+1)+" 組不適用目前角色、武器或尚未學會";
+    }
+    return "";
+  }
+  let comboSaving=false;
+  async function comboSave(value) {
+    if(comboSaving)return {error:"連技儲存中，請稍候"};
+    if(S.status!=="ingame")return {error:"請連上遊戲後設定連技"};
+    if(!comboAvailable())return {error:"遊戲連技介面尚未就緒"};
+    if(JSON.stringify(value?.expected)!==JSON.stringify(comboPairs()))return {error:"連技已在遊戲中變更，請重新讀取後再設定"};
+    const error=validateCombos(value?.pairs,true);if(error)return {error};
+    // 只容許原樣保留休眠格，不能利用休眠格加入未解鎖的設定。
+    const current=comboPairs(),slots=comboSnapshot().slots;
+    if(JSON.stringify(value.pairs.slice(slots))!==JSON.stringify(current.slice(slots)))return {error:"尚未解鎖的連技只能保留原設定"};
+    comboSaving=true;
+    try { const error=await timed(G().comboSet(value.pairs.map(p=>[...p])),20000,"儲存連技");return error?{error:String(error)}:{}; }
+    catch(e){return {error:errText(e)};} finally{comboSaving=false;}
+  }
+
   const skillSetKey = () => `idle:skillsets:${G().state().character?.id}`;
   function readSkillSets() {
     const out = Array(SKILLSET_N).fill(null);
@@ -3654,6 +3697,12 @@
     const g = G(), set = readSkillSets()[index];
     if (!set) return { error: "這一組是空的" };
     if (S.status !== "ingame") return { error: "還沒連上遊戲" };
+    if(set.combos!==undefined) {
+      if(!g.feature("skillSetCombos")||typeof g.comboApplySet!=="function")return {error:"目前遊戲無法套用技能組連技"};
+      const error=validateCombos(set.combos,true);if(error)return {error};
+      const result=await timed(g.comboApplySet(set),20000,"套用技能組");
+      return result?{error:String(result)}:{};
+    }
     const id = g.state().character?.id;
     const r = await timed(g.net.request({ op: "applySkillSet", quick: set.quick, rules: healRulesOn() ? set.rules : set.rules.map((r) => (HEAL_RULES.includes(r) ? 0 : r)), allyTargets: set.allyTargets }), 20000, "套用技能組");
     if (r && r.error) return { error: errText(r.error) };
@@ -3666,6 +3715,7 @@
     sets[index] = { name: String(name || `技能組 ${index + 1}`).slice(0, 24),
       quick: Array.from({ length: 12 }, (_, i) => quick[i] ?? 0), rules: Array.from({ length: 12 }, (_, i) => u.rules[i] ?? RULE_OFF),
       allyTargets: Array.from({ length: 12 }, (_, i) => u.allyTargets[i] ?? "") };
+    if(comboAvailable())sets[index].combos=comboPairs();
     localStorage.setItem(skillSetKey(), JSON.stringify(sets));
     return {};
   }
@@ -3697,6 +3747,7 @@
         sell: u.sell, sellRarity: u.sellRarity, rules: u.rules, allyTargets: u.allyTargets,
         newOptions: newUpkeep(u), castStyle: u.castStyle ?? 0, follow: u.follow || "", followRange: u.followRange ?? 6, followStay: !!u.followStay };
     });
+    get("combos", () => comboSnapshot());
     get("skillSets", () => readSkillSets().map((s) => s && { name: s.name, skills: s.quick.filter(Boolean).map((id) => g.skillName(id)) }));
     get("healRules", () => healRulesOn());
     get("quickAutoOff", () => !!g.feature("quickAutoOff"));
@@ -3742,6 +3793,7 @@
   function prefsSet(key, v) {
     const g = G();
     switch (key) {
+      case "combos": return comboSave(v).then(r=>({...prefsSnapshot(),...r}));
       case "targetMonsters": {const r=writeUserNativeTargets(v?.mapId,v?.monsters);if(r.error)return {...prefsSnapshot(),error:r.error};break;}
       case "graphics": if (GRAPHICS.includes(v)) g.graphicsStore.getState().setChoice(v); break;
       case "effects": if (EFFECTS.includes(v)) g.effectsStore.getState().setChoice(v); break;

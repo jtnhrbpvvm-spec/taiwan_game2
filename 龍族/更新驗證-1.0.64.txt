@@ -1,0 +1,6 @@
+龍族桌寵 1.0.64 小檔更新
+
+Windows：開啟帳號專用登入瀏覽器（Chrome／Edge）前，先寫入該登入 Profile 的 Default/Preferences，將 credentials_enable_service 設為 false，關閉「儲存密碼」詢問彈窗。既有 Profile 會保留其他瀏覽器設定與資料，採暫存檔寫入再替換；若原設定檔格式損毀則報錯中止而不覆蓋原檔，且不影響使用者的個人瀏覽器 Profile。每次登入前重建 Profile 時也會自動套用。
+離線測試通過：新建／重用／重建 Profile、Chrome 啟動前寫入偏好、保留既有設定、個人 Profile 隔離、損毀設定檔保護（tools/test-login-password-prompt.cjs）。另通過 1.0.64 連技規則單元測試（tools/test-combos.cjs）與多帳號／隱藏開遊戲／登入隔離整合回歸測試（tools/test-hidden-game.cjs）。沒有操作真實桌寵、沒有開啟真實瀏覽器或登入真實帳號。
+Android：僅同步內容版號至 1.0.64，17 個檔案與 1.0.63 完全相同。沒有製作 EXE、APK 或壓縮檔，沒有 commit 或 push。
+驗證：Windows 81 檔與 Android 17 檔的版本及 SHA-256 雜湊檢查通過，index.html 版號與說明已更新至 1.0.64。未變動本機 %APPDATA% 掛機目錄，未重啟目前掛機視窗。

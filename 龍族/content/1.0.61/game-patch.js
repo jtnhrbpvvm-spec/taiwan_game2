@@ -8,6 +8,18 @@
 
 const N = "[\\w$]+"; // 一個名字
 const FINDERS = [
+  // 原生連技：存檔與技能組都用遊戲按鈕相同的函式。
+  { keys: ["comboSet"], optional: true, re: /async function ([\w$]+)\(e\)\{let t=await [\w$]+\(\{op:\x60setFreeCombo\x60,pairs:e,/ },
+  { keys: ["comboApplySet"], optional: true, re: /async function ([\w$]+)\(e\)\{let t=[\w$]+\(\)\.character\?\.id;if\(e\.combos!==void 0&&!/ },
+  { keys: ["comboWho"], optional: true, re: /function ([\w$]+)\(e,t,n,r,i\)\{return\{classId:e\.classId,dualStep:e\.ds,magic:t,combat:n\?\?/ },
+  { keys: ["comboDecode"], optional: true, re: /function ([\w$]+)\(e\)\{if\(!Array\.isArray\(e\)\|\|e\.length<2\|\|!e\.every\(Number\.isInteger\)\)return/ },
+  { keys: ["comboMainReason"], optional: true, re: /function ([\w$]+)\(e,t\)\{let n=[\w$]+\.get\(e\);return n\?n\.block\?n\.block:n\.mainBlock&&/ },
+  { keys: ["comboSubReason"], optional: true, re: /function ([\w$]+)\(e,t\)\{let n=[\w$]+\.get\(e\);if\(!n\)return\x60unknown\x60;if\(n\.block\)return n\.block;if\(n\.bindBlock\)/ },
+  { keys: ["comboCompatible"], optional: true, re: /function ([\w$]+)\(e,t\)\{let n=[\w$]+\.get\(e\),r=[\w$]+\.get\(t\);return n\?\.mainBlock!==\x60support\x60/ },
+  { keys: ["comboAll"], optional: true, re: /([\w$]+)=\(\)=>\[\.\.\.[\w$]+\.values\(\)\];function [\w$]+\(e,t\)\{let n=/ },
+  { keys: ["comboDescribe"], optional: true, re: /function ([\w$]+)\(e\)\{let t=[\w$]+\.get\(e\);if\(!t\)return;let n=[\w$]+,r=\x60魔力照主技能的比例扣。\x60/ },
+  { keys: ["comboReasonText"], optional: true, re: /([\w$]+)=\{unknown:\x60沒有這招\x60,removed:/ },
+
   // 遊戲私人房難度的完整資料表。
   { keys: ["roomTiers"], optional: true, re: new RegExp(`(${N})=\\[\\{name:\x60普通\x60,hp:100,attack:100,density:100,elite:5,bossRespawn:100,reward:100(?:,expReward:100)?\\}`) },
   // 採集頁缺工具時的「買用具」使用的道具表。
