@@ -1,16 +1,41 @@
 {
-  "version": "0.3.2",
+  "version": "0.3.3",
   "shell": 1,
   "files": [
+    {
+      "path": "art.json",
+      "size": 46127,
+      "sha256": "e2ee2b154d4783de6958ca8a7b79149210202e19abdf6fb5e375c603e8e4d258"
+    },
+    {
+      "path": "codex-data.js",
+      "size": 577384,
+      "sha256": "5f9ebc0419e4476e75585d40e61de16febd0dc04966d9260338f0675d87c44c3"
+    },
+    {
+      "path": "game-hook.js",
+      "size": 239381,
+      "sha256": "c57332e541d0e8549946ffe91c9eb573bd7117fe97b7e765442efb79c837df51"
+    },
     {
       "path": "game-start.js",
       "size": 4047,
       "sha256": "595746bc60c96078f36eb6ecd4a5439d6aa5d3831105a8ccfff41b49de6420d8"
     },
     {
-      "path": "art.json",
-      "size": 46127,
-      "sha256": "e2ee2b154d4783de6958ca8a7b79149210202e19abdf6fb5e375c603e8e4d258"
+      "path": "life-plan.js",
+      "size": 5443,
+      "sha256": "792f98337914ab66c1a15a709913669af2b6012f6113284f5e733f4c1a566762"
+    },
+    {
+      "path": "mobile-game.js",
+      "size": 2318,
+      "sha256": "7091190a7686a92b111b246fc593cb83a51bd54855801ad735921229cf21728d"
+    },
+    {
+      "path": "patch-finders.json",
+      "size": 13473,
+      "sha256": "5655e3a975679d1d9c0049d1820f11ced50ec66ae7d74e99c9d5078f0c3723a7"
     },
     {
       "path": "potion-supply.js",
@@ -18,14 +43,9 @@
       "sha256": "8e458a78cf3c2d177437bf437125b85ff349aea84f162992fe5855638eb7a5d9"
     },
     {
-      "path": "ui/auto.html",
-      "size": 5789,
-      "sha256": "e1c45c5935494ea6d0c9ee144ea6283dd9db513d279ad63b9ab89e725b25e8ac"
-    },
-    {
-      "path": "ui/auto.js",
-      "size": 6465,
-      "sha256": "4c6d47d35511b70ebdb978099fb637b96964335fc512e8b7c95796a7722b2fc8"
+      "path": "stat-alloc.js",
+      "size": 7731,
+      "sha256": "26c2a318450d7041a526d67b9899d4642726c4db81403f8fdf5dd3ca00f6ca45"
     },
     {
       "path": "ui/accounts.html",
@@ -38,34 +58,19 @@
       "sha256": "adcd822c40e7d7423aac95ad6e7f3c2ef59b404945ce1e506dcaafe71e08e984"
     },
     {
-      "path": "codex-data.js",
-      "size": 577384,
-      "sha256": "5f9ebc0419e4476e75585d40e61de16febd0dc04966d9260338f0675d87c44c3"
+      "path": "ui/auto.html",
+      "size": 5789,
+      "sha256": "e1c45c5935494ea6d0c9ee144ea6283dd9db513d279ad63b9ab89e725b25e8ac"
     },
     {
-      "path": "stat-alloc.js",
-      "size": 7731,
-      "sha256": "26c2a318450d7041a526d67b9899d4642726c4db81403f8fdf5dd3ca00f6ca45"
+      "path": "ui/auto.js",
+      "size": 6465,
+      "sha256": "4c6d47d35511b70ebdb978099fb637b96964335fc512e8b7c95796a7722b2fc8"
     },
     {
-      "path": "life-plan.js",
-      "size": 5443,
-      "sha256": "792f98337914ab66c1a15a709913669af2b6012f6113284f5e733f4c1a566762"
-    },
-    {
-      "path": "game-hook.js",
-      "size": 239381,
-      "sha256": "c57332e541d0e8549946ffe91c9eb573bd7117fe97b7e765442efb79c837df51"
-    },
-    {
-      "path": "ui/room-difficulty.js",
-      "size": 3960,
-      "sha256": "63da6e7e0331eeaff1861779d6dad25c513abe40ba1d0d227b3165ee84aaffa0"
-    },
-    {
-      "path": "mobile-game.js",
-      "size": 2318,
-      "sha256": "7091190a7686a92b111b246fc593cb83a51bd54855801ad735921229cf21728d"
+      "path": "ui/mobile.css",
+      "size": 1556,
+      "sha256": "7e3ab33f7a0d94d2ea323e56d2162cf01ca8fbc181aa3e89f5eebaaf290da1a7"
     },
     {
       "path": "ui/mobile.html",
@@ -74,18 +79,13 @@
     },
     {
       "path": "ui/mobile.js",
-      "size": 15499,
-      "sha256": "5b4cabca64a18afca2770d1d2ad2371438a30f8accabe4db07bfd36ed50ed005"
+      "size": 16052,
+      "sha256": "1fbafe35c6db36619315ff119e591659f18c00e8c506019053a153a572c9df08"
     },
     {
-      "path": "ui/mobile.css",
-      "size": 1556,
-      "sha256": "7e3ab33f7a0d94d2ea323e56d2162cf01ca8fbc181aa3e89f5eebaaf290da1a7"
-    },
-    {
-      "path": "patch-finders.json",
-      "size": 13473,
-      "sha256": "5655e3a975679d1d9c0049d1820f11ced50ec66ae7d74e99c9d5078f0c3723a7"
+      "path": "ui/room-difficulty.js",
+      "size": 3960,
+      "sha256": "63da6e7e0331eeaff1861779d6dad25c513abe40ba1d0d227b3165ee84aaffa0"
     }
   ]
 }
