@@ -1,5 +1,5 @@
 {
-  "version": "1.0.67",
+  "version": "1.0.68",
   "shell": 1,
   "files": [
     {
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "feb0b2749cfc17457fabb6314e29b1051c4da6a8c527617b5f5a55729bd5aa15",
-      "size": 243538
+      "sha256": "3393195a67dc19082fe59ac66a6ff3292873d67c05924c71879b839cd779209d",
+      "size": 244852
     },
     {
       "path": "game-patch.js",
