@@ -23,7 +23,7 @@
       "size": 353
     },
     {
-      "path": "build\\icon.png",
+      "path": "build/icon.png",
       "sha256": "c32da0b340f038ee4cd8c96f60f5b43c597b5a139fac805ea0c2cfcd2f5717b6",
       "size": 53271
     },
@@ -108,112 +108,112 @@
       "size": 1389
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\110-0.webp",
+      "path": "pet/default/players/1/gear/110-0.webp",
       "sha256": "065056ef452d2a82344b598937dec99005845a82b38ddee1a405289f4df6a7d1",
       "size": 220516
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\110-1.webp",
+      "path": "pet/default/players/1/gear/110-1.webp",
       "sha256": "b9f89e57b3a97bf63ad205331fefcc95b0ad04a76f4e04187affd423f0d211a5",
       "size": 210714
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\110-2.webp",
+      "path": "pet/default/players/1/gear/110-2.webp",
       "sha256": "86569a397259e5626d919776dc9fd005e19e7c901b0b512cfa62673522202c31",
       "size": 29388
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\110.json",
+      "path": "pet/default/players/1/gear/110.json",
       "sha256": "502ec18a7410b13674afa58116446df357a90d2cca5a9dc375727e056262451e",
       "size": 43081
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\129-0.webp",
+      "path": "pet/default/players/1/gear/129-0.webp",
       "sha256": "57a04921e91f040efffb97cb63e14d76efd2cd7380b30318dcfc859d4a468406",
       "size": 522018
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\129-1.webp",
+      "path": "pet/default/players/1/gear/129-1.webp",
       "sha256": "2b9e6be2add3608ca9fa892b57d2f639a686e525c231927486bb6c05f4a27724",
       "size": 468968
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\129.json",
+      "path": "pet/default/players/1/gear/129.json",
       "sha256": "cfca50c3401e92eb47bdcdcd64cc14523aead19cbda7db109977a539d28ff236",
       "size": 43134
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\130-0.webp",
+      "path": "pet/default/players/1/gear/130-0.webp",
       "sha256": "dc6dc963b0a15a084d3f655e93f9fa63babd6ff7210cb63af61a3b422aca485b",
       "size": 194274
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\130-1.webp",
+      "path": "pet/default/players/1/gear/130-1.webp",
       "sha256": "27c8aee2ff5ad7323b7c0bee32c9ca4e36dceb8c265ed517b42d958821e3f1b6",
       "size": 77372
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\130.json",
+      "path": "pet/default/players/1/gear/130.json",
       "sha256": "4a2d807160a39bf0a091575e52a2830ce212488e84e4af1250fbb0590f81e7d6",
       "size": 43082
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\44-0.webp",
+      "path": "pet/default/players/1/gear/44-0.webp",
       "sha256": "edc39aa20d71cff26b7ef843903e49a5faff9241b21ea78cd9d43250ed0909c0",
       "size": 72088
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\44.json",
+      "path": "pet/default/players/1/gear/44.json",
       "sha256": "784fabd4b285919ecdfeec3d511c379378b05f8f6967d260e0438a84f4635d09",
       "size": 42550
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\62-0.webp",
+      "path": "pet/default/players/1/gear/62-0.webp",
       "sha256": "645c3b7076250c48b87f0111572b1913bb5dbe651e56a441146c7ea16e4534b8",
       "size": 128088
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\62-1.webp",
+      "path": "pet/default/players/1/gear/62-1.webp",
       "sha256": "a0d2e49879344bf81703c4be4c0c7b595dacd9241a5e88ac4f63248c2a5d0b27",
       "size": 107764
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\62.json",
+      "path": "pet/default/players/1/gear/62.json",
       "sha256": "3ac63d9d8d38b12eff6c5d11b8971d6234cd5b834ef386207aaf5b3bdabe420c",
       "size": 43180
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\89-0.webp",
+      "path": "pet/default/players/1/gear/89-0.webp",
       "sha256": "b286b3a46f32124623b2ab4c31e723ce14944a810f549b24405022c31d80949e",
       "size": 433412
     },
     {
-      "path": "pet\\default\\players\\1\\gear\\89.json",
+      "path": "pet/default/players/1/gear/89.json",
       "sha256": "1043983f547ea4332bfaf657f995f61f4e9d42aa5b3fc0c03d2aeb2eca5bde88",
       "size": 43078
     },
     {
-      "path": "pet\\default\\players\\1\\movement-0.webp",
+      "path": "pet/default/players/1/movement-0.webp",
       "sha256": "9672ca08fb1a0d8209acf990f182493af4e7a45eefaed118bcf846cfeae6c9cf",
       "size": 261854
     },
     {
-      "path": "pet\\default\\players\\1\\movement-1.webp",
+      "path": "pet/default/players/1/movement-1.webp",
       "sha256": "516057d43973d56005a30f6fb6d46831029370f243f6fc9836c991e0d237b31d",
       "size": 221806
     },
     {
-      "path": "pet\\default\\players\\1\\movement.json",
+      "path": "pet/default/players/1/movement.json",
       "sha256": "b06cf779a79a75117be1bf4788038bf24382039fa8fb45f8cacc4432591ed96f",
       "size": 91003
     },
     {
-      "path": "pet\\index.html",
+      "path": "pet/index.html",
       "sha256": "dad73f4990972fc73b95c70746bb7299803e5cc0ffdf16e9df5be6eed5dcc7ee",
       "size": 3402
     },
     {
-      "path": "pet\\pet.js",
+      "path": "pet/pet.js",
       "sha256": "ea24f5995d353939cce5822433c4fadf0a28d4215fe26e9b0a8ece86c52e9121",
       "size": 21396
     },
@@ -248,12 +248,12 @@
       "size": 1165
     },
     {
-      "path": "tools\\fill-login.ps1",
+      "path": "tools/fill-login.ps1",
       "sha256": "2d87b91e8e265486b450e2e0f3f3dde0fd15f7f30d56f289510d36456ffc0e15",
       "size": 2981
     },
     {
-      "path": "tools\\legacy-account-crypto.cjs",
+      "path": "tools/legacy-account-crypto.cjs",
       "sha256": "a79122268270df0ca537c5ee61d4cc15ebd34b7126a925c7f3ac2fcdd7a3ec2f",
       "size": 1634
     },
@@ -263,147 +263,147 @@
       "size": 3891
     },
     {
-      "path": "ui\\accounts.html",
+      "path": "ui/accounts.html",
       "sha256": "7aceafe753d676df62aadfb6bcc7a439564cfbbc1a42e391e70f78b4c0ab67ba",
       "size": 3590
     },
     {
-      "path": "ui\\accounts.js",
+      "path": "ui/accounts.js",
       "sha256": "aefabfa9d418a335bb4a87e230ddb8d91dfe9b2717e7eeac3b567802161208e6",
       "size": 4832
     },
     {
-      "path": "ui\\auto.html",
+      "path": "ui/auto.html",
       "sha256": "78fa2f46de8796045fe5cf3b35c599164f2a2e0a56c0a6ddfe4f1e8c7f7a8ef1",
       "size": 10800
     },
     {
-      "path": "ui\\auto.js",
+      "path": "ui/auto.js",
       "sha256": "ef5efc711297d983425764805d0671d04cbe8659d2e05a284b2347f894874d56",
       "size": 16481
     },
     {
-      "path": "ui\\chat.html",
+      "path": "ui/chat.html",
       "sha256": "9fc94e09a24106ab46abeedb97d56313561cb7b1f0aeabb8e0f8497a407b792e",
       "size": 7361
     },
     {
-      "path": "ui\\chat.js",
+      "path": "ui/chat.js",
       "sha256": "51a63b9e7971c766a8891eb762960a0b69cbe93fce11b2b501425239d0a04c5d",
       "size": 11363
     },
     {
-      "path": "ui\\codex.html",
+      "path": "ui/codex.html",
       "sha256": "80149318e1d92fec4bd7110e104e347dfb59d7d172552718d4b4553d261caf5a",
       "size": 7357
     },
     {
-      "path": "ui\\codex.js",
+      "path": "ui/codex.js",
       "sha256": "aee95232287dcba068b0ee08808cf4cd1b5956b4856e1803352a201b0287ff38",
       "size": 18961
     },
     {
-      "path": "ui\\dismantle.html",
+      "path": "ui/dismantle.html",
       "sha256": "bcd05f1b0ce50e839b5488c30956c85b8ba7daf576ae32a5bdb4afc0d737f8a9",
       "size": 5540
     },
     {
-      "path": "ui\\dismantle.js",
+      "path": "ui/dismantle.js",
       "sha256": "8df6fd59b0e2aa8ce95b12193a0b308066f74df9fc31aa94ca4a7e3309590211",
       "size": 9594
     },
     {
-      "path": "ui\\guild.html",
+      "path": "ui/guild.html",
       "sha256": "fdcdd1191b934110e79f0732092567c873fca9764e9edb9175fa44f1d3093143",
       "size": 2100
     },
     {
-      "path": "ui\\guild.js",
+      "path": "ui/guild.js",
       "sha256": "28be00911f48c18071029887823b72aed2f85384ce189557b31c1c527d4c2f6c",
       "size": 3984
     },
     {
-      "path": "ui\\idle.html",
+      "path": "ui/idle.html",
       "sha256": "fe1475fadc84a5d512eb848f4bafd230fa1f953e498ebc3ba0c761f1963f3186",
       "size": 16582
     },
     {
-      "path": "ui\\idle.js",
+      "path": "ui/idle.js",
       "sha256": "298cde4d2f1149025537a84e382a4fe784f58d9893979c06867762cafa86d38d",
       "size": 27752
     },
     {
-      "path": "ui\\inv.html",
+      "path": "ui/inv.html",
       "sha256": "c7d2a616a8fcb5ad93f06d27fe8ed16d7f5061bd3023d95c8baf357663c91943",
       "size": 11465
     },
     {
-      "path": "ui\\inv.js",
+      "path": "ui/inv.js",
       "sha256": "940289b761645cbc76d13af0472809c41103709bb8d00bb2e4586cb492167dde",
       "size": 19254
     },
     {
-      "path": "ui\\item-grid.js",
+      "path": "ui/item-grid.js",
       "sha256": "a8a65972df1061f6225c2adac7459e1e6d093d469a9e0926306aa4f8b55da6d6",
       "size": 9718
     },
     {
-      "path": "ui\\life.html",
+      "path": "ui/life.html",
       "sha256": "9a76090565e483f62944a47f62a1b7359794d36c65fdc0662ed295efe44f8eeb",
       "size": 6631
     },
     {
-      "path": "ui\\life.js",
+      "path": "ui/life.js",
       "sha256": "b8fe8cdb546761994539d4de8edf30025fd52838aec000e22cae56171832534b",
       "size": 13098
     },
     {
-      "path": "ui\\native-monster-targets.js",
+      "path": "ui/native-monster-targets.js",
       "sha256": "dff2a0c1657dfc953622edcef2d601528ed3a2c55c2d357637ced38ebdc204bf",
       "size": 3763
     },
     {
-      "path": "ui\\room-difficulty.js",
+      "path": "ui/room-difficulty.js",
       "sha256": "63da6e7e0331eeaff1861779d6dad25c513abe40ba1d0d227b3165ee84aaffa0",
       "size": 3960
     },
     {
-      "path": "ui\\settings-switcher.js",
+      "path": "ui/settings-switcher.js",
       "sha256": "50078c26690461906a63f03388a4ac32de60ac8a89ffb0e15f8f59b9f26388f0",
       "size": 3365
     },
     {
-      "path": "ui\\solo.html",
+      "path": "ui/solo.html",
       "sha256": "384250d039d4b872fbea7e9d9b045e3469dca4a4d011e1bfc340beb493b506bb",
       "size": 2683
     },
     {
-      "path": "ui\\solo.js",
+      "path": "ui/solo.js",
       "sha256": "1e7df02e4f322d593b9cfec64479f5a6a6266fbb3f1ad719e76db7f89053cee8",
       "size": 5001
     },
     {
-      "path": "ui\\support-overlap.js",
+      "path": "ui/support-overlap.js",
       "sha256": "110a1ba3472e3503f676c68e090d125ec4ea7b8ad8cb2815e08997a0044aa91c",
       "size": 5818
     },
     {
-      "path": "ui\\team.html",
+      "path": "ui/team.html",
       "sha256": "e8b5f8bfc36ba09a7e69b78e6f5cf616d709e18f3251363998a5a175aba7f2e5",
       "size": 7066
     },
     {
-      "path": "ui\\team.js",
+      "path": "ui/team.js",
       "sha256": "201b00d58954d64beea086d5ebd0d3121608650d9bf34636464f38eead4d22b5",
       "size": 23139
     },
     {
-      "path": "ui\\training-nav.js",
+      "path": "ui/training-nav.js",
       "sha256": "6aa5cc392b525406c2eed5c95fd5819f2e486cb92d0ab1df4a9847e6e6e8a718",
       "size": 2215
     },
     {
-      "path": "ui\\warehouse.js",
+      "path": "ui/warehouse.js",
       "sha256": "46eb22954eedf1f2327aba0f7d4b2e057ec5eab7edc9f232eae005827b0f3c39",
       "size": 7828
     }

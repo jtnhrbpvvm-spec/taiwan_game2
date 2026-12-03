@@ -48,42 +48,42 @@
       "sha256": "26c2a318450d7041a526d67b9899d4642726c4db81403f8fdf5dd3ca00f6ca45"
     },
     {
-      "path": "ui\\accounts.html",
+      "path": "ui/accounts.html",
       "size": 3403,
       "sha256": "de845267c2a0e198bce653e87777cccea9866971aae9da34b1a53454f5f90c30"
     },
     {
-      "path": "ui\\accounts.js",
+      "path": "ui/accounts.js",
       "size": 4142,
       "sha256": "adcd822c40e7d7423aac95ad6e7f3c2ef59b404945ce1e506dcaafe71e08e984"
     },
     {
-      "path": "ui\\auto.html",
+      "path": "ui/auto.html",
       "size": 5789,
       "sha256": "e1c45c5935494ea6d0c9ee144ea6283dd9db513d279ad63b9ab89e725b25e8ac"
     },
     {
-      "path": "ui\\auto.js",
+      "path": "ui/auto.js",
       "size": 6797,
       "sha256": "1e1cd0969bac315273a50b771e422a1db82b32c28d9dd9a1536926c666b833ad"
     },
     {
-      "path": "ui\\mobile.css",
+      "path": "ui/mobile.css",
       "size": 2148,
       "sha256": "1650f1a462dfe044cfd07475d222df6757d7e65e40ccb80d07492b0bbc86b1ab"
     },
     {
-      "path": "ui\\mobile.html",
+      "path": "ui/mobile.html",
       "size": 1704,
       "sha256": "74e92b3b7305a373c61609fd8e8047c5c54f7d6732cdc38c33eb3d7c8a060642"
     },
     {
-      "path": "ui\\mobile.js",
+      "path": "ui/mobile.js",
       "size": 17418,
       "sha256": "bc6ce0851c4439ae8c0549f8721ae95045919ec28a082f1523de28fc8697bf7b"
     },
     {
-      "path": "ui\\room-difficulty.js",
+      "path": "ui/room-difficulty.js",
       "size": 3960,
       "sha256": "63da6e7e0331eeaff1861779d6dad25c513abe40ba1d0d227b3165ee84aaffa0"
     }
