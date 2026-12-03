@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
-const root = path.resolve(__dirname, '../content/1.0.64');
+const root = path.resolve(__dirname, '../content/1.0.66');
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'raja-hidden-game-'));
 const windows = [], sessions = new Map(), handlers = new Map(), listeners = new Map(), timers = new Map(), logins = [];
 const menus = [];
@@ -27,9 +27,9 @@ class Window extends EventEmitter {
   setMenu(m) { this.menu = m; } setAutoHideMenuBar() {} setMenuBarVisibility() {} setTitle(t) { this.title = t; } getTitle() { return this.title ?? this.options?.title ?? ""; }
   isDestroyed() { return !!this.destroyed; } destroy() { this.destroyed = true; this.emit('closed'); }
   isVisible() { return this.visible; } isMinimized() { return false; }
-  hide() { this.visible = false; }
+  hide() { this.hideCalls = (this.hideCalls || 0) + 1; this.visible = false; }
   show() { this.visible = true; } showInactive() { this.visible = true; }
-  focus() {} restore() {} setAlwaysOnTop() {} setIgnoreMouseEvents(on) { this.ignoresMouse=on; } setSkipTaskbar() {} setFocusable() {} setOpacity() {}
+  focus() {} restore() {} setAlwaysOnTop() {} setIgnoreMouseEvents(on) { this.ignoresMouse=on; } setSkipTaskbar() {} setFocusable() {} setOpacity(v) { this.opacity = v; }
 }
 const app = new EventEmitter();
 Object.assign(app, { getPath: () => temp, requestSingleInstanceLock: () => true, whenReady: () => ({ then: fn => fn() }), quit() {}, getAppMetrics:()=>[], isPackaged: false });
@@ -138,18 +138,19 @@ const tick = () => new Promise(r => setImmediate(r));
   const hidden=avatar('a1'),visible=avatar('a0'),originalGame=game('a1');
   const originalSettings=fs.readFileSync(path.join(temp,'pet-settings-a1.json'),'utf8');
   assert(!invoke('accounts:visible',{id:'a1',on:false}).error);
-  assert.equal(pool.get('a1').hidden(),true);assert.equal(hidden.visible,false);
+  assert.equal(pool.get('a1').hidden(),true);assert.equal(hidden.opacity,0);assert.equal(hidden.hideCalls,undefined,'hide() breaks mousedown after re-show');assert.equal(hidden.ignoresMouse,true);
   assert.equal(invoke('pet:pointer',undefined,hidden.webContents).visible,false);
   emit('pet:interactive',hidden,true);assert.equal(hidden.ignoresMouse,true);
   assert(!invoke('accounts:show-game','a1').error);
   assert.equal(pool.get('a1').hidden(),true,'game button preserves intentional hiding');
-  assert.equal(hidden.visible,false);assert.equal(hidden.ignoresMouse,true);
+  assert.equal(hidden.opacity,0);assert.equal(hidden.ignoresMouse,true);
   assert.equal(game('a1'),originalGame);assert.equal(originalGame.visible,true);assert.equal(originalGame.muted,true);
   assert(!invoke('accounts:show-game','a1').error);
-  assert.equal(originalGame.visible,true,'repeated game button focuses rather than hides');assert.equal(hidden.visible,false);
+  assert.equal(originalGame.visible,true,'repeated game button focuses rather than hides');assert.equal(hidden.opacity,0);
   assert.equal(pool.get('a0').hidden(),false);assert.equal(visible.visible,true);
   assert.equal(invoke('accounts:show-game','a1',game('a0').webContents).error,'not allowed');
   assert(!invoke('accounts:visible',{id:'a1',on:true}).error);
+  assert.equal(hidden.opacity,1);assert.equal(hidden.hideCalls,undefined);assert(hidden.messages.some(m=>m[0]==='pet:mouse-reset'));
   emit('pet:interactive',hidden,true);assert.equal(hidden.ignoresMouse,false,'explicit show restores normal interaction');
   emit('pet:interactive',hidden,false);assert.equal(hidden.ignoresMouse,true);
   assert.equal(fs.readFileSync(path.join(temp,'pet-settings-a1.json'),'utf8'),originalSettings,'game-only action does not change training settings');

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.65",
+  "version": "1.0.66",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "f856b4da51ccae1fdcff2dd51449227fbbf045296bb715d71a808cbb061706ce",
-      "size": 87549
+      "sha256": "9cb35292a3d3fe17e9b34f14be31275f61e25cf93132dd8b58bcbc51a6a4a823",
+      "size": 88714
     },
     {
       "path": "dismantle-preload.js",
@@ -104,8 +104,8 @@
     },
     {
       "path": "pet-preload.js",
-      "sha256": "714240e682bb8db3209d7dfb7eedca5ae902c1b75b02555db32780c28659c805",
-      "size": 1389
+      "sha256": "17fd8a6f336a718db49f4569d0105200672456227f5ac1e8f0e9a8c839bd4a52",
+      "size": 1626
     },
     {
       "path": "pet/default/players/1/gear/110-0.webp",
@@ -214,8 +214,8 @@
     },
     {
       "path": "pet/pet.js",
-      "sha256": "ea24f5995d353939cce5822433c4fadf0a28d4215fe26e9b0a8ece86c52e9121",
-      "size": 21396
+      "sha256": "2658bda260236a2466e72aace9f1d37d2833c2ee3c3cb0069ba2ed46643eff4e",
+      "size": 21851
     },
     {
       "path": "potion-supply.js",
