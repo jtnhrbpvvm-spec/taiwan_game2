@@ -44,7 +44,7 @@ javascript:(function awTools() {
    */
 
   /* 書籤版本號：每次修改這個檔案就加 1，會顯示在面板標題旁 */
-  const VERSION = 'V25';
+  const VERSION = 'V26';
 
   const CFG_KEY = 'xjtools.cfg';
   const NOTE_KEY = 'xjtools.notes';
@@ -104,7 +104,7 @@ javascript:(function awTools() {
         s.remove();
       } catch (e) {}
     };
-    // 使用次數統計（GoatCounter，和網站同一個帳號；匿名，只記「這個工具被執行一次」。網站擋掉也不影響工具）
+    /* 使用次數統計（GoatCounter，和網站同一個帳號；匿名，只記「這個工具被執行一次」。網站擋掉也不影響工具） */
     try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/ro自走英雄版') + '&t=' + encodeURIComponent('書籤：ro自走英雄版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
     /* 再點一次書籤：打開框架裡的面板 */
     if (window.__xjHost) {
@@ -1248,6 +1248,9 @@ javascript:(function awTools() {
    * 取消開啟時要把勾選框改回來；這段期間視窗可能重畫過，舊的勾選框就算改了也沒差。 */
   const installToggles = O => {
     const label = (attr, on, name, note) => '<label class="xjToggle"><input type="checkbox" ' + attr + (on ? ' checked' : '') + '> ' + name + ' <small>' + note + '</small></label>';
+    /* 主程式改不到時不放勾選框，也要告訴玩家這兩項停用了 */
+    if (!window.__xjOneOk) toast('小工具的「單格模式」跟這一版遊戲對不上，已停用');
+    if (!window.__xjNoDownOk) toast('小工具的「精煉失敗不退階」跟這一版遊戲對不上，已停用');
     if (window.__xjOneOk) {
       const realBoard = O.panels.board.html;
       O.panels.board.html = function () {
@@ -1407,15 +1410,23 @@ javascript:(function awTools() {
   const installCdNote = O => {
     const tick = () => {
       if (!cfg.cdNote) return;
+      /* 副本有 4 次挑戰次數：還有次數時 cd 會落在過去，不算在冷卻。
+       * 所以要先看到「在等冷卻」（clock 小於 cd）才記下來，等到時間到了才提示；記在 localStorage，重新載入也接得上 */
       const cd = O.game.char.party && +O.game.char.party.cd || 0;
-      if (!(cd > 0) || O.game.clock < cd) return;
+      if (!(cd > 0)) return;
       let notes = {};
       try { notes = JSON.parse(localStorage.getItem(NOTE_KEY)) || {}; } catch (e) {}
       const key = O.game.char.id;
-      if (notes[key] === cd) return;
-      notes[key] = cd;
+      const waiting = O.game.clock < cd;
+      if (waiting) {
+        if (notes[key] === 'w' + cd) return;
+        notes[key] = 'w' + cd;
+      } else {
+        if (notes[key] !== 'w' + cd) return;
+        notes[key] = cd;
+      }
       try { localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); } catch (e) {}
-      toast('組隊副本的冷卻結束了，可以再挑戰', 15000);
+      if (!waiting) toast('組隊副本的冷卻結束了，可以再挑戰', 15000);
     };
     setTimeout(tick, 5000);
     setInterval(tick, 30000);

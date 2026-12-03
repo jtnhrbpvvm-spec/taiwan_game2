@@ -1,0 +1,14 @@
+龍族桌寵 1.0.65 小檔更新
+
+DOT修正來源：C:\Users\a2095\android-dev\raja-pet-debug-content64-20261203\app\src\main\assets
+測試APK：同專案 app\build\outputs\apk\debug\app-debug.apk
+關鍵檔案：game-start.js、patch-finders.json。從遊戲 session 模組接回新版移出的原生函式，恢復補給所需的連線、藥水與彈藥計數、採買規劃及商店資料。
+本機既有1.0.64已包含相同資產；另發1.0.65，讓同版號不會重新下載的用戶能取得新版。
+
+發佈位置：android/content/1.0.65與android/content/manifest.json；Windows content/1.0.65及manifest僅同步版號，檔案與1.0.64相同。index.html已更新說明。保留原版本供回退。
+Android共17個內容檔951279 bytes（約929 KiB），shell仍為1，不需要新APK。
+
+驗證：17個資產逐一與指定APK內的assets位元組比較一致；1.0.56既有APK含必要的finder wrap支援。兩平台所有大小與SHA256檢查通過。JavaScript語法檢查通過。
+實際模擬器先前已確認：弓手01可登入、藥水／箭數與可合成數量可讀、藥水清單與設定保存正常、桌寵可拖曳。實際採買與裝備合成尚未執行驗證，不能宣稱完整流程皆已通過。測試開關已恢復。
+
+沒有製作或複製APK、EXE或壓縮檔。沒有commit或push；由使用者檢查後推送。沒有新增Markdown檔案。
