@@ -6,8 +6,11 @@ const {load}=require('./load-game.cjs');
 const {skillTables}=require('./skill-tables.cjs');
 const {describe}=require('./skill-describe.cjs');
 const SITE=path.resolve(__dirname,'..');
-const GAME=process.argv[2]||path.resolve(SITE,'../../idle-lineage-class/-username-.github.io-/天堂網頁版');
+const GAME=process.argv[2]||path.resolve(SITE,'../../idle-lineage-class/lineage-author-wiki-source/天堂網頁版');
+const gameIndex=path.join(GAME,'index.html');
+if(!fs.existsSync(gameIndex))throw new Error('找不到天堂網頁版 index.html：'+gameIndex+'。請依 README 指定作者來源。');
 const g=load(GAME);
+if(!g.files.includes('data/interface-catalog.js')||!g.files.includes('data/kill-reward-data.js'))throw new Error('這不是百科支援的《天堂網頁版》來源：'+GAME+'。請使用 k559610142-art 的天堂網頁版子資料夾。');
 for(const e of g.errors)if(!/login-video|character-actions/.test(e[0]))throw new Error('遊戲資料載入失敗，停止更新：'+e.join(' '));
 const R=c=>g.run(c);
 
@@ -324,9 +327,13 @@ for(const d of dollList){d.img=fixIcon(d.img);if(!iconExists(d.img))d.img='';}
 // 版本
 const ver=(fs.readFileSync(path.join(GAME,'index.html'),'utf8').match(/\?v=([\w.-]+)/)||[])[1]||'';
 
+const updatesFile=path.join(GAME,'data','entry-updates.json');
+const updateVersion=fs.existsSync(updatesFile)?JSON.parse(fs.readFileSync(updatesFile,'utf8').replace(/^﻿/,'')).version:'';
+if(typeof updateVersion!=='string')throw new Error('entry-updates.json 的 version 格式不正確，停止更新。');
+
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
 const WIKI={
-  built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,rates,
+  built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,updateVersion,rates,
   classes:Object.fromEntries(Object.entries(classes).map(([k,c])=>[k,{base:c.base,points:c.points,hp:c.hp,intro:c.intro,gender:c.gender}])),starterNoShield,
   starterKit,expTable,
   items,monsters:monsterList,maps:Object.values(maps).sort((a,b)=>a.id-b.id),globalDrops,npcs,shops,

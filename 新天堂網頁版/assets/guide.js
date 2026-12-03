@@ -73,6 +73,7 @@ const GEN={
 };
 for(const el of document.querySelectorAll('[data-gen]')){const f=GEN[el.dataset.gen];if(f)el.innerHTML=f();}
 for(const el of document.querySelectorAll('[data-built]'))el.textContent=W.built;
+for(const el of document.querySelectorAll('[data-source-version]'))el.textContent=W.updateVersion?'・遊戲 '+W.updateVersion:'';
 if(location.hash.length>1){const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(t)t.scrollIntoView();}
 // 目錄高亮
 const links=[...document.querySelectorAll('.toc a')];

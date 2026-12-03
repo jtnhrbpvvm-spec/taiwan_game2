@@ -279,7 +279,7 @@ function enchantDetail(id){
  html+=section('發動效果',`<p>${esc(e.fx)}</p>`);
  html+=section('等級',`<div class="tbl-wrap"><table><thead><tr><th>等級</th><th class="num">附魔成功率</th><th class="num">攻擊發動率</th></tr></thead><tbody>${e.levels.map(l=>`<tr><td>${esc(l.name)}</td><td class="num">${l.rate}%</td><td class="num">${l.proc}%</td></tr>`).join('')}</tbody></table></div>`);
  if(it?.src.drop)html+=section('掉落',chips(it.src.drop.map(([m,p])=>mobChip(m,pct(p)))));
- html+=`<p class="small muted">附魔是附在武器上：換武器就不發動，裝回來恢復；武器賣掉或丟掉，附魔也一起消失。</p>`;
+ html+=`<p class="small muted">先雙擊背包的附魔石，把整格石頭移到「已擁有」。附魔跟著武器：換武器就不發動，裝回來恢復；武器賣掉或丟掉，附魔也一起消失。</p>`;
  return html;
 }
 function expTable(box){
