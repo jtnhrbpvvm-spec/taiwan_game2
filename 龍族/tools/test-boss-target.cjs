@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const base=process.env.RAJA_TEST_ANDROID?'android/content':'content';
 const version=process.env.RAJA_TEST_VERSION||JSON.parse(fs.readFileSync(base+'/manifest.json')).version;
-const code=fs.readFileSync(`${base}/${version}/game-hook.js`,'utf8').replace('// ---------- 掛 WebSocket ----------','globalThis.testHook={S,preferBoss};\n// ---------- 掛 WebSocket ----------');
+const code=fs.readFileSync(`${base}/${version}/game-hook.js`,'utf8').replace('// ---------- 掛 WebSocket ----------','globalThis.testHook={S,preferBoss,wbFight,setSettings:v=>AUTO=v};\n// ---------- 掛 WebSocket ----------');
 function fixture({mode='auto',target=0,lockId=0,reject=false}={}){
  let now=100000;class Clock extends Date{static now(){return now;}}
  const boss=[7,1,10,10,0,100,100,0,0,1,9,0,50],other=[8,1,11,10,0,100,100,0,0,1,9,0,51],mob=[9,1,9,9,0,100,100,0,0,1,0,0,50];
@@ -9,6 +9,7 @@ function fixture({mode='auto',target=0,lockId=0,reject=false}={}){
  const queue=[],calls=[],prefs={rules:[1,2,3],allySupport:true};
  const world={control:[0,target],entities:new Map([[7,boss],[8,other],[9,mob]])};
  const api={state:()=>st,world,monsterKinds:{boss:9},targetEntity:id=>{calls.push('target:'+id);if(reject)return false;queue.push(()=>{world.control[1]=id;st.auto.mode='manual';st.auto.lockId=id;});return true;},net:{post:p=>{calls.push(p.op+':'+p.locked);queue.push(()=>{if(p.op==='setAuto'){st.auto.mode=p.locked?'locked':'auto';st.auto.lockId=0;}});}},upkeepGet:()=>prefs};
+ api.selfPos=()=>[0,0];api.wbStore={getState:()=>({state:{phase:2,bossId:1}})};
  const localStorage={getItem:()=>null,setItem(){},removeItem(){}};
  const window={RajaPotionSupply:{},__rajaGame:api,localStorage,addEventListener(){},postMessage(){},WebSocket:class{}};
  const ctx={window,localStorage,Date:Clock,TextDecoder,location:{origin:'https://fixture.invalid'},setTimeout(){return 1;},clearTimeout(){},setInterval(){},console};
@@ -42,4 +43,7 @@ for(const change of [f=>f.st.roomMeta.code='new-room',f=>f.st.character={id:2,na
 // 失去畫面／重新取得同一隻王後，新一輪也有完整一分鐘。
 const reacquire=fixture();reacquire.tick(0);reacquire.world.control[1]=0;reacquire.tick(60000);reacquire.world.control[1]=0;
 const afterReacquire=reacquire.calls.length;reacquire.tick(59999);assert.equal(reacquire.calls.length,afterReacquire);reacquire.tick(1);assert(reacquire.calls.length>afterReacquire);
+// 世界王的走近首領分支也要遵守暫停，不能繞過preferBoss自行送move。
+const wb=fixture();wb.st.roomMeta.worldBoss=1;wb.h.setSettings({worldBoss:{enabled:true}});wb.prefs.hold=true;wb.tick(0);wb.h.wbFight();assert(!wb.calls.some(x=>x.startsWith('move:')));
+wb.tick(60000);wb.h.wbFight();assert(wb.calls.some(x=>x.startsWith('move:')));
 console.log(`PASS ${base}/${version}: async boss selection keeps auto, no repeated retarget over 60s, boss death switches once, skills/healing unchanged`);
