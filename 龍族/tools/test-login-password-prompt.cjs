@@ -1,7 +1,7 @@
 // 離線驗證登入 Profile 的儲存密碼設定；不開 Chrome、不讀真實帳密。
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
 const assert=require('node:assert/strict'),{EventEmitter}=require('node:events');
-const root=path.resolve(__dirname,'../content/1.0.64');
+const root=require("node:path").resolve(__dirname,"../content/"+JSON.parse(require("node:fs").readFileSync(require("node:path").resolve(__dirname,"../content/manifest.json"),"utf8")).version);
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'raja-login-prefs-'));
 let spawned=0;
 const moduleStub={exports:{}};

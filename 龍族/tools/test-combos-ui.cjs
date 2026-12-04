@@ -1,7 +1,7 @@
 "use strict";
 const { app, BrowserWindow, ipcMain } = require("electron");
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const root=path.resolve(__dirname,"../content/1.0.64"),out=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"raja-combo-ui-"));
+const root=require("node:path").resolve(__dirname,"../content/"+JSON.parse(require("node:fs").readFileSync(require("node:path").resolve(__dirname,"../content/manifest.json"),"utf8")).version),out=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"raja-combo-ui-"));
 fs.mkdirSync(out,{recursive:true});app.setPath("userData",path.join(out,"profile"));
 app.commandLine.appendSwitch("mute-audio");
 app.on("window-all-closed",()=>{});

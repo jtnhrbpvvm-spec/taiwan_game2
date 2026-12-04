@@ -1,6 +1,6 @@
 
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const root=path.resolve(__dirname,'../content/1.0.64');
+const root=require("node:path").resolve(__dirname,"../content/"+JSON.parse(require("node:fs").readFileSync(require("node:path").resolve(__dirname,"../content/manifest.json"),"utf8")).version);
 const hook=fs.readFileSync(path.join(root,'game-hook.js'),'utf8');
 const code=hook.slice(hook.indexOf('  const COMBO_KEYS'),hook.indexOf('  const vol ='));
 let calls=0,fail='',resolveSave,storage=new Map();

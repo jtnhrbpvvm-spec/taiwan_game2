@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
-const root = path.resolve(__dirname, '../content/1.0.67');
+const root = require("node:path").resolve(__dirname,"../content/"+JSON.parse(require("node:fs").readFileSync(require("node:path").resolve(__dirname,"../content/manifest.json"),"utf8")).version);
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'raja-hidden-game-'));
 const windows = [], sessions = new Map(), handlers = new Map(), listeners = new Map(), timers = new Map(), logins = [];
 const menus = [];
