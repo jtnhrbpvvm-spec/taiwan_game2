@@ -14,7 +14,7 @@ function fixture({mode='auto',target=0,lockId=0,reject=false}={}){
  const window={RajaPotionSupply:{},__rajaGame:api,localStorage,addEventListener(){},postMessage(){},WebSocket:class{}};
  const ctx={window,localStorage,Date:Clock,TextDecoder,location:{origin:'https://fixture.invalid'},setTimeout(){return 1;},clearTimeout(){},setInterval(){},console};
  vm.runInNewContext(code,ctx);const h=ctx.testHook;Object.assign(h.S,{status:'ingame',town:false,dead:false,mapId:'HUNT',character:st.character});
- return {h,st,world,boss,other,mob,calls,prefs,tick(ms=1500){now+=ms;const result=h.preferBoss(api,[10,11],st.auto.mode);while(queue.length)queue.shift()();return result;}};
+ return {h,st,api,world,boss,other,mob,calls,prefs,tick(ms=1500){now+=ms;const result=h.preferBoss(api,[10,11],st.auto.mode);while(queue.length)queue.shift()();return result;}};
 }
 // 伺服器依序處理 target -> manual、setAuto -> auto；自動模式的lockId為0亦不重選同一王。
 for(const mode of ['auto','manual']){
@@ -46,4 +46,11 @@ const afterReacquire=reacquire.calls.length;reacquire.tick(59999);assert.equal(r
 // 世界王的走近首領分支也要遵守暫停，不能繞過preferBoss自行送move。
 const wb=fixture();wb.st.roomMeta.worldBoss=1;wb.h.setSettings({worldBoss:{enabled:true}});wb.prefs.hold=true;wb.tick(0);wb.h.wbFight();assert(!wb.calls.some(x=>x.startsWith('move:')));
 wb.tick(60000);wb.h.wbFight();assert(wb.calls.some(x=>x.startsWith('move:')));
+// 封包實測：全地圖遠處的王不能直接拿來鎖定或把普通怪全排除。
+const far=fixture();far.boss[2]=94;far.boss[3]=80;far.other[5]=0;assert.equal(far.tick(),false);assert.equal(far.calls.length,0);
+for(const original of [[],[248]]){
+ const f=fixture();const sent=[];f.prefs.bossPriority=false;f.prefs.targetMonstersByMap={HUNT:original,OTHER:[99]};f.api.upkeepSend=v=>sent.push(JSON.parse(JSON.stringify(v)));f.tick();
+ assert.deepEqual(sent[0].targetMonstersByMap.HUNT,original.length?[248,50,51]:[]);assert.deepEqual(sent[0].targetMonstersByMap.OTHER,[99]);assert.equal(sent[0].bossPriority,true);assert.equal(f.prefs.bossPriority,false);assert.deepEqual(f.prefs.targetMonstersByMap.HUNT,original);
+ f.boss[2]=94;f.other[5]=0;f.world.control[1]=0;f.tick();assert.deepEqual(sent.at(-1).targetMonstersByMap.HUNT,original);assert.equal(sent.at(-1).bossPriority,false);
+}
 console.log(`PASS ${base}/${version}: async boss selection keeps auto, no repeated retarget over 60s, boss death switches once, skills/healing unchanged`);
