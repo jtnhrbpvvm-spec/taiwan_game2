@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const code = fs.readFileSync(path.join(__dirname, "..", ...(process.env.RAJA_TEST_ANDROID?["android","content"]:["content"]), "1.0.68", "game-hook.js"), "utf8")
+const code = fs.readFileSync(path.join(__dirname, "..", ...(process.env.RAJA_TEST_ANDROID?["android","content"]:["content"]), process.env.RAJA_TEST_VERSION || "1.0.68", "game-hook.js"), "utf8")
   .replace("// ---------- 掛 WebSocket ----------", "globalThis.testHook = {S, teamTick, backToHunt, reviveRun, leaderPubNow: () => leaderPub, autoTick, retry: t=>nextTeamAt=t, syncAutoFollow};\n// ---------- 掛 WebSocket ----------");
 
 // ── 假伺服器：隊伍、私人房 ──
