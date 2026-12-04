@@ -1,5 +1,5 @@
 {
-  "version": "1.0.75",
+  "version": "1.0.76",
   "shell": 1,
   "files": [
     {
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "15aeda9f836d4349f8b2449ea1385c91174b76091af59f9445e25a6da59c6dc3",
-      "size": 266340
+      "sha256": "7519bef9746e94a766b682cee7266bb5c7ca60475fffba826028e898dfc9f672",
+      "size": 267940
     },
     {
       "path": "game-patch.js",
-      "sha256": "485f47fe1d15883f3a32e30d4342a5fc5dace0750a23543db7144ecd99113ca8",
-      "size": 22216
+      "sha256": "81950370a878c75f65a9c54b317f3473ae296679678437102f6e8d1b53efeccb",
+      "size": 23141
     },
     {
       "path": "game-preload.js",

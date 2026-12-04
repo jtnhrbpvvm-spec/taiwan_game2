@@ -1,0 +1,41 @@
+龍族桌寵 1.0.76 小檔更新（Windows／Android）
+
+原因
+- 遊戲改版到 v1.3.4230：主程式拆成 boot-*.js 與 session-*.js，部分函式寫法改變。
+- 桌寵接不到的遊戲介面：talkNpc／currentTown（走到 NPC）、npcSheet／npcFunctions（NPC 商店視窗）、itemCat（商店分類）、item（道具資料，搬到 session）、logoutCharacter／logoutOp（下線），以及選用的 gearSlotsOf（裝備比較）。
+- 玩家回報「補給出現錯誤訊息」：自動補給需要的 NPC／商店介面與道具資料都斷了，補給停在「遊戲補給介面尚未就緒」或買藥時報錯；自動販售同樣受影響。
+
+修正
+1. game-patch.js：talkNpc 允許新版時裝商人檢查；npcSheet 允許 closeSheet 前多一段條件；itemCat 支援新的背飾（back）分類；item 與 logoutCharacter 加新版樣式（保留舊版樣式）。
+2. 新增 gearSlotsOfItem（新版直接傳道具資料），game-hook.js 裝備比較優先用新版、退回舊版。
+3. 生活技能回城掛生產：出發前先檢查 item、state、joinRoom、logoutCharacter、net.request、logoutOp 是否接妥，缺少就不回城、不停工作，直接提示。
+4. 打怪回城補給「走不到「煉金術士」旁邊…改去別的主城」：新版遊戲進房後要等場景載完、送出 loaded，伺服器才接受移動，桌寵進城 1.5 秒就點商人，那一步被吃掉。走去商人前改成等 sceneLoading 結束；4 秒一步都沒動就再點一次 NPC。
+5. 採集中遊戲不會移動：走去商人前先停採集（生活技能下一輪自己接回），避免生活技能模式補給／販售／買材料報「走不到」。
+6. Android：patch-finders.json 同步上述樣式；game-start.js 的 session 模組橋接改用新版 item 樣式（道具資料在 session）；game-hook.js 與 Windows 版一致。
+
+驗證
+- 用遊戲 v1.3.4230 的 boot／session 原始檔跑 patchBoot：Windows 必要介面全部找到（舊版 1.0.75 缺 talkNpc、currentTown、npcSheet、npcFunctions、item、itemCat）。
+- 模擬 Android 補丁（boot 用 patch-finders.json，session 用橋接清單）：必要介面全部找到。
+- test-offline-life（Windows／Android）、test-boss-*、test-dodge、test-mage-target-step、test-team-*、test-worldboss-follow、test-combos、test-hidden-game、test-login-password-prompt 全部通過；verify-content 檢查兩個 manifest 的大小、雜湊與語法通過。
+- test-combos-ui 因本機缺少它需要的套件無法執行（與本次修改無關）。
+
+- Windows 實機（測試內容 1.0.76.1，法師「渾沌」Lv114，遊戲 v1.3.4230）：
+  - 修正前：從幽冥平原（LETHE）打怪中觸發補給，回雷諾斯市後報「走不到「煉金術士」旁邊…改去別的主城」，改去泰能才買到，重現玩家回報。
+  - 修正後：同樣流程直接走到雷諾斯市煉金術士，買到初級治療藥水 2 份（34 金幣），補給完成。
+  - 採集中（採藥）呼叫買藥：先停採集、走到商人、買到，之後生活技能自動接回採集。
+  - 測試完已正常關閉桌寵並刪除 1.0.76.1 測試內容。
+
+- Android 實機（模擬器，APK 1.0.56＋測試內容 1.0.76.1，帳號「test」角色「渾沌之體」Lv32）：
+  - 必要介面全部接上（missing 為空，item 經 session 橋接取得）。
+  - 從雷諾斯外部（RENES_OUT）打怪中補給：回雷諾斯市→走到煉金術士→買到初級治療藥水 2 份（34 金幣）→回練功地圖，自動戰鬥恢復並有目標，約 28 秒。
+  - 第一次嘗試剛進練功地圖就補給，回城被伺服器回「上一個動作還在處理」；再試一次正常。屬於剛換圖時的暫時忙碌，正常掛機不會這麼快觸發。
+- Android 帳號管理頁：帳號列文字被按鈕擠成一字一行，改成按鈕放不下時換行（ui/accounts.html）。
+- 測試完已刪除模擬器裡的 1.0.76.1 並關閉模擬器。
+
+限制
+- 角色是「練生活技能」模式，補給完留在主城；「打怪練功」模式補給完回練功地圖那段沒有改，也沒有在這次實機跑。
+- Android 只在模擬器測過，未在實體手機確認。
+- 「輸入帳號密碼時一直跳到遊戲」要改 App 本體（桌寵小人的懸浮視窗蓋住設定畫面），不在這次小檔更新內；已在原始碼修好並用測試版 APK 驗證，正式 APK 尚未打包。
+- Android 的 session 橋接拿不到 logoutOp（字串表私有），手機版「回城掛生產」會提示介面未接妥而不執行，不會亂回城。
+- APK 1.0.76（重新打包）：桌寵小人拆成「畫面」與「觸控」兩個視窗，只有角色身上可點／拖／長按，頭上飄字區和周圍不再擋到其他 App（模擬器驗證）。小人會因系統規定略為半透明（不透明度 80%）。
+- 本次只提供內容小檔，無 EXE、APK 或壓縮包；尚未 commit／push。
