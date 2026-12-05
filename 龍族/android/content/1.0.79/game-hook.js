@@ -75,7 +75,8 @@
   const CHAR_FIELDS = ["name", "classId", "level", "exp", "hp", "maxHp", "mp", "maxMp", "gold", "fame", "gender", "face"];
   const ME_FIELDS = ["level", "exp", "hp", "maxHp", "mp", "maxMp", "gold", "fame", "huntKills", "huntDeaths", "huntMinutes"];
   const S = {
-    status: "connecting", // connecting 連線中、login 還沒登入、ingame 遊戲中、kicked 被踢、expired 登入過期、closed 斷線
+    status: "connecting", // connecting 連線中、queue 登入排隊、login 還沒登入、ingame 遊戲中、kicked 被踢、expired 登入過期、closed 斷線
+    queue: null,           // 登入排隊（遊戲 v1.3.4238 起分流滿了要排隊）：{ ahead 前方人數, total 總人數, line 分流, eta 預估秒數, at }
     character: null,       // 只放 CHAR_FIELDS
     selfId: undefined,
     mapId: undefined,
@@ -229,16 +230,26 @@
           }
         }, 6000);
         break;
+      case "loginPosition":
+        // 登入排隊中：伺服器還沒回 auth，不是「沒登入」（不然會跳出遊戲畫面要玩家登入，2026-12-05）
+        clearTimeout(helloTimer);
+        S.status = "queue";
+        S.queue = { ahead: +msg.ahead || 0, total: +msg.total || 0, line: typeof msg.line === "number" ? msg.line : undefined,
+          eta: typeof msg.etaSec === "number" ? msg.etaSec : undefined, at: Date.now() };
+        break;
       case "auth":
+        S.queue = null;
         S.status = msg.character ? "ingame" : "login";
         if (typeof msg.nation === "number") S.nation = msg.nation;
         if (msg.character) mergeChar(msg.character, CHAR_FIELDS);
         break;
       case "character":
         if (msg.character) mergeChar(msg.character, CHAR_FIELDS);
+        S.queue = null;
         S.status = "ingame";
         break;
       case "room":
+        S.queue = null;
         S.status = "ingame";
         S.selfId = msg.selfId;
         S.mapId = msg.mapId;
@@ -304,6 +315,7 @@
         if (msg.code === "KICKED") S.status = "kicked";
         else if (msg.code === "SESSION_EXPIRED" || msg.code === "NOT_AUTHENTICATED") S.status = "expired";
         else if (msg.code === "NO_CHARACTER" && !S.character) S.status = "login";
+        else if ((msg.code === "QUEUE_EXPIRED" || msg.code === "QUEUE_CANCELLED") && S.status === "queue") { S.queue = null; S.status = "login"; }
         break;
       default:
         return;
@@ -4340,7 +4352,7 @@
       }
     });
     ws.addEventListener("close", () => {
-      if (S.status === "ingame" || S.status === "connecting") S.status = "closed";
+      if (S.status === "ingame" || S.status === "connecting" || S.status === "queue") S.status = "closed";
       schedulePost();
     });
   }

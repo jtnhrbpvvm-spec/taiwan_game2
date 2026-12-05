@@ -6,7 +6,7 @@ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'raja-login-prefs-'));
 let spawned=0;
 const moduleStub={exports:{}};
 vm.runInNewContext(fs.readFileSync(path.join(root,'login-browser.js'),'utf8')+'\nmodule.exports.prepareLoginProfile=prepareLoginProfile;',{
-  module:moduleStub,__dirname:root,process:{env:process.env},URL,Buffer,console,setTimeout,
+  module:moduleStub,__dirname:root,process:{env:process.env},URL,Buffer,console,setTimeout,clearTimeout,
   require(name){
     if(name==='child_process')return {spawn(exe,args){
       spawned++;

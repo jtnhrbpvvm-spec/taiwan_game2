@@ -944,6 +944,7 @@ function startBrowserLogin() {
     onStatus: (t) => notice(t),
     // 有記帳號就幫忙填帳號密碼（沒存密碼就只填帳號），人機驗證和按登入還是玩家自己來
     fill: acct ? { username: acct.username, password: accounts.password(id) } : undefined,
+    character: settings.lastCharacterName, // 排完隊自動按這個角色的「開始」；沒記過、帳號只有一個角色也會按
   });
   browserLogin.promise
     .then(async (got) => {
@@ -978,7 +979,7 @@ function startBrowserLogin() {
 
 // ── 遊戲狀態 → 桌寵 ───────────────────────────────────────
 
-const STATUS_TEXT = { connecting: "連線中…", login: "還沒登入", kicked: "被踢下線（別的地方登入了）", expired: "登入過期，請重新登入", closed: "斷線，重新連線中…" };
+const STATUS_TEXT = { connecting: "連線中…", queue: "登入排隊中…", login: "還沒登入", kicked: "被踢下線（別的地方登入了）", expired: "登入過期，請重新登入", closed: "斷線，重新連線中…" };
 
 function describe(s) {
   const c = s?.character;
@@ -989,7 +990,7 @@ function describe(s) {
     classId: c?.classId,
     hp: c?.hp,
     maxHp: c?.maxHp,
-    place: s?.status === "ingame" ? place : STATUS_TEXT[s?.status] ?? "載入中…",
+    place: s?.status === "ingame" ? place : s?.status === "queue" && s.queue ? `登入排隊：前方 ${s.queue.ahead} 人` : STATUS_TEXT[s?.status] ?? "載入中…",
     doing: s?.status !== "ingame" ? "" : s.dead ? "倒下了" : s.town ? "在主城休息" : "狩獵中",
     sleeping: s?.status === "ingame" && !!s.town,
     offline: s?.status !== "ingame",
@@ -1031,8 +1032,13 @@ function diffEvents(prev, next) {
 ipcMain.on("game:state", (e, s) => {
   if (!game.win || e.sender !== game.win.webContents || !s || typeof s !== "object") return;
   const prev = game.state;
-  if (s.status === "login" || s.status === "expired") s = { ...s, character: undefined };
+  if (s.status === "login" || s.status === "expired" || s.status === "queue") s = { ...s, character: undefined };
   game.state = s;
+  // 記住這個帳號最近玩的角色：Chrome 登入排完隊後自動按這個角色的「開始」（tools/enter-game.ps1）
+  if (s.status === "ingame" && typeof s.character?.name === "string" && s.character.name && settings.lastCharacterName !== s.character.name) {
+    settings.lastCharacterName = s.character.name.slice(0, 40);
+    saveSettings();
+  }
   updateGameTitle();
   if (s.auto?.char && JSON.stringify(s.auto.char) !== JSON.stringify(prev?.auto?.char)) checkAllocTarget();
   if (s.status === "ingame" && s.lastHuntMap && /^[A-Za-z0-9_-]{1,64}$/.test(s.lastHuntMap.id) &&
@@ -1041,7 +1047,8 @@ ipcMain.on("game:state", (e, s) => {
     saveSettings();
   }
   if (prev?.status !== s.status) {
-    logGame(`狀態：${s.status}`);
+    logGame(`狀態：${s.status}` + (s.status === "queue" && s.queue ? `（登入排隊：分流 ${typeof s.queue.line === "number" ? s.queue.line + 1 : "?"}，前方 ${s.queue.ahead} 人／共 ${s.queue.total} 人）` : ""));
+    if (s.status === "queue") notice("遊戲分流人滿在排隊，輪到時會自動進入，不用重新登入");
     if (s.status === "kicked") notice("在別的地方登入了，這邊被踢下線。要接回來請對我按右鍵「重新連線」");
     if (s.status === "ingame" && game.shown && game.autoShown) showGame(false);
     if (s.status === "ingame") {

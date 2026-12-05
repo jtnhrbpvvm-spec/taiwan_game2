@@ -28,7 +28,7 @@ async function switchGroup(group){
 for(const b of document.querySelectorAll("#teamGroups button"))b.onclick=()=>switchGroup(Number(b.dataset.group));
 
 function petLine(p) {
-  if (p.status !== "ingame") return `<span class="warn">${p.status === "login" || p.status === "expired" ? "還沒登入" : "連線中"}</span>`;
+  if (p.status !== "ingame") return `<span class="warn">${p.status === "login" || p.status === "expired" ? "還沒登入" : p.status === "queue" ? "登入排隊" : "連線中"}</span>`;
   const where = p.dead ? `<span class="bad">倒下中</span>` : p.town ? "在主城" : "在練功地圖";
   return `Lv.${p.level ?? "?"}・${where}${p.watching ? "・遊戲視窗開著" : ""}` +
     (p.party ? `・隊伍：${esc(p.party.leader)} 帶 ${p.party.members.length} 人${p.party.destination ? (p.party.here ? "（在隊伍房間）" : "（不在隊伍房間）") : ""}` : "") +

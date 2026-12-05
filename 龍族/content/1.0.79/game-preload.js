@@ -66,13 +66,18 @@ webFrame.executeJavaScript(`(() => {
   // 接著上次的房間：遊戲每 30 秒把「現在在哪個房間、自動戰鬥開著沒」存在 sessionStorage 的 idle:resumeRoom，
   // 重新整理網頁時 10 分鐘內會自動回去（遊戲程式 HT／UT）。但桌寵程式整個重開時 sessionStorage 就沒了，角色會回主城，
   // 所以另外抄一份到 localStorage（rajaPet:resumeRoom），載入時放回去；過期與否照遊戲自己的規則判斷。
+  // 分流（idle:line）也一樣只放在 sessionStorage：重開後會從分流 1 連、被轉到別的分流，就不算「原房重連」而要重新排登入隊（2026-12-05 實測）
   try {
-    const KEY = "idle:resumeRoom", COPY = "rajaPet:resumeRoom";
-    const saved = localStorage.getItem(COPY);
-    if (saved && !sessionStorage.getItem(KEY)) sessionStorage.setItem(KEY, saved);
+    const KEYS = [["idle:resumeRoom", "rajaPet:resumeRoom"], ["idle:line", "rajaPet:line"]];
+    for (const [KEY, COPY] of KEYS) {
+      const saved = localStorage.getItem(COPY);
+      if (saved && !sessionStorage.getItem(KEY)) sessionStorage.setItem(KEY, saved);
+    }
     setInterval(() => {
-      const v = sessionStorage.getItem(KEY);
-      if (v) localStorage.setItem(COPY, v);
+      for (const [KEY, COPY] of KEYS) {
+        const v = sessionStorage.getItem(KEY);
+        if (v) localStorage.setItem(COPY, v);
+      }
     }, 10000);
   } catch {}
 })();

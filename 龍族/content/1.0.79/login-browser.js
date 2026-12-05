@@ -140,7 +140,33 @@ function fillLogin(pid, username, password) {
   });
 }
 
-function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill }) {
+/**
+ * 排完登入隊、出現「選擇角色」後幫玩家按「開始」，進到遊戲後回報（tools/enter-game.ps1，同樣用 UI Automation）。
+ * onLine 收到腳本每一行：QUEUE、CHOOSE n、START 角色、INGAME、GONE、TIMEOUT、ERROR …
+ * 回傳 { stop() }。
+ */
+function watchEnterGame(pid, character, onLine) {
+  const script = path.join(__dirname, "tools", "enter-game.ps1").replace("app.asar", "app.asar.unpacked");
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ProcessId", String(pid)];
+  if (character) args.push("-Character", Buffer.from(String(character), "utf8").toString("base64"));
+  let ps;
+  try { ps = spawn("powershell.exe", args, { stdio: ["ignore", "pipe", "ignore"], windowsHide: true }); }
+  catch { return { stop() {} }; }
+  let buf = "";
+  ps.stdout.on("data", (d) => {
+    buf += d.toString("utf8");
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (line) { try { onLine(line); } catch {} }
+    }
+  });
+  ps.on("error", () => {});
+  return { stop() { try { ps.kill(); } catch {} } };
+}
+
+function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill, character, autoStart = true }) {
   const exe = findBrowser();
   if (!exe) return { promise: Promise.reject(new Error("找不到 Chrome 或 Edge")), cancel() {} };
   try { prepareLoginProfile(userDataDir); }
@@ -154,15 +180,33 @@ function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill 
     url,
   ], { stdio: "ignore", windowsHide: false });
   let cancelled = false;
+  const closeChrome = () => spawn("taskkill", ["/PID", String(proc.pid)], { stdio: "ignore", windowsHide: true });
+  // 排隊完自動按「開始」、進遊戲後自動關 Chrome 接手（使用者 2026-12-05：登入我來，排隊結束後讓桌寵按開始）
+  let closeTimer, queueLine;
+  const enter = autoStart && process.platform === "win32" ? watchEnterGame(proc.pid, character, (line) => {
+    if (cancelled) return;
+    if (line === "QUEUE") onStatus("Chrome 在登入排隊中：輪到時我會幫你按「開始」，進遊戲後自動關掉 Chrome 接到桌寵");
+    else if (line.startsWith("CHOOSE")) onStatus("這個帳號有好幾個角色：15 秒內可以在 Chrome 自己選角色按「開始」，沒選我就按第一個（停太久會被踢回排隊）");
+    else if (line.startsWith("LINE ")) { const n = Number(line.slice(5)); if (n >= 1 && n <= 16) queueLine = n; }
+    else if (line.startsWith("START ")) onStatus(`排到了，幫你按了「${line.slice(6)}」的開始`);
+    else if (line === "INGAME") {
+      onStatus("進到遊戲了，幫你關掉 Chrome 接到桌寵…");
+      // 遊戲進房後才非同步寫 idle:rememberedSession，多等幾秒再關
+      closeTimer = setTimeout(closeChrome, 5000);
+    }
+  }) : { stop() {} };
   const promise = new Promise((resolve, reject) => {
     proc.on("error", reject);
     proc.on("exit", async () => {
+      enter.stop(); clearTimeout(closeTimer);
       if (cancelled) return reject(new Error("取消了"));
       onStatus("讀取登入狀態中…");
       try {
         await sleep(1500); // 等瀏覽器把 Cookie 寫回硬碟
         const got = await readProfile(exe, userDataDir, origin);
         if (!got.cookies.length) throw new Error("沒有讀到登入資料，可能還沒登入就把視窗關掉了");
+        // 桌寵接手時連 Chrome 排到的同一個分流（遊戲的 idle:line 從 0 起算）：換分流會被當成新登入再排一次隊（2026-12-05 實測）
+        if (queueLine) got.session = { ...(got.session || {}), "idle:line": String(queueLine - 1) };
         resolve(got);
       } catch (e) {
         reject(e);
@@ -173,15 +217,16 @@ function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill 
     onStatus(`已開啟 Chrome，幫你填「${fill.username}」中…`);
     fillLogin(proc.pid, fill.username, fill.password).then((r) => {
       if (cancelled) return;
-      if (r === "OK") onStatus(`帳號密碼填好了：請在 Chrome 勾人機驗證、按「登入」，進到遊戲後關掉 Chrome（或對我按右鍵「登入好了」）`);
+      if (r === "OK") onStatus(`帳號密碼填好了：請在 Chrome 勾人機驗證、按「登入」；之後排隊、按「開始」、關 Chrome 我來`);
       else if (r === "NOFORM") onStatus("Chrome 裡沒有出現登入畫面（可能已經登入了）：確認是要掛機的帳號後，關掉 Chrome（或對我按右鍵「登入好了」）");
       else onStatus(`沒辦法幫你填（${r.replace(/^ERROR\s*/, "")}），請自己輸入帳號密碼登入，進到遊戲後關掉 Chrome`);
     });
-  } else onStatus("已開啟 Chrome：登入要掛機的帳號（要換帳號就先在遊戲裡登出），進到遊戲後把這個 Chrome 視窗關掉");
+  } else onStatus("已開啟 Chrome：登入要掛機的帳號（要換帳號就先在遊戲裡登出）；排隊、按「開始」、關 Chrome 我來");
   return {
     promise,
     cancel() {
       cancelled = true;
+      enter.stop(); clearTimeout(closeTimer);
       proc.kill();
     },
     /** 玩家說登入好了：幫他把 Chrome 正常關掉（不是強制結束，Cookie 才會寫回硬碟），之後照關視窗的流程接手。 */
@@ -192,4 +237,4 @@ function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill 
   };
 }
 
-module.exports = { loginWithBrowser, findBrowser, readProfile, fillLogin };
+module.exports = { loginWithBrowser, findBrowser, readProfile, fillLogin, watchEnterGame };
