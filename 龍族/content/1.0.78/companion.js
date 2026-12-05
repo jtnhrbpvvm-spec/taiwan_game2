@@ -996,9 +996,13 @@ function describe(s) {
   };
 }
 
+// 離線（沒在遊戲裡）時穿遊戲最強的一套（基果雷德戰鎧、頭戰盔、之槍、之盾＋鬥地主披風），全身強化到頂發七彩光；
+// 性別每隻桌寵開起來時隨機決定一次，之後離線都用同一個（使用者 2026-12-05）。
+const OFFLINE_GEAR = [8230, 8242, 6408, 8227, 8323];
+let offlineSex = Math.random() < 0.5 ? 0 : 1;
 function lookOf(s) {
   const c = s?.character;
-  if (!c) return undefined;
+  if (!c || s.status !== "ingame") return { sex: offlineSex, gear: OFFLINE_GEAR, colors: null, offline: true };
   const sex = s.sex === 0 || s.sex === 1 ? s.sex : c.gender === 0 ? 0 : 1;
   return { sex, gear: s.gear ?? [0, 0, 0, 0, 0], colors: s.colors ?? null };
 }
@@ -1114,7 +1118,10 @@ const assetFetches = new Map();
 async function getAsset(rel, bundled = false) {
   if (typeof rel !== "string" || !ASSET_RE.test(rel)) throw new Error("bad asset path");
   // 預設套裝隨小檔附上，首次啟動及離線時不必向遊戲下載；玩家外觀仍使用原快取。
-  if (bundled === true) return fs.readFileSync(path.join(__dirname, "pet", "default", ...rel.slice("assets/".length).split("/")));
+  // 內附沒有的（例如另一個性別、換了裝備）就照一般方式向遊戲站抓、存快取。
+  if (bundled === true) {
+    try { return fs.readFileSync(path.join(__dirname, "pet", "default", ...rel.slice("assets/".length).split("/"))); } catch {}
+  }
   const file = path.join(app.getPath("userData"), "assets", ...rel.split("/"));
   try {
     const st = fs.statSync(file);

@@ -1,0 +1,48 @@
+龍族桌寵 1.0.78 小檔更新（Windows）＋ APK 1.0.78（Android，versionCode 7）
+
+遊戲改版檢查（遊戲 正式版 v1.3.4238）
+- 遊戲檔案：boot-TP12mKxN.js、session-CRFEnXHx.js、game-data-jqDmxolq.js 等（從 /sw.js 預快取清單取得檔名）。
+- 桌機 game-patch 的 111 個接點、安卓 patch-finders.json 75 條全部對得上，不用改。
+- 紙娃娃資料（art.json）：紙娃娃對照、圖層順序、動作格表、物品名稱都跟現有的一樣，不用改。
+- 登入：遊戲把 localStorage／sessionStorage 的鍵名改成加密字串表（明碼搜尋找不到），解開後還是 idle:token、idle:sessionScope、
+  idle:rememberedSession{scope,characterId}、idle:profileLogin{id,username}，格式沒變；遊戲自己也會「接手上次登入」，
+  另外多了 Web Locks「idle:acct:<scope>」檢查同一瀏覽器有沒有別的分頁在用（每隻桌寵各自一個 partition，不受影響）和 idle:tabKicked。
+  桌寵 game-preload.js 的接回登入方式仍相容，沒改。沒有實機登入驗證。
+- 小百科資料（codex-data.js）從 release-v1.3.3793 重建成 v1.3.4238：新增 10 件裝備（撞鐘銅扣、骨哨指環、爐心指環、典獄長印戒、
+  超嫩新手背包、菜鳥也有風、小龍試飛中、山谷借我披一下、逆風也能飛、神龍王燼翼），23 件數值變動（克拉德美索／基果雷德套防禦提高、
+  獵戶的缺齒說明），稱號 130 → 572 個，新道具名稱（時裝券、變性藥水、舉白旗叛國、三種神秘寶盒）。
+  小百科「取得方式」新增遊戲的「野外掉落」（整張地圖的怪 1% 掉落）。網頁版小百科一起更新。
+- 建置工具（桌面 龍族桌寵\tools\build-codex.mjs、build-sources.cjs）改成同時讀 boot＋session（遊戲拆檔後原本找不到「職業建議比例」與
+  「如何取得」），舊版留 .bak-1205。
+
+新功能（使用者要求）
+1. 離線（沒在遊戲裡：未登入、斷線、被踢、回城掛生產關掉後）的桌寵穿遊戲最強的一套：基果雷德戰鎧、基果雷德頭戰盔、基果雷德之槍、
+   基果雷德之盾、鬥地主披風（Lv121 最高階、同部位數值最高、有紙娃娃圖的）。在遊戲裡仍照角色實際外觀。
+2. 離線套裝發七彩光：照遊戲「強化到頂」披風彩虹色（遊戲 Zx 色表 6 色、36 格一輪）做身後彩虹光暈、裝備變色亮光、身邊往上飄的星光。
+   原本離線時整隻變灰的效果拿掉（離線看名牌「（離線）」）。
+3. 離線性別隨機：每隻桌寵開起來時隨機男或女，之後離線都用同一個。
+4. 兩個性別的離線套裝圖都附在小檔（pet/default，約 6.4 MB）與 APK（assets/pet-default）裡，沒網路也能顯示；
+   缺圖時女角退回男角、男角缺槍退回基果雷德之劍，不會半裸。
+5. 安卓：Doll.kt（glow 遮罩、缺圖退回、APK 內附圖）、PetView.kt（彩虹光暈／亮光／星光）、GameService.kt（離線判斷、每隻隨機性別；
+   還不知道角色時不再是沒穿裝備的男角）。
+
+修正：啟動次數統計一次都沒記到（使用者回報）
+- main.js countStartup 用 Node https 送 GoatCounter 時沒帶 User-Agent，GoatCounter 當成機器人丟掉；統計網站上「程式／龍族桌寵／啟動」從來沒出現。
+  D2 電腦版同樣寫法但有帶瀏覽器 User-Agent，所以有記到（11 月起 12,737 次）。
+- 改成帶瀏覽器 User-Agent（後面加 RajaPet/版號）＋ Accept-Language，逾時 5 → 10 秒。
+- 驗證：同樣的請求送到「程式／龍族桌寵／測試」，統計網站當天就看到 1 次（Chrome／Windows／台灣）。正式的「啟動」路徑要等使用者更新到 1.0.78 開桌寵後才會出現。
+- 安卓 APK 新增啟動統計（GameService.countStartup，路徑「程式／龍族桌寵／安卓啟動」，帶手機瀏覽器 User-Agent；debug 版不算）。
+  模擬器跑正式版：logcat「startup count 200」，統計網站當天看到 1 次（這 1 次是測試）。
+
+驗證
+- Electron 假 petApi 截圖：男、女都由內附圖組出、拿槍、彩虹光暈與星光正常；模擬抓不到圖時女角退回男角＋劍。
+- 模擬器（APK debug，同正式金鑰）：兩隻桌寵（一男一女）離線發七彩光；刪掉 game-assets 快取並關網路後重開，仍用 APK 內附圖顯示。
+- tools 測試：test-boss-approach、test-boss-auto、test-boss-target、test-combos、test-crowd、test-dodge、test-hidden-game、
+  test-login-password-prompt、test-mage-target-step、test-offline-life、test-team-map-apply、test-team-regression、
+  test-worldboss-follow 全部通過；verify-content 通過。
+
+限制
+- 沒有在使用者電腦的真桌寵上實機跑、沒有實機登入；實體手機沒裝過。
+- 新的背部欄位（翅膀，例如神龍王燼翼）遊戲用另一套圖畫，桌寵沒有它的紙娃娃圖，所以披風用鬥地主披風。
+- 遊戲把強化 +16～+20 畫成金色電光光環；這次照使用者要的「七彩」做彩虹光，不是一比一照抄。
+- 本次只放小檔＋APK，無 EXE／壓縮檔；尚未 commit／push。

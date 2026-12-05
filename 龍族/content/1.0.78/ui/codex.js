@@ -142,7 +142,7 @@ function sourceKinds(it) {
   const k = [];
   if (s.shop) k.push("shop");
   if (s.craft) k.push("craft");
-  if (s.drops || s.pelts) k.push("drop");
+  if (s.drops || s.pelts || s.wild) k.push("drop");
   if (s.unique) k.push("unique");
   if (s.worldBoss) k.push("worldBoss");
   if (s.gather) k.push("gather");
@@ -158,6 +158,8 @@ function sourceBlock(it) {
   if (s.unique) li.push(`<b>獨特裝備掉落</b>：${esc(s.unique)}`);
   if (s.gather) li.push(`<b>採集</b>：在主城帶著工具掛「${esc(s.gather.name)}」，技能 Lv ${s.gather.level} 以上採得到。`);
   if (s.craft) li.push(`<b>製作</b>：生活→製作→${esc(s.craft.skill)}（Lv ${s.craft.min} 起），材料：${s.craft.materials.map(([n, a]) => `${esc(n)}×${a}`).join("、")}。`);
+  // 遊戲 v1.3.4238 新增：整張野外地圖的怪都可能掉（基本機率 1%）
+  if (s.wild) li.push(`<b>野外掉落</b>：${esc(s.wild)}的怪物有機會掉落，基本機率 1%。`);
   if (s.pelts) li.push(`<b>打怪掉落（皮、毛、羽毛）</b>：${s.pelts.map(esc).join("、")}`);
   if (s.drops) {
     // 桌寵裡：地圖、怪物可以點，開組隊練功頁帶入（網頁版沒有桌寵，只顯示字）

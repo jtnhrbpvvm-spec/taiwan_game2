@@ -18,7 +18,9 @@ function countStartup() {
     url.searchParams.set("t", "程式：龍族桌寵啟動");
     url.searchParams.set("e", "true");
     url.searchParams.set("rnd", Math.random().toString(36).slice(2));
-    const request = require("https").get(url, { timeout: 5000 }, response => response.resume());
+    // GoatCounter 會把沒有瀏覽器 User-Agent 的請求當機器人丟掉（1.0.77 以前一次都沒記到）；照 D2 電腦版的寫法帶上。
+    const headers = { "User-Agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome || "130.0"} Safari/537.36 RajaPet/${app.getVersion()}`, "Accept-Language": "zh-TW,zh;q=0.9" };
+    const request = require("https").get(url, { timeout: 10000, headers }, response => response.resume());
     request.on("timeout", () => request.destroy());
     request.on("error", () => {}); // 離線或計數服務失敗不影響啟動。
     request.on("socket", socket => socket.unref());

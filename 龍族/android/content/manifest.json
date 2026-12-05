@@ -1,5 +1,5 @@
 {
-  "version": "1.0.77",
+  "version": "1.0.78",
   "shell": 1,
   "files": [
     {
@@ -9,8 +9,8 @@
     },
     {
       "path": "codex-data.js",
-      "size": 577384,
-      "sha256": "5f9ebc0419e4476e75585d40e61de16febd0dc04966d9260338f0675d87c44c3"
+      "size": 651001,
+      "sha256": "6c74b9dd301929a9347d8258536bc6d28f3c40ef1257dfbf3b6aeb91d302f07d"
     },
     {
       "path": "game-hook.js",
