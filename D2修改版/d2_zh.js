@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261130.3';
+const D2ZH_GAME_BUILD = '20261205.2';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V75';
+const D2ZH_VERSION = 'V76';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,68 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261205.2
+"Crafted helms with All Skills made before the Christmas update no longer read \"Not legit\"": "聖誕節更新前打造、帶有所有技能的頭盔，不會再顯示「不合規」",
+"Krampus's Horns now gives +4 to All Skills, and crafted helms keep up to +3": "坎卜斯之角改成所有技能 +4，打造的頭盔仍然最多 +3",
+// 20261205.1
+"Christmas comes to the Rogue Encampment from 6 December to 1 January, with falling snow and a lit tree by the waypoint": "12 月 6 日到 1 月 1 日，羅格營地迎來聖誕節：雪花飄落，傳送點旁還有一棵點亮的聖誕樹",
+"During the event Krampus can attack once in each run, and killing him gets back one of the 12 presents he stole from the Rogues": "活動期間坎卜斯每一局可能來襲一次，擊殺他可以奪回他從羅格那裡偷走的 12 件禮物之一",
+"Bring all 12 presents to the Christmas tree in camp to get Krampus's Horns, a unique helm with +3 to All Skills": "把 12 件禮物全部帶到營地的聖誕樹，可以獲得坎卜斯之角：所有技能 +3 的獨特頭盔",
+"Click the Christmas tree once a day for a free present, like Burning Essences of Terror, a rare jewel, a skill charm or The Stone of Jordan": "每天可以點一次聖誕樹領免費禮物，例如燃燒的恐懼精華、稀有珠寶、技能護符或喬丹之石",
+"A new hireling, the Frost Grump, can be hired from Kashya during the event, and once hired he stays after it ends": "活動期間可以向卡夏僱用新傭兵「冰霜暴躁怪」，僱用後活動結束他也會留下",
+"Undo and Clean at Charsi's Forge now work right away, with no half-second wait after a temper or between their two clicks": "恰西熔爐的復原和清除現在立即生效，淬鍊後或兩次點擊之間不用再等半秒",
+// 20261204.1
+"In Tools of the Trade the pick now names, under your item, the lines that can't come any more": "工欲善其事的選擇畫面會在你的物品下方列出之後不會再出現的能力",
+"Tools of the Trade's first pick deals a Ring or an Amulet half as often again as any other base, for every class": "工欲善其事的第一次選擇中，戒指或護身符出現的機率是其他底材的 1.5 倍（所有職業都一樣）",
+"The loot filter's new CHASED JEWELS switch picks up every jewel with Skill Damage, Enemy Resistance, Attack Speed or Enhanced Damage": "物品過濾新增「拾取好詞綴珠寶」開關：帶有技能傷害、敵人抗性、攻擊速度或增強傷害的珠寶一律撿起",
+"Enchant, Fade, Mark of the Bear and the other spells your gear casts on your hero now show by the life globe, with the seconds left": "裝備對英雄施放的附魔、能量消解、熊之印記等法術，現在會顯示在生命球旁並標出剩餘秒數",
+"The character screen's Offense page says the level each aura, skill and charge from your gear works at, under From your gear": "角色畫面的攻擊頁新增「來自裝備」，列出裝備給的每個靈氣、技能和充能實際生效的等級",
+"A failed Hellforge no longer uses it up, so an item tempered back to its cap can try again until its tempers double": "地獄熔爐失敗不會再用掉機會：物品重新淬鍊到上限後可以再試，直到淬鍊加倍為止",
+"Items whose Hellforge failed before this update can go to the Hellforge again once tempered back to their cap": "這次更新前地獄熔爐失敗的物品，重新淬鍊到上限後也可以再進地獄熔爐",
+"Charsi's Forge counts a crafted item's sockets and Cannot Be Frozen as lines toward its tempers, so 4 lines with both reach 10 tempers": "恰西的熔爐會把打造物品的凹槽和無法冰凍也算進淬鍊上限的能力行數，所以 4 條能力加上這兩項可以淬鍊到 10 次",
+"Online, the Craft Again portal opens where The Smith falls once your crafted item is yours, as it does offline": "線上遊戲中，打造的物品到手後，鐵匠倒下處也會開啟「再次打造」傳送門，和離線一樣",
+"The website's leaderboard now opens on each class's top 20 players, ranked by deepest Terror tier and then time": "網站排行榜一打開會先顯示各職業前 20 名玩家，依最深的恐懼層排名，同層再比時間",
+"Online, Tools of the Trade's pick no longer shows out-of-date cards, so Charsi hands over the item you built": "線上遊戲中，工欲善其事的選擇不會再顯示過期的卡片，恰西交給你的就是你打造的物品",
+"A Pandemonium level counts as done only once its uber falls, so a death there no longer keeps the next key sets from opening it": "混沌關卡要等超級首領倒下才算完成，所以在那裡死亡後，之後的鑰匙組仍然可以開啟它",
+"The Rogue Scout mercenary casts Inner Sight again on any shot, as in Diablo II, and its mark shows over each monster it holds": "羅格斥候傭兵跟暗黑破壞神 II 一樣，每次射擊都可能重新施放內視，受影響的怪物頭上會顯示標記",
+"Mind Blast's Compel now gathers the monsters around your hero at your hero's feet, not in a pile where the blast landed": "心靈爆震的「強迫」會把英雄周圍的怪物聚到英雄腳下，不會再堆在爆震落下的地方",
+"Monsters blinded by Dim Vision, Cloak of Shadows or gear mill about where they were blinded, as in Diablo II, instead of wandering off": "被微暗靈視、魔影斗篷或裝備致盲的怪物會跟暗黑破壞神 II 一樣在原處附近徘徊，不會走開",
+"Online, the camp now says why your changes there come undone while a run is under way on another device or tab": "線上遊戲中，另一台裝置或分頁正在進行一局時，營地會說明你在營地的變更為什麼被復原",
+"Possessed champions now take curses, Battle Cry and Inner Sight like any other champion": "被附身的冠軍怪現在也會跟其他冠軍怪一樣受到詛咒、戰嗥和內視影響",
+"In Tools of the Trade, each wave's end now drops more Festering and Charged Essences, 28% each by the seventh wave": "工欲善其事每一波結束時會掉更多潰爛的毀滅精華和充能的憎恨精華，到第七波各 28%",
+"In Tools of the Trade, The Smith's essences now grow with the waves your hero played, his Festering sure only after all seven": "工欲善其事中，鐵匠掉的精華會隨英雄打過的波數增加，七波全打完才一定掉潰爛的毀滅精華",
+"When a temper lands at Charsi's Forge, the anvil now says that Undo can take it back and how many essences that costs": "在恰西的熔爐淬鍊成功時，鐵砧會提示可以用復原收回，以及要花幾個精華",
+"With a holy aura, Dream's too, Enchant or Fire Claws, a weapon base with more damage now always hits harder": "有神聖靈氣（包括夢境的）、附魔或焰爪時，傷害較高的武器底材現在一定打得比較重",
+"Gear's +3 to Glacial Spike, and any +skill to a skill you evolved, now casts that skill beside the evolution as in Diablo II": "裝備的 +3 冰尖柱，以及任何加到你已進化技能的 +技能，現在會跟暗黑破壞神 II 一樣，在進化技能之外另外施放該技能",
+"Charsi's Forge greys its buttons for the half second after a temper when a click does nothing, so you can see why it didn't take": "淬鍊後點擊沒有作用的那半秒內，恰西的熔爐會把按鈕變灰，讓你知道為什麼沒反應",
+"Online runs where you used Larzuk's Essence from its count beside the keys to socket an item are no longer refused": "線上遊戲中用鑰匙旁的拉蘇克的精華幫物品打洞，紀錄不會再被拒收",
+"At Uber Tristram's end, the Town Portal and the red portals no longer open on top of each other with their names overlapping": "超級崔斯特姆結束時，城鎮傳送門和紅色傳送門不會再開在同一處、名稱疊在一起",
+"Online, places on the boards that waited behind an earlier run now show": "線上遊戲中，排在較早一局後面等待的排行榜名次現在會顯示",
+// 20261203.1
+"An item’s +skill line now says in grey which evolution your hero holds it raises, as “(raises Blizzard)” under +3 to Glacial Spike": "物品的 +技能能力下方會用灰字標出它提升的是英雄已進化的哪個技能，例如 +3 冰尖柱下方的「（提升暴風雪）」",
+"In Tools of the Trade different lines can share an item, like +2 Blizzard and +3 Glacial Spike or two skill trees, never one line twice": "工欲善其事中，不同的能力可以在同一件物品上並存，例如 +2 暴風雪和 +3 冰尖柱，或兩個技能系，但同一條能力不會出現兩次",
+"Gheed's gamble offers Barbarian helms to the Barbarian and Druid pelts to the Druid, so both can gamble their own head slot": "基德的賭博會賣野蠻人頭盔給野蠻人、德魯伊毛皮給德魯伊，兩個職業都能賭自己的頭部裝備",
+"In The Siege, the skills and passives you hold, beside the boon cards, show what they do when you hover them": "圍城中，恩賜卡片旁你已有的技能和被動，滑鼠停上去會顯示效果",
+"Charsi's Tools of the Trade now offers quivers as a base, Arrows and Bolts for the Amazon, with the affixes a dropped quiver rolls": "恰西的工欲善其事現在也提供箭筒當底材（亞馬遜的箭矢和彈矢），能力跟掉落的箭筒一樣",
+"Your hero is chilled, never frozen in place, by the freezing attacks of Diablo and the Summoner, as in Diablo II": "迪亞布羅和召喚者的冰凍攻擊只會讓英雄冰冷減速，不會再凍在原地，跟暗黑破壞神 II 一樣",
+"Online runs where you pressed Charsi's Imbue several times in a row are no longer refused": "線上遊戲中連按好幾次恰西的灌注，紀錄不會再被拒收",
+"Charsi's Forge no longer tempers twice when you click again while the server is slow to answer": "伺服器回應慢時再點一次，恰西的熔爐不會再淬鍊兩次",
+"A big save from the website's save page now imports into the desktop app instead of being refused as too long": "網站存檔頁匯出的大型存檔現在可以匯入電腦版，不會再因為太長被拒絕",
+"Online Terror clears reach the Ladder again when your mercenary's gear lifts his skills past level 99": "傭兵的裝備讓他的技能超過 99 級時，線上恐懼層的通關紀錄恢復可以上天梯",
+"Your Hardcore hero is no longer left waiting after an online run's start that was slow to answer": "線上一局開始時伺服器回應慢，專家模式英雄不會再一直卡在等待中",
+"An item put on Charsi's anvil with no room anywhere to put it back now stays in your hand, instead of going out of sight": "放到恰西鐵砧上的物品如果沒有任何空位可以放回，現在會留在手上，不會消失不見",
+"In Tools of the Trade, the gear on the floor when The Smith falls now goes into your bag as he dies": "工欲善其事中，鐵匠倒下時地上的裝備會在他死亡時直接放進背包",
+"In Tools of the Trade, monsters killed after The Smith falls no longer drop loot you can't pick up": "工欲善其事中，鐵匠倒下後擊殺的怪物不會再掉出撿不起來的物品",
+"Charsi's window no longer opens by itself during an online Terror tier, which got honest runs refused": "線上恐懼層中恰西的視窗不會再自己打開（以前會讓正當的紀錄被拒收）",
+"With Dream's Holy Shock or another holy aura, an ethereal weapon or a damage charm no longer lowers your damage": "有夢境的神聖衝擊或其他神聖靈氣時，無形武器或 +傷害的護符不會再讓傷害變低",
+"Tempering Metamorphosis's Mark of the Bear or Mark of the Wolf at Charsi's Forge now makes the mark stronger": "在恰西的熔爐淬鍊變形的熊之印記或狼之印記，現在會讓印記變強",
+"In The Siege, a monster that stays out of sight is brought into view after 10 seconds, so it no longer holds back the next wave": "圍城中一直待在畫面外的怪物，10 秒後會被帶進畫面，不會再卡住下一波",
+"The Siege's gate no longer falls while your hero is still looking for monsters scattered out of sight": "英雄還在找散落畫面外的怪物時，圍城的城門不會再被攻破",
+"On the Ladder in the camp's book, the II tab on a hero's gear now shows that hero's second weapon set": "營地排行榜書的天梯中，英雄裝備的 II 分頁現在會顯示該英雄的第二武器組",
+"The character screen shows your Damage Reduced past the 50% cap too, so you can see what a Terror tier's 75% cap counts": "角色畫面也會顯示超過 50% 上限的傷害減免，讓你看出恐懼層 75% 上限算到多少",
+"The Siege's end screen says plainly why the gate fell, and its waypoint hover says what ends a run": "圍城結束畫面會清楚說明城門為什麼被攻破，傳送點的說明也會寫出什麼情況會結束這一局",
+"The Siege's Auto-pick takes Teleport only when the hand holds no other card": "圍城的自動選擇只在沒有其他卡片可選時才會選傳送",
+"Slaying the Cow King behind one of The Siege's red portals now completes Cain's quest The Cow Tier": "在圍城紅色傳送門後打倒奶牛之王，現在也會完成凱恩的任務「奶牛層」",
 // 20261130.3
 "Charsi's Tools of the Trade now crafts rings and amulets too, with up to six lines like any other base": "恰西的工欲善其事現在也能打造戒指和護身符，跟其他底材一樣最多六條能力",
 "Terror tiers drop items and gold all run again, from monsters, elites' chests and barrels, and the treasure thief comes there again": "恐懼層恢復整場都會掉落物品和金幣（怪物、精英的寶箱和木桶），寶物盜賊也會再次出現",
@@ -2429,7 +2491,8 @@ const it = d2gameFindItem(this.save, this.anvil);
 if (it) {
 const t = {};
 for (const [k, n] of Object.entries(t0)) t[k] = Math.min(n * 2, 1e5);
-this.changeGear(cls, () => { it.forge = { ...(it.forge || {}), t, hf: 1 }; });
+// 20261204.1 起成功＝hf:1＋g:1（只有 hf 沒有 g＝失敗過，回到上限可再試）
+this.changeGear(cls, () => { it.forge = { ...(it.forge || {}), t, hf: 1, g: 1 }; });
 return { ...r, text: 'All tempers doubled', color: 'gold' };
 }
 }
@@ -2492,10 +2555,13 @@ const D2IE_SLOT = { weapon: '武器', shield: '副手', helm: '頭盔', head: '�
 // 每件裝備的強化總數上限（20261120.1 起）：每一行可淬鍊的能力 2 次、最多 10 次；地獄熔爐成功過（hf）加倍。
 // 超過上限的部分遊戲讀檔時會削掉並退精華，所以照遊戲鐵砧畫面的 cap；讀不到就用同樣的公式算。
 const D2IE_TEMPER_MAX = 10;
+// 地獄熔爐成功過：20261204.1 起看 g（hf 單獨＝失敗過）；舊存檔只有 hf 的由遊戲讀檔時補 g
+const d2ieHellforged = item => !!(item && item.forge && item.forge.g);
 function d2ieTemperCap(item, lines) {
 let cap = null;
-try { const v = D2EC.api.anvilLines(item, 0, d2ieLevel(), 1); if (v && typeof v.cap === 'number') cap = v.cap; } catch (_) { /* 用公式 */ }
-if (cap === null) cap = Math.min(D2IE_TEMPER_MAX, 2 * (lines || []).filter(l => l.key).reduce((a, l) => a + (l.rolls || 1), 0)) * (item.forge && item.forge.hf ? 2 : 1);
+// 20261204.1 起鐵砧畫面的 cap 是未加倍的上限；熔爐成功過的照遊戲讀檔規則最多 2 倍（上限 20）
+try { const v = D2EC.api.anvilLines(item, 0, d2ieLevel(), 1); if (v && typeof v.cap === 'number') cap = d2ieHellforged(item) ? Math.min(v.cap * 2, 2 * D2IE_TEMPER_MAX) : v.cap; } catch (_) { /* 用公式 */ }
+if (cap === null) cap = Math.min(D2IE_TEMPER_MAX, 2 * (lines || []).filter(l => l.key).reduce((a, l) => a + (l.rolls || 1), 0)) * (d2ieHellforged(item) ? 2 : 1);
 return cap;
 }
 function d2ieGame() {
@@ -2660,7 +2726,7 @@ if (!ok) { d2ieMsg('找不到遊戲資料，沒有套用', true); return; }
 d2ieSelect(item);
 d2ieMsg(clear ? '已清除所有強化' : '已套用強化');
 };
-out.push(d2edEl('p', { class: 'd2ec-range', style: 'margin: 4px 0' }, `數量型能力每強化一次 +40%（至少 +1），技能等級每次 +1 級。這件最多 ${cap} 次（每一行 2 次、最多 10 次${item.forge && item.forge.hf ? '，經過地獄熔爐加倍' : ''}），跟恰西鐵砧的上限一樣。`),
+out.push(d2edEl('p', { class: 'd2ec-range', style: 'margin: 4px 0' }, `數量型能力每強化一次 +40%（至少 +1），技能等級每次 +1 級。這件最多 ${cap} 次（每一行 2 次、最多 10 次${d2ieHellforged(item) ? '，經過地獄熔爐加倍' : ''}），跟恰西鐵砧的上限一樣。`),
 d2edEl('p', { class: 'd2ec-range', style: 'margin: 4px 0' }, '用這裡改過強化的裝備，之後再放上恰西的鐵砧時，遊戲會改回鐵砧伺服器上的紀錄。'),
 d2edEl('div', { class: 'd2ed-row', style: 'margin: 6px 0' },
 d2edEl('button', { type: 'button', class: 'd2ec-ok', onclick: () => apply(false) }, '套用強化'),
@@ -2979,7 +3045,8 @@ make: {},
 // 工欲善其事（打造）：依配方產生物品、底材的能力表、職業可打造的底材。後兩個要靠新版主程序補匯出（ecExports 6），找不到就沒有「打造」分頁
 craftMake: find((s, f) => f.length === 5 && s.includes('rarity:`crafted`') && s.includes('craft:{lines:')),
 craftLines: find((s, f) => f.length === 2 && /return\[\];let \w[\w$]*=[\w$]+\([\w$]+,[\w$]+\)\.map\([\w$]+\)\.filter\(/.test(s) && s.includes('`sockets`')),
-craftBases: find((s, f) => f.length === 1 && /\.type!==`quiver`&&/.test(s) && s.includes('new Set')),
+// 20261203.1 起不再排除箭袋（另外加 Arrows／Bolts）
+craftBases: find((s, f) => f.length === 1 && s.includes('return[...new Set([...') && /\.map\([\w$]+=>[\w$]+\[1\]\)\.filter\(/.test(s)),
 // 掉落產生器（物品表、等級、…）：用來收集底材可能出現的隨機職業技能（staff）和底材自帶屬性（auto）。找不到就不提供這兩個選項
 rollers: fns.filter(([f, s]) => f.length === 4 && (/\?`rare`:`magic`/.test(s) || /\.get\(\w+\.base\),`rare`,/.test(s))).map(([f]) => f),
 };
@@ -3008,7 +3075,8 @@ if (plain.length) api.cats.splice(charmCat ? api.cats.indexOf(charmCat) + 1 : ap
 if (api.craftMake && api.craftLines && api.craftBases) {
 const by = new Map();
 for (const cls of D2EC_CRAFT_CLS) { try { for (const base of api.craftBases(cls)) { if (!by.has(base)) by.set(base, []); by.get(base).push(cls); } } catch (_) { /* 這個職業沒有就跳過 */ } }
-const list = [...by].filter(([base]) => tbl.bases[base]).map(([base, classes]) => ({ name: base, base, rarity: 'crafted', classes, lvl: 0 }));
+// 箭矢／彈矢（20261203.1 起可打造）不在 bases 表，用 baseInfo 認
+const list = [...by].filter(([base]) => tbl.bases[base] || api.baseInfo({ base })).map(([base, classes]) => ({ name: base, base, rarity: 'crafted', classes, lvl: 0 }));
 list.sort((a, b) => D2EC_CRAFT_JEWEL.includes(b.base) - D2EC_CRAFT_JEWEL.includes(a.base));   // 戒指、護身符排最前面
 if (list.length) { const at = api.cats.findIndex(c => c.id === 'bases'); api.cats.splice(at >= 0 ? at + 1 : api.cats.length, 0, { id: 'crafted', label: '打造', uniques: list }); }
 }
@@ -3347,7 +3415,12 @@ const D2EC_CRAFT_TIER = ['普通', '魔法', '稀有', '獨特'];
 const D2EC_CRAFT_JEWEL = ['Ring', 'Amulet'];   // 遊戲 20261130.3 起戒指、護身符也能打造
 const D2EC_CRAFT_CLS = ['amazon', 'assassin', 'barbarian', 'druid', 'necromancer', 'paladin', 'sorceress'];
 const D2EC_CRAFT_CLS_ZH = { amazon: '亞馬遜', assassin: '刺客', barbarian: '野蠻人', druid: '德魯伊', necromancer: '死靈法師', paladin: '聖騎士', sorceress: '女巫' };
-const d2ecCraftKeys = l => [l.group, ...l.stats.map(s => 'd:' + s.stat)];
+// 20261203.1 起互斥鍵改成「d:stat|param」：+2 暴風雪和 +3 冰尖柱、兩個技能系可以並存，同一條能力不能兩次。
+// 舊版遊戲的專屬能力 group 是「d:stat」（沒有 |），照舊規則只看 stat。
+const d2ecCraftKeys = l => {
+const old = /^d:[^|]*$/.test(l.group || '');
+return [l.group, ...l.stats.map(s => old ? 'd:' + s.stat : `d:${s.stat}|${s.param ?? ''}`)];
+};
 function d2ecCraftMake(sel, lines, seed) {
 const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 try { return D2EC.api.craftMake(sel.base, sel.cls, { lines, seed: seed >>> 0 }, id, D2EC_CRAFT_LEVEL); } catch (_) { return null; }
@@ -3552,7 +3625,7 @@ const t = d2edEl('button', { type: 'button', onclick: () => { D2EC.cat = c.id; s
 t._id = c.id;
 tabs.append(t);
 }
-if (!api.craftLines && window.__D2ZH_DESKTOP && (window.__D2ZH_DESKTOP.ecExports || 0) < 6) tabs.append(d2edEl('button', { type: 'button', disabled: '', title: '電腦版主程序更新後要完全關閉遊戲再開一次' }, '打造（重開遊戲後可用）'));
+if ((!api.craftLines || !api.craftBases) && window.__D2ZH_DESKTOP && (window.__D2ZH_DESKTOP.ecExports || 0) < 7) tabs.append(d2edEl('button', { type: 'button', disabled: '', title: '電腦版主程序更新後要完全關閉遊戲再開一次' }, '打造（重開遊戲後可用）'));
 picker.append(d2edEl('div', { class: 'd2ec-head' }, d2edEl('b', {}, '獨特物品'), d2edEl('span', { class: 'd2ec-grow' }), d2edEl('button', { type: 'button', class: 'd2ec-x', 'aria-label': '關閉', onclick: () => picker.remove() }, '×')), tabs, slots);
 overlay.append(picker);
 show();
@@ -3825,6 +3898,9 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V76', date: '2026-12-05', game: '遊戲 20261205.2', items: [
+'翻譯遊戲 20261203.1～20261205.2 新增的文字：聖誕節活動（坎卜斯、被偷走的禮物、聖誕樹、新傭兵冰霜暴躁怪、坎卜斯之角）、角色畫面的「來自裝備」、物品過濾的「拾取好詞綴珠寶」、地獄熔爐失敗後可再試、圍城說明，以及這次的更新紀錄',
+'功能優化'] },
 { ver: 'V75', date: '2026-12-02', game: '遊戲 20261130.3', items: [
 '翻譯遊戲 20261130.3 新增的文字：圍城的自動選擇，以及這次的更新紀錄',
 '修正裝備能力漏翻：每次擊殺回復法力、依角色等級吸收冰寒傷害、復活為歸來者、傷害加深；「每級」與「每次命中」的能力語序改通順',
@@ -4467,6 +4543,48 @@ prefix: { Beast: '野獸', Eagle: '老鷹', Raven: '渡鴉', Viper: '蝮蛇', Gh
 suffix: { Bite: '咬', Scratch: '抓', Scalpel: '小刀', Fang: '尖牙', Gutter: '血槽', Thirst: '渴望', Razor: '剃刀', Scythe: '鐮刀', Edge: '刃', Saw: '鋸', Splitter: '劈裂者', Cleaver: '切肉刀', Sever: '斷裂者', Sunder: '撕碎者', Rend: '撕裂', Mangler: '亂砍者', Slayer: '屠殺者', Reaver: '強奪者', Spawn: '子嗣', Gnash: '咬牙', Star: '星', Blow: '重擊', Smasher: '擊碎者', Bane: '剋星', Crusher: '壓碎者', Breaker: '破壞者', Grinder: '研磨者', Crack: '破裂', Mallet: '木槌', Knell: '喪鐘', Lance: '長槍', Spike: '釘', Impaler: '刺穿者', Skewer: '串列者', Prod: '戳刺', Scourge: '鞭', Wand: '魔杖', Wrack: '摧殘', Barb: '倒鉤', Needle: '針', Dart: '鏢', Bolt: '箭矢', Quarrel: '弩箭', Fletch: '箭雨', Flight: '翔', Nock: '箭尾', Horn: '角', Stinger: '有刺者', Quill: '羽', Goad: '刺棒', Branch: '枝', Spire: '尖塔', Song: '歌', Call: '呼喚', Cry: '哭號', Spell: '法術', Chant: '吟唱', Weaver: '編織者', Gnarl: '樹瘤', Visage: '臉', Crest: '頂飾', Circlet: '飾環', Veil: '面紗', Hood: '兜帽', Mask: '面具', Brow: '額頭', Casque: '盔', Visor: '面甲', Cowl: '蒙頭斗蓬', Hide: '獸皮', Pelt: '毛皮', Carapace: '甲殼', Coat: '外衣', Wrap: '包裹', Suit: '套裝', Cloak: '斗蓬', Shroud: '壽衣', Jack: '皮甲', Mantle: '披風', Guard: '守衛', Badge: '徽章', Rock: '磐石', Aegis: '庇護', Ward: '保護', Tower: '高塔', Shield: '盾護', Wing: '翼', Mark: '標記', Emblem: '象徵', Hand: '手', Fist: '拳', Claw: '爪', Clutches: '手爪', Grip: '緊握', Grasp: '抓取', Hold: '掌握', Touch: '觸碰', Finger: '手指', Knuckle: '指節', Shank: '脛', Spur: '馬刺', Tread: '踏步', Stalker: '潛行者', Greaves: '脛甲', Blazer: '烈焰', Nails: '釘', Trample: '蹂躪', Brogues: '粗皮鞋', Track: '足跡', Slippers: '便鞋', Clasp: '扣鉤', Buckle: '釦帶', Harness: '挽具', Lock: '鎖', Fringe: '邊飾', Winding: '捲繞', Chain: '鏈條', Strap: '皮帶', Lash: '鞭笞', Cord: '繩索', Knot: '繩結', Circle: '環', Loop: '圈', Eye: '之眼', Turn: '迴旋', Spiral: '螺旋', Coil: '盤繞', Gyre: '旋迴', Band: '箍', Whorl: '螺層', Talisman: '護符', Heart: '心', Noose: '套索', Necklace: '項鍊', Collar: '項圈', Beads: '串珠', Torc: '金絲項圈', Gorget: '頸甲', Scarab: '聖甲蟲', Wood: '木', Brand: '烙印', Bludgeon: '棍棒', Cudgel: '木棒', Loom: '織布機', Harp: '豎琴', Master: '專家', Bar: '鐵棒', Hew: '劈砍', Crook: '鉤', Mar: '損毀', Shell: '甲殼', Stake: '棍子', Picket: '尖木', Pale: '尖樁', Flange: '凸緣' }
 },
 text: {
+// 遊戲 20261203.1～20261205.2：聖誕節活動（坎卜斯、被偷的禮物、聖誕樹、冰霜暴躁怪）、地獄熔爐失敗可再試、裝備來源等級、拾取好詞綴珠寶、圍城說明
+"No stun and 25% less damage, but it draws in the monsters around you, farther and longer as it rises.": "不會擊暈，傷害降低 25%，但會把你周圍的怪物吸過來，等級越高吸得越遠、越久。",
+"Monsters near her take #% more damage, marked over their heads": "她附近的怪物受到的傷害增加 {0}%，頭上會有標記",
+"Once doubled, never again": "加倍後不能再用",
+"A run is under way on another device or tab. Changes in the camp are undone until it ends.": "另一台裝置或分頁正在進行一局。在那一局結束前，營地裡的變更都會被復原。",
+"Undo takes it back for # essences": "可用復原收回（{0} 個精華）",
+"The Hellforge failed: it opens again at # tempers": "地獄熔爐失敗：淬鍊到 {0} 次時可以再試",
+"Can't come any more: *": "不會再出現：{0}",
+"(raises *)": "（提升{0}）",
+"Clear the Cow tier, behind one of The Siege's red portals.": "在圍城的紅色傳送門後完成奶牛層。",
+"Monsters filled the field for a minute, so the gate fell, with your hero alive": "怪物佔滿戰場一分鐘，城門被攻破，英雄仍然存活",
+"Kills fill a bar of boons for the run": "擊殺會累積本局的恩賜條",
+"If monsters fill the field for a minute, the gate falls and the run ends": "怪物佔滿戰場一分鐘的話，城門就會被攻破，這一局結束",
+"CHASED JEWELS": "拾取好詞綴珠寶",
+"At ON, jewels with Skill Damage, Enemy Resistance, Attack Speed or Enhanced Damage are always picked up": "開啟時，帶有技能傷害、敵人抗性、攻擊速度或增強傷害的珠寶一律撿起",
+"From your gear": "來自裝備",
+"Aura, level #": "靈氣，等級 {0}",
+"Charges, level #": "充能，等級 {0}",
+"Chance to cast, level #": "機率施放，等級 {0}",
+"Krampus": "坎卜斯",
+"Krampus has come for you!": "坎卜斯找上你了！",
+"A stolen present! (#/#)": "被偷的禮物！（{0}/{1}）",
+"A stolen present! (#/#) Bring them to the tree.": "被偷的禮物！（{0}/{1}）把它們帶到聖誕樹。",
+"The Stolen Presents": "被偷走的禮物",
+"Krampus has stolen the Rogues' presents. Fell him in your runs to take them back.": "坎卜斯偷走了羅格們的禮物。在冒險中打倒他，把禮物搶回來。",
+"Bring the presents to the Christmas tree in the Rogue Encampment.": "把禮物帶到羅格營地的聖誕樹。",
+"Krampus's Horns": "坎卜斯之角",
+"Presents taken back: # of #": "已奪回禮物：{0}/{1}",
+"Christmas Tree": "聖誕樹",
+"The Rogues thank you for their presents. Merry Christmas!": "羅格們感謝你找回禮物。聖誕快樂！",
+"The Rogues' stolen presents: # of # taken back from Krampus. Bring all of them here.": "羅格被偷的禮物：已從坎卜斯手中奪回 {0}/{1} 件。把它們全部帶來這裡。",
+"A present from the Rogues! Come back tomorrow for another.": "羅格們送你的禮物！明天再來拿下一份。",
+"You've opened today's present. Come back tomorrow for another.": "今天的禮物已經打開了。明天再來拿下一份。",
+"Frost Grump": "冰霜暴躁怪",
+"Christmas only, until # January": "聖誕節限定，到 1 月 {0} 日",
+"His blows grow stronger, +#% a charge up to #. Full charges freeze his monster.": "他的攻擊每層充能 +{0}%，最多 {1} 層。充能滿時會冰凍他攻擊的怪物。",
+"He Mauls, and every #rd blow stomps out a shock wave that strikes and freezes everything within #.": "他使用撞槌，每第 {0} 次攻擊會踏出震波，打擊並冰凍 {1} 範圍內的一切。",
+"While he stands, the hero's weapon blows and summons' physical hits deal +#% damage, and the hero's blows have +#% chance of a critical strike. Spells take none.": "他還站著時，英雄的武器攻擊和召喚物的物理攻擊傷害 +{0}%，英雄的攻擊致命攻擊機率 +{1}%。法術不受影響。",
+"While he stands, the hero's weapon blows and summons' physical hits deal more damage, and the hero's blows have more chance of a critical strike. Spells take none.": "他還站著時，英雄的武器攻擊和召喚物的物理攻擊傷害提高，英雄的攻擊致命攻擊機率提高。法術不受影響。",
+"For #s a storm round him chills and strikes everything within # with cold.": "{0} 秒內，他身邊的風暴會以冰寒傷害打擊 {1} 範圍內的一切並造成冰冷。",
+"Winds round him, not the hero, add #% to his fire, cold and lightning resistances.": "環繞他（不是英雄）的風使他的火焰、冰寒與閃電抗性 +{0}%。",
+"Winds round him, not the hero, add up to #% to his fire, cold and lightning resistances.": "環繞他（不是英雄）的風使他的火焰、冰寒與閃電抗性最多 +{0}%。",
 // 遊戲 20261130.2：圍城、工欲善其事、裝備組、精華改放鑰匙旁、複製到離線、武器傷害說明
 "Click again to enter": "再點擊一次以進入",
 "Tap again to enter": "再點一下以進入",

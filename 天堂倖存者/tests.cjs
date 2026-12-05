@@ -27,6 +27,7 @@ test('offline server serves files and byte ranges, rejects unsafe paths and has 
  const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),net=require('node:net');
  const dir=fs.mkdtempSync(path.join(__dirname,'server-test-'));
  fs.writeFileSync(path.join(dir,'index.html'),'offline-test');
+ fs.writeFileSync(path.join(dir,'lazy.mjs'),'export default 1;');
  const probe=net.createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const port=probe.address().port;await new Promise(r=>probe.close(r));
  const child=cp.spawn(process.execPath,[path.join(__dirname,'offline_server.cjs'),dir],{windowsHide:true,env:{...process.env,L1STW_PORT:String(port)},stdio:'ignore'});
  try{
@@ -34,6 +35,7 @@ test('offline server serves files and byte ranges, rejects unsafe paths and has 
   let ready=false;for(let i=0;i<30;i++){try{await fetch(base);ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}
   assert(ready,'server did not start');
   const home=await fetch(base);assert.equal(await home.text(),'offline-test');assert.match(home.headers.get('content-type'),/text\/html/);
+  assert.match((await fetch(base+'/lazy.mjs')).headers.get('content-type'),/text\/javascript/);
   const range=await fetch(base,{headers:{Range:'bytes=0-2'}});assert.equal(range.status,206);assert.equal(await range.text(),'off');
   assert.equal((await fetch(base+'/api/health')).status,503);
   assert.equal((await fetch(base+'/%00')).status,400);

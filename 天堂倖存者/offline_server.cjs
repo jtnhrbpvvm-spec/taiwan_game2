@@ -15,6 +15,7 @@ function startBackgroundUpdate(){
  step('update_client.cjs',['--background']).then(()=>step('retry_missing.cjs',['--background','--output',path.dirname(ROOT)])).then(()=>console.log('背景更新程序結束。'));
 }
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.wav':'audio/wav','.ogg':'audio/ogg','.mp3':'audio/mpeg','.ico':'image/x-icon','.woff2':'font/woff2'};
+Object.assign(types,{'.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.avif':'image/avif','.jpeg':'image/jpeg','.gif':'image/gif','.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.woff':'font/woff','.ttf':'font/ttf','.otf':'font/otf'});
 if(!fs.existsSync(path.join(ROOT,'index.html'))){console.error('尚未下載遊戲。請先執行「更新下載.bat」。');process.exit(1);}
 const server=http.createServer((req,res)=>{
   if(!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(req.headers.host||'')){res.writeHead(403);res.end();return;}

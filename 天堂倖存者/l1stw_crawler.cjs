@@ -7,8 +7,8 @@ const vm = require('node:vm');
 const crypto = require('node:crypto');
 const {defaultGameRoot,annotateFailure,printFailureSummary,isSource404}=require('./update-common.cjs');
 const ORIGIN = 'https://l1stw.com';
-const EXT = /\.(?:html|js|json|css|png|webp|jpe?g|gif|svg|ico|mp3|ogg|wav|woff2?|webmanifest)$/i;
-const TEXT = /\.(?:html|js|json|css|webmanifest)$/i;
+const EXT = /\.(?:html|m?js|json|css|png|webp|avif|jpe?g|gif|svg|ico|mp3|ogg|wav|m4a|aac|flac|woff2?|ttf|otf|webmanifest)$/i;
+const TEXT = /\.(?:html|m?js|json|css|webmanifest)$/i;
 const hash = b => crypto.createHash('sha256').update(b).digest('hex');
 const dataValues = o => Object.values(Object.getOwnPropertyDescriptors(o)).filter(d=>Object.hasOwn(d,'value')).map(d=>d.value);
 function args(argv) {
@@ -66,13 +66,21 @@ function assertOutput(output){const root=path.dirname(defaultGameRoot()),dest=pa
 async function request(url) {
   for(let attempt=0;attempt<3;attempt++) {
     try {
-      const r=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(35000),headers:{'User-Agent':'Mozilla/5.0 L1STW-Personal-Offline-Archive/1.0'}});
+      let current=url,r;
+      for(let redirects=0;;redirects++){
+        r=await fetch(current,{redirect:'manual',signal:AbortSignal.timeout(35000),headers:{'User-Agent':'Mozilla/5.0 L1STW-Personal-Offline-Archive/1.0'}});
+        if(![301,302,303,307,308].includes(r.status))break;
+        const location=r.headers.get('location');await r.body?.cancel();
+        let next;try{next=new URL(location||'',current);}catch{}
+        if(!location||!next||next.origin!==ORIGIN||redirects>=5){const e=Error('拒絕跨站或過多的資源重新導向');e.noRetry=true;throw e;}
+        current=next.href;
+      }
       if(!r.ok) {await r.body?.cancel();const e=Error('HTTP '+r.status);e.status=r.status;throw e;}
       const b=Buffer.from(await r.arrayBuffer());
       if(!b.length)throw Error('空檔案');
       if(!/\.html(?:\?|$)/i.test(url)&&/text\/html/i.test(r.headers.get('content-type')||''))throw Error('預期資源卻收到 HTML');
-      return b;
-    } catch(e) {if(e.status===404||e.status===403||attempt===2)throw e;await new Promise(r=>setTimeout(r,600*(attempt+1)));}
+      return {bytes:b,url:current};
+    } catch(e) {if(e.noRetry||e.status===404||e.status===403||attempt===2)throw e;await new Promise(r=>setTimeout(r,600*(attempt+1)));}
   }
 }
 // 擷取常數右側表達式；只交給無 Node/網路/檔案 API 的資料沙盒。
@@ -96,7 +104,7 @@ class Crawler {
   constructor(options) {
     this.o=options;this.root=path.resolve(options.output);this.pub=path.join(this.root,'public');this.raw=path.join(this.root,'source');
     this.queue=[];this.seen=new Map();this.records=new Map();this.failed=new Map();this.optional=new Set();this.texts=new Map();this.values={};this.warnings=[];
-    this.ctx={};this.ctx.window=this.ctx;this.evaluated=new Set();
+    this.ctx={};this.ctx.window=this.ctx;this.evaluated=new Set();this.scanned=new Set();
     vm.createContext(this.ctx,{codeGeneration:{strings:false,wasm:false}});
     this.started=new Date().toISOString();this.count=0;
   }
@@ -105,35 +113,52 @@ class Crawler {
   get textPub(){return this.o.stage?path.join(this.o.stage,'public'):this.pub;}
   get textRaw(){return this.o.stage?path.join(this.o.stage,'source'):this.raw;}
   get reportRoot(){return this.o.stage||this.root;}
-  add(input,base=ORIGIN+'/',optional=false) {
+  add(input,base=ORIGIN+'/',optional=false,targetRel) {
     try {
       const u=new URL(input,base);
       if(u.origin!==ORIGIN||!EXT.test(u.pathname)||/[${}<>\\]/.test(u.pathname))return;
-      const rel=decodeURIComponent(u.pathname).replace(/^\/+/, '');
+      const rel=targetRel??decodeURIComponent(u.pathname).replace(/^\/+/, '');
       localPath(this.pub,rel);
       if(this.seen.has(rel)) {if(!optional)this.optional.delete(rel);return;}
       this.seen.set(rel,u.href);if(optional)this.optional.add(rel);this.queue.push({rel,url:u.href});
     } catch {}
   }
-  scan(text,base) {
-    for(const m of text.matchAll(/(?:src|href)\s*=\s*["']([^"']+)["']/g))this.add(m[1],base);
-    for(const m of text.matchAll(/(?:assets\/|(?:\.\.\/)?maps\/)[\w./-]+\.(?:js|json|css|png|webp|jpe?g|gif|svg|ico|mp3|ogg|wav|woff2?)(?:\?[^\s"'`<>)]*)?/g))this.add(m[0],ORIGIN+'/');
-    for(const m of text.matchAll(/url\(\s*["']?([^\s'"()]+)["']?\s*\)/g))this.add(m[1],base);
+  scan(text,base,localBase=base) {
+    // 遠端重新導向後仍保存原本的離線檔名；相依檔案也維持離線相對路徑。
+    const add=(input,refBase=base,optional=false)=>{try{const u=new URL(input,refBase===base?localBase:refBase);if(u.origin===ORIGIN)this.add(input,refBase,optional,decodeURIComponent(u.pathname).replace(/^\/+/,''));}catch{}};
+    // JSON/JS 常見的跳脫斜線，仍然只接受同站的靜態副檔名。
+    text=text.replace(/\\\//g,'/').replace(/\\u002f/gi,'/').replace(/&amp;/gi,'&');
+    for(const m of text.matchAll(/(?:src|href)\s*=\s*["']([^"']+)["']/g))add(m[1],base);
+    for(const m of text.matchAll(/(?:assets\/|(?:\.\.\/)?maps\/)[\w./-]+\.(?:js|json|css|png|webp|jpe?g|gif|svg|ico|mp3|ogg|wav|woff2?)(?:\?[^\s"'`<>)]*)?/g))add(m[0],ORIGIN+'/');
+    for(const m of text.matchAll(/url\(\s*["']?([^\s'"()]+)["']?\s*\)/g))add(m[1],base);
     // lg_new.js 等不以 assets/ 起頭的延遲腳本。
-    for(const m of text.matchAll(/["']([\w./-]+\.js(?:\?[^\s"']*)?)["']/g))this.add(m[1],base,true);
+    for(const m of text.matchAll(/["']([\w./-]+\.js(?:\?[^\s"']*)?)["']/g))add(m[1],base,true);
+    // import、fetch、Worker、CSS @import、JSON 清單及不在 assets/ 下的素材。
+    for(const m of text.matchAll(/(["'`])([^\s"'`<>]+)\1/g)){
+      const value=m[2],pathname=value.split(/[?#]/)[0],prefix=text.slice(Math.max(0,m.index-80),m.index);
+      // 清單內的裸檔名由 dir/files 資料解析決定路徑，避免把每張地圖塊誤抓到根目錄。
+      const reference=value.includes('/')||TEXT.test(pathname)||/(?:\b(?:import|fetch|Worker|SharedWorker|Audio|URL|importScripts)\s*\(\s*|\b(?:src|href|poster)["']?\s*[:=]\s*|@import\s*)$/.test(prefix);
+      if(reference&&EXT.test(pathname)&&/(?:^|\/)[^/.][^/]*\.[a-z0-9]+$/i.test(pathname))add(value,base,true);
+    }
+    for(const m of text.matchAll(/\bsrcset\s*=\s*["']([^"']+)["']/gi))for(const entry of m[1].split(','))add(entry.trim().split(/\s+/)[0],base);
+    // 直接以字串相加組合的常數路徑，不執行來源程式。
+    for(const m of text.matchAll(/(?:["'][^"'\r\n]*["']\s*\+\s*)+["'][^"'\r\n]*["']/g)){
+      const parts=[...m[0].matchAll(/(["'])([^"'\\]*)\1/g)];
+      const value=parts.map(p=>p[2]).join('');if(EXT.test(value.split(/[?#]/)[0]))add(value,base,true);
+    }
   }
   async download(job) {
-    const {rel,url}=job,text=TEXT.test(rel),dest=localPath(text?this.textPub:this.pub,rel);let b,from='network';
+    const {rel,url}=job,text=TEXT.test(rel),dest=localPath(text?this.textPub:this.pub,rel);let b,from='network',sourceURL=url;
     try {
       if(!text&&!this.o.refresh) {
         if(fs.existsSync(dest)){b=fs.readFileSync(dest);from='existing';}
         else if(this.o.cache){const p=localPath(this.o.cache,rel);if(fs.existsSync(p)){b=fs.readFileSync(p);from='cache';}}
       }
-      if(!b?.length){b=await request(url);if(this.o.pace)await new Promise(r=>setTimeout(r,this.o.pace));}
+      if(!b?.length){from='network';const result=await request(url);b=result.bytes;sourceURL=result.url;if(this.o.pace)await new Promise(r=>setTimeout(r,this.o.pace));}
       if(from!=='existing')save(dest,b);
-      this.records.set(rel,{path:rel,bytes:b.length,sha256:hash(b),from});
+      this.records.set(rel,{path:rel,url,sourceURL,bytes:b.length,sha256:hash(b),from});
       this.failed.delete(rel);
-      if(text){save(localPath(this.textRaw,rel),b);this.texts.set(rel,b.toString('utf8'));this.scan(b.toString('utf8'),url);}
+      if(text){save(localPath(this.textRaw,rel),b);this.texts.set(rel,b.toString('utf8'));this.seen.set(rel,sourceURL);this.scan(b.toString('utf8'),sourceURL,ORIGIN+'/'+rel);this.scanned.add(rel);}
     }catch(e){this.failed.set(rel,{path:rel,url,error:e.message,optional:this.optional.has(rel)});}
     if(++this.count%200===0){console.log('已處理',this.count,'已保存',this.records.size,'待處理',this.queue.length);printFailureSummary([...this.failed.values()]);save(path.join(this.reportRoot,'crawl-progress.json'),JSON.stringify({time:new Date().toISOString(),done:this.count,queued:this.queue.length,files:this.records.size,failed:[...this.failed.values()].map(annotateFailure)},null,2));}
   }
@@ -141,11 +166,25 @@ class Crawler {
     // 任一工作完成立即接下一個，避免一個慢檔案拖住整批下載。
     await Promise.all(Array.from({length:this.o.concurrency},async()=>{while(this.queue.length)await this.download(this.queue.shift());}));
   }
+  async discoverAll(){
+    // 一直解析到沒有新工作；支援地圖 → 清單 → 子清單等多層延遲載入。
+    do{
+      for(const [rel,text]of this.texts)if(!this.scanned.has(rel)){this.scanned.add(rel);this.scan(text,this.seen.get(rel)||ORIGIN+'/'+rel,ORIGIN+'/'+rel);}
+      this.evaluateData();this.discover();
+      if(!this.queue.length)break;
+      const priority=r=>/^assets\/(?:old|ui\d*|icons|spell|cardicon|portrait|codex)\//.test(r)?0:r.endsWith('.webp')?2:1;
+      this.queue.sort((a,b)=>priority(a.rel)-priority(b.rel));
+      await this.drain();
+    }while(true);
+  }
   evaluateData() {
     const skipped=/^(?:game|cloud|lg|lg_new|audio|patchnotes|craft|levelup|stats|anta|plevel|itemuse)\.js$/;
     const names=new Set();
     // 保留 HTML 中的載入順序，META 依賴 DATA，其他資料又依賴 META。
-    const html=this.texts.get('index.html');
+    const html=this.texts.get('index.html')||'';
+    for(const [rel,text]of this.texts)if(/\.(?:json|webmanifest)$/i.test(rel)&&!this.evaluated.has(rel)){
+      this.evaluated.add(rel);try{this.values['json:'+rel]=JSON.parse(text);}catch(e){this.warnings.push({path:rel,stage:'json',error:e.message});}
+    }
     const order=[...html.matchAll(/<script\b[^>]*src=["']([^"']+)["']/g)].map(m=>new URL(m[1],ORIGIN).pathname.slice(1));
     for(const rel of new Set([...order,...this.texts.keys()])) {
       if(!rel.endsWith('.js')||skipped.test(rel))continue;
@@ -287,13 +326,7 @@ class Crawler {
     if(fs.existsSync(extra))for(const p of JSON.parse(fs.readFileSync(extra,'utf8')))this.add(p,ORIGIN+'/',true);
     this.add('/index.html');await this.drain();
     if(!this.texts.has('index.html'))throw Error('首頁下載失敗');
-    this.evaluateData();this.discover();
-    // 小型介面與角色素材優先，較大的地圖塊排在後面。
-    const priority=r=>/^assets\/(?:old|ui\d*|icons|spell|cardicon|portrait|codex)\//.test(r)?0:r.endsWith('.webp')?2:1;
-    this.queue.sort((a,b)=>priority(a.rel)-priority(b.rel));
-    await this.drain();
-    // 新下載的延遲地圖描述檔需再解析一次。
-    this.evaluateData();this.discover();await this.drain();
+    await this.discoverAll();
     await this.music();return this.finalize();
   }
 }

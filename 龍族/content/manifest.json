@@ -1,5 +1,5 @@
 {
-  "version": "1.0.79",
+  "version": "1.0.80",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "codex-data.js",
-      "sha256": "6c74b9dd301929a9347d8258536bc6d28f3c40ef1257dfbf3b6aeb91d302f07d",
-      "size": 651001
+      "sha256": "6c9784d9f0d2fb9baa81ef62cc249e8da43effcdf4edf1fb061f18334720d230",
+      "size": 655294
     },
     {
       "path": "codex-preload.js",

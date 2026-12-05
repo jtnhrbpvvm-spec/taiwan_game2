@@ -92,7 +92,7 @@ function checkForUpdates(reason) {
 function info() {
   let fileTime = null;
   try { fileTime = fs.statSync(path.join(DIR, 'd2_zh.js')).mtimeMs; } catch (_) { /* 沒有檔案 */ }
-  return { updater: 1, replies: 1, ecExports: 6, cleanLaunch: 1, uninstall: 1, backup: 1, saveLimits: SAVE_LIMIT_RAISE, gameBuild: readGameBuild(), fileTime, lastCheck, autoUpdate: !fs.existsSync(path.join(DIR, 'no-auto-update')) };
+  return { updater: 1, replies: 1, ecExports: 7, cleanLaunch: 1, uninstall: 1, backup: 1, saveLimits: SAVE_LIMIT_RAISE, gameBuild: readGameBuild(), fileTime, lastCheck, autoUpdate: !fs.existsSync(path.join(DIR, 'no-auto-update')) };
 }
 
 // 上榜模式：遊戲會比對 app.asar 雜湊，被中文化改過就拒收排行榜紀錄。
@@ -168,8 +168,10 @@ const EXPORT_PATTERNS = [
   /function ([\w$]+)\([\w$]+,[\w$]+,[\w$]+,[\w$]+\)\{let [\w$]+=[\w$]+\.get\([\w$]+\.base\),[\w$]+=(?:Math\.random|[\w$]+)\(\),[\w$]+=[\w$]+<[\d.e-]+\?`unique`/g,
   /function ([\w$]+)\([\w$]+,[\w$]+,[\w$]+,[\w$]+\)\{(?:let [^;{}]{0,40};)?return [^;{}]{0,120}?[\w$]+\([\w$]+\.get\([\w$]+\.base\),`rare`,/g,
   // V74：工欲善其事（打造）的能力表（底材, 職業）和職業可打造的底材，裝備創造「打造」分頁用
-  /function ([\w$]+)\([\w$]+,[\w$]+\)\{let [\w$]+=[\w$]+\([\w$]+\);if\(![\w$]+\)return\[\];let [\w$]+=[\w$]+\([\w$]+,[\w$]+\)\.map\([\w$]+\)\.filter\(/g,
+  /function ([\w$]+)\([\w$]+,[\w$]+(?:,[\w$]+=![01])?\)\{let [\w$]+=[\w$]+\([\w$]+\);if\(![\w$]+\)return\[\];let [\w$]+=[\w$]+\([\w$]+,[\w$]+\)\.map\([\w$]+\)\.filter\(/g,
   /function ([\w$]+)\([\w$]+\)\{let [\w$]+=[\w$]+\.map\([\w$]+=>[\w$]+\[1\]\)\.filter\([\w$]+=>\{let [\w$]+=[\w$]+\([\w$]+\);return!![\w$]+&&[\w$]+\.type!==`quiver`&&/g,
+  // 20261203.1 起可打造的底材不再排除箭袋，另外加 Arrows／Bolts
+  /function ([\w$]+)\([\w$]+\)\{let [\w$]+=[\w$]+\.map\([\w$]+=>[\w$]+\[1\]\)\.filter\([\w$]+=>!![\w$]+\([\w$]+\)&&[\w$]+\([\w$]+,[\w$]+\)\),[\w$]+=[\w$]+\.filter\([^;]{0,40}\);return\[\.\.\.new Set\(\[/g,
 ];
 function addExports(text) {
   const names = new Set();

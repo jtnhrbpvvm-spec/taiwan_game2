@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {Crawler,args,assertOutput}=require('./l1stw_crawler.cjs');
+const {Crawler,args,assertOutput,localPath}=require('./l1stw_crawler.cjs');
 const {defaultGameRoot,sha,isSource404,annotateFailure,printFailureSummary,offlineCheck}=require('./update-common.cjs');
 async function retry(options){
  const root=path.resolve(options.output),old=JSON.parse(fs.readFileSync(path.join(root,'download-report.json'),'utf8'));
  assertOutput(root);
  const c=new Crawler(options),failures=[...old.requiredFailures,...old.optionalFailures];
- for(const r of old.records){c.records.set(r.path,r);c.seen.set(r.path,'https://l1stw.com/'+r.path);}
- for(const f of failures){c.failed.set(f.path,f);if(f.optional)c.optional.add(f.path);if(options.only==='transient'&&isSource404(f))c.seen.set(f.path,f.url);else c.add(f.url,undefined,f.optional);}
- function read(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())read(p);else if(/\.(js|json|html|css)$/.test(p))c.texts.set(path.relative(c.raw,p).replaceAll('\\','/'),fs.readFileSync(p,'utf8'));}}
+ for(const r of old.records){
+  const p=localPath(c.pub,r.path),url=r.url||'https://l1stw.com/'+r.path;
+  if(fs.existsSync(p)&&fs.statSync(p).size>0){c.records.set(r.path,r);c.seen.set(r.path,r.sourceURL||url);}
+  else c.add(url,undefined,false,r.path);
+ }
+ for(const f of failures){c.failed.set(f.path,f);if(f.optional)c.optional.add(f.path);if(options.only==='transient'&&isSource404(f))c.seen.set(f.path,f.url);else c.add(f.url,undefined,f.optional,f.path);}
+ function read(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())read(p);else if(/\.(m?js|json|html|css|webmanifest)$/i.test(p))c.texts.set(path.relative(c.raw,p).replaceAll('\\','/'),fs.readFileSync(p,'utf8'));}}
  read(c.raw);const attempted=failures.filter(f=>options.only!=='transient'||!isSource404(f));console.log('重新嘗試待補資源',attempted.length);await c.drain();
- c.evaluateData();c.discover();await c.drain();
- c.musicMap={};for(const id of c.musicIds||[])for(const rel of [`assets/mus/${id}.mp3`,`assets/mus/${id}.ogg`,`assets/mus/${id}.wav`,`assets/mus/music${id}.mp3`,`assets/snd/music${id}.mp3`])if(c.records.has(rel)){c.musicMap[id]=rel;break;}
- c.musicMissing=(c.musicIds||[]).filter(id=>!c.musicMap[id]);
+ await c.discoverAll();await c.music();
  c.retrySummary={started:c.started,previousMissing:failures.length,attempted:attempted.length,recovered:failures.filter(f=>c.records.has(f.path)).length};
  // noPatch：背景補檔時不在遊玩中改寫遊戲程式，下次開啟時由啟動器重新離線化。
  const report=options.noPatch?c.report():c.finalize();report.retry=c.retrySummary;fs.writeFileSync(path.join(root,'download-report.json'),JSON.stringify(report,null,2));
@@ -27,7 +29,7 @@ function sourceFingerprint(html){
 // 1. 背景（玩家登入後）：原站改版時把新版下載到暫存資料夾 .pending-game。新素材直接放進 public（只新增檔案），
 //    程式文字檔與離線化結果留在暫存區，正在玩的版本完全不受影響。
 // 2. 下次開啟：先套用暫存的新版並重新離線化；任何一步失敗都還原，舊版照常可玩。
-const PENDING='.pending-game',GAME_TEXT=/\.(?:html|js|json|css|webmanifest)$/i,ROOT_FILES=['download-report.json','catalog.json','crawl-progress.json','.asset-retry-state.json'];
+const PENDING='.pending-game',GAME_TEXT=/\.(?:html|m?js|json|css|webmanifest)$/i,ROOT_FILES=['download-report.json','catalog.json','crawl-progress.json','.asset-retry-state.json'];
 function listTextFiles(dir,base=dir,out=[]){if(!fs.existsSync(dir))return out;for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())listTextFiles(p,base,out);else if(GAME_TEXT.test(e.name))out.push(path.relative(base,p));}return out;}
 function copyTree(from,to){for(const rel of listTextFiles(from)){const d=path.join(to,rel);fs.mkdirSync(path.dirname(d),{recursive:true});fs.copyFileSync(path.join(from,rel),d);}}
 function snapshot(root){
