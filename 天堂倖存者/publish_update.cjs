@@ -11,7 +11,7 @@ function build({source,output,tools=__dirname,keyPath=path.join(os.homedir(),'De
  const publicKey=crypto.createPublicKey(privateKey).export({type:'spki',format:'pem'});
  const pinned=path.join(tools,'trusted-key.pem');if(fs.existsSync(pinned)&&fs.readFileSync(pinned,'utf8')!==publicKey)throw Error('Signing key differs from pinned public key');save(pinned,publicKey);
  const files=[];
- for(const name of [...TOOL_FILES].sort())if(fs.existsSync(path.join(tools,name))){if(fs.lstatSync(path.join(tools,name)).isSymbolicLink())throw Error('Symlinks cannot be published');files.push({area:'tool',path:name,local:path.join(tools,name)});}
+ for(const name of [...TOOL_FILES].sort())if(!/\.md$/i.test(name)&&fs.existsSync(path.join(tools,name))){if(fs.lstatSync(path.join(tools,name)).isSymbolicLink())throw Error('Symlinks cannot be published');files.push({area:'tool',path:name,local:path.join(tools,name)});}
  const buckets=Array.from({length:256},()=>[]);for(const f of files){const b=readTool(f.local);f.bytes=b.length;f.sha256=sha(b);if(f.bytes>64*1048576)throw Error('File exceeds pack limit: '+f.path);buckets[parseInt(sha(f.area+'/'+f.path).slice(0,2),16)].push(f);}
  const packs=[],entries=[];
  function pack(group){if(!group.length)return;let offset=0;const buffers=[];for(const f of group){const b=readTool(f.local);buffers.push(b);f.offset=offset;offset+=b.length;}const zipped=zlib.gzipSync(Buffer.concat(buffers),{level:6}),id=sha(zipped),dest=path.join(output,'objects',id+'.gz');if(!fs.existsSync(dest)||sha(fs.readFileSync(dest))!==id)save(dest,zipped);packs.push({id,bytes:zipped.length,unpackedBytes:offset});for(const f of group)entries.push({area:f.area,path:f.path,bytes:f.bytes,sha256:f.sha256,offset:f.offset,pack:id});}

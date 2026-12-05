@@ -23,7 +23,7 @@ async function performUpdate({root=__dirname,fetcher=fetch,allowLoopback=false,i
  let previous={files:[]};try{previous=JSON.parse(fs.readFileSync(path.join(root,STATE),'utf8'));}catch{}
  if(checkOnly){console.log('可用更新版本',m.version.slice(0,12));return {status:'checked',version:m.version};}
  if(previous.version!==m.version&&previous.releaseCreated&&Date.parse(m.created)<Date.parse(previous.releaseCreated)){console.log('遠端發布版本較舊，保留目前已安裝的工具。');return {status:'older',version:previous.version};}
- if(!repair&&previous.version===m.version){if(!previous.releaseCreated)save(path.join(root,STATE),JSON.stringify({...previous,releaseCreated:m.created}));console.log('目前已是最新離線版本。');return {status:'current',version:m.version};}
+ if(!repair&&previous.version===m.version){if(!previous.releaseCreated)save(path.join(root,STATE),JSON.stringify({...previous,releaseCreated:m.created}));console.log('工具目前已是最新版本；遊戲原始檔與素材會在啟動時另行檢查。');return {status:'current',version:m.version};}
  const old=new Map((previous.files||[]).map(f=>[f.area+'/'+f.path,f])),changed=[];
  for(const f of m.files){const dest=target(root,f);noLinks(root,dest);let valid=false;try{const st=fs.statSync(dest),before=old.get(f.area+'/'+f.path);valid=st.isFile()&&st.size===f.bytes&&(!repair&&before?.sha256===f.sha256&&before.mtimeMs===st.mtimeMs||sha(fs.readFileSync(dest))===f.sha256);}catch{}if(!valid)changed.push(f);}
  if(!changed.length){save(path.join(root,STATE),JSON.stringify(stateFor(root,m)));console.log('檔案已符合最新版本。');return {status:'current',version:m.version};}

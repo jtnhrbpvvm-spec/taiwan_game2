@@ -3,10 +3,27 @@
 const fs=require('node:fs'),path=require('node:path');
 const {Crawler,assertOutput}=require('./l1stw_crawler.cjs'),{defaultGameRoot,save,sha,offlineCheck}=require('./update-common.cjs');
 function ensureGMLauncher(dir=__dirname){return writeLauncher(dir,'GM模式.bat','repatch_local.cjs',['--launch','--choose-mode']);}
+const CORE_SOURCES=['index.html','game.js','cloud.js','audio.js','lg.js'];
+async function prepareGame({root=defaultGameRoot(),download=o=>new Crawler(o).run(),log=console.log}={}){
+ root=path.resolve(root);assertOutput(root);
+ const usable=p=>{try{const s=fs.statSync(p);return s.isFile()&&s.size>0;}catch{return false;}};
+ const missing=CORE_SOURCES.filter(f=>!usable(path.join(root,'source',f)));
+ if(!missing.length&&usable(path.join(root,'public','index.html')))return {status:'ready'};
+ log('遊戲資料夾：'+root);
+ log(missing.length?'缺少遊戲原始檔：'+missing.join('、')+'；開始從遊戲原站重新取得，已下載的素材會沿用。':'首次啟動，開始從遊戲原站下載離線遊戲。');
+ await download({output:root,concurrency:4,refresh:false});
+ const remaining=CORE_SOURCES.filter(f=>!usable(path.join(root,'source',f)));
+ if(remaining.length||!usable(path.join(root,'public','index.html')))throw Error('遊戲下載尚未完成'+(remaining.length?'，仍缺少原始 '+remaining.join('、'):'')+'；請稍後執行「更新下載.bat」，已下載的素材會沿用。');
+ return {status:'downloaded',missing};
+}
 async function launch({dir=__dirname,gameRoot=defaultGameRoot(),run,exists=fs.existsSync,open=true,checkUpdate=true,checkAssets=true,gm=false}={}){
  const execute=run||((file,args=[])=>new Promise((resolve,reject)=>{const p=require('node:child_process').spawn(process.execPath,[path.join(dir,file),...args],{cwd:dir,windowsHide:true,stdio:'inherit'});p.once('error',reject);p.once('exit',(code,signal)=>resolve(signal?1:(code??1)));}));
  // 不在開啟前等待網路：工具更新與原站新版都在玩家登入後於背景處理（見 offline_server.cjs）。
- if(!exists(path.join(gameRoot,'public','index.html')))throw Error('尚未下載遊戲。請先執行「更新下載.bat」。');
+ if(!exists(path.join(gameRoot,'public','index.html'))){
+  console.log('尚未下載遊戲，開始從遊戲原站取得資料，已下載的素材會沿用。');
+  const code=await execute('l1stw_crawler.cjs');
+  if(code!==0||!exists(path.join(gameRoot,'public','index.html')))throw Error('遊戲下載尚未完成，請稍後執行「更新下載.bat」；已下載的素材會沿用。');
+ }
  if(checkAssets)await execute('retry_missing.cjs',['--startup']);
  let patched=await execute('repatch_local.cjs');
  // 原站改版導致離線化失敗時，立即更新工具再試一次，避免玩家卡在無法開啟、也等不到背景更新。
@@ -30,8 +47,8 @@ function repatch(root=defaultGameRoot()){
  }catch(e){for(const n of applied){const b=path.join(temp,'backup',n),p=path.join(pub,n);if(fs.existsSync(b))fs.copyFileSync(b,p);else if(fs.existsSync(p))fs.unlinkSync(p);}throw e;}
  finally{if(path.resolve(temp).startsWith(root+path.sep+'.patch-stage-'))fs.rmSync(temp,{recursive:true,force:true});}
 }
-module.exports={repatch,launch,recoverDownloadReport,insertGameBridge,ensureGMLauncher,ensureWindowsLaunchers,windowsBootstrap,modePickerPowerShell,installGM,gmBridge,installOfflineTrades,offlineTradeBridge};
-if(require.main===module){try{ensureWindowsLaunchers();}catch(e){console.error(e.message);process.exitCode=1;}if(process.argv.includes('--launch'))launch({gm:process.argv.includes('--gm'),open:!process.argv.includes('--no-open'),checkUpdate:!process.argv.includes('--no-update'),checkAssets:!process.argv.includes('--no-assets-check')}).then(code=>{process.exitCode=code;}).catch(e=>{console.error(e.message);process.exitCode=1;});else try{repatch();}catch(e){console.error(e.message);process.exitCode=1;}}
+module.exports={repatch,launch,prepareGame,recoverDownloadReport,insertGameBridge,ensureGMLauncher,ensureWindowsLaunchers,windowsBootstrap,modePickerPowerShell,installGM,gmBridge,installOfflineTrades,offlineTradeBridge};
+if(require.main===module){try{ensureWindowsLaunchers();}catch(e){console.error(e.message);process.exitCode=1;}if(process.argv.includes('--launch'))launch({gm:process.argv.includes('--gm'),open:!process.argv.includes('--no-open'),checkUpdate:!process.argv.includes('--no-update'),checkAssets:!process.argv.includes('--no-assets-check')}).then(code=>{process.exitCode=code;}).catch(e=>{console.error(e.message);process.exitCode=1;});else prepareGame().then(()=>repatch()).catch(e=>{console.error(e.message);process.exitCode=1;});}
 
 function windowsBootstrap(entry,args=[],installer={name:'node-v26.13.1-x64.msi',sha256:'0398ced8446e119478c724d1aa37c5afd6aa1a76fceab12787eb9714c5ed8b45'}){
  const quote=s=>"'"+String(s).replace(/'/g,"''")+"'";
