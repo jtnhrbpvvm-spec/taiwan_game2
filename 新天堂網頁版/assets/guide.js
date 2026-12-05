@@ -53,7 +53,7 @@ const GEN={
  quests(){
   const order=['王族','騎士','法師','妖精','黑妖','龍騎士','幻術師','戰士','油傘女'];
   const list=[...W.quests].sort((a,b)=>order.indexOf(a.roles[0])-order.indexOf(b.roles[0])||a.level-b.level);
-  return table(['職業','等級','任務','要打的怪','獎勵'],list.map(q=>`<tr><td>${q.roles.join('、')}</td><td class="num">${q.level}</td><td><a href="wiki.html#quests:${q.id}">${esc(q.name)}</a></td><td>${[...new Set(q.targets.flatMap(t=>t.mobs))].map(id=>esc(mobs.get(id)?.name||id)).join('、')}</td><td>${q.reward.map(r=>itemLink(r.id,r.n)).join(q.choice?' 或 ':'、')}</td></tr>`));
+  return table(['職業','等級','任務','怪物與任務道具','獎勵'],list.map(q=>`<tr><td>${q.roles.join('、')}</td><td class="num">${q.level}</td><td><a href="wiki.html#quests:${q.id}">${esc(q.name)}</a></td><td>${[...new Set(q.targets.flatMap(t=>t.mobs))].map(id=>esc(mobs.get(id)?.name||id)).join('、')}${q.targets.filter(t=>t.item).map(t=>`<br>收集 ${itemLink(t.item,t.count)}${Number.isFinite(t.p)?'（任務掉率 '+esc(t.p)+'%）':''}`).join('')}</td><td>${q.reward.map(r=>itemLink(r.id,r.n)).join(q.choice?' 或 ':'、')}</td></tr>`));
  },
  // BOSS
  bosses(){
