@@ -255,6 +255,13 @@ class Crawler {
       for(const base of row[5]||[])for(let f=base;f<base+24;f++)this.add(`assets/old/f${f}.png`);
     }
     for(const rows of Object.values(this.values.NEWFIG||{}))for(const [first,last]of rows)for(let f=first;f<=last;f++)this.add(`assets/old/n${f}.png`);
+    for(const variants of Object.values(this.values.CREATE_ANIM||{}))for(const animation of Object.values(variants||{})){
+      const [dir,first,last,voice]=Array.isArray(animation)?animation:[];
+      if(typeof dir==='string'&&/^[\w-]+$/.test(dir)&&Number.isInteger(first)&&Number.isInteger(last)&&first>=0&&last>=first&&last-first<2000){
+        for(let frame=first;frame<=last;frame++)this.add(`assets/create/${dir}/${frame}.png`);
+        if(Number.isInteger(voice))this.add(`assets/snd/${voice}.wav`,undefined,true);
+      }
+    }
     for(const name of ['SLC','SLH'])for(const id of this.values[name]||[])this.add(`assets/old/${id}.png`);
     for(const t of Object.values(this.values.CARD_TIER||{}))if(t.i)this.add(`assets/cardicon/${t.i}.png`,undefined,true);
     for(const g of this.values.PORTRAIT_SET||[])this.add(`assets/portrait/${g}.png`,undefined,true);
@@ -361,13 +368,32 @@ class Crawler {
     this.add('/index.html');await this.drain();
     if(!this.texts.has('index.html'))throw Error('首頁下載失敗');
     await this.restoreCoreSources();await this.discoverAll();
-    if(this.o.bootstrap){
-      const first=new Set(['assets/old/310.png','assets/old/304.png','assets/old/305.png','assets/old/306.png','assets/old/307.png']);
-      const cls=Array.isArray(this.values.CLS)?this.values.CLS[0]:null;
-      if(cls){for(const id of cls.slice(1,3))first.add(`assets/old/${id}.png`);for(const base of (cls[5]||[]).slice(0,2))for(let n=base;n<base+24;n++)first.add(`assets/old/f${n}.png`);}
-      for(const rel of first)if(this.failed.get(rel)?.error==='待背景下載')await this.download({rel,url:this.seen.get(rel)});
-    }
+    if(this.o.bootstrap)try{await this.prepareVisuals();}catch(e){this.report({patchError:e.message});throw e;}
     await this.music();return this.finalize();
+  }
+  visualPaths(){
+    const graphics=new Set(),dirs=new Set(),visited=new WeakSet();
+    const walk=o=>{if(!o||typeof o!=='object'||visited.has(o))return;visited.add(o);for(const [k,v]of Object.entries(o)){if((k==='gfx'||k==='shadow')&&Number.isInteger(v))graphics.add(String(v));else if(typeof v==='object')walk(v);}};
+    for(const key of ['CLSDATA','FEMALE','BASEM','VNPC','GMNPC'])walk(this.values[key]);
+    walk(this.values.DATA?.player);
+    // The village art is selected by its world coordinates, rather than a dated filename.
+    const village=this.values.VILL,stages=this.values.STAGES||[];
+    for(const [id,map]of Object.entries(this.values.MAPS||{})){
+      const info=map?.info;if(!info?.dir)continue;
+      if((village&&info.wx===village.minx&&info.wy===village.miny)||id==='0'||id===String(stages[0]?.art??stages[0]?.mapId))dirs.add(new URL(info.dir,ORIGIN+'/').pathname.slice(1));
+    }
+    return [...this.seen.keys()].filter(rel=>/\.(?:png|webp|jpe?g|gif|svg|ico|woff2?)$/i.test(rel)&&(
+      /^assets\/(?:login|create|old|ui\d*|icons|spell|cursor|ground|portrait|fonts)\//.test(rel)||/^assets\/[^/]+\.(?:png|webp)$/.test(rel)||
+      graphics.has(rel.split('/')[1])||[...dirs].some(dir=>rel.startsWith(dir))));
+  }
+  async prepareVisuals(log=console.log){
+    const paths=this.visualPaths(),pending=paths.filter(rel=>!this.records.has(rel));
+    log(`登入前圖片準備 ${TOOL_VERSION}：已完成 ${paths.length-pending.length} 缺少 ${pending.length}`);
+    this.queue.push(...pending.map(rel=>({rel,url:this.seen.get(rel)})));await this.drain();
+    const failed=pending.filter(rel=>!this.records.has(rel)),retry=failed.filter(rel=>!/^HTTP 404\b/.test(this.failed.get(rel)?.error||''));
+    log(`登入前圖片準備 ${TOOL_VERSION}：已完成 ${paths.length-failed.length} 缺少 ${failed.length}`);
+    if(retry.length)throw Error(`登入前必要圖片尚有 ${retry.length} 個下載未完成，請重新啟動繼續下載。`);
+    return {total:paths.length,missing:failed.length};
   }
 }
 if(require.main===module) {

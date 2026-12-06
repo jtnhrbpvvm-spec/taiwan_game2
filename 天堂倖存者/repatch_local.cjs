@@ -9,7 +9,7 @@ async function prepareGame({root=defaultGameRoot(),download=o=>new Crawler(o).ru
  const usable=p=>{try{const s=fs.statSync(p);return s.isFile()&&s.size>0;}catch{return false;}};
  const missing=CORE_SOURCES.filter(f=>!usable(path.join(root,'source',f)));
  const missingPrograms=()=>{let html='';try{html=fs.readFileSync(path.join(root,'source/index.html'),'utf8');}catch{}const out=[];for(const m of html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+)["']/gi))try{const u=new URL(m[1],'https://l1stw.com/'),rel=u.pathname.slice(1),target=coreScriptName(u.pathname)||rel;if(u.origin==='https://l1stw.com'&&!rel.includes('/')&&/\.js$/i.test(rel)&&target!=='lg.js'&&!/^lg_new\.js$|^patchnotes\d*\.js$/i.test(rel)&&!usable(path.join(root,'public',target)))out.push(target);}catch{}return out;};
- if(!missing.length&&!missingPrograms().length&&usable(path.join(root,'public','index.html')))return {status:'ready'};
+ if(!missing.length&&!missingPrograms().length&&usable(path.join(root,'public','index.html'))){await prepareVisuals(root,log);return {status:'ready'};}
  log('遊戲資料夾：'+root);
  if(missing.length===1&&missing[0]==='lg.js'){
   const c=new Crawler({output:root,concurrency:4,bootstrap:true});
@@ -21,12 +21,30 @@ async function prepareGame({root=defaultGameRoot(),download=o=>new Crawler(o).ru
   }
  }
  if(CORE_SOURCES.some(f=>!usable(path.join(root,'source',f)))||missingPrograms().length||!usable(path.join(root,'public/index.html'))){
-  log('先取得可執行的遊戲程式，其餘素材將在遊戲開啟後背景補齊。');
+  log('先取得遊戲程式、登入圖片、各職業角色與起始地圖，其餘素材將在遊戲開啟後背景補齊。');
   await download({output:root,concurrency:4,refresh:false,bootstrap:true});
  }
  const remaining=[...CORE_SOURCES.filter(f=>!usable(path.join(root,'source',f))),...missingPrograms()];
  if(remaining.length||!usable(path.join(root,'public','index.html')))throw Error('必要程式下載尚未完成'+(remaining.length?'，仍缺少 '+remaining.join('、'):'')+'；請稍後重新開啟離線遊戲，已下載的素材會沿用。');
+ await prepareVisuals(root,log);
  return {status:'downloaded',missing};
+}
+async function prepareVisuals(root,log=console.log){
+ const c=new Crawler({output:root,bootstrap:true,concurrency:6}),file=path.join(root,'download-report.json');
+ if(!fs.existsSync(file))recoverDownloadReport(root);
+ const load=(dir,prefix='')=>{for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const rel=prefix+entry.name,p=path.join(dir,entry.name);if(entry.isDirectory())load(p,rel+'/');else if(/\.(?:js|json|html)$/i.test(rel))c.texts.set(rel,fs.readFileSync(p,'utf8'));}};
+ load(path.join(root,'source'));c.evaluateData();c.discover();
+ // Discover catalog URLs locally; never replace raw programs while checking pictures.
+ for(const [rel,text]of c.texts)c.scan(text,'https://l1stw.com/'+rel);
+ c.queue=[];
+ let result,error;try{result=await c.prepareVisuals(log);}catch(e){error=e;}
+ const report=JSON.parse(fs.readFileSync(file,'utf8')),records=new Map((report.records||[]).map(r=>[r.path,r]));
+ for(const r of c.records.values())records.set(r.path,r);
+ const selected=new Set(c.visualPaths()),failed=new Map([...(report.requiredFailures||[]),...(report.optionalFailures||[])].map(r=>[r.path,r]));
+ for(const rel of selected){if(c.records.has(rel))failed.delete(rel);else if(c.failed.has(rel))failed.set(rel,c.failed.get(rel));}
+ report.records=[...records.values()];report.files=records.size;report.bytes=report.records.reduce((n,r)=>n+(r.bytes||0),0);report.requiredFailures=[...failed.values()].filter(r=>!r.optional);report.optionalFailures=[...failed.values()].filter(r=>r.optional);report.visualPreparation=result||{status:'incomplete'};
+ save(file,JSON.stringify(report,null,2));writeDownloadSummary(root,report);
+ if(error)throw error;return result;
 }
 async function launch({dir=__dirname,gameRoot=defaultGameRoot(),run,exists=fs.existsSync,open=true,checkUpdate=true,checkAssets=true,gm=false}={}){
  const execute=run||((file,args=[])=>new Promise((resolve,reject)=>{const p=require('node:child_process').spawn(process.execPath,[path.join(dir,file),...args],{cwd:dir,windowsHide:true,stdio:'inherit'});p.once('error',reject);p.once('exit',(code,signal)=>resolve(signal?1:(code??1)));}));
@@ -57,7 +75,7 @@ function repatch(root=defaultGameRoot()){
  }catch(e){for(const n of applied){const b=path.join(temp,'backup',n),p=path.join(pub,n);if(fs.existsSync(b))fs.copyFileSync(b,p);else if(fs.existsSync(p))fs.unlinkSync(p);}throw e;}
  finally{if(path.resolve(temp).startsWith(root+path.sep+'.patch-stage-'))fs.rmSync(temp,{recursive:true,force:true});}
 }
-module.exports={repatch,launch,prepareGame,recoverDownloadReport,insertGameBridge,ensureGMLauncher,ensureWindowsLaunchers,windowsBootstrap,modePickerPowerShell,installGM,gmBridge,installOfflineTrades,offlineTradeBridge};
+module.exports={repatch,launch,prepareGame,prepareVisuals,recoverDownloadReport,insertGameBridge,ensureGMLauncher,ensureWindowsLaunchers,windowsBootstrap,modePickerPowerShell,installGM,gmBridge,installOfflineTrades,offlineTradeBridge};
 if(require.main===module){try{ensureWindowsLaunchers();}catch(e){console.error(e.message);process.exitCode=1;}if(process.argv.includes('--launch'))launch({gm:process.argv.includes('--gm'),open:!process.argv.includes('--no-open'),checkUpdate:!process.argv.includes('--no-update'),checkAssets:!process.argv.includes('--no-assets-check')}).then(code=>{process.exitCode=code;}).catch(e=>{console.error(e.message);process.exitCode=1;});else prepareGame().then(()=>repatch()).catch(e=>{console.error(e.message);process.exitCode=1;});}
 
 function windowsBootstrap(entry,args=[],installer={name:'node-v26.13.1-x64.msi',sha256:'0398ced8446e119478c724d1aa37c5afd6aa1a76fceab12787eb9714c5ed8b45'}){
