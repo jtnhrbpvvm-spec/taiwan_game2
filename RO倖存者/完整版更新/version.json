@@ -1,0 +1,10 @@
+{
+ "version": "1.1",
+ "files": {
+  "singleplayer.py": "8b04af0613946c7319d5bd2f95dcef1ca9b5e05b2308e48f2de29129da87821a",
+  "offline.js": "5bffb1cd6bf83ed89dd9dcce5b63dd041fbd93a6bbabf398df2cad737bd35bae",
+  "offline.css": "9e44b503d18040d1e858e59fade301fd2ddfb088aac4054093538b36fa526cad",
+  "promotion.js": "71514df98f83967e8801b5ebc160ba4d16b209ce431301eb5ea5f1559295efd8",
+  "說明.txt": "dfe442f085208c946907bb9536bbcaf753b2caff127f748caf3efd18087a3197"
+ }
+}

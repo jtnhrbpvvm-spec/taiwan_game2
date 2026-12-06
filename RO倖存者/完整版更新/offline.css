@@ -1,0 +1,35 @@
+body.offline-logging-in> :not(#offline-login){display:none!important}
+#offline-login{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse at top,#314b72,#0e182b 72%);color:#eaf2ff;font:16px/1.65 "Segoe UI","Microsoft JhengHei",sans-serif;padding:24px;box-sizing:border-box}
+.offline-card{width:min(440px,100%);padding:32px;border:1px solid #526782;border-radius:18px;background:#16263dea;box-shadow:0 20px 80px #0007;box-sizing:border-box}
+.offline-kicker{color:#a9cbed;font-size:13px}.offline-card h1{font-size:32px;margin:10px 0}.offline-card p{color:#c8d7ec}.offline-card label{display:block;font-weight:700;margin:20px 0 7px}.offline-card input{width:100%;padding:12px;border-radius:8px;border:1px solid #7187a1;font:inherit;background:#0e1929;color:white;box-sizing:border-box}.offline-card button{padding:11px 15px;border:0;border-radius:8px;background:#badbff;color:#12304e;font-weight:700;cursor:pointer}.offline-card button[type=submit]{width:100%;margin-top:14px;font:inherit;font-weight:700}.offline-card small{color:#99abc1;font-size:12px}#offline-profiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#offline-profiles button{padding:5px 9px;font-size:12px;background:#344b66;color:#eaf2ff}#offline-error{color:#ffd6ac;font-size:13px}
+[data-sp-tab=login],[data-sp-tab=register],#sp-login,#sp-register,#sp-guest-note,#pb-register,#pb-exit,#lobby-friends,#lobby-online,#sp-maint,#chat-channel,#chat-tabs{display:none!important}
+#sp-play{min-height:48px}
+@media(max-width:640px){.offline-card{padding:22px}}
+
+/* In-game windows (single-player menu and GM panel) reuse the game's ro-window look. */
+.offline-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:#00000080;box-sizing:border-box}
+.offline-overlay[hidden]{display:none}
+.offline-window{width:min(420px,100%)}.offline-window .ro-body p{margin:4px 0}.offline-account{font-weight:800;color:var(--ro-text,#2a3a6a)}
+.offline-window .offline-status{font-size:13px;color:#4d6a9a}.offline-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:10px}.offline-actions .ro-btn{margin:2px}.offline-actions .ro-btn[hidden]{display:none}
+.offline-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483600;padding:8px 18px;border-radius:10px;border:1px solid #2f4a8a;background:linear-gradient(#a6c2f7,#4d6fbf);color:#fff;font-weight:800;text-shadow:1px 1px 0 #1d2d57;box-shadow:0 6px 18px #0006;pointer-events:none}
+.offline-toast.error{border-color:#8a2f2f;background:linear-gradient(#f7a6a6,#bf4d4d)}
+.gm-window{width:min(760px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}.gm-window .ro-body{overflow:auto;flex:1}
+.gm-tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:8px}.gm-tabs .ro-btn.active{color:#fff;background:linear-gradient(#a6c2f7,#6f92e0 50%,#4d6fbf);border-color:#2f4a8a;text-shadow:1px 1px 0 #1d2d57}
+.gm-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.gm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.gm-field{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--ro-text,#2a3a6a)}.gm-check{display:inline-flex;align-items:center;gap:8px;font-weight:800;cursor:pointer}
+.gm-window input[type=number],.gm-window input[type=search]{font:inherit;font-weight:700;padding:6px 9px;border-radius:10px;border:1px solid #a3b2db;background:#fff;color:#2a3a6a;min-width:0}.gm-window input[type=number]{width:96px}.gm-window input[type=search]{flex:1;min-width:180px}
+.gm-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px;max-height:38vh;overflow:auto;padding:4px;border:1px solid #c9d3ec;border-radius:10px;background:#f5f7fd}
+.gm-item{display:flex;align-items:center;gap:8px;padding:4px 8px;text-align:left;font:inherit;color:#2a3a6a;background:#fff;border:1px solid #d3dbef;border-radius:8px;cursor:pointer}.gm-item:hover{border-color:#6f92e0}.gm-item.active{border-color:#2f4a8a;background:#dfe8ff}
+.gm-item img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;flex:none}.gm-item small{display:block;color:#6b7ea8;font-size:11px}
+.gm-note{font-size:13px;color:#5d6f96;margin:6px 0}.gm-note.warn{color:#b3541e;font-weight:700}
+@media(max-width:600px){.gm-list{grid-template-columns:1fr}.offline-actions{grid-template-columns:1fr}}
+
+.offline-promotion{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#07101de8;color:#f2f6ff;font:16px system-ui;overflow:auto}
+.offline-promotion-card{width:min(760px,100%);max-height:90vh;overflow:auto;padding:26px;border:1px solid #7fb2ff;border-radius:16px;background:#15243b;box-sizing:border-box}
+.offline-promotion-card h2{margin:0 0 14px}.offline-promotion-card p{line-height:1.8}
+.offline-promotion-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.offline-promotion-choices[hidden]{display:none}
+.offline-promotion-choice{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;color:inherit;background:#223955;border:2px solid #6c8eb9;border-radius:12px;cursor:pointer;font:inherit}
+.offline-promotion-choice:hover,.offline-promotion-choice:focus-visible{border-color:#d4e7ff;background:#2c496b}.offline-promotion-choice img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}
+.offline-promotion-choice canvas{width:200px;max-width:100%;height:180px;object-fit:contain;image-rendering:pixelated}.offline-promotion-choice strong{font-size:22px}.offline-promotion-choice span{line-height:1.6}
+.offline-promotion-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}.offline-promotion-actions button{font:inherit;padding:12px 18px;color:inherit;background:#30445d;border:1px solid #aac4e5;border-radius:8px;cursor:pointer}.offline-promotion-actions .primary{background:#285f9f}
+@media(max-width:520px){.offline-promotion{padding:10px}.offline-promotion-card{padding:16px}.offline-promotion-choices{gap:8px}.offline-promotion-choice{padding:10px;font-size:14px}.offline-promotion-choice strong{font-size:18px}}
