@@ -1,5 +1,5 @@
 {
-  "version": "1.0.82",
+  "version": "1.0.83",
   "shell": 1,
   "files": [
     {
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "d8c497d74e3b034de0b0bbc837957d03ae28e0057c6735de37895e23b9a00be6",
-      "size": 58051
+      "sha256": "b8b91aaab16b5f427a555c2e2bde3cc335feea85bc581b385f8facf94d2616de",
+      "size": 58193
     },
     {
       "path": "pet-preload.js",
@@ -409,13 +409,13 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "fe7573338c77129b575826bdfea0379b3a2b9c4e25f0a2d9fd386a05d622a1cc",
-      "size": 6854
+      "sha256": "a78c7eff98011393ff41056d660e0aa542a6c3af9918d27d822c363663ba9e99",
+      "size": 6889
     },
     {
       "path": "ui/accounts.js",
-      "sha256": "6cd08aa54cb4fa00daf6203304cf4730a6a5b807e40258651ee279b355d1c310",
-      "size": 9699
+      "sha256": "312b8cd2e579281c089ec3e1c1a51a5850273fef1638f185681cf6eb6d474cae",
+      "size": 10265
     },
     {
       "path": "ui/auto.html",
@@ -549,8 +549,8 @@
     },
     {
       "path": "ui/vpn-guide.html",
-      "sha256": "6e50929b3c2cc3fe6712441efb694668652cf563b605450dc89d8fb82dfdf06c",
-      "size": 9273
+      "sha256": "32ed3f1d10cf9b9af1bec192c87684184af453e9671a80c2552c00cdd6a1d431",
+      "size": 9331
     },
     {
       "path": "ui/vpn-guide/01-login.jpg",
@@ -589,8 +589,8 @@
     },
     {
       "path": "vpn.js",
-      "sha256": "7597ddd859b0c7f83b1926b3bf0d8d8e2a95b4919edfa9291fea8f78b47bf2b0",
-      "size": 11092
+      "sha256": "da4893d486ab67470aa512dff967181909a43b63e8c62d6e9cf8bbfaa3dd3b18",
+      "size": 12195
     }
   ]
 }

@@ -1,0 +1,24 @@
+龍族桌寵 1.0.83 小檔更新（Windows ＋ Android 功能內容；APK 不變，仍為 1.0.78）
+
+修改（電腦版）
+- 桌寵管理「指定網卡」清單不再顯示內部位址（192.168.x.x、100.x.x.x），改成每個網路實際的對外 IP：
+  - 「Wi-Fi：對外 IP 36.224.x.x（跟家裡網路相同，選了不會分開）」
+  - 「Tailscale：連不上網路，不能用」
+  - 「乙太網路 2：對外 IP 49.x.x.x」← 這種才是要選的
+  做法：vpn.js interfacesWithIp() 從每張網卡的本機位址（https localAddress）連 play.17raja.com/cdn-cgi/trace，
+  讀 Cloudflare 回報的 ip；不帶 localAddress 的那次當作家裡網路。6 秒逾時，連不上的 ip 為空。
+  main.js accounts:net-list 改成非同步。查詢中清單顯示「查詢各網路的對外 IP 中…」並暫停操作。
+- 管理頁說明與教學頁的網卡步驟改成「選對外 IP 跟家裡網路不同的那個」，拿掉 192.168 的說明。
+
+Android：功能內容未改，只同步版號。
+
+測試
+- verify-content：content/1.0.83 118 檔、android/content/1.0.83 17 檔大小／雜湊正確，57 個 JS 語法正確。
+- tools/test-*.cjs 14 個 node 測試全過（test-combos-ui.cjs 要 Electron，沒跑）。
+- 本機實測 interfacesWithIp（假 electron）：home 36.224.218.235；Wi-Fi 36.224.218.235（相同）；Tailscale 連不上（ENETUNREACH）。
+- 管理頁用假 API 在瀏覽器測：查詢中提示、三種標示文字、查完恢復可操作都正常。
+
+還沒實測
+- 沒接手機實際看「乙太網路 2」的對外 IP（使用者自行測試）；沒在 Electron 裡開真的桌寵管理。
+
+本次只放小檔（content 1.0.83、android/content 1.0.83），沒有 EXE／APK；尚未 commit／push。

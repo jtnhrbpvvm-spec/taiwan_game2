@@ -270,7 +270,10 @@ accountAction("accounts:vpn-save", req => {
 });
 accountAction("accounts:vpn-remove", id => { accounts.setVpn(id, ""); return { ok: true, reopen: pets.has(id) }; });
 // 走指定網卡（手機 USB 分享網路、第二條撥接…）：不經 VPN，直接用那張網卡的對外 IP
-accountAction("accounts:net-list", () => ({ interfaces: vpn.interfaces() }));
+ipcMain.handle("accounts:net-list", async e => {
+  if (!fromAccounts(e)) return { error: "not allowed" };
+  try { return await vpn.interfacesWithIp(); } catch (err) { return { error: err.message, interfaces: [] }; }
+});
 accountAction("accounts:net-save", req => {
   const id = req?.id, name = String(req?.iface || "").trim();
   if (!accounts.find(id)) throw new Error("找不到這個帳號");

@@ -106,6 +106,25 @@ function interfaces() {
   }
   return out;
 }
+/** 從某個本機位址（＝某張網卡）連到遊戲網站，問 Cloudflare 看到的對外 IP；localAddress 空＝電腦預設網路。 */
+function publicIpVia(localAddress) {
+  return new Promise((resolve) => {
+    const req = require("https").get({ host: "play.17raja.com", path: "/cdn-cgi/trace", family: 4, timeout: 6000, ...(localAddress ? { localAddress } : {}) }, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (d) => { if (body.length < 4000) body += d; });
+      res.on("end", () => resolve((body.match(/^ip=([0-9.]+)$/m) || [])[1] || ""));
+    });
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => resolve(""));
+  });
+}
+/** 網卡清單＋各自的對外 IP（連不上外網的 ip 為空）。home＝電腦預設網路的對外 IP。 */
+async function interfacesWithIp() {
+  const list = interfaces();
+  const [home, ...ips] = await Promise.all([publicIpVia(""), ...list.map((n) => publicIpVia(n.address.split(", ")[0]))]);
+  return { home, interfaces: list.map((n, i) => ({ name: n.name, ip: ips[i] })) };
+}
 /** 帳號的連線方式：{ conf }＝WireGuard 設定檔；{ iface }＝直接走指定網卡（不經 VPN）。 */
 const specKey = (spec) => crypto.createHash("sha256").update(spec.conf ? "conf:" + spec.conf : "iface:" + spec.iface).digest("hex");
 const specLabel = (spec) => (spec.conf ? placeOf(parseConf(spec.conf)) : `網卡：${spec.iface}`);
@@ -198,4 +217,4 @@ function cleanupStale() {
   } catch {}
 }
 
-module.exports = { parseConf, placeOf, interfaces, specLabel, start, stop, stopAll, proxyOf, test, cleanupStale };
+module.exports = { parseConf, placeOf, interfaces, interfacesWithIp, specLabel, start, stop, stopAll, proxyOf, test, cleanupStale };

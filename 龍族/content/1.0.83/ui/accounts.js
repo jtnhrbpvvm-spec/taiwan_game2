@@ -111,15 +111,26 @@ function showMode() {
   $("conf-box").hidden = ifaceMode();
   $("vpn-pick").hidden = ifaceMode();
 }
+let ifaceLoad = 0;
 async function loadIfaces(keep) {
   const sel = $("iface-sel");
   const want = keep ?? sel.value;
-  const r = await api.netList();
+  const token = ++ifaceLoad;
+  const wait = document.createElement("option");
+  wait.value = want || "";
+  wait.textContent = "查詢各網路的對外 IP 中…";
+  sel.replaceChildren(wait);
+  sel.disabled = $("iface-refresh").disabled = true;
+  let r;
+  try { r = await api.netList(); } finally { if (token === ifaceLoad) sel.disabled = $("iface-refresh").disabled = false; }
+  if (token !== ifaceLoad) return;
   const list = r.interfaces || [];
   sel.replaceChildren(...list.map((n) => {
     const o = document.createElement("option");
     o.value = n.name;
-    o.textContent = `${n.name}（${n.address}）`;
+    o.textContent = !n.ip ? `${n.name}：連不上網路，不能用`
+      : n.ip === r.home ? `${n.name}：對外 IP ${n.ip}（跟家裡網路相同，選了不會分開）`
+      : `${n.name}：對外 IP ${n.ip}`;
     return o;
   }));
   if (want && !list.some((n) => n.name === want)) {
