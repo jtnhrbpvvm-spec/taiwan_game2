@@ -26,6 +26,7 @@ const api = { get: () => call("get"), set: (...args) => call("set", ...args) };
 if (kind === "life") { api.save = cfg => call("save", cfg); api.buyTool = skill => call("buyTool", skill); }
 if (kind === "idle") api.share = on => call("share", on);
 if (kind === "dismantle") api.run = cfg => call("run", cfg);
+if (kind === "forge") { api.run = job => call("run", job); api.stop = () => call("stop"); }
 if (kind === "auto") api.onStatus = cb => {
   let running = false;
   const refresh = async () => {

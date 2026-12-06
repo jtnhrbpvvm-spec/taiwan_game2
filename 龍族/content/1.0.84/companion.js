@@ -188,6 +188,8 @@ function cleanAuto(a) {
       ammoMin: num(s.ammoMin, 0, 9999), ammoTo: num(s.ammoTo, 0, 9999),
     },
     fuse: [0, 1, 2].map((i) => ({ enabled: !!a?.fuse?.[i]?.enabled, count: num(a?.fuse?.[i]?.count ?? 5, 5, 96) })),
+    // 使用者 2026-12-06：自動合成時優先把指定的身上裝備（裝備格 slot）提升稀有度到 target（1 稀有 2 高級 3 史詩）
+    fusePriority: { enabled: !!a?.fusePriority?.enabled, slot: num(a?.fusePriority?.slot, 0, 20), target: num(a?.fusePriority?.target ?? 3, 1, 3) || 3 },
     revive: { enabled: !!a?.revive?.enabled, supply: a?.revive?.supply !== false, spot: a?.revive?.spot !== false, rest: a?.revive?.rest !== false, wait: a?.revive?.wait === true },
     repair: { enabled: a?.repair?.enabled !== false },
     guild: { checkin: a?.guild?.checkin !== false },
@@ -523,6 +525,8 @@ function autoStatus() {
     counts: a?.counts ?? null,
     fusable: a?.fusable ?? null,
     fuseSkipped: a?.fuseSkipped ?? null,
+    equipGear: a?.equipGear ?? null,
+    fusePriority: a?.fusePriority ?? null,
     guild: a?.guild ?? null,
     worldBoss: a?.worldBoss || "",
     supplyOk: !!a?.supplyOk,
@@ -592,7 +596,7 @@ function saveAuto(a) {
   const keep = settings.auto.alloc;
   // 設定視窗只送補給／合成／復活／配點；販售規則（物品欄視窗管）、生活技能（生活技能視窗管）要沿用，
   // 不然每按一次「儲存」就被清空（使用者 2026-11-24：自動販售清單一直消失）
-  settings.auto = cleanAuto({ ...a, supply: { huntRoom: settings.auto.supply.huntRoom, huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
+  settings.auto = cleanAuto({ ...a, fusePriority: a?.fusePriority ?? settings.auto.fusePriority, supply: { huntRoom: settings.auto.supply.huntRoom, huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
   if (a?.alloc?.target === null && keep.target) { settings.auto.alloc.target = keep.target; endTarget("canceled"); } // 設定視窗按了「取消目標」
   else settings.auto.alloc.target = keep.target;
   settings.auto.alloc.history = keep.history;
@@ -641,6 +645,29 @@ async function runDismantle(cfg) {
   return { ...(r || {}), info: await dismantleInfo() };
 }
 handlers.set("dismantle:run", (e, cfg) => fromDismantle(e) ? runDismantle(cfg) : {error:"not allowed"});
+// ── 裝備強化（ui/forge.html：身上裝備的強化、提升稀有度全自動，洗鍊、重擲品質、升階按一次做一次；使用者 2026-12-06） ──
+let forgeWin;
+function openForge() {
+  if (forgeWin && !forgeWin.isDestroyed()) return forgeWin.focus();
+  forgeWin = new BrowserWindow({
+    width: 820, height: 860, title: `裝備強化・${accountLabel()}`, autoHideMenuBar: true,
+    icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "settings-preload.js"), additionalArguments: ["--raja-settings=forge"] },
+  });
+  forgeWin.loadFile(path.join(__dirname, "ui", "forge.html"));
+  forgeWin.on("closed", () => (forgeWin = undefined));
+}
+const forgeGame = (js, fallback) => !game.win || game.win.isDestroyed() || game.loading
+  ? Promise.resolve(fallback)
+  : game.win.webContents.executeJavaScript(`window.__rajaPetForge ? ${js} : ${JSON.stringify(fallback)}`).catch(() => fallback);
+async function forgeInfo() {
+  const r = await forgeGame("window.__rajaPetForge.get()", { ok: false, gear: [], log: [] });
+  return { ...r, name: game.state?.character?.name || "", status: game.state?.status || "connecting" };
+}
+async function forgeRun(job) {
+  const r = await forgeGame(`window.__rajaPetForge.run(${JSON.stringify(job && typeof job === "object" ? job : {})})`, { error: "遊戲還沒載入" });
+  return { ...(r || {}), info: await forgeInfo() };
+}
 // ── 生活技能（ui/life.html：選技能、配方或「最高等級」，材料不夠要不要買、要不要先用原料做中間材料） ──
 let lifeWin;
 function openLife() {
@@ -1440,6 +1467,7 @@ function buildMenu() {
       m.guild,
       m.inv,
       { label: settings.auto.dismantle.enabled ? "分解（自動中）…" : "分解…", click: openDismantle }, // 使用者 2026-11-26：分解另外一個視窗
+      { label: "裝備強化…", click: openForge }, // 使用者 2026-12-06：自動點身上裝備（強化、提升稀有度、洗鍊、升階）
       { label: "小百科（裝備）…", click: openCodex },
       { label: settings.auto.life.enabled ? "生活技能（練習中）…" : "生活技能…", click: openLife },
     ] },
@@ -1556,12 +1584,13 @@ function buildMenu() {
       };
     },
     settingsKind(sender) {
-      return [["auto",autoWin],["idle",idleWin],["life",lifeWin],["dismantle",dismantleWin]].find(([,w])=>w&&!w.isDestroyed()&&w.webContents===sender)?.[0] || null;
+      return [["auto",autoWin],["idle",idleWin],["life",lifeWin],["dismantle",dismantleWin],["forge",forgeWin]].find(([,w])=>w&&!w.isDestroyed()&&w.webContents===sender)?.[0] || null;
     },
     async settingsCall(kind, method, ...args) {
       if(kind==="auto") return method==="get"?autoStatus():method==="set"?saveAuto(args[0]):null;
       if(kind==="life") return method==="get"?lifeInfo():method==="set"?saveLife(args[0]):method==="save"?saveLife(args[0],true):method==="buyTool"?buyLifeTool(args[0]):null;
       if(kind==="dismantle") return method==="get"?dismantleInfo():method==="set"?saveDismantle(args[0]):method==="run"?runDismantle(args[0]):null;
+      if(kind==="forge") return method==="get"?forgeInfo():method==="run"?forgeRun(args[0]):method==="stop"?forgeGame("window.__rajaPetForge.stop()",{ok:false}):null;
       if(kind==="idle") {
         if(method==="get")return inGame("window.__rajaPetPrefs.get()");
         if(method==="set"&&PREF_KEYS.has(args[0]))return inGame(`window.__rajaPetPrefs.set(${JSON.stringify(args[0])},${JSON.stringify(args[1]??null)})`);
@@ -1597,7 +1626,7 @@ function buildMenu() {
       return inGame(`window.__rajaPetGuild ? window.__rajaPetGuild.call(${JSON.stringify(method)},${JSON.stringify(value??null)}) : {ready:false}`);
     },
     supportInfo() { return inGame("window.__rajaPetPrefs.support ? window.__rajaPetPrefs.support() : {ready:false}"); },
-    owns(sender) { return [petWin, game.win, autoWin, idleWin, codexWin, lifeWin, chatWin, dismantleWin].some(w => w && !w.isDestroyed() && w.webContents === sender); },
+    owns(sender) { return [petWin, game.win, autoWin, idleWin, codexWin, lifeWin, chatWin, dismantleWin, forgeWin].some(w => w && !w.isDestroyed() && w.webContents === sender); },
     start() { loadSettings(); createPetWindow(); createGame(); },
     /** 桌寵畫面還有沒有在畫（main.js 巡查用）：{ win, frames, hidden }；還沒載好、不該顯示回傳 null，畫面程式沒回應 hidden＝true。 */
     async petHealth() {

@@ -17,6 +17,9 @@ function fill(st) {
     $(`f${i}-on`).checked = f.enabled;
     $(`f${i}-n`).value = f.count;
   });
+  $("fp-on").checked = !!a.fusePriority?.enabled;
+  $("fp-target").value = String(a.fusePriority?.target || 3);
+  $("fp-slot").dataset.want = String(a.fusePriority?.slot ?? 0);
   $("rev-on").checked = !!a.revive?.enabled;
   $("rev-wait").checked = a.revive?.wait === true;
   $("rev-supply").checked = a.revive?.supply !== false;
@@ -65,8 +68,26 @@ function showFuseSkip(st) {
   renderFuseSkip();
 }
 $("fuse-skip-q").addEventListener("input", renderFuseSkip);
+// 優先升級指定裝備：身上裝備清單（裝備格）
+const RAR = ["普通", "稀有", "高級", "史詩"];
+function fillFusePriority(st) {
+  const sel = $("fp-slot");
+  const gear = st.equipGear || [];
+  const want = sel.dataset.picked ?? sel.dataset.want ?? "0";
+  const key = JSON.stringify(gear);
+  if (sel.dataset.key !== key) {
+    sel.dataset.key = key;
+    sel.replaceChildren(...gear.map((g) => new Option(`${g.part ? `${g.part}：` : ""}${g.name}（${RAR[g.rarity] || ""}）`, String(g.slot))));
+    if (!gear.some((g) => String(g.slot) === want)) sel.append(new Option(gear.length ? `裝備格 ${Number(want) + 1}（現在沒穿）` : "（連上遊戲後才會列出身上裝備）", want));
+  }
+  sel.value = want;
+  const fp = st.fusePriority;
+  $("fp-info").textContent = fp ? `　目前：${fp.name}（${RAR[fp.rarity] || ""}），可用材料 ${fp.have}／${fp.need} 件，成功率 ${fp.rate}%。` : "";
+}
+$("fp-slot").addEventListener("change", () => ($("fp-slot").dataset.picked = $("fp-slot").value));
 function showStatus(st) {
   showFuseSkip(st);
+  fillFusePriority(st);
   $("wb-info").textContent = st.worldBoss || "";
   const gi = st.guild;
   $("guild-info").textContent = !gi ? "還沒讀到公會資料（進遊戲後會讀）。" : !gi.name ? "這個角色沒有公會。" :
@@ -254,7 +275,8 @@ $("save").addEventListener("click", async () => {
   const repair = { enabled: $("rep-on").checked };
   const worldBoss = { enabled: $("wb-on").checked, crowd: $("crowd-on").checked };
   const guild = { checkin: $("guild-on").checked };
-  const result=await window.autoApi.set({ supply, fuse, revive, repair, guild, worldBoss, alloc });
+  const fusePriority = { enabled: $("fp-on").checked, slot: Number($("fp-slot").value) || 0, target: Number($("fp-target").value) || 3 };
+  const result=await window.autoApi.set({ supply, fuse, fusePriority, revive, repair, guild, worldBoss, alloc });
   if(result?.stale||result?.error)return;
   window.dispatchEvent(new Event("training:saved"));
   for (const [id, key] of Object.entries(FIELDS)) $(id).value = supply[key];
@@ -268,7 +290,8 @@ window.autoApi.onStatus(render);
 $("sup-hunt").addEventListener("change", () => { if (latestStatus) { showHuntInfo(latestStatus); fillMobs(latestStatus); } });
 window.addEventListener("petsettings:change",()=>{
   filled=false;ratioFilled=false;latestStatus=null;
-  for(const id of ["sup-town","sup-hunt","sup-mob"]){const el=$(id);el.value="";delete el.dataset.key;delete el.dataset.map;delete el.dataset.saved;delete el.dataset.initialized;}
+  for(const id of ["sup-town","sup-hunt","sup-mob","fp-slot"]){delete $(id).dataset.picked;delete $(id).dataset.want;}
+  for(const id of ["sup-town","sup-hunt","sup-mob","fp-slot"]){const el=$(id);el.value="";delete el.dataset.key;delete el.dataset.map;delete el.dataset.saved;delete el.dataset.initialized;}
   $("saved").style.opacity=0;window.autoApi.get().then(render);
 });
 window.autoApi.get().then(render);

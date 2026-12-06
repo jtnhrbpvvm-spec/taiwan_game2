@@ -1,0 +1,38 @@
+龍族桌寵 1.0.84 小檔更新（Windows 功能內容；Android 只同步版號，APK 不變，仍為 1.0.78）
+
+新增（電腦版）：裝備強化（右鍵「練功設定」→「裝備強化…」，ui/forge.html）
+- 只點「身上穿的」裝備，送跟遊戲裝備頁一樣的封包（遊戲 v1.3.4239 後的 session-DcZQtBvR／boot-JXvZRFVR）：
+  強化 enhance{from,equipped,protect}、提升稀有度 fuseRare{from,use[4],equipped}、洗鍊 reroll{from,slot,equipped}、
+  重擲品質 rerollQuality{from,slot,equipped}、升階 upgradeRare{from,equipped,protect}。
+- 全自動：強化到 +N（可選守護捲軸；+8 以上失敗損壞會被卸到背包 movedTo，預設 repairGear gold 付金幣修、equip 穿回原格再繼續；可改成損壞就停）、
+  提升稀有度到指定稀有度（每次 4 件同稀有度材料；預設照自動合成規則挑材料，可勾「連 ★、強化過的也拿」）。
+- 按一次做一次（使用者要求不用全自動）：洗鍊、重擲品質、升階。
+- 成功率、印記／瑪瑙／破片／金幣用遊戲自己的檢查函式算：game-patch.js 新增 13 個 optional 接點
+  forgeGear、forgeAffixes、forgeAffixValues、forgeAffixPool、forgeAffixDefs、forgeGearPart、forgeEnhancePlan、forgeUpgradePlan、
+  forgeFuseMaterials、forgeFuseConf、forgeRerollStones、forgeRerollGold、forgeErr（目前遊戲版本全部找得到）。
+- 自動合成（補給、合成與配點）新增「優先升級指定裝備」：選身上一件＋目標稀有度，自動合成時先拿材料提升它，再照原本檔次合成。
+  設定 settings.auto.fusePriority {enabled, slot, target}。
+
+Android：功能內容未改，只同步版號（裝備強化目前只有電腦版）。
+
+線上實測（劍士「渾沌之影」，用 1.0.84 game-hook 的 FORGE 段落注入正在跑的 1.0.82 桌寵遊戲視窗）
+- 洗鍊：鎧甲「紅禱」第 1 條「連技強化」→「力量」（破片 1、10 萬金幣）。
+- 重擲品質：同一條「力量」品質 57% → 66%（107 萬金幣）。
+  ※ 這裡的 % 是「品質」（數值落在可洗區間的位置），不是數值本身。使用者回報遊戲顯示「力量+2~4（可洗區間）」，
+    維護後改成跟遊戲卡片一樣顯示實際數值：game-patch.js 加接點 forgeAffixValues（遊戲 Lf，含強化加成），
+    視窗與紀錄改成「+3 力量（+2～4 力量・品質 57%）」；接點已對目前遊戲檔確認找得到，數值顯示尚未上線實測（維護中）。
+- 升階：盾牌「席翁盾」G1 → G2 成功。
+- 強化：席翁盾 +0 → +10（43 次）、再 +10 → +12（55 次）；途中損壞多次，每次都自動付金幣修好（+8/+9 10 萬、+10 30 萬）並穿回盾牌格，掉級、守護、手續費紀錄正確。
+- 提升稀有度：武器「至尊騎士之劍」普通 → 稀有試 2 次都失敗（成功率 50%），材料用完後正確停下並說明材料不夠。
+- 「優先升級指定裝備」材料不夠時直接跳過（沒送封包）。
+- 視窗：假資料在瀏覽器檢查顯示與按鈕送出的參數正確。
+
+其他測試
+- verify-content：content/1.0.84 120 檔、android/content/1.0.84 17 檔大小／雜湊正確，58 個 JS 語法正確。
+- tools/test-*.cjs 14 個 node 測試全過（test-combos-ui.cjs 要 Electron，沒跑）。
+
+還沒實測
+- 提升稀有度「成功」那一次的後續（材料不夠，沒抽到成功）。
+- 沒在 Electron 裡開真的「裝備強化」視窗、也沒在真的桌寵跑自動合成的優先升級（要更新到 1.0.84 才有）。
+
+本次只放小檔（content 1.0.84、android/content 1.0.84），沒有 EXE／APK；尚未 commit／push。

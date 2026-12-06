@@ -73,6 +73,8 @@
       <div class="row"><label class="switch"><input type="checkbox" id="f0-on" /> 普通 → 稀有</label>，湊到 <input type="number" id="f0-n" min="5" /> 件就合</div>
       <div class="row"><label class="switch"><input type="checkbox" id="f1-on" /> 稀有 → 高級</label>，湊到 <input type="number" id="f1-n" min="5" /> 件就合</div>
       <div class="row"><label class="switch"><input type="checkbox" id="f2-on" /> 高級 → 史詩</label>，湊到 <input type="number" id="f2-n" min="5" /> 件就合</div>
+      <div class="row"><label class="switch"><input type="checkbox" id="fp-on" /> 優先升級指定裝備</label>：身上的 <select id="fp-slot"></select> 提升稀有度到 <select id="fp-target"><option value="1">稀有</option><option value="2">高級</option><option value="3">史詩</option></select></div>
+      <div class="hint">勾了以後，每次自動合成先拿 4 件同稀有度的材料去提升這件身上裝備的稀有度（遊戲裝備頁的「稀有度」，主件和原本詞綴保留、成功會多一條詞綴；失敗只吃掉 4 件材料），到目標或材料不夠才照上面的檔次合成。材料規則跟上面一樣（★、追蹤詞綴、強化過的不拿）；不用勾上面的檔次也會做。<span id="fp-info"></span></div>
       <details id="fuse-skip" hidden style="margin-top:8px"><summary style="cursor:pointer;color:#c9b58a"></summary>
         <div class="row"><input type="text" id="fuse-skip-q" placeholder="搜尋名稱或原因，例如：強力" style="flex:1;min-width:0;padding:3px 6px;border-radius:6px;border:1px solid #5a4a30;background:#0d0b08;color:#fff;font:inherit" /></div>
         <div id="fuse-skip-list" class="hint" style="max-height:200px;overflow:auto"></div></details>

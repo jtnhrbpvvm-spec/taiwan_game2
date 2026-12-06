@@ -176,6 +176,27 @@ const FINDERS = [
   // 聊天裡道具的字：稀有度（0 普通 1 稀有 2 高級 3 傳說 4 史詩）、是不是獨特、稀有度名稱、G 階
   { keys: ["wearSlots", "rarityOf", "uniqueOf", "rarityNames", "gradeOf"], optional: true,
     re: new RegExp(`i=${N}\\(n\\[0\\]\\),a=i&&(${N})\\(i\\.wearAble\\)>0,o=(${N})\\(n\\),s=(${N})\\(n\\[0\\]\\),c=s\\?\`獨特\`:o===3\\?\`傳說\`:o===4\\?\`史詩\`:(${N})\\[o\\],l=[\\s\\S]{0,120}?,u=(${N})\\(n\\)`) },
+  // ── 自動點裝備（使用者 2026-12-06；都在 session-*.js）：遊戲裝備頁自己用的檢查函式，桌寵照同一套算能不能做、要多少材料 ──
+  // 道具格旗標 → {enhance, grade, rarity, rerolls, damaged…}、詞綴清單 [{kind,q,greater}]
+  { keys: ["forgeGear"], optional: true, re: new RegExp(`function (${N})\\(e\\)\\{if\\(!e\\|\\|!${N}\\(e\\)\\)return;let t=e\\[5\\];return\\{\\.\\.\\.t&`) },
+  { keys: ["forgeAffixes"], optional: true, re: new RegExp(`function (${N})\\(e\\)\\{if\\(!e\\|\\|!${N}\\(e\\)\\)return\\[\\];let t=\\[\\];for\\(let n=0;n<4;n\\+\\+\\)\\{let r=e\\[6\\+n\\]\\?\\?0;r&255&&t\\.push`) },
+  // 詞綴實際數值（跟遊戲裝備卡片、洗鍊頁一樣，含強化加成）：道具格 → [{def, roll, value, min, max, text, q}]；q 是「品質」（範圍裡的位置），value 才是 +幾
+  { keys: ["forgeAffixValues"], optional: true, re: new RegExp(`${N}=\\(e,t=\\[\\],n\\)=>${N}\\(e\\.equip,t,${N},n\\),(${N})=e=>e\\?${N}\\(e,${N}\\(e\\)\\):\\[\\]`) },
+  // 部位詞綴池（部位 → 詞綴資料）、全部詞綴資料 [{id,name,min,max,cap,parts…}]
+  { keys: ["forgeAffixPool", "forgeAffixDefs"], optional: true, re: new RegExp(`(${N})=e=>(${N})\\.filter\\(t=>\\(t\\.parts\\[e\\]\\?\\?0\\)>0\\)`) },
+  // 道具格 → 部位（1 武器 2 盾 3 頭盔 4 鎧甲 5 鞋 6 飾品…）
+  { keys: ["forgeGearPart"], optional: true, re: new RegExp(`(${N})=e=>${N}\\(e\\?\\.\\[0\\]\\?\\?-1\\);function ${N}\\(e,t=!1,n\\)\\{`) },
+  // 強化：(背包, 格, 金幣, 道具格, 用守護捲軸) → {ok, error, plan:{next, rate, seal, cost, have, risky, breakChance, fee, guardOk, guards}}
+  { keys: ["forgeEnhancePlan"], optional: true, re: new RegExp(`function (${N})\\(e,t,n,r=e\\[t\\],i=!1\\)\\{let a=${N}\\(r\\);if\\(!r\\|\\|!a\\)return\\{ok:!1,error:\`NOT_GEAR\`\\};if\\(a\\.damaged\\)return\\{ok:!1,error:\`DAMAGED\`\\};let o=a\\.enhance\\+1`) },
+  // 升階：(背包, 格, 道具格) → {ok, error, plan:{rate, cost, have, nextGrade, dropChance, guardOk, guards}}
+  { keys: ["forgeUpgradePlan"], optional: true, re: new RegExp(`function (${N})\\(e,t,n=e\\[t\\]\\)\\{let r=${N}\\(n\\);if\\(!r\\)return\\{ok:!1,error:\`NOT_RARE\`\\};if\\(r\\.damaged\\)return\\{ok:!1,error:\`DAMAGED\`\\};let i=r\\.grade\\+1`) },
+  // 提升稀有度：可當材料的背包格 (背包, 主件格, 主件) → [格…]、設定 {copies, rate, rateHigh, rateEpic}
+  { keys: ["forgeFuseMaterials"], optional: true, re: new RegExp(`var (${N})=\\(e,t,n=e\\[t\\]\\)=>e\\.flatMap\\(\\(r,i\\)=>r&&i!==t&&${N}\\(e,t,i,n\\)===void 0\\?\\[i\\]:\\[\\]\\)`) },
+  { keys: ["forgeFuseConf"], optional: true, re: new RegExp(`(${N})=\\{copies:\\d+,rate:\\d+,rateHigh:\\d+,rateEpic:\\d+\\}`) },
+  // 洗鍊：這次要幾顆封印之石的破片、多少金幣（照這件洗過幾次）
+  { keys: ["forgeRerollStones", "forgeRerollGold"], optional: true, re: new RegExp(`(${N})=e=>Math\\.min\\(5,1\\+Math\\.max\\(0,e\\)\\),${N}=\\[[\\de,]+\\],(${N})=e=>`) },
+  // 錯誤代碼 → 遊戲的中文訊息（ENHANCE_NO_SEAL → 印記不夠…）
+  { keys: ["forgeErr"], optional: true, re: new RegExp(`return\\{error:(${N})\\(e instanceof ${N}\\?e\\.code:\`UNKNOWN\`\\)\\}`) },
   { keys: ["expProgress"], re: new RegExp(`function (${N})\\(e,t\\)\\{let n=${N}\\(e\\);return\\{current:Math\\.max\\(0,t-n\\.expMin\\),needed:n\\.expMax-n\\.expMin\\+1\\}\\}`) },
 ];
 
