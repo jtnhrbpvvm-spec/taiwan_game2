@@ -1,14 +1,19 @@
-// 從遊戲的 data/class-buffs.js 取出技能效果表（SELF／TARGET／AREA_TARGET／ATTACK／AREA／PASSIVE／UTIL…），
-// 用來在小百科說明技能作用。只取表格本身，不執行戰鬥程式。
+// 從 class-buffs.js 擷取技能效果物件；只讀指定表格，不執行混在其中的戰鬥函式。
 const fs=require('node:fs'),path=require('node:path');
+const names=['SELF','TARGET','AREA_TARGET','ATTACK','AREA','PASSIVE','UTIL','UTIL_TARGET','oilArea'];
 function skillTables(gameDir,oil){
   const src=fs.readFileSync(path.join(gameDir,'data/class-buffs.js'),'utf8');
-  const a=src.indexOf(' const SELF={'),b=src.indexOf(' const handles=');
-  if(a<0||b<0)throw new Error('class-buffs.js 結構變了，找不到技能效果表');
-  let body=src.slice(a,b);
-  // 表格中間夾著的函式宣告（例如 active/sum）不會出現在這段；保險起見去掉 let／函式行
-  body=body.split('\n').filter(l=>!/^\s*(let |function )/.test(l)).join('\n');
-  const fn=new Function('oil',body+'\nreturn {SELF,TARGET,AREA_TARGET,ATTACK,AREA,PASSIVE,UTIL,UTIL_TARGET,oilArea};');
-  return fn(oil);
+  const body=names.map(name=>{
+    const match=src.match(new RegExp('^\\s*const\\s+'+name+'\\s*=\\s*(\\{[\\s\\S]*?\\});','m'));
+    if(!match)throw new Error('class-buffs.js 找不到技能效果表：'+name);
+    return 'const '+name+'='+match[1]+';';
+  }).join('\n');
+  // 這些資料表宣告後還有補正；只接受表格區內以資料表修改開頭的行。
+  const end=src.search(/^\s*const handles=/m);
+  if(end<0)throw new Error('class-buffs.js 找不到技能表區段結尾');
+  const mutations=src.slice(0,end).split(/\r?\n/).filter(line=>
+    /^\s*(?:Object\.assign\((?:SELF|TARGET|AREA_TARGET|ATTACK|AREA|PASSIVE|UTIL|UTIL_TARGET|oilArea),|delete\s+(?:SELF|TARGET|AREA_TARGET|ATTACK|AREA|PASSIVE|UTIL|UTIL_TARGET|oilArea)\[)/.test(line)
+  );
+  return new Function('oil',[body,...mutations,'return {'+names.join(',')+'};'].join('\n'))(oil);
 }
 module.exports={skillTables};
