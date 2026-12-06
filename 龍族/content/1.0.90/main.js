@@ -431,6 +431,17 @@ function resumeTeamTick(){
     if(slot.pending&&!slot.current){
       const t=slot.pending;if(!petReady(t.leaderId))continue;
       const open=t.memberIds.filter(id=>pets.has(id));if(!open.length||open.some(id=>!petReady(id)))continue;
+      if(t.waitLogin){
+        // 按「開始組隊」時有人在登入排隊：全部進遊戲了才開團
+        const map=petReady(t.leaderId).huntMaps.find(m=>m.id===t.mapId);
+        if(!map){slot.pending=null;slot.saved=null;persistTeams();pets.get(t.leaderId)?.say?.("第 "+group+" 組沒開團：隊長的傳送清單沒有「"+t.mapName+"」，請重新選地圖");sendTeamStatus();continue;}
+        const {waitLogin,reqMob,...plain}=t;
+        if(applyTeam({...plain,mapName:map.name,startedAt:Date.now()},open,group)){
+          slot.pending=null;applyTeamTargets(t.leaderId,open,map.id,reqMob,t.mob);saveTeam(group);
+          pets.get(t.leaderId)?.say?.("排隊的角色都進遊戲了，第 "+group+" 組開團");
+        }
+        continue;
+      }
       if(applyTeam(t,open,group)){slot.pending=null;pets.get(t.leaderId)?.say?.("第 "+group+" 組已自動接回組隊練功");}
     }else if(slot.current&&slot.saved?.leaderId===slot.current.leaderId){
       const late=slot.saved.memberIds.filter(id=>!slot.current.memberIds.includes(id)&&petReady(id));
@@ -460,25 +471,44 @@ ipcMain.handle("team:draft",(e,req)=>{
   const ids=[req?.leaderId,...(Array.isArray(req?.memberIds)?req.memberIds:[])];
   if(ids.some(id=>!pets.has(id))||new Set(ids).size!==ids.length)return {error:"請選擇不同的桌寵"};
   const conflict=teamConflict(ids,group);if(conflict)return {error:"這隻桌寵已在第 "+conflict.group+" 組，不能重複選擇"};
-  const info=pets.get(req.leaderId).teamInfo();if(req.mapId&&!info.huntMaps.some(m=>m.id===req.mapId))return {error:"地圖不正確"};
+  const info=pets.get(req.leaderId).teamInfo();if(req.mapId&&!teamMaps(info,ids.slice(1)).some(m=>m.id===req.mapId))return {error:"地圖不正確"};
   slot.draft={leaderId:req.leaderId,memberIds:ids.slice(1),mapId:req.mapId||"",mob:Number(req.mob)||0,bossFirst:req.bossFirst===true,spot:req.spot!==false,room:cleanTeamRoom(req.room,0)};
   persistTeams();sendTeamStatus();return teamStatus();
 });
 ipcMain.handle("team:get", (e) => (fromTeam(e) ? teamStatus() : null));
+// 登入排隊中（或連線中）的桌寵也能先按「開始組隊」：先記成 pending，等隊長和隊員全部進到遊戲後由 resumeTeamTick 自動開團（使用者 2026-12-06）
+const TEAM_WAIT_STATUS = new Set(["queue", "connecting", "closed"]);
+const teamWaiting = (p) => !!p && (p.status !== "ingame" || !p.name) && TEAM_WAIT_STATUS.has(p.status);
+/** 練功地圖清單：隊長還在排隊時遊戲還沒給清單，先借同組／其他已進遊戲桌寵的清單選地圖，開團時再用隊長的清單核對。 */
+function teamMaps(info, ids = []) {
+  if (info?.huntMaps?.length) return info.huntMaps;
+  const all = [...ids.map((id) => pets.get(id)?.teamInfo()), ...[...pets.values()].map((p) => p.teamInfo())];
+  return all.find((p) => p?.huntMaps?.length)?.huntMaps || [];
+}
+/** 開團後套用遊戲原生指定怪物（mob＝-1 時用隊長遊戲裡勾的清單）。 */
+function applyTeamTargets(leaderId, memberIds, mapId, reqMob, mobNo) {
+  const leader = pets.get(leaderId); if (!leader) return;
+  const native = Number(reqMob) === -1 && leader.teamInfo().nativeTargets?.available ? leader.teamInfo().nativeTargets.byMap[mapId] || [] : null;
+  if (Number(reqMob) === -1 && !Array.isArray(native)) return;
+  for (const id of [leaderId, ...memberIds]) pets.get(id)?.setNativeTarget(mapId, native || mobNo || 0);
+}
 ipcMain.handle("team:start", (e, req) => {
   if (!fromTeam(e,req)) return { error: "組別已切換，請重新讀取" };
   const group=requestedGroup(req),slot=teamSlot(group);
   const leader = pets.get(req?.leaderId ?? null);
   const L = leader?.teamInfo();
-  if (!L || L.status !== "ingame" || !L.name) return { error: "隊長的桌寵還沒進到遊戲" };
+  if (!L) return { error: "找不到隊長的桌寵" };
+  const leaderReady = L.status === "ingame" && !!L.name;
+  if (!leaderReady && !teamWaiting(L)) return { error: "隊長的桌寵還沒登入（登入排隊中的可以先開始，進遊戲後自動開團）" };
   if(!Array.isArray(req.memberIds)||new Set([req.leaderId,...req.memberIds]).size!==req.memberIds.length+1)return {error:"同一隻桌寵不能重複選擇"};
   const memberIds = (Array.isArray(req.memberIds) ? req.memberIds : []).filter((id) => id !== req.leaderId && pets.has(id));
   const members = memberIds.map((id) => pets.get(id).teamInfo());
   if (!members.length) return { error: "至少要勾一隻其他桌寵當隊員" };
-  const notReady = members.filter((m) => m.status !== "ingame" || !m.name);
-  if (notReady.length) return { error: `這幾隻還沒進到遊戲：${notReady.map((m) => m.label).join("、")}` };
+  const notReady = members.filter((m) => (m.status !== "ingame" || !m.name) && !teamWaiting(m));
+  if (notReady.length) return { error: `這幾隻還沒登入：${notReady.map((m) => m.label).join("、")}（登入排隊中的可以先開始）` };
   if (members.length > 7) return { error: "遊戲隊伍最多 8 人" };
-  const map = L.huntMaps.find((m) => m.id === req.mapId);
+  const waiting = !leaderReady || members.some((m) => m.status !== "ingame" || !m.name);
+  const map = (leaderReady ? L.huntMaps : teamMaps(L, memberIds)).find((m) => m.id === req.mapId);
   if (!map) return { error: "請選要去的練功地圖" };
   // 指定怪物（這張圖的怪，0＝不指定）、倒下復活後走回倒下的地方（使用者 2026-11-22 加在組隊頁）
   const mobNo = Math.max(0,Number(req.mob)||0);
@@ -491,12 +521,19 @@ ipcMain.handle("team:start", (e, req) => {
   if(conflict)return {error:"桌寵已在第 "+conflict.group+" 組，不能重複加入"};
   stopTeam(group);
   slot.draft={...req,leaderId:req.leaderId,memberIds,mapId:map.id,room};
+  if (waiting) {
+    // 有人還在排隊：先等，全部進遊戲後 resumeTeamTick 開團（隊長清單沒這張圖會在那時提示）
+    slot.pending = { leaderId: req.leaderId, memberIds, mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "", reqMob: Number(req.mob) || 0,
+      bossFirst: req.bossFirst === true, spot, room, dest: null, startedAt: Date.now(), waitLogin: true };
+    saveTeam(group);
+    sendTeamStatus();
+    return { waiting: true };
+  }
   slot.current = { leaderId: req.leaderId, memberIds, mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "", bossFirst: req.bossFirst === true, spot, room, dest: null, startedAt: Date.now() };
   const shared = { mapId: map.id, mob: mob ? mob.no : 0, bossFirst: req.bossFirst === true, spot, room };
   leader.setTeam({ role: "leader", members: members.map((m) => m.name), mapName: map.name, ...shared });
   for (const id of memberIds) pets.get(id).setTeam({ role: "member", leader: L.name, ...shared });
-  const nativeList=Number(req.mob)===-1&&leader.teamInfo().nativeTargets?.available?leader.teamInfo().nativeTargets.byMap[map.id]||[]:null;
-  for(const id of [req.leaderId,...memberIds])if(Number(req.mob)!==-1||Array.isArray(nativeList))pets.get(id)?.setNativeTarget(map.id,nativeList||(mob?mob.no:0));
+  applyTeamTargets(req.leaderId, memberIds, map.id, req.mob, mob ? mob.no : 0);
   startTeamRelay();
   saveTeam(group);
   sendTeamStatus();

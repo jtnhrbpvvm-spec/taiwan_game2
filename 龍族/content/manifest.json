@@ -1,5 +1,5 @@
 {
-  "version": "1.0.89",
+  "version": "1.0.90",
   "shell": 1,
   "files": [
     {
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "d50ad4f23dc3b8697463c667aec8e5b18e933ad6b84a726aeaa54a7b55863f88",
-      "size": 59205
+      "sha256": "2a4f2fe5d09f28c85580bb0b67bd94ac580e749e4052bcf16c2ff138db6f625c",
+      "size": 61961
     },
     {
       "path": "pet-preload.js",
@@ -554,8 +554,8 @@
     },
     {
       "path": "ui/team.js",
-      "sha256": "d5e5e2b66eda3aba6a706b2bb16596f2ad9d82204a55a972c21b2831640559b2",
-      "size": 23179
+      "sha256": "9dfa05eae8822d4f0c7911c35b2b09c8d97a265a4a6bafd2fb7b4265fd3ebaa3",
+      "size": 24008
     },
     {
       "path": "ui/training-nav.js",

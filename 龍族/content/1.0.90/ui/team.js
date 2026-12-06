@@ -193,7 +193,8 @@ function render(st) {
 
   const leader = st.pets.find((p) => key(p.accountId) === leaderSel.value);
   const mapSel = $("map");
-  const maps = leader?.huntMaps || [];
+  // 隊長還在登入排隊時遊戲還沒給地圖清單：先借其他已進遊戲桌寵的清單，開團時主程式再用隊長的清單核對
+  const maps = leader?.huntMaps?.length ? leader.huntMaps : (st.pets.find((p) => picked.has(key(p.accountId)) && p.huntMaps?.length) || st.pets.find((p) => p.huntMaps?.length))?.huntMaps || [];
   const mapSig = JSON.stringify(maps.map((m) => m.id));
   const mapWant = mapSel.dataset.user || (team ? team.mapId : changed?st.draft?.mapId:null) || mapSel.value || leader?.huntMap || leader?.lastHuntMap?.id || "";
   if (mapSel.dataset.sig !== mapSig) {
@@ -235,7 +236,11 @@ function render(st) {
     lines.push(`隊長：${L ? petLine(L) : "桌寵已關閉"}`);
     $("now").innerHTML = lines.join("<br />");
   } else $("now").textContent = "沒有在組隊。";
-  if(st.pending&&!st.team){$("now").textContent="本組正在等待角色登入，將自動恢復組隊練功。";$("roomGo").disabled=true;}
+  if(st.pending&&!st.team){
+    const wait=[st.pending.leaderId,...st.pending.memberIds].map(id=>st.pets.find(p=>key(p.accountId)===key(id))).filter(p=>p&&(p.status!=="ingame"||!p.name));
+    $("now").textContent=st.pending.waitLogin?`等待角色進遊戲：${wait.length?wait.map(p=>`${p.name||p.label}（${p.status==="queue"?"登入排隊":"連線中"}）`).join("、"):"全部到齊，開團中…"}。全部進遊戲後自動開團「${st.pending.mapName||""}」。`:"本組正在等待角色登入，將自動恢復組隊練功。";
+    $("roomGo").disabled=true;
+  }
   const log = st.pets.flatMap((p) => (p.log || []).map((l) => `${l.slice(0, 8)} [${p.name || p.label}] ${l.slice(9)}`)).sort().reverse();
   $("log").textContent = log.length ? log.join("\n") : "（還沒有）";
 }
@@ -294,7 +299,7 @@ $("start").addEventListener("click", async () => {
   const r = await window.teamApi.start({ leaderId: unkey($("leader").value), memberIds: [...picked].filter((k) => k !== $("leader").value).map(unkey), mapId: $("map").value,
     mob: Number($("mob").value) || 0, bossFirst: $("bossFirst").checked, spot: $("spot").checked, room: parseRoom($("room").value) });
   $("msg").className = r?.error ? "bad" : "ok";
-  $("msg").textContent = r?.error || "已開始：隊員回城等邀請中";
+  $("msg").textContent = r?.error || (r?.waiting ? "已排定：還有角色在登入排隊，全部進遊戲後自動開團" : "已開始：隊員回城等邀請中");
   if (!r?.error) { delete $("bossFirst").dataset.user; delete $("room").dataset.user; delete $("roomBest").dataset.user; }
   render(await window.teamApi.get());
 });
