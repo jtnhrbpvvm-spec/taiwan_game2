@@ -231,7 +231,7 @@
         }, 6000);
         break;
       case "loginPosition":
-        // 登入排隊中：伺服器還沒回 auth，不是「沒登入」（不然會跳出遊戲畫面要玩家登入，2026-12-05）
+        // 登入排隊中：伺服器還沒回 auth，不是「沒登入」。不能讓主程式以為沒登入而清掉登入資料、開 Chrome（會丟掉排隊位置，2026-12-05 實測）
         clearTimeout(helloTimer);
         S.status = "queue";
         S.queue = { ahead: +msg.ahead || 0, total: +msg.total || 0, line: typeof msg.line === "number" ? msg.line : undefined,
@@ -590,6 +590,13 @@
       const x = c && f && typeof c.level === "number" && typeof c.exp === "number" ? f(c.level, c.exp) : null;
       S.expPct = x && x.needed > 0 ? Math.min(100, Math.floor((x.current / x.needed) * 10000) / 100) : undefined;
     } catch { S.expPct = undefined; }
+    // 這個帳號的角色格（遊戲選角畫面那份 account.characters，最多 4 格）：桌寵管理點名稱可以選要開哪一隻（使用者 2026-12-06）
+    try {
+      const st = window.__rajaGame && window.__rajaGame.state();
+      const cs = st && st.account && st.account.characters;
+      if (Array.isArray(cs)) S.roster = cs.slice(0, 4).map((c) => ({ id: String(c.id), name: String(c.name || ""), cls: String(c.classId || ""), lv: c.level | 0, ds: c.ds | 0 }));
+      S.charId = (st && st.character && st.character.id) || undefined;
+    } catch {}
     window.postMessage({ __rajaPet: JSON.parse(JSON.stringify(S)) }, location.origin);
   }
   function schedulePost() {
@@ -3175,7 +3182,8 @@
   // 伺服器推 {op:"worldBoss", state}，遊戲存在 wbStore。按「立即參戰」＝joinRoom(王的戰場地圖, {worldBoss:true})；在戰場裡 roomMeta.worldBoss 有值。
   // 規則（17raja.com/worldboss）：倒下 15 秒原地復活；對王命中 5 下＋待滿 10 秒才有獎；結束後遊戲自己送回原本的地方（約 12～20 秒）。
   // 在戰場裡：補給、販售、組隊跟隨、復活回城…全部先停，只維持自動戰鬥、鎖定王。停止練功（玩家按的）時不去。
-  const WB_ACTIVE = 2, WB_RETRY_MS = 20000;
+  const WB_ACTIVE = 2, WB_RETRY_MS = 20000, WB_BACK_WAIT_MS = 70000;
+  let wbReturnAt = 0;
   let wbBack = null, nextWbAt = 0, wbErrKey = "", wbOutAt = 0, wbEndedAt = 0, wbMoveAt = 0, wbDoneEvent = "";
   function wbState() { try { return (G().wbStore && G().wbStore.getState().state) || null; } catch { return null; } }
   function wbIn() { const m = roomMetaNow(); return !!m && m.worldBoss !== undefined; }
@@ -3209,6 +3217,8 @@
     await sleep(randMs(1000, 6000)); // 好幾隻桌寵不要同一瞬間進場
     if (!wbWant()) return;
     try {
+      // 跟按「立即參戰」一樣先讓遊戲記下原本的地圖，結算後遊戲的「返回原本位置」才會回到這裡（不然會回上次的練功圖或主城）
+      try { if (typeof g.wbMark === "function") g.wbMark(); } catch {}
       const err = await timed(g.joinRoom(boss.arena.mapId, { worldBoss: true }), 30000, "前往世界王");
       if (err) throw new Error(err);
       if (!(await waitFor(wbIn, 15000))) throw new Error("等太久還沒進到世界王戰場");
@@ -3222,6 +3232,8 @@
       wbErrKey = key;
     }
   }
+  /** 閃紅圈時挑落點用的「打得到王」距離（格）：實測法師平常站 5 格打王，遠程抓 6、近戰抓 2。 */
+  function dodgeReach() { return ["archer", "mage", "priest"].includes(S.character && S.character.classId) ? 6 : 2; }
   /** 在戰場裡（每 1.5 秒）：自動戰鬥開著、鎖定王（小怪不算命中門檻）；開了「原地自動戰鬥」打不到王就自己走近。 */
   function wbFight() {
     if (dodgeBusy()) return;
@@ -3237,7 +3249,9 @@
     try { hold = !!g.upkeepGet().hold; } catch {}
     const ranged = ["archer", "mage", "priest"].includes(S.character && S.character.classId);
     const reach = ranged ? 7 : 3;
-    if (!bossSearchPaused(g) && at && (hold || !boss) && cheb(me, at) > reach && now - wbMoveAt > 4000) {
+    // 實測（2026-12-06）：離王 10 格以上遊戲的自動戰鬥就不選王（targetId 0）、原地發呆；所以只要超過攻擊距離就自己走近，不只限原地模式
+    const lost = !boss || !(g.state().auto || {}).targetId;
+    if (!bossSearchPaused(g) && at && (hold || lost || cheb(me, at) > reach + 2) && cheb(me, at) > reach && now - wbMoveAt > 4000) {
       wbMoveAt = now;
       const step = (d) => Math.sign(d) * Math.min(Math.abs(d), reach); // 停在王旁邊，不踩到王身上
       g.net.post({ op: "move", x: at[0] + step(me[0] - at[0]), y: at[1] + step(me[1] - at[1]) });
@@ -3256,7 +3270,9 @@
     if (LIFE_ONLY) { if (!S.town) lifeTownPending = true; return; }
     if (TEAM) { nextTeamAt = 0; if (!S.town) restoreAuto(teamAutoMode || "auto"); return; } // 組隊的進出交給 teamTick
     if (reviveHolding()) return; // 休息中：時間到自己回去
-    if (S.town || (back.target && S.mapId !== back.target.id)) await backToHunt(back.target, back.mode, "世界王結束");
+    // 單人私人房：遊戲的「返回原本位置」是 quick 進同地圖的公開房，房號不同就照私人房設定回原本那間
+    const privLost = AUTO?.supply?.huntRoom?.kind === 'private' && soloPrivate && back.target && soloPrivate.mapId === back.target.id && roomCode() !== soloPrivate.code;
+    if (S.town || (back.target && S.mapId !== back.target.id) || privLost) await backToHunt(back.target, back.mode, "世界王結束");
     else restoreAuto(back.mode);
   }
   /** 每 5 秒：回傳 true＝這一輪由世界王處理，其他自動功能都不做。 */
@@ -3265,14 +3281,23 @@
     if (wbIn()) {
       wbOutAt = 0;
       if (s && s.phase === WB_ACTIVE) { wbEndedAt = 0; return true; }
-      // 結束了：遊戲約 12～20 秒會自己送回，60 秒還在就自己走
-      if (!wbEndedAt) wbEndedAt = now;
-      if (now - wbEndedAt > 60000 && !S.dead) {
+      // 結束了（phase 3＝已結算，獎勵寄到信箱）：遊戲跳「返回原本位置」，倒數 60 秒才自己送回（實測 2026-12-06）。
+      // 王死、結算完就按遊戲自己的「返回原本位置」（wbReturn，跟玩家按一樣：joinRoom 回原本地圖），只按一次；
+      // 遊戲倒數到了也會自己送，所以按過還在場內就等，70 秒還在才自己走。
+      if (!wbEndedAt) { wbEndedAt = now; wbReturnAt = now + randMs(3000, 6000); nextMailAt = Math.min(nextMailAt, now + 20000); } // 獎勵信很快就到，不等 10 分鐘
+      const g = G();
+      if (S.dead) return true; // 倒下 15 秒原地復活，活了再走
+      if (wbReturnAt && now >= wbReturnAt && typeof g.wbReturn === "function") {
+        wbReturnAt = 0;
+        log("世界王結算完成（獎勵寄到信箱），按「返回原本位置」回原本的地圖");
+        const err = await timed(g.wbReturn(), 30000, "返回原本位置");
+        if (err) log(`世界王：返回原本位置沒有成功（${err}），等遊戲自己送回`, "warn");
+      } else if (now - wbEndedAt > WB_BACK_WAIT_MS) {
         wbEndedAt = now;
         const t = wbBack && wbBack.hunt && wbBack.target;
-        const own = (G().towns || []).find((x) => x.nation === S.nation);
-        const err = t ? await timed(G().joinRoom(t.id, {}), 30000, "離開世界王") : own ? await timed(G().joinRoom(own.mapId, { town: true }), 30000, "離開世界王") : null;
-        if (err) log(`世界王結束，離開戰場失敗（${err}），1 分鐘後再試`, "warn");
+        const own = (g.towns || []).find((x) => x.nation === S.nation);
+        const err = t ? await timed(g.joinRoom(t.id, {}), 30000, "離開世界王") : own ? await timed(g.joinRoom(own.mapId, { town: true }), 30000, "離開世界王") : null;
+        if (err) log(`世界王結束，離開戰場失敗（${err}），稍後再試`, "warn");
       }
       return true;
     }
@@ -4005,8 +4030,121 @@
     if (!priestWait) { priestWait = true; log("倒下了：先在原地等祭司復活，3 分鐘沒人救才回城"); }
     return true;
   }
+  // 信箱：自動領取信件附件、領完（或讀過）就刪除（使用者 2026-12-06）。AUTO.mail＝{ enabled, del（領完刪除，預設開） }
+  // 封包跟遊戲「系統信箱」一樣：mailbox{claim:id} 領取／讀信、mailbox{remove:id} 刪除（只刪已領取或已讀的），每次回第一頁最多 20 封。
+  // 有附件（道具或金幣）的信：在房間裡（練功、組隊、主城都一樣）用遊戲「領取附件」按鈕同一套 mailLeave
+  // （leaveRoom{mailbox} → 領 → joinRoom 回原本那張圖，約 3 秒）。房間裡直接 claim 會被伺服器拒絕（2026-12-06 實測）。
+  // 帳號信（世界王獎勵）領完附件信會自己消失，不用再刪。
+  const MAIL_EVERY_MS = 10 * 60000, MAIL_FLAG_MIN_MS = 60000;
+  let nextMailAt = 0, lastMailAt = 0, mailState = "", mailError = "";
+  const mailHasItem = (l) => (l.item | 0) > 0 || (l.gold ?? 0) > 0;
+  const itemName = (no) => { try { return (G().item && G().item(no) || {}).name || `道具 #${no}`; } catch { return `道具 #${no}`; } };
+  async function mailReq(extra, what) {
+    const r = await timed(G().net.request({ op: "mailbox", ...extra }), 20000, what);
+    if (!r || r.op !== "mailbox") throw new Error(r && r.op === "marketNotice" ? r.text : "信箱暫時無法讀取");
+    return r;
+  }
+  // 操作遊戲的「全部領取／已讀」按鈕；附件離房與返回完全交給原生 handler。
+  let mailUiPending = null;
+  function mailUiState() {
+    const list = document.querySelector('[data-testid="mail-list"]');
+    const dialog = list?.closest('[role="dialog"]');
+    if (!list || !dialog) return null;
+    return { list, dialog, claim: dialog.querySelector('[data-testid="mail-claim-all"]'),
+      notice: [...dialog.querySelectorAll('[role="status"]')].map(e => e.textContent || "").join(" "),
+      next: [...dialog.querySelectorAll('button')].find(e => e.textContent?.trim() === "下一頁"),
+      selectMode: dialog.querySelector('[data-testid="mail-select-mode"]'),
+      selectAll: dialog.querySelector('[data-testid="mail-select-all"]'),
+      remove: dialog.querySelector('[data-testid="mail-delete-selected"]') };
+  }
+  const mailUiFinished = ui => !!ui?.notice && (!ui.claim || !ui.claim.disabled) && ui.notice !== "處理中…";
+  async function mailClaimNative(del = false) {
+    const g = G(), st = g.state(), id = st.character?.id;
+    if (!id || !g.store?.setState || !g.net?.supports?.("fieldMailbox")) throw Error("遊戲原生信箱介面尚未就緒");
+    if (st.mailboxOpen || st.marketMap || st.marketField || st.sheet || g.npcSheet?.getState?.().open) return { deferred: true, processed: 0 };
+    const same = () => { if (G().state().character?.id !== id || S.status !== "ingame") throw Error("角色已切換或離線，停止領信"); };
+    const waitUi = async predicate => {
+      const end = Date.now() + 90000;
+      while (Date.now() < end) { same(); const ui = mailUiState(); if (predicate(ui)) return ui; await sleep(200); }
+      throw Error("遊戲全部領取尚未完成，請查看信箱");
+    };
+    let processed = 0, removed = 0, running = false;
+    g.store.setState({ mailboxOpen: true });
+    try {
+      await waitUi(ui => !!ui);
+      // 每次按鈕處理一頁；先處理完這頁再翻頁，有上限避免異常狀態無限重送。
+      for (let page = 0; page < 20; page++) {
+        let ui = await waitUi(ui => !!ui && (!ui.claim || !ui.claim.disabled));
+        for (let batch = 0; ui.claim && batch < 40; batch++) {
+          same(); running = true; mailUiPending = { id, at: Date.now() };
+          ui.claim.click();
+          await sleep(200);
+          ui = await waitUi(mailUiFinished);
+          running = false; mailUiPending = null;
+          const done = ui.notice.match(/已全部處理[（(](\d+)\s*封/);
+          if (!done) throw Error(ui.notice || "遊戲全部領取沒有完成");
+          processed += Number(done[1]);
+          if (!ui.claim) break;
+        }
+        if (ui.claim) throw Error("信件處理數量較多，稍後繼續");
+        if (del && ui.selectMode && !ui.selectMode.disabled) {
+          same(); ui.selectMode.click();
+          ui = await waitUi(u => !!u?.selectAll && !u.selectAll.disabled);
+          // 全選的是遊戲已驗證可刪的「已領／已讀」，不選未領附件或未讀信。
+          ui.selectAll.click();
+          ui = await waitUi(u => !!u?.remove && !u.remove.disabled);
+          same(); running = true; mailUiPending = { id, at: Date.now() };
+          ui.remove.click();
+          await sleep(200);
+          ui = await waitUi(mailUiFinished);
+          running = false; mailUiPending = null;
+          const done = ui.notice.match(/^已刪除\s*(\d+)\s*封信件/);
+          if (!done) throw Error(ui.notice || "遊戲批量刪信沒有完成");
+          removed += Number(done[1]);
+          if (ui.claim || ui.selectMode) continue; // 刪除後同頁補入新信，先處理這頁。
+        }
+        if (!ui.next || ui.next.disabled) return { processed, removed };
+        const before = ui.list.textContent;
+        ui.next.click();
+        await waitUi(next => !!next && next.list.textContent !== before && (!next.claim || !next.claim.disabled));
+      }
+      return { processed, removed };
+    } finally {
+      // 超時時保留原生畫面與鎖定，讓遊戲尚在進行的請求完成；不能重按。
+      if (!running && G().state().character?.id === id) g.store.setState({ mailboxOpen: false });
+    }
+  }
+
+  async function mailTick(cfg) {
+    const g = G(), st = g.state();
+    const flagged = !!(st.serviceAttention && st.serviceAttention.mail), now = Date.now();
+    // 信箱亮了（新信、世界王獎勵）就提早看，但最快 1 分鐘一次：領不到的信會讓它一直亮，不能每 5 秒讀一次信箱
+    if (flagged ? now < Math.min(nextMailAt, lastMailAt + MAIL_FLAG_MIN_MS) : now < nextMailAt) return;
+    lastMailAt = now;
+    nextMailAt = now + MAIL_EVERY_MS;
+    let r = await mailReq({}, "讀信箱");
+    let removed = 0;
+    let waiting = r.letters.filter(x => !x.received).length, refused = "";
+    if (waiting || cfg.del !== false && r.letters.some(x => x.received)) {
+      const native = await mailClaimNative(cfg.del !== false);
+      if (native.deferred) { mailState = "遊戲介面使用中，稍後自動全部領取"; nextMailAt = Date.now() + MAIL_FLAG_MIN_MS; return; }
+      if (native.processed) log(`信箱：使用遊戲「全部領取／已讀」處理 ${native.processed} 封`);
+      removed = native.removed || 0;
+      r = await mailReq({}, "確認領信結果");
+      waiting = r.letters.filter(x => !x.received).length;
+    }
+    if (removed) log(`信箱：刪除 ${removed} 封已領取／已讀的信件`);
+    mailState = waiting ? `還有 ${waiting} 封附件沒領${refused ? `（${refused}，稍後再試）` : ""}` : `已處理（${new Date().toLocaleTimeString("zh-TW", { hour12: false })}）`;
+    if (waiting) nextMailAt = Date.now() + 60000;
+    try { if (g.store && st.serviceAttention && st.serviceAttention.mail && !waiting && !r.letters.some((x) => !x.received)) g.store.setState({ serviceAttention: { ...st.serviceAttention, mail: false } }); } catch {}
+  }
+
   async function autoTick() {
     if (dodgeBusy() && !S.dead && !PAUSED && !LIFE_ONLY) return;
+    if (mailUiPending) {
+      if (G()?.state?.().character?.id !== mailUiPending.id || S.status !== "ingame" || !G().state().mailboxOpen || mailUiFinished(mailUiState())) mailUiPending = null;
+      else return; // 原生領信尚在進行，不與補給／組隊等流程互搶
+    }
     if (offlineLifeJob || harvest) return;
     applyPowerSave();
     noteLifeIdle();
@@ -4134,6 +4272,11 @@
         try { await sellTick(AUTO.sell || {}); sellError = ""; }
         catch (e) { sellError = errText(e); log(`販售沒有完成：${sellError}。5 分鐘後再試`, "warn"); nextSellAt = Date.now() + 300000; }
       }
+      // 信箱：自動領附件、刪信
+      if (AUTO.mail && AUTO.mail.enabled && !S.dead && !reviveHolding() && has(["net"])) {
+        try { await mailTick(AUTO.mail); mailError = ""; }
+        catch (e) { mailError = errText(e); mailState = `沒有完成：${mailError}`; log(`信箱沒有處理完：${mailError}。5 分鐘後再試`, "warn"); nextMailAt = Date.now() + 300000; }
+      }
       // 自動修理損壞的裝備：買同名裝備當材料修，買不到就不管那件
       if (AUTO.repair && AUTO.repair.enabled && !S.dead && !reviveHolding() && (!TEAM || S.town)) { // 組隊中不離隊去買，只在主城時修
         try { await repairTick(); }
@@ -4176,6 +4319,7 @@
     auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m) }));
     auto.mobState = mobState();
     auto.nativeTargets = nativeTargets();
+    auto.mailState = !(AUTO && AUTO.mail && AUTO.mail.enabled) ? "" : mailState || (watching ? "遊戲視窗開著，收起後再檢查信箱" : "等待檢查信箱");
     // 目前有幾瓶、各檔可以合幾件（設定視窗顯示，方便決定數字）
     try {
       const inv = g.store && g.invView ? invNow() : null;
@@ -4416,14 +4560,20 @@
     }));
     get("nativeTargets",()=>({...nativeTargets(),maps:(g.huntMaps||[]).map(m=>({id:m.id,name:m.name,monsters:mobsOf(m)}))}));
     get("upkeep", () => {
-      const u = g.upkeepGet();
+      const u = g.upkeepGet(), lf = u.lootFilter || null;
       // 遊戲 beta-v1.2.2264 起「自動幫隊友施法」開關改成「支援對象」三選一（allySupport：self／party／nearby）；舊版只有 allyCast
       const allySupport = ALLY_SUPPORT.includes(u.allySupport) ? u.allySupport : u.allyCast === false ? "self" : "party";
       return { hold: u.hold, allySupport, allySupportNew: "allySupport" in u,
         // 遊戲 beta-v1.2.2989 拿掉掛機自動修理（op repair → repairGear 用材料／金幣修單件），沒有就不顯示開關
         repair: "repair" in u ? u.repair : null, pickupMin: u.lootFilter?.pickupMin ?? 0, expLock: u.expLock,
         sell: u.sell, sellRarity: u.sellRarity, rules: u.rules, allyTargets: u.allyTargets,
-        newOptions: newUpkeep(u), castStyle: u.castStyle ?? 0, follow: u.follow || "", followRange: u.followRange ?? 6, followStay: !!u.followStay };
+        newOptions: newUpkeep(u), castStyle: u.castStyle ?? 0, follow: u.follow || "", followRange: u.followRange ?? 6, followStay: !!u.followStay,
+        // 遊戲 v1.3.42xx 起的掛機設置（使用者 2026-12-06 要補齊）：沒有這個欄位的舊版遊戲回 null，視窗就藏起那一列
+        autoBasic: "autoBasic" in u ? !!u.autoBasic : null, spellMelee: "spellMelee" in u ? !!u.spellMelee : null,
+        bossPriority: "bossPriority" in u ? !!u.bossPriority : null, caster: ["mage", "priest"].includes(g.state().character?.classId),
+        pickupMask: pickupMaskOf(u), potionCap: lf && "potionCap" in lf || "sellExtra" in u ? (Number.isInteger(lf?.potionCap) ? lf.potionCap : 200) : null,
+        keepBossRelics: lf && "keepBossRelics" in lf ? lf.keepBossRelics !== false : null,
+        sellExtra: "sellExtra" in u ? u.sellExtra | 0 : null, sellTrinkets: "sellTrinkets" in u ? !!u.sellTrinkets : null };
     });
     get("combos", () => comboSnapshot());
     get("skillSets", () => readSkillSets().map((s) => s && { name: s.name, skills: s.quick.filter(Boolean).map((id) => g.skillName(id)) }));
@@ -4464,6 +4614,16 @@
         party:(st.party?.members||[]).map(m=>m[0]).filter(n=>n!==name),roomCode:st.roomMeta?.code||"",line:g.lines?.view?.self??null,at:Date.now()};
     } catch { return {ready:false,connected:false,skills:[],at:Date.now()}; }
   }
+  // 撿裝備（新版遊戲是多選）：lootFilter.pickupMask 位元 普通1 稀有2 高級4 傳說8 史詩16 ★32 首領飾品64 獨特128；
+  // 舊存檔只有 pickupMin 時照遊戲 _g 換算。舊版遊戲（只有三選一）回 null。
+  const PICK_ALL = 159;
+  function pickupMaskOf(u) {
+    const lf = u.lootFilter || {};
+    if (Number.isInteger(lf.pickupMask) && lf.pickupMask >= 0 && lf.pickupMask <= 255) return lf.pickupMask;
+    if (!("sellExtra" in u) && !("pickupMask" in lf)) return null;
+    const m = [PICK_ALL, 30 | 128 | 32, 28 | 128, 24 | 128 | 32, 32], n = lf.pickupMin ?? 0;
+    return (m[n] ?? PICK_ALL) | (lf.keepBossRelics !== false && n >= 1 && n <= 3 ? 64 : 0);
+  }
   function setUpkeep(patch) {
     const g = G();
     g.upkeepSet({ ...g.upkeepGet(), ...patch });
@@ -4494,7 +4654,14 @@
         break;
       }
       case "pickupMin": if ([0, 1, 2].includes(v)) setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, pickupMin: v } }); break;
-      case "sellRarity": if (Number.isInteger(v) && v >= 0 && v <= 7) setUpkeep({ sellRarity: v }); break;
+      // 新版掛機設置（遊戲有這個欄位才改，舊版遊戲不亂加）
+      case "autoBasic": case "spellMelee": case "bossPriority": case "sellTrinkets": if (key in g.upkeepGet()) setUpkeep({ [key]: !!v }); break;
+      case "sellExtra": if (Number.isInteger(v) && v >= 0 && v <= 7 && "sellExtra" in g.upkeepGet()) setUpkeep({ sellExtra: v }); break;
+      case "pickupMask": if (Number.isInteger(v) && v >= 0 && v <= 255) setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, pickupMask: v } }); break;
+      case "potionCap": if (Number.isInteger(v) && v >= 0 && v <= 9999) setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, potionCap: v } }); break;
+      case "keepBossRelics": setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, keepBossRelics: !!v } }); break;
+      // 普通1 稀有2 高級4，新版另有「含一般飾品」8、「含披風、翅膀」16
+      case "sellRarity": if (Number.isInteger(v) && v >= 0 && v <= ("sellExtra" in g.upkeepGet() ? 31 : 7)) setUpkeep({ sellRarity: v }); break;
       case "rule": {
         // 「沒人需要補助才放」只給攻擊魔法（跟遊戲一樣）
         const quickId = g.state().combatSkills?.quick?.[v?.slot];
@@ -4560,6 +4727,44 @@
     if (r?.op !== "profile") return { available: true, error: true };
     return { available: true, on: r.profile.shareEquipment !== false };
   }
+  // 換成同帳號的另一個角色（桌寵管理點名稱選角色）：在遊戲裡就先用遊戲自己的「換角色」回選角畫面，
+  // 再按那個角色的「用 X 開始遊戲」（跟玩家自己按一樣）。選角畫面停太久會被踢回排隊，所以最多等 20 秒。
+  let pickBusy = false;
+  async function pickCharacter(id) {
+    const g = G();
+    if (!g || typeof g.state !== "function") return { error: "遊戲還沒載入" };
+    const list = g.state().account?.characters || [];
+    const c = list.find((x) => x && x.id === id);
+    if (!c) return { error: "這個帳號沒有這個角色（可能被刪掉了）" };
+    if (g.state().character?.id === id) return { ok: true, already: true };
+    if (pickBusy) return { error: "正在換角色，請稍等" };
+    pickBusy = true;
+    try {
+      if (g.state().character) {
+        if (typeof g.logoutCharacter !== "function") return { error: "遊戲的換角色功能沒接上，請手動換" };
+        log(`換角色：先回選角畫面，改用「${c.name}」`);
+        await timed(g.logoutCharacter(), 20000, "回選角畫面");
+      }
+      const label = `用 ${c.name} 開始遊戲`;
+      const btn = await (async () => {
+        for (let i = 0; i < 40; i++) {
+          const b = [...document.querySelectorAll("button[aria-label]")].find((x) => x.getAttribute("aria-label") === label && !x.disabled);
+          if (b) return b;
+          await sleep(500);
+        }
+        return null;
+      })();
+      if (!btn) return { error: "沒看到選角畫面，請打開遊戲視窗自己選" };
+      btn.click();
+      if (!(await waitFor(() => G().state().character?.id === id, 20000))) return { error: "按了開始但還沒進到遊戲，請打開遊戲視窗看看" };
+      log(`換角色：已用「${c.name}」進入遊戲`);
+      return { ok: true };
+    } catch (e) {
+      return { error: errText(e) };
+    } finally { pickBusy = false; schedulePost(); }
+  }
+  Object.defineProperty(window, "__rajaPetPickChar", { value: pickCharacter });
+
   Object.defineProperty(window, "__rajaPetPrefs", {
     value: Object.freeze({ get: prefsSnapshot, set: prefsSet, share: shareEquipment, support: supportSnapshot }),
   });
@@ -4585,33 +4790,69 @@
       }
     }
     const valid = (h, now) => Array.isArray(h) && h.length >= 8 && h.slice(1, 8).every(Number.isFinite) && h[1] >= 0 && h[1] <= 5 && h[7] > now && h[7] - now < 60000;
-    const unsafe = (hs, p) => hs.some(h => h[1] !== 5 && covers(h, p)) || hs.some(h => h[1] === 5) && !hs.some(h => h[1] === 5 && covers(h, p, -margin));
-    function plan(hs, start, area, occupied = new Set(), rejected = new Set()) {
-      if (!unsafe(hs, start)) return null;
+    // 這一格同一時段最多會被幾招打到（預警的 start～end 有交集才算同時）。
+    // 池（4）會一直扣血，算 2；有金色安全圈（5）時站在圈外也算 2（一定要進圈）。
+    const BIG = 2;
+    function hits(hs, p) {
+      const on = hs.filter(h => h[1] !== 5 && covers(h, p));
+      let n = on.some(h => h[1] === 4) ? BIG : 0;
+      for (const h of on) {
+        let c = 0;
+        for (const k of on) if (k[6] <= h[6] && k[7] > h[6]) c++;
+        if (c > n) n = c;
+      }
+      const golds = hs.filter(h => h[1] === 5);
+      if (golds.length && !golds.some(h => covers(h, p, -margin))) n = Math.max(n, BIG);
+      return n;
+    }
+    // allow＝可以接受同時被幾招打到：世界王打固定百分比生命，只被一招打到不會死（使用者 2026-12-06），allow=1；一般怪 allow=0。
+    const unsafe = (hs, p, allow = 0) => hits(hs, p) > allow;
+    /**
+     * 找落點：回傳逐格路線（最後一格是落點），不用動回 null。
+     * opt.allow 可接受的同時命中數；opt.target＋opt.reach 王的位置與攻擊距離：優先挑在攻擊距離內、路最短、命中最少、離王近的格子；
+     * opt.approach＝原地安全但離王太遠，找攻擊距離內的安全格靠過去（找不到就往王的方向盡量靠近）。
+     */
+    function plan(hs, start, area, occupied = new Set(), rejected = new Set(), opt = {}) {
+      const allow = opt.allow | 0, target = Array.isArray(opt.target) ? opt.target : null, reach = Number.isFinite(opt.reach) ? opt.reach : Infinity;
+      const near = p => !target || Math.max(Math.abs(p[0] - target[0]), Math.abs(p[1] - target[1])) <= reach;
+      const gap = p => target ? Math.max(Math.abs(p[0] - target[0]), Math.abs(p[1] - target[1])) : 0;
+      const startHits = hits(hs, start);
+      if (startHits <= allow && !(opt.approach && target && !near(start))) return null;
       if (!area || ![area.x, area.y, area.width, area.height].every(Number.isFinite)) return null;
       const inside = p => p[0] >= area.x && p[1] >= area.y && p[0] < area.x + area.width && p[1] < area.y + area.height;
       const initial = hs.filter(h => h[1] !== 5 && covers(h, start));
-      // 不為了逃出一個預警而穿進另一個原本沒踩到的預警；池仍會持續傷害。
-      const cross = p => hs.some(h => h[1] !== 5 && !initial.includes(h) && covers(h, p));
+      // 路上可以踩只打一下的預警；會被同時打兩下以上的格子，只有原本就站在那群預警裡、正在往外逃才能踩。
+      const cross = p => hits(hs, p) > allow && hs.some(h => h[1] !== 5 && !initial.includes(h) && covers(h, p));
       const queue = [{p: start.map(Math.round), path: []}], seen = new Set([queue[0].p.join(',')]);
       const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-      for (let i = 0; i < queue.length && i < 2200; i++) {
+      const better = (a, b) => !b || (near(a.p) !== near(b.p) ? near(a.p) : a.path.length !== b.path.length ? a.path.length < b.path.length : a.n !== b.n ? a.n < b.n : gap(a.p) < gap(b.p));
+      let best = null, closest = null, limit = 18;
+      for (let i = 0; i < queue.length && i < 2600; i++) {
         const node = queue[i];
-        if (node.path.length >= 18) continue;
+        if (node.path.length >= limit) continue;
         for (const d of dirs) {
           const p = [node.p[0] + d[0], node.p[1] + d[1]], key = p.join(',');
           if (seen.has(key) || !inside(p) || occupied.has(key) || rejected.has(key) || cross(p)) continue;
           // 斜走不能切過另一個預警的角落或被單位封住的窄縫。
           if (d[0] && d[1] && ([ [p[0],node.p[1]], [node.p[0],p[1]] ].some(q => occupied.has(q.join(',')) || cross(q)))) continue;
           seen.add(key);
-          const path = [...node.path, p];
-          if (!unsafe(hs, p)) return path;
+          const path = [...node.path, p], n = hits(hs, p);
+          if (n <= allow && (!target || gap(p) >= 1)) {
+            const c = {p, path, n};
+            if (opt.approach && !near(p)) { if (!closest || gap(p) < gap(closest.p)) closest = c; }
+            else if (better(c, best)) best = c;
+            // 找到攻擊距離內的落點就不再往更遠找；還沒有的話多找幾格看看有沒有能打到王的
+            if (best && near(best.p)) limit = Math.min(limit, best.path.length);
+            else if (best) limit = Math.min(limit, best.path.length + 6);
+          }
           queue.push({p, path});
         }
       }
+      if (best) return best.path;
+      if (opt.approach && closest && gap(closest.p) < gap(start)) return closest.path;
       return null;
     }
-    return { covers, valid, unsafe, plan };
+    return { covers, valid, hits, unsafe, plan };
   }
   const dodgeGeometry = createDodgeGeometry();
   let dodgeSession = null, dodgeTelegraphs = [], dodgeSerial = 0;
@@ -4651,7 +4892,11 @@
     dodgeTelegraphs = dodgeTelegraphs.filter(t => t.key === key && t.h[7] > serverNow);
     const hs = [...(g.wbStore?.getState?.().hazards || []), ...dodgeTelegraphs.map(t => t.h)].filter(h => dodgeGeometry.valid(h, serverNow));
     if (!hs.length) { finishDodge(g); return; }
-    const danger = dodgeGeometry.unsafe(hs, me);
+    // 世界王打固定百分比生命：只被一個紅圈蓋到照打，同一時段被兩個以上蓋到才移動；閃的時候盡量留在打得到王的距離（使用者 2026-12-06）。
+    const inWb = meta?.worldBoss !== undefined, allow = inWb ? 1 : 0;
+    let target = null, reach = Infinity;
+    if (inWb) { try { const b = liveBosses(me)[0]; if (b) { target = [b[2], b[3]]; reach = dodgeReach(); } } catch {} }
+    const danger = dodgeGeometry.unsafe(hs, me, allow), far = !!target && cheb(me, target) > reach;
     if (!dodgeSession && (!danger || st.auto?.mode !== 'auto')) return; // 玩家手動／停止時不搶走角色。
     let session = dodgeSession;
     if (!session) {
@@ -4660,10 +4905,10 @@
       g.upkeepSend({...g.upkeepGet(), hold:true, follow:''});
       log('地面預警：閃避優先，避開後接回自動攻擊與補血');
     }
-    if (!danger) {
+    if (!danger && !far) {
       if (st.auto?.mode === 'manual') g.net.post({op:'setAuto', locked:false});
       session.moving = false;
-      return; // 預警結束前暫時原地攻擊，避免自動追怪走回紅框。
+      return; // 預警結束前暫時原地攻擊，避免自動追怪走回重疊的紅框。
     }
     if (st.auto?.mode === 'locked') { finishDodge(g, false); return; }
     if (session.moving) {
@@ -4682,8 +4927,10 @@
     }
     if (now < session.nextAt) return;
     const occupied = new Set([...(g.world?.entities?.values?.() || [])].filter(e => Array.isArray(e) && e[0] !== g.world?.info?.selfId && e[5] > 0).map(e => e[2]+','+e[3]));
-    const path = dodgeGeometry.plan(hs, me, g.world?.info?.area, occupied, session.rejected);
+    const path = dodgeGeometry.plan(hs, me, g.world?.info?.area, occupied, session.rejected, {allow, target, reach, approach: !danger && far});
     session.nextAt = now + 1000;
+    // 原地安全卻離王太遠又找不到能靠近的格子：放開原地，交回自動戰鬥／wbFight 靠近，不在攻擊距離外發呆。
+    if (!path && !danger) { finishDodge(g); return; }
     if (!path) return; // 地圖資料不足／無安全落點，不送盲走命令。
     // 沿選出的路線逐格走，避免伺服器直達落點時從另一個方向穿過紅框。
     session.dest = path[0]; session.last = me.slice(); session.progressAt = now;

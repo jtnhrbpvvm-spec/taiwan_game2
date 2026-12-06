@@ -65,7 +65,7 @@ function save() {
   fs.writeFileSync(file(), JSON.stringify(list, null, 1));
 }
 
-const pub = (a) => ({ id: a.id, username: a.username, label: a.label || "", hasPassword: !!a.passEnc, vpn: a.vpnEnc ? a.vpnPlace || "VPN" : a.netIf ? `網卡：${a.netIf}` : "", netMode: a.vpnEnc ? "vpn" : a.netIf ? "iface" : "", netIf: a.netIf || "" });
+const pub = (a) => ({ id: a.id, username: a.username, label: a.label || "", hasPassword: !!a.passEnc, vpn: a.vpnEnc ? a.vpnPlace || "VPN" : a.netIf ? `網卡：${a.netIf}` : "", netMode: a.vpnEnc ? "vpn" : a.netIf ? "iface" : "", netIf: a.netIf || "", netOff: !!a.netOff, roster: a.roster || [], cur: a.cur || "", pick: a.pick || "" });
 
 /** 給畫面用的清單（沒有密碼）。 */
 const all = () => list.map(pub);
@@ -111,7 +111,7 @@ function password(id) {
 function setVpn(id, text, place) {
   const a = find(id);
   if (!a) throw new Error("找不到這個帳號");
-  delete a.netIf; // VPN 和「走指定網卡」二選一
+  delete a.netIf; delete a.netOff; // VPN 和「走指定網卡」二選一；存新設定＝打開
   if (!text) { delete a.vpnEnc; delete a.vpnPlace; save(); return pub(a); }
   if (!safeStorage.isEncryptionAvailable()) throw new Error("這台電腦不能加密儲存 VPN 金鑰");
   a.vpnEnc = safeStorage.encryptString(String(text).slice(0, 4000)).toString("base64");
@@ -123,14 +123,45 @@ function setVpn(id, text, place) {
 function setNetIf(id, name) {
   const a = find(id);
   if (!a) throw new Error("找不到這個帳號");
-  delete a.vpnEnc; delete a.vpnPlace;
-  name = String(name || "").trim().slice(0, 80);
+  delete a.vpnEnc; delete a.vpnPlace; delete a.netOff;
+  name =String(name || "").trim().slice(0, 80);
   if (name) a.netIf = name; else delete a.netIf;
   save();
   return pub(a);
 }
-/** 這個帳號的連線方式（給 vpn.start）：{ conf } / { iface } / null＝直連。 */
-function netSpec(id) {
+/** 角色格（登入時從遊戲記下來，最多 4 格）：[{ id, name, cls 職業, lv 等級, ds 轉數 }]；cur＝目前／上次玩的角色 id。有變才存檔，回傳有沒有變。 */
+function setRoster(id, roster, cur) {
+  const a = find(id);
+  if (!a || !Array.isArray(roster)) return false;
+  const clean = roster.slice(0, 4).filter((c) => c && typeof c.id === "string" && /^[\w-]{1,64}$/.test(c.id))
+    .map((c) => ({ id: c.id, name: String(c.name || "").slice(0, 40), cls: String(c.cls || "").slice(0, 20), lv: Math.max(0, c.lv | 0), ds: Math.max(0, c.ds | 0) }));
+  const next = typeof cur === "string" && clean.some((c) => c.id === cur) ? cur : a.cur || "";
+  if (JSON.stringify(clean) === JSON.stringify(a.roster || []) && next === (a.cur || "")) return false;
+  a.roster = clean; if (next) a.cur = next; else delete a.cur;
+  save();
+  return true;
+}
+/** 選要開哪個角色（角色 id）；空字串＝不指定（照遊戲記的上次角色）。 */
+function setPick(id, charId) {
+  const a = find(id);
+  if (!a) throw new Error("找不到這個帳號");
+  if (charId && !(a.roster || []).some((c) => c.id === charId)) throw new Error("沒有這個角色");
+  if ((a.pick || "") === (charId || "")) return pub(a);
+  if (charId) a.pick = charId; else delete a.pick;
+  save();
+  return pub(a);
+}
+/** 暫時關掉／打開這個帳號的 VPN／網卡（設定保留，打開就恢復）。遊戲不鎖 IP 時用（使用者 2026-12-06）。 */
+function setNetOn(id, on) {
+  const a = find(id);
+  if (!a) throw new Error("找不到這個帳號");
+  if (on) delete a.netOff; else a.netOff = true;
+  save();
+  return pub(a);
+}
+/** 這個帳號的連線方式（給 vpn.start）：{ conf } / { iface } / null＝直連。關掉開關也算直連；any＝不管開關（測試連線用）。 */
+function netSpec(id, any = false) {
+  if (!any && find(id)?.netOff) return null;
   const conf = vpnConf(id);
   if (conf) return { conf };
   const a = find(id);
@@ -142,4 +173,4 @@ function vpnConf(id) {
   try { return safeStorage.decryptString(Buffer.from(a.vpnEnc, "base64")); } catch { return ""; }
 }
 
-module.exports = { load, all, find: (id) => (find(id) ? pub(find(id)) : undefined), upsert, remove, password, setVpn, vpnConf, setNetIf, netSpec };
+module.exports = { load, all, find: (id) => (find(id) ? pub(find(id)) : undefined), upsert, remove, password, setVpn, vpnConf, setNetIf, setNetOn, netSpec, setRoster, setPick };

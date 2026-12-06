@@ -29,8 +29,27 @@
       #msg { margin-top: 8px; font-size: 13px; min-height: 1.4em; }
       .warn { color: #ffb46a; }
       .ok { color: #8fe08a; }
-      button.vpn { background: #213a55; }
-      button.vpn.on { background: #2b5f8a; }
+      .pick-name { cursor: pointer; border-bottom: 1px dashed #6a5a3a; }
+      .pick-name:hover, .pick-name.open { color: #f2bb4f; }
+      .pick-name::after { content: " ▾"; font-size: 11px; color: #98a2b6; }
+      .pick-name.open::after { content: " ▴"; }
+      .slots { padding: 4px 0 10px; border-bottom: 1px solid #2a2218; }
+      .slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+      @media (max-width: 560px) { .slot-grid { grid-template-columns: repeat(2, 1fr); } }
+      .slot { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 10px; border-radius: 10px; background: #221b12; border: 1px solid #4a3c26; text-align: left; white-space: normal; }
+      .slot:hover:not(:disabled) { border-color: #c9973f; }
+      .slot .no { font-size: 11px; color: #98a2b6; }
+      .slot .nm { font-weight: bold; color: #e9e4d8; }
+      .slot .sub { font-size: 12px; color: #c9b58a; }
+      .slot.cur { border-color: #5aa860; background: #18261a; }
+      .slot.cur .no { color: #8fe08a; }
+      .slot.want { border-color: #2f86d8; background: #142335; }
+      .slot.want .no { color: #7fc4ff; }
+      .slot.empty { border-style: dashed; background: transparent; opacity: 1; }
+      .slot.empty .nm { color: #6f6a60; font-weight: normal; }
+      .slot.empty .sub { color: #5a564e; }
+      button.vpn { background: #3a3a3a; color: #9a9a9a; }
+      button.vpn.on { background: #2f86d8; color: #fff; }
       textarea { width: 100%; box-sizing: border-box; min-height: 120px; padding: 6px 8px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: 12px/1.5 Consolas, monospace; resize: vertical; }
       .link { background: none; padding: 0; color: #7fc4ff; text-decoration: underline; }
       .modes { display: flex; gap: 14px; margin: 6px 0; }
@@ -45,7 +64,7 @@
       桌寵開啟數量由你自行決定；第六隻起會先提醒可能連線不穩或電腦效能不足，確認後即可繼續開啟。每隻代表一個帳號，顯示該帳號目前登入角色的娃娃。登入、裝備外觀與自動功能各自獨立，重開程式先開第一個帳號，其餘可在這裡自行開啟。<br />密碼用 Windows 內建加密存在這台電腦，換電腦或換 Windows 使用者要重新輸入。</div>
 
     <section>
-      <h2>帳號</h2>
+      <h2>帳號 <small class="hint">（點帳號名稱可以選要開哪個角色）</small></h2>
       <div id="list"></div>
       <div id="legacy"></div>
     </section>
@@ -54,7 +73,8 @@
       <h2>多開用連線（VPN／手機網路） <small class="hint">（選用）</small></h2>
       <div class="hint">遊戲規定「同一個網路位址只能一個帳號在線」，而且<b>登入和斷線重連時都會檢查</b>。想同時開好幾隻，就給第二隻起的帳號各設一條不同的連線，第一隻可以不設（用家裡原本的網路）：
         <b>VPN</b>（每隻選不同國家／城市）或<b>指定網卡</b>（手機 USB 分享網路、第二條撥接等，每隻一張網卡）。
-        桌寵只讓這隻的遊戲和登入用 Chrome 走這條連線，不會改到整台電腦的網路。<button type="button" class="link" id="vpn-guide">看設定教學</button></div>
+        桌寵只讓這隻的遊戲和登入用 Chrome 走這條連線，不會改到整台電腦的網路。<button type="button" class="link" id="vpn-guide">看設定教學</button><br />
+        帳號旁的 <b>VPN 按鈕就是開關</b>：灰色「VPN：關」＝走家裡原本的網路，按一下變藍色（開）並帶到這裡設定；藍色再按一下就關掉，設定會留著（開著的桌寵要關掉再開才會換）。</div>
       <div id="vpn-form" hidden>
         <div class="row"><b id="vpn-title"></b></div>
         <div class="modes">

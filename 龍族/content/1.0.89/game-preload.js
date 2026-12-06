@@ -19,6 +19,8 @@ const lifePlan = fs.readFileSync(path.join(__dirname, "life-plan.js"), "utf8");
 const pending = ipcRenderer.sendSync("game:pending-storage");
 // 桌寵記住的遊戲掛機設定（自動施放、自動喝藥、撿物賣物…），載入時在遊戲程式之前寫回去，見下面 PREF_RE
 const savedPrefs = ipcRenderer.sendSync("game:saved-prefs");
+// 桌寵管理選了要開哪個角色（角色 id）：這次載入改進那個角色，不接上次的（使用者 2026-12-06）
+const pickChar = ipcRenderer.sendSync("game:pick-char");
 
 webFrame.executeJavaScript(`(() => {
   // 不裝遊戲的 Service Worker：它會把主程式存起來直接用，桌寵在載入時加的那一行（game-patch.js）就不見了
@@ -61,6 +63,18 @@ webFrame.executeJavaScript(`(() => {
       if (typeof rem.characterId === "string") sessionStorage.setItem("idle:lastCharacter", rem.characterId);
       if (prof && typeof prof.id === "string") sessionStorage.setItem("idle:profileLogin", prof.id);
       if (prof && typeof prof.username === "string") sessionStorage.setItem("idle:profileAccount", prof.username);
+    }
+  } catch {}
+  // 選了別的角色：遊戲載入時改進那個角色；上次角色待的房間不接（那是另一個角色的）
+  const pickChar = ${JSON.stringify(typeof pickChar === "string" && /^[\w-]{1,64}$/.test(pickChar) ? pickChar : "")};
+  try {
+    if (pickChar && location.origin === "https://play.17raja.com" && sessionStorage.getItem("idle:lastCharacter") !== pickChar) {
+      sessionStorage.setItem("idle:lastCharacter", pickChar);
+      // 遊戲接手上次登入時也會看 localStorage 記的角色（2026-12-06 實測只改 sessionStorage 還是進上次的角色）
+      const rem = JSON.parse(localStorage.getItem("idle:rememberedSession") || "null");
+      if (rem && typeof rem === "object") localStorage.setItem("idle:rememberedSession", JSON.stringify({ ...rem, characterId: pickChar }));
+      sessionStorage.removeItem("idle:resumeRoom");
+      localStorage.removeItem("rajaPet:resumeRoom");
     }
   } catch {}
   // 接著上次的房間：遊戲每 30 秒把「現在在哪個房間、自動戰鬥開著沒」存在 sessionStorage 的 idle:resumeRoom，

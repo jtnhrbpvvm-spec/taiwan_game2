@@ -282,9 +282,29 @@ accountAction("accounts:net-save", req => {
   const a = accounts.setNetIf(id, name);
   return { ok: true, saved: a.vpn, warn: twin ? `「${twin.label || twin.username}」也走這張網卡，兩隻會是同一個 IP` : "", reopen: pets.has(id) };
 });
+// 選要開哪個角色：存起來（開桌寵、Chrome 登入都用它）；桌寵開著就馬上換
+ipcMain.handle("accounts:pick-char", async (e, req) => {
+  if (!fromAccounts(e)) return { error: "not allowed" };
+  try {
+    const id = req?.id, charId = String(req?.charId || "");
+    accounts.setPick(id, charId);
+    const pet = pets.get(id);
+    const r = pet && charId ? await pet.pickChar(charId) : { later: true };
+    if (r?.already) accounts.setPick(id, "");
+    changed();
+    return { ...(r || {}), open: !!pet, ...accountsInfo() };
+  } catch (err) { return { error: err.message, ...accountsInfo() }; }
+});
+// 開關：關掉＝這隻改走電腦原本的網路，VPN／網卡設定留著；開著的桌寵要關掉再開才換
+accountAction("accounts:net-on", req => {
+  const id = req?.id;
+  if (!accounts.find(id)) throw new Error("找不到這個帳號");
+  accounts.setNetOn(id, !!req.on);
+  return { ok: true, reopen: pets.has(id) };
+});
 ipcMain.handle("accounts:vpn-test", async (e, id) => {
   if (!fromAccounts(e)) return { error: "not allowed" };
-  const spec = accounts.netSpec(id);
+  const spec = accounts.netSpec(id, true);
   if (!spec) return { error: "這個帳號還沒設定 VPN 或網卡" };
   try { return await vpn.test(id, spec, t => accountsWin?.webContents.send("accounts:vpn-status", t)); }
   catch (err) { return { error: `連不上：${err.message}` }; }
@@ -814,10 +834,10 @@ ipcMain.handle("settings:select", (e,id) => {
 ipcMain.handle("settings:call", (e,request) => settingsRouter.call(e.sender,request));
 
 // 依來源視窗路由，遊戲和桌寵的訊息只能影響自己的帳號。
-for (const name of ["game:state", "game:auto-log", "game:chat", "game:pending-storage", "game:saved-prefs", "game:prefs", "auto:set", "pet:interactive", "pet:toggle-game", "pet:menu"]) {
+for (const name of ["game:state", "game:auto-log", "game:chat", "game:pending-storage", "game:saved-prefs", "game:pick-char", "game:prefs", "auto:set", "pet:interactive", "pet:toggle-game", "pet:menu"]) {
   ipcMain.on(name, (e, ...args) => {
     const p = owner(e);
-    if (!p) { if (name === "game:pending-storage" || name === "game:saved-prefs") e.returnValue = null; return; }
+    if (!p) { if (name === "game:pending-storage" || name === "game:saved-prefs" || name === "game:pick-char") e.returnValue = null; return; }
     if (name === "pet:menu" || name === "pet:toggle-game") selected = p.accountId;
     const before=name==="game:state"?p.teamInfo():null;
     p.events.get(name)?.(e, ...args);

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.86",
+  "version": "1.0.89",
   "shell": 1,
   "files": [
     {
@@ -9,18 +9,18 @@
     },
     {
       "path": "codex-data.js",
-      "size": 655294,
-      "sha256": "6c9784d9f0d2fb9baa81ef62cc249e8da43effcdf4edf1fb061f18334720d230"
+      "size": 655287,
+      "sha256": "f7f3cca010e0a599df1a17b42878a63a9da453ce47dd308bfa972f9b027492e6"
     },
     {
       "path": "game-hook.js",
-      "size": 299425,
-      "sha256": "23beff540e9a2bfec1728ba46cca4e5b52cdf8f28307d4a019d53a648274580b"
+      "size": 304796,
+      "sha256": "999bfe62d0958b33d721ac4a59d3b94c77f18a4d6da5aa1534accf0b33118f47"
     },
     {
       "path": "game-start.js",
-      "size": 13105,
-      "sha256": "e0bb7ede94bf1f3d8175961e9c48ee6560cea5b5f6753cdd9bab1d589147ae27"
+      "size": 13639,
+      "sha256": "1aefbfe1f87331dac5a5d67d5a02569eb9fd06b11983905d3580a3b7edc2268f"
     },
     {
       "path": "life-plan.js",
@@ -34,8 +34,8 @@
     },
     {
       "path": "patch-finders.json",
-      "size": 15846,
-      "sha256": "49fa4060359b86043f03b44f67437c250b79393b9cd656abab8a514f713fe3ff"
+      "size": 16871,
+      "sha256": "e78727c537d00140564f7273ae615eebdce0e95572d494025351e81dce5c5222"
     },
     {
       "path": "potion-supply.js",

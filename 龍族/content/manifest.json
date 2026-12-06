@@ -1,16 +1,16 @@
 {
-  "version": "1.0.86",
+  "version": "1.0.89",
   "shell": 1,
   "files": [
     {
       "path": "accounts-preload.js",
-      "sha256": "e63a869d22ef80a5514fd529960cc273bd1c8853d609cb2ee7de9e6860f364a1",
-      "size": 1465
+      "sha256": "420f5e7e478b3b81a51d0b0e8846cbd2583e3014b9b20a1d12f368221a0f1529",
+      "size": 1623
     },
     {
       "path": "accounts.js",
-      "sha256": "f3e961708870f926f820ffefaf31497dcce6de96934ee0132e550d88441cfadf",
-      "size": 6784
+      "sha256": "cdcc0230f5d42ff67d21074532a6027a7f2df5c64ce6b85e5dab497283bca9b0",
+      "size": 8728
     },
     {
       "path": "art.json",
@@ -34,8 +34,8 @@
     },
     {
       "path": "codex-data.js",
-      "sha256": "6c9784d9f0d2fb9baa81ef62cc249e8da43effcdf4edf1fb061f18334720d230",
-      "size": 655294
+      "sha256": "f7f3cca010e0a599df1a17b42878a63a9da453ce47dd308bfa972f9b027492e6",
+      "size": 655287
     },
     {
       "path": "codex-preload.js",
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "1e366ca5bb1e98b726ea0ee14ef7d27041f1c6f64c375ef1b7daec0f0297a709",
-      "size": 95914
+      "sha256": "b616a0b367709a039da95ebe4f3d76226fdc4471c67f2e18d6c693d371841495",
+      "size": 98405
     },
     {
       "path": "dismantle-preload.js",
@@ -54,18 +54,18 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "754f95bd7579f1e8b0621716ee36c7b41960ae712ff847d51dd4de5da07a0d5a",
-      "size": 306293
+      "sha256": "cbfeebdbd216c3097b09170f157a33ab9e453e9be0829db2f032b2e9fa2c0925",
+      "size": 318083
     },
     {
       "path": "game-patch.js",
-      "sha256": "cf9d8a05ad4c061edf395bd35f13a140fa8e31bdb66a429653c5e780c7e0bf0c",
-      "size": 26780
+      "sha256": "29008746b15dcc6068ec23aee44b07f8a5c0861dcfacc6a7d7703e39cdc69bb2",
+      "size": 27919
     },
     {
       "path": "game-preload.js",
-      "sha256": "d686ca03258989841d4f5192a29c5a6c2ed93593a82302721894ca0efb999c4c",
-      "size": 9888
+      "sha256": "631c739d678a7187cc3468cf5eb46071c962d1ee2372ae431a40dc2d2a6360d0",
+      "size": 11012
     },
     {
       "path": "guild-auto.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "b8b91aaab16b5f427a555c2e2bde3cc335feea85bc581b385f8facf94d2616de",
-      "size": 58193
+      "sha256": "d50ad4f23dc3b8697463c667aec8e5b18e933ad6b84a726aeaa54a7b55863f88",
+      "size": 59205
     },
     {
       "path": "pet-preload.js",
@@ -354,8 +354,8 @@
     },
     {
       "path": "pet/pet.js",
-      "sha256": "40fd4bbbc42ed5e408c1410dccaf9fc79e5a4e6a44cbdb96890916f5b267ea48",
-      "size": 28483
+      "sha256": "a8cb9a62d22d91a847b070a211f72c6d282b38e3f3396a0989d9783d6811d7d3",
+      "size": 29359
     },
     {
       "path": "potion-supply.js",
@@ -409,23 +409,23 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "a78c7eff98011393ff41056d660e0aa542a6c3af9918d27d822c363663ba9e99",
-      "size": 6889
+      "sha256": "3b15b06ef5b08f71fafd25e32ff105795ea6b5800d637f397112e1a6bc0c6f6d",
+      "size": 8611
     },
     {
       "path": "ui/accounts.js",
-      "sha256": "312b8cd2e579281c089ec3e1c1a51a5850273fef1638f185681cf6eb6d474cae",
-      "size": 10265
+      "sha256": "5ef9ba51f313ef61bb32a03b7b1770e4fa116dc3de0d29f45a467e4f2414ea38",
+      "size": 14797
     },
     {
       "path": "ui/auto.html",
-      "sha256": "d53095b28a8c7b8712c46cd0f84869e8e905ddba76ceec10ba2a40b536578a23",
-      "size": 11154
+      "sha256": "e57935bc675b00b7b72978e7199aca322118d6aa298a0f54f34524c39e0fbc75",
+      "size": 10893
     },
     {
       "path": "ui/auto.js",
-      "sha256": "9293976c2c4c3decba652c2705f91d2ffeb24aa3d0c8d5183a30dfff535db00b",
-      "size": 15506
+      "sha256": "9a4c238b13983eaf4430d15bce325d262fbf6c2230ffaf5140dcd523054bbbb1",
+      "size": 15447
     },
     {
       "path": "ui/chat.html",

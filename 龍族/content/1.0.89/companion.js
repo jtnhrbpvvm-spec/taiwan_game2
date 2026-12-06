@@ -193,7 +193,7 @@ function cleanAuto(a) {
     fusePriority: { enabled: !!a?.fusePriority?.enabled, bag: !!a?.fusePriority?.bag, slot: num(a?.fusePriority?.slot, 0, a?.fusePriority?.bag ? 999 : 20),
       target: num(a?.fusePriority?.target ?? 3, 1, 3) || 3,
       sig: typeof a?.fusePriority?.sig === "string" ? a.fusePriority.sig.slice(0, 300) : "", name: typeof a?.fusePriority?.name === "string" ? a.fusePriority.name.slice(0, 80) : "" },
-    mail: { enabled: !!a?.mail?.enabled, del: a?.mail?.del !== false },
+    mail: { enabled: a?.mail?.enabled !== false, del: true },
     revive: { enabled: !!a?.revive?.enabled, supply: a?.revive?.supply !== false, spot: a?.revive?.spot !== false, rest: a?.revive?.rest !== false, wait: a?.revive?.wait === true },
     repair: { enabled: a?.repair?.enabled !== false },
     guild: { checkin: a?.guild?.checkin !== false },
@@ -901,6 +901,22 @@ const loginTimer = setInterval(() => {
 
 // ── 用 Chrome 登入，再把登入狀態接到桌寵的遊戲視窗 ─────────────────
 
+/** 桌寵管理選了要開的角色：回傳角色名稱（Chrome 排完隊要按的那個）。 */
+function pickedName() {
+  const a = accountId && accounts.find(accountId);
+  return (a?.pick && a.roster.find((c) => c.id === a.pick)?.name) || "";
+}
+/** 桌寵管理選角色：開著就馬上換（遊戲裡先回選角畫面再按開始）；還沒連上就等下次載入遊戲時套用（game-preload）。 */
+async function pickChar(charId) {
+  const s = game.state;
+  if (!charId || !game.win || game.win.isDestroyed()) return { later: true };
+  if (s?.charId === charId && s.status === "ingame") return { already: true };
+  if (!Array.isArray(s?.roster) || !s.roster.some((c) => c.id === charId)) return { later: true }; // 還沒進到選角／遊戲（排隊、登入中）
+  const r = await game.win.webContents.executeJavaScript(`window.__rajaPetPickChar ? window.__rajaPetPickChar(${JSON.stringify(charId)}) : { error: "遊戲還沒載入" }`).catch(() => ({ error: "遊戲沒有回應" }));
+  if (r?.error) logGame(`換角色沒有完成：${r.error}`);
+  return r || { error: "遊戲沒有回應" };
+}
+
 let browserLogin; // 進行中的 { promise, cancel }
 let pendingStorage; // 要在遊戲程式之前放進網頁的 localStorage／sessionStorage（game-preload.js 來拿一次）
 
@@ -942,6 +958,10 @@ function cleanPrefs(o) {
   }
   return Object.keys(out).length ? out : undefined;
 }
+// 桌寵管理選了要開的角色（還沒進到那個角色前，每次載入遊戲都改進它）
+ipcMain.on("game:pick-char", (e) => {
+  e.returnValue = game.win && e.sender === game.win.webContents && accountId ? accounts.find(accountId)?.pick || "" : "";
+});
 ipcMain.on("game:saved-prefs", (e) => {
   e.returnValue = game.win && e.sender === game.win.webContents ? settings.gamePrefs ?? null : null;
 });
@@ -1016,7 +1036,7 @@ function startBrowserLogin() {
     onStatus: (t) => notice(t),
     // 有記帳號就幫忙填帳號密碼（沒存密碼就只填帳號），人機驗證和按登入還是玩家自己來
     fill: acct ? { username: acct.username, password: accounts.password(id) } : undefined,
-    character: settings.lastCharacterName, // 排完隊自動按這個角色的「開始」；沒記過、帳號只有一個角色也會按
+    character: pickedName() || settings.lastCharacterName, // 排完隊自動按這個角色的「開始」（桌寵管理選過角色就按那個）；沒記過、帳號只有一個角色也會按
   });
   browserLogin.promise
     .then(async (got) => {
@@ -1065,6 +1085,7 @@ function describe(s) {
     place: s?.status === "ingame" ? place : s?.status === "queue" && s.queue ? `登入排隊：前方 ${s.queue.ahead} 人` : STATUS_TEXT[s?.status] ?? "載入中…",
     doing: s?.status !== "ingame" ? "" : s.dead ? "倒下了" : s.town ? "在主城休息" : "狩獵中",
     sleeping: s?.status === "ingame" && !!s.town,
+    dead: s?.status === "ingame" && !!s.dead,
     offline: s?.status !== "ingame",
   };
 }
@@ -1110,6 +1131,18 @@ ipcMain.on("game:state", (e, s) => {
   if (s.status === "ingame" && typeof s.character?.name === "string" && s.character.name && settings.lastCharacterName !== s.character.name) {
     settings.lastCharacterName = s.character.name.slice(0, 40);
     saveSettings();
+  }
+  // 記住這個帳號的角色格（名稱、職業、等級）給桌寵管理選；選的角色進到遊戲就算完成，之後照遊戲記的上次角色
+  if (accountId && Array.isArray(s.roster)) {
+    if (accounts.setRoster(accountId, s.roster, s.status === "ingame" ? s.charId : undefined)) onChange();
+    const want = accounts.find(accountId)?.pick;
+    if (want && s.status === "ingame" && s.charId === want) { accounts.setPick(accountId, ""); onChange(); }
+    // 載入時沒進到選的角色（遊戲照上次的角色進了）：進遊戲後再換一次，每次載入只試一次
+    else if (want && s.status === "ingame" && s.charId && s.roster.some((c) => c.id === want) && game.pickTried !== game.loadedAt) {
+      game.pickTried = game.loadedAt;
+      logGame("選的角色載入時沒進去，進遊戲後再換一次");
+      setTimeout(() => { pickChar(want).then((r) => { if (r?.ok || r?.already) { accounts.setPick(accountId, ""); onChange(); } }); }, 3000);
+    }
   }
   updateGameTitle();
   if (s.auto?.char && JSON.stringify(s.auto.char) !== JSON.stringify(prev?.auto?.char)) checkAllocTarget();
@@ -1675,6 +1708,7 @@ function buildMenu() {
       const s = game.state ? { ...game.state, bag: Object.keys(game.state.bag ?? {}).length } : null;
       fs.writeFileSync(path.join(dir, `snap-state${suffix}.json`), JSON.stringify({ accountId, shown: game.shown, state: s, describe: describe(game.state), look: lookOf(game.state) }, null, 1));
     },
+    pickChar,
     info() { return { accountId, label: accountLabel(), status: game.state?.status || "connecting", character: game.state?.character?.name || "", level: game.state?.character?.level, loggingIn: !!browserLogin, hidden: petHidden, paused: !!settings.paused, trainMode: trainMode() }; },
     dispose() {
       quitting = true;

@@ -42,11 +42,15 @@ const FINDERS = [
   // 狀態倉庫的取值函式 $()（角色、背包…）、追蹤詞綴清單
   { keys: ["tracked", "state"], re: new RegExp(`tracked:(${N})\\((${N})\\(\\)\\.character\\?\\.id\\)`) },
   // 背包「合成」：狀態倉庫、背包格式轉換、從候選裝備抽 5 件、亂數
-  { keys: ["store", "invView", "fusePick", "rng"], re: new RegExp(`let e=(${N})\\.getState\\(\\)\\.inventory,r=e\\?(${N})\\(e\\)\\.bag:\\[\\],s=new Set\\([\\s\\S]{0,120}?\\),c=(${N})\\(r,a,s,(${N})\\);`) },
+  // 狀態與背包轉換各自定位，不依賴合成視窗的區域變數名稱。
+  { keys: ["store"], re: /([\w$]+)=([\w$]+)\(\)\(\(e,t\)=>\(\{player:[\w$]+,connection:\{status:\x60connecting\x60\}/ },
+  { keys: ["invView"], re: /function ([\w$]+)\(e\)\{let t=[\w$]+\(\);if\(!e\|\|typeof e!=\x60object\x60\)return t;let n=/ },
+  { keys: ["fusePick"], re: /function ([\w$]+)\(e,t,n,r\)\{let i=\[\.\.\.n\]\.filter\(n=>\{let r=e\[n\];return!!r&&r\[4\]!==1/ },
+  { keys: ["rng"], re: /(?:var |,)([\w$]+)=e=>Math\.floor\(Math\.random\(\)\*e\);function [\w$]+\(e\)\{let t=e>>>0/ },
   // 道具完整名稱（含前綴：新詞綴「強力・短劍」、舊制稀有「★ 強力 短劍 G1」）
   { keys: ["stackName"], re: new RegExp(`function (${N})\\(e,t\\)\\{if\\(${N}\\(e\\?\\.\\[0\\]\\)\\)return t;let n=${N}\\(e\\);return ${N}\\(t,n\\?\\.kind`) },
   // 合成一次（主件、4 件材料）
-  { keys: ["fuse"], re: new RegExp(`f=await (${N})\\(c\\.from,c\\.use\\)`) },
+  { keys: ["fuse"], re: /async function ([\w$]+)\(e,t,n\)\{try\{let r=await [\w$]+\.request\(\{op:\x60fuseRare\x60,from:e,use:t,/ },
   // 預設不勾的裝備（追蹤詞綴、裝備組、壞掉、強化或升階過）、保留清單、某稀有度可合的裝備
   { keys: ["fuseExclude", "keepList", "fuseCandidates"], re: new RegExp(`function (${N})\\(e,t,n\\)\\{let r=new Set\\((${N})\\(\\)\\);return new Set\\((${N})\\(e,n\\)`) },
   // 快速補給：紅水／藍水要買哪一種、幾份、在哪間店；目前有幾瓶
@@ -127,7 +131,7 @@ const FINDERS = [
   { keys: ["upkeepGet"], re: /\{on:([\w$]+)\(\)\.expLock\}/ },
   { keys: ["upkeepSet"], re: /function ([\w$]+)\(e\)\{e=\{\.\.\.e,lootFilter:[\w$]+\(e\.lootFilter\)\},[\w$]+\(e\),[\w$]+\(\)&&[\w$]+\(e\)\}/ },
   // 自動施放：遊戲功能開關（quickAutoOff）、技能名稱、技能圖示、能不能指定隊友
-  { keys: ["feature"], re: new RegExp(`a=(${N})\\(\`quickAutoOff\`\\),o=\\(r\\?\\?\\[\\]\\)`) },
+  { keys: ["feature"], re: /(?:var |,)([\w$]+)=e=>[\w$]+\.supports\(e\);async function/ },
   { keys: ["skillName"], re: new RegExp(`(${N})=e=>${N}\\(e\\)\\?\\.name\\?\\?${N}\\(e\\)\\?\\.name\\?\\?\`\``) },
   { keys: ["skillIcon"], re: new RegExp(`(${N})=e=>\\{if\\(!e\\)return;let t=${N}\\(e\\);return t\\?${N}\\(t\\):${N}\\(e\\)\\?\`/assets/combat-skill/icon/`) },
   { keys: ["skillAlly"], re: new RegExp(`(${N})=e=>\\(${N}\\(e\\)\\|\\|${N}\\(e\\)\\)&&e!==178&&`) },
@@ -168,7 +172,7 @@ const FINDERS = [
   { keys: ["reactDom", "reactJsx"], re: new RegExp(`\\(0,(${N})\\.createRoot\\)\\(${N}\\)\\.render\\(\\(0,(${N})\\.jsx\\)\\(`) },
   // 背包格子、滑鼠移上去的裝備卡片、角色立繪（物品欄視窗畫成跟遊戲一樣；找不到就退回文字）
   { keys: ["itemSlot"], optional: true, re: new RegExp(`function (${N})\\(\\{where:e,index:t,stack:n,label:r,active:i,upgrade:a,picked:o`) },
-  { keys: ["gearCard"], optional: true, re: new RegExp(`function (${N})\\(\\{stack:e,label:t,compare:n,worn:r,dense:i=!1`) },
+  { keys: ["gearCard"], optional: true, re: new RegExp(`function (${N})\\(\\{stack:e,label:t,compare:n,worn:${N},dense:${N}=!1`) },
   { keys: ["gearSlotsOf"], optional: true, re: new RegExp(`function ${N}\\(\\{target:e,equip:t\\}\\)\\{if\\(!e[^}]{0,60}?return null;let n=${N}\\(e\\.stack\\[0\\]\\);if\\(!n\\)return null;let r=(${N})\\(n\\.wearAble\\)\\[0\\]`) },
   // v1.3.4230 起改成直接傳道具資料（不是 wearAble）。
   { keys: ["gearSlotsOfItem"], optional: true, re: new RegExp(`function ${N}\\(\\{target:e,equip:t\\}\\)\\{if\\(!e[^}]{0,60}?return null;let n=${N}\\(e\\.stack\\[0\\]\\);if\\(!n\\)return null;let r=(${N})\\(n\\)\\[0\\]`) },
@@ -199,6 +203,9 @@ const FINDERS = [
   { keys: ["forgeErr"], optional: true, re: new RegExp(`return\\{error:(${N})\\(e instanceof ${N}\\?e\\.code:\`UNKNOWN\`\\)\\}`) },
   // 信箱領附件：遊戲自己的流程（先 leaveRoom{mailbox} 離房、做完 callback 再回原本那張圖）；遊戲在房間裡領附件一定要走這個
   { keys: ["mailLeave"], optional: true, re: new RegExp(`async function (${N})\\(e\\)\\{let t=${N}\\(\\)\\.roomMeta;if\\(!t\\)throw Error\\(\`請先進入遊戲。\`\\);let n=await ${N}\\.request\\(\\{op:\`leaveRoom\`,mailbox:!0\\}\\)`) },
+  // 世界王：按「立即參戰」前遊戲先記下原本的地圖（wbMark），結算後「返回原本位置」按鈕（wbReturn）照這個記錄 joinRoom 回去
+  { keys: ["wbMark"], optional: true, re: new RegExp(`function (${N})\\(\\)\\{let e=${N}\\.getState\\(\\);e\\.room\\?\\.status===\`in\`&&!e\\.roomMeta\\?\\.duel&&!e\\.roomMeta\\?\\.practice&&e\\.roomMeta\\?\\.worldBoss===void 0&&\\(${N}=\\{mapId:e\\.room\\.mapId`) },
+  { keys: ["wbReturn"], optional: true, re: new RegExp(`async function (${N})\\(\\)\\{${N}\\.getState\\(\\)\\.clearRoomState\\(\\);let e=${N}\\.getState\\(\\);if\\(${N}\\)\\{let e=${N};return ${N}=null,${N}\\(e\\.mapId,e\\.town\\?\\{town:!0\\}:\\{quick:!0\\}\\)\\}`) },
   { keys: ["expProgress"], re: new RegExp(`function (${N})\\(e,t\\)\\{let n=${N}\\(e\\);return\\{current:Math\\.max\\(0,t-n\\.expMin\\),needed:n\\.expMax-n\\.expMin\\+1\\}\\}`) },
 ];
 

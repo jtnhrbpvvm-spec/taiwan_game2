@@ -83,26 +83,45 @@
   },
   {
     "keys": [
-      "store",
-      "invView",
-      "fusePick",
+      "store"
+    ],
+    "re": "([\\w$]+)=([\\w$]+)\\(\\)\\(\\(e,t\\)=>\\(\\{player:[\\w$]+,connection:\\{status:\\x60connecting\\x60\\}"
+  },
+  {
+    "keys": [
+      "invView"
+    ],
+    "re": "function ([\\w$]+)\\(e\\)\\{let t=[\\w$]+\\(\\);if\\(!e\\|\\|typeof e!=\\x60object\\x60\\)return t;let n="
+  },
+  {
+    "keys": [
+      "fusePick"
+    ],
+    "re": "function ([\\w$]+)\\(e,t,n,r\\)\\{let i=\\[\\.\\.\\.n\\]\\.filter\\(n=>\\{let r=e\\[n\\];return!!r&&r\\[4\\]!==1"
+  },
+  {
+    "keys": [
       "rng"
     ],
-    "re": "let e=([\\w$]+)\\.getState\\(\\)\\.inventory,r=e\\?([\\w$]+)\\(e\\)\\.bag:\\[\\],s=new Set\\([\\s\\S]{0,120}?\\),c=([\\w$]+)\\(r,a,s,([\\w$]+)\\);",
-    "optional": false
+    "re": "(?:var |,)([\\w$]+)=e=>Math\\.floor\\(Math\\.random\\(\\)\\*e\\);function [\\w$]+\\(e\\)\\{let t=e>>>0"
+  },
+  {
+    "keys": [
+      "fuse"
+    ],
+    "re": "async function ([\\w$]+)\\(e,t,n\\)\\{try\\{let r=await [\\w$]+\\.request\\(\\{op:\\x60fuseRare\\x60,from:e,use:t,"
+  },
+  {
+    "keys": [
+      "feature"
+    ],
+    "re": "(?:var |,)([\\w$]+)=e=>[\\w$]+\\.supports\\(e\\);async function"
   },
   {
     "keys": [
       "stackName"
     ],
     "re": "function ([\\w$]+)\\(e,t\\)\\{if\\([\\w$]+\\(e\\?\\.\\[0\\]\\)\\)return t;let n=[\\w$]+\\(e\\);return [\\w$]+\\(t,n\\?\\.kind",
-    "optional": false
-  },
-  {
-    "keys": [
-      "fuse"
-    ],
-    "re": "f=await ([\\w$]+)\\(c\\.from,c\\.use\\)",
     "optional": false
   },
   {
@@ -361,13 +380,6 @@
   },
   {
     "keys": [
-      "feature"
-    ],
-    "re": "a=([\\w$]+)\\(`quickAutoOff`\\),o=\\(r\\?\\?\\[\\]\\)",
-    "optional": false
-  },
-  {
-    "keys": [
       "skillName"
     ],
     "re": "([\\w$]+)=e=>[\\w$]+\\(e\\)\\?\\.name\\?\\?[\\w$]+\\(e\\)\\?\\.name\\?\\?``",
@@ -578,6 +590,20 @@
     ],
     "re": "from\"(\\./session-[\\w-]+\\.js)\"",
     "wrap": "window.__rajaPetModuleBridge(\"__RAJA_FUNCTION__\")",
+    "optional": true
+  },
+  {
+    "keys": [
+      "wbMark"
+    ],
+    "re": "function ([\\w$]+)\\(\\)\\{let e=[\\w$]+\\.getState\\(\\);e\\.room\\?\\.status===`in`&&!e\\.roomMeta\\?\\.duel&&!e\\.roomMeta\\?\\.practice&&e\\.roomMeta\\?\\.worldBoss===void 0&&\\([\\w$]+=\\{mapId:e\\.room\\.mapId",
+    "optional": true
+  },
+  {
+    "keys": [
+      "wbReturn"
+    ],
+    "re": "async function ([\\w$]+)\\(\\)\\{[\\w$]+\\.getState\\(\\)\\.clearRoomState\\(\\);let e=[\\w$]+\\.getState\\(\\);if\\([\\w$]+\\)\\{let e=[\\w$]+;return [\\w$]+=null,[\\w$]+\\(e\\.mapId,e\\.town\\?\\{town:!0\\}:\\{quick:!0\\}\\)\\}",
     "optional": true
   }
 ]

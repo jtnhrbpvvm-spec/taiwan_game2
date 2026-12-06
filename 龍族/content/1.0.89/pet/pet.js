@@ -310,7 +310,10 @@ function measure() {
   blit(bc, doll.layers.armor, key);
   blit(bc, doll.layers.cloth, key, cloth);
   const feet = opaqueBounds(bodyOnly) ?? all;
-  return { half: Math.max(BOX.ox - all.l, all.r - BOX.ox) + 4, top: BOX.oy - all.t, gap: BOX.oy - feet.b };
+  // 倒地（死亡動作最後一格）另外量：躺著比較寬、比較矮，滑鼠範圍跟頭上的字要跟著變
+  const lie = opaqueBounds(composed(DIR.idleRight, art.actions.die.at(-1)));
+  const down = lie && { half: Math.max(BOX.ox - lie.l, lie.r - BOX.ox) + 4, top: BOX.oy - lie.t };
+  return { half: Math.max(BOX.ox - all.l, all.r - BOX.ox) + 4, top: BOX.oy - all.t, gap: BOX.oy - feet.b, down };
 }
 
 const scale = () => (BASE_SCALE * sizePercent) / 100;
@@ -335,7 +338,7 @@ function rest() {
   pet.idleLeftMs = rand(...IDLE_SECONDS) * 1000;
 }
 function swing(kind = "attack") {
-  if (drag || pet.lift > 0 || !doll || pet.sleeping) return;
+  if (drag || pet.lift > 0 || !doll || pet.sleeping || pet.dead) return;
   pet.action = "";
   setAction(kind);
 }
@@ -349,6 +352,8 @@ function currentMotion() {
     case "attack": return { frames: doll.bow ? A.bow : A.oneSword1, dir: right ? DIR.walkRight : DIR.walkLeft, loop: false };
     case "cast": return { frames: A.magicCasting.length > 2 ? [...A.magicBefore, ...A.magicCasting] : A.magicBefore, dir: DIR.front, loop: false };
     case "sit": return { frames: A.sitDown, dir: right ? DIR.idleRight : DIR.idleLeft, loop: true };
+    // 角色死亡：照遊戲的倒下動作播一次，最後停在躺地上那格（不循環）
+    case "die": return { frames: A.die, dir: right ? DIR.idleRight : DIR.idleLeft, loop: false };
     default: return { frames: A.none, dir: right ? DIR.idleRight : DIR.idleLeft, loop: true };
   }
 }
@@ -363,10 +368,15 @@ function think(dt) {
     if (pet.lift === 0) {
       pet.fallSpeed = 0;
       pet.hopMs = HOP_MS / 2;
-      pet.sleeping ? setAction("sit") : rest();
+      pet.dead ? setAction("die") : pet.sleeping ? setAction("sit") : rest();
     }
     return;
   }
+  if (pet.dead) {
+    setAction("die");
+    return;
+  }
+  if (pet.action === "die") rest(); // 復活了：爬起來
   if (pet.sleeping) {
     setAction("sit");
     return;
@@ -405,7 +415,7 @@ function think(dt) {
 
 /** 身體在視窗裡的範圍（算進跳躍、被拖起來的高度）。 */
 function bodyRect() {
-  const s = scale(), box = doll.box;
+  const s = scale(), box = pet.action === "die" && doll.box.down ? { ...doll.box, ...doll.box.down } : doll.box;
   const hop = pet.hopMs > 0 ? Math.sin((1 - pet.hopMs / HOP_MS) * Math.PI) * HOP_HEIGHT : 0;
   const foot = window.innerHeight - GROUND_GAP - hop - pet.lift;
   const originY = foot + box.gap * s; // 組圖原點（BOX.oy）在視窗裡的 y
@@ -502,7 +512,7 @@ function playEvents(events) {
       else if (e.kind === "loot") spawnFloater("loot", `${e.name} ×${e.n}`);
       else if (e.kind === "levelup") {
         spawnFloater("levelup", `LEVEL UP！Lv.${e.level}`);
-        if (!pet.sleeping) pet.hopMs = HOP_MS;
+        if (!pet.sleeping && !pet.dead) pet.hopMs = HOP_MS;
       }
     }, i * FLOATER_GAP_MS);
   });
@@ -552,7 +562,7 @@ function endDrag() {
   const wasClick = !drag.moved;
   drag = undefined;
   document.body.style.cursor = hovering ? "grab" : "";
-  if (!wasClick || pet.sleeping) return;
+  if (!wasClick || pet.sleeping || pet.dead) return;
   pet.hopMs = HOP_MS;
   swing();
 }
@@ -570,7 +580,7 @@ document.addEventListener("mousemove", (e) => {
     if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < DRAG_THRESHOLD) return;
     drag.moved = true;
     bubble.classList.remove("on");
-    if (!pet.sleeping) setAction("idle");
+    if (!pet.sleeping && !pet.dead) setAction("idle");
     const x = clamp(e.clientX - drag.grabX, EDGE_MARGIN / 2, window.innerWidth - EDGE_MARGIN / 2);
     if (x !== pet.x) pet.facing = x < pet.x ? -1 : 1;
     pet.x = x;
@@ -635,7 +645,8 @@ window.petApi.onState((s) => {
   info = s;
   nameplate.textContent = `${s.account || "龍族桌寵"}・${s.name || "尚未登入角色"}${s.offline ? "（離線）" : ""}`;
   document.body.classList.toggle("offline", !!s?.offline && !!s?.name);
-  setSleeping(!!s?.sleeping);
+  pet.dead = !!s?.dead; // 角色倒下（HP 0，還沒復活）：桌寵也躺地上
+  setSleeping(!!s?.sleeping && !pet.dead);
   if (hovering) showInfo();
 });
 window.petApi.onLook((l) => {

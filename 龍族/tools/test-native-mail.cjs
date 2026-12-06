@@ -1,0 +1,46 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const base=process.env.RAJA_TEST_ROOT||path.resolve(__dirname,'../content');
+const version=JSON.parse(fs.readFileSync(path.join(base,'manifest.json'),'utf8')).version;
+const source=fs.readFileSync(path.join(base,version,'game-hook.js'),'utf8');
+const code=source.slice(source.indexOf('  let mailUiPending = null;'),source.indexOf('  async function autoTick()'));
+function fixture({pages=1,error='',stalled=false,switchRole=false,manual=false,keep=false,received=false,deleteError=''}={}){
+ let now=1e6,page=0,notice='',disabled=false,pending=null,selecting=false,selected=[];
+ const letters=Array.from({length:pages*3},(_,i)=>({id:i+1,received,item:i%2?0:1000,gold:0}));
+ const st={character:{id:'warrior'},roomMeta:{code:'same-room'},auto:{mode:'auto'},serviceAttention:{mail:true},mailboxOpen:manual};
+ const calls=[],logs=[];let clicked=0;
+ const rows=()=>letters.slice(page*3,page*3+3);
+ const next={get disabled(){return (page+1)*3>=letters.length},textContent:'下一頁',click(){calls.push('next');page++;notice='';}};
+ const button={get disabled(){return disabled},click(){
+  clicked++;calls.push('native-click');disabled=true;notice='';
+  pending=()=>{if(stalled)return;if(switchRole){st.character.id='other';return;}disabled=false;
+   if(error){notice=error;return;}let n=0;for(const l of rows().filter(x=>!x.received)){calls.push('native-claim:'+l.id);l.received=true;n++;}notice=`已全部處理（${n} 封）。`;};
+ }};
+ const selectMode={disabled:false,click(){calls.push('select-mode');selecting=true;selected=[];}};
+ const selectAll={disabled:false,click(){calls.push('select-all-received');selected=rows().filter(l=>l.received).map(l=>l.id)}};
+ const remove={get disabled(){return !selected.length||disabled},click(){calls.push('native-delete-click');disabled=true;notice='';pending=()=>{disabled=false;if(deleteError){notice=deleteError;return;}const n=selected.length;for(const id of selected){const at=letters.findIndex(l=>l.id===id);assert(letters[at].received,'native UI protects unread');letters.splice(at,1);}selected=[];selecting=false;notice=`已刪除 ${n} 封信件。`;}}};
+ const dialog={querySelector:s=>s.includes('mail-claim-all')?(rows().some(l=>!l.received)?button:null):s.includes('mail-select-mode')?(!selecting&&rows().some(l=>l.received)?selectMode:null):s.includes('mail-select-all')?(selecting?selectAll:null):s.includes('mail-delete-selected')?(selecting?remove:null):null,querySelectorAll:s=>s==='button'?[next]:[{textContent:notice}]};
+ const list={closest:()=>dialog,get textContent(){return rows().map(l=>l.id+':'+l.received).join('|')}};
+ const doc={querySelector:()=>st.mailboxOpen?list:null};
+ const g={state:()=>st,store:{setState:v=>{calls.push('ui:'+v.mailboxOpen);Object.assign(st,v)}},net:{supports:()=>true}};
+ const ctx={G:()=>g,S:{status:'ingame'},document:doc,Date:class extends Date{static now(){return now}},
+  sleep:async ms=>{now+=ms;if(pending){const p=pending;pending=null;p();}},log:t=>logs.push(t),
+  nextMailAt:0,lastMailAt:0,MAIL_FLAG_MIN_MS:60000,MAIL_EVERY_MS:300000,mailState:'',
+  randMs:()=>400,mailReq:async args=>{assert(!args.claim,'hook must never issue individual claims');assert(!args.remove,'hook must never issue individual deletes');calls.push('read');return {letters:letters.slice(0,3).map(x=>({...x})),more:letters.length>3};}
+ };
+ vm.runInNewContext(code+';globalThis.test={mailTick,mailClaimNative,pending:()=>mailUiPending};',ctx);
+ return {ctx,st,calls,logs,letters,clicked:()=>clicked,run:()=>ctx.test.mailTick({enabled:true,del:!keep}),advance:ms=>now+=ms};
+}
+(async()=>{
+ const one=fixture();await one.run();assert.equal(one.clicked(),1);assert.equal(one.letters.length,0);assert.equal(one.st.mailboxOpen,false);assert(one.logs.some(s=>s.includes('處理 3 封')));
+ assert(one.calls.includes('select-mode'));assert(one.calls.includes('select-all-received'));assert(one.calls.includes('native-delete-click'));
+ const allRead=fixture({received:true});await allRead.run();assert.equal(allRead.clicked(),0);assert.equal(allRead.letters.length,0);
+ const manyDelete=fixture({pages:3});await manyDelete.run();assert.equal(manyDelete.clicked(),3);assert.equal(manyDelete.letters.length,0);assert.equal(manyDelete.calls.filter(s=>s==='native-delete-click').length,3);
+ const multi=fixture({pages:3,keep:true});await multi.run();assert.equal(multi.clicked(),3);assert(multi.letters.every(l=>l.received));assert.equal(multi.calls.filter(s=>s==='next').length,2);assert(!multi.calls.some(s=>s.startsWith('remove:')));
+ const manual=fixture({manual:true});await manual.run();assert.equal(manual.clicked(),0);assert(manual.st.mailboxOpen,'do not close user mailbox');
+ const fail=fixture({error:'已處理 0 封，目前忙碌，請稍後再試。'});await assert.rejects(fail.run(),/忙碌/);assert.equal(fail.clicked(),1);assert(!fail.calls.some(s=>s.startsWith('remove:')));assert.equal(fail.st.mailboxOpen,false);
+ const deleteFail=fixture({received:true,deleteError:'目前無法刪除'});await assert.rejects(deleteFail.run(),/無法刪除/);assert.equal(deleteFail.letters.length,3);assert.equal(deleteFail.calls.filter(s=>s==='native-delete-click').length,1);
+ const timeout=fixture({stalled:true});await assert.rejects(timeout.run(),/尚未完成/);assert.equal(timeout.clicked(),1);assert(timeout.st.mailboxOpen);assert(timeout.ctx.test.pending());
+ const switched=fixture({switchRole:true});await assert.rejects(switched.run(),/角色已切換/);assert.equal(switched.clicked(),1);assert(!switched.calls.some(s=>s.startsWith('remove:')));
+ const throttled=fixture();await throttled.run();const before=throttled.calls.length;throttled.advance(5000);await throttled.run();assert.equal(throttled.calls.length,before);
+ console.log('PASS: native claim-all and select-all-received/delete-selected only, paging, keep/delete setting, manual UI deferred, failures no mutation retry, timeout locked, role change protected, polling throttled');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -21,8 +21,7 @@ function fill(st) {
   $("wb-on").checked = a.worldBoss?.enabled !== false;
   $("crowd-on").checked = a.worldBoss?.crowd === true;
   $("guild-on").checked = a.guild?.checkin !== false;
-  $("mail-on").checked = !!a.mail?.enabled;
-  $("mail-del").checked = a.mail?.del !== false;
+  $("mail-on").checked = a.mail?.enabled !== false;
   $("rep-on").checked = a.repair?.enabled !== false;  $("al-on").checked = !!a.alloc?.enabled;
   filled = true;
 }
@@ -227,7 +226,7 @@ $("save").addEventListener("click", async () => {
   const repair = { enabled: $("rep-on").checked };
   const worldBoss = { enabled: $("wb-on").checked, crowd: $("crowd-on").checked };
   const guild = { checkin: $("guild-on").checked };
-  const mail = { enabled: $("mail-on").checked, del: $("mail-del").checked };
+  const mail = { enabled: $("mail-on").checked, del: true };
   const result=await window.autoApi.set({ supply, mail, revive, repair, guild, worldBoss, alloc });
   if(result?.stale||result?.error)return;
   window.dispatchEvent(new Event("training:saved"));

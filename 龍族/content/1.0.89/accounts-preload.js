@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld("accountsApi", {
   vpnSave: (id, conf) => ipcRenderer.invoke("accounts:vpn-save", { id, conf }),
   vpnRemove: (id) => ipcRenderer.invoke("accounts:vpn-remove", id),
   vpnTest: (id) => ipcRenderer.invoke("accounts:vpn-test", id),
+  pickChar: (id, charId) => ipcRenderer.invoke("accounts:pick-char", { id, charId }),
+  netOn: (id, on) => ipcRenderer.invoke("accounts:net-on", { id, on }),
   netList: () => ipcRenderer.invoke("accounts:net-list"),
   netSave: (id, iface) => ipcRenderer.invoke("accounts:net-save", { id, iface }),
   vpnGuide: () => ipcRenderer.invoke("accounts:vpn-guide"),
