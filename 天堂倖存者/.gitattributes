@@ -5,3 +5,4 @@ updates/latest.json text eol=lf
 *.pem text eol=lf
 *.bat text eol=crlf
 *.msi -text -diff -filter -merge
+recovery/*.js text eol=lf
