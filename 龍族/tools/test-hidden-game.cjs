@@ -50,7 +50,7 @@ const electron = {
 };
 const accounts = {
   load() {}, all: () => Array.from({ length: 6 }, (_,i) => ({ id:`a${i}`, username:`user${i}`, label:`帳號${i}` })),
-  find(id) { return this.all().find(a => a.id === id); }, password: () => '', remove() {}, vpnConf: () => '', setVpn() {},
+  find(id) { return this.all().find(a => a.id === id); }, password: () => '', remove() {}, vpnConf: () => '', setVpn() {}, netSpec: () => null, setNetIf() {},
 };
 function load(file) {
   const module = { exports: {} };
@@ -59,7 +59,7 @@ function load(file) {
       if (name === 'electron') return electron;
       if (name === './accounts') return accounts;
       if (name === './companion') return createCompanion;
-      if (name === './vpn') return { cleanupStale() {}, stopAll() {}, stop() {}, proxyOf: () => '', start: async () => '', parseConf() { throw new Error('test'); }, placeOf: () => '' };
+      if (name === './vpn') return { cleanupStale() {}, stopAll() {}, stop() {}, proxyOf: () => '', start: async () => '', parseConf() { throw new Error('test'); }, placeOf: () => '', interfaces: () => [], specLabel: () => '', test: async () => ({}) };
       if (name === './login-browser') return { findBrowser: () => true, loginWithBrowser: options => {
         let resolve, reject;
         const result = { promise: new Promise((a,b) => { resolve=a; reject=b; }), cancel: () => reject(new Error('cancelled')), done() {} };

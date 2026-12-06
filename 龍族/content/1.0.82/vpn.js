@@ -97,34 +97,57 @@ const canConnect = (port) => new Promise((res) => {
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** 開（或沿用）這個帳號的轉接，回傳 "http://127.0.0.1:埠"。 */
-function start(id, confText, onStatus) {
-  const key = crypto.createHash("sha256").update(confText).digest("hex");
+/** 電腦上有 IPv4 的網卡（手機 USB 網路、第二條撥接等），給畫面選。 */
+function interfaces() {
+  const out = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+    const v4 = (list || []).filter((a) => a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254."));
+    if (v4.length) out.push({ name, address: v4.map((a) => a.address).join(", ") });
+  }
+  return out;
+}
+/** 帳號的連線方式：{ conf }＝WireGuard 設定檔；{ iface }＝直接走指定網卡（不經 VPN）。 */
+const specKey = (spec) => crypto.createHash("sha256").update(spec.conf ? "conf:" + spec.conf : "iface:" + spec.iface).digest("hex");
+const specLabel = (spec) => (spec.conf ? placeOf(parseConf(spec.conf)) : `網卡：${spec.iface}`);
+function configFor(spec, port, host, c) {
+  const inbounds = [{ type: "http", tag: "in", listen: "127.0.0.1", listen_port: port }];
+  if (spec.iface) {
+    // 網卡不見（手機拔掉）時連線直接失敗，不會偷偷改走預設網路
+    return { log: { level: "error" }, inbounds, outbounds: [{ type: "direct", tag: "nic", bind_interface: spec.iface }],
+      dns: { servers: [{ type: "udp", tag: "nic-dns", server: "1.1.1.1", detour: "nic" }], final: "nic-dns" }, route: { final: "nic" } };
+  }
+  return {
+    log: { level: "error" }, inbounds,
+    endpoints: [{ type: "wireguard", tag: "wg", system: false, mtu: c.mtu, address: c.address, private_key: c.privateKey,
+      peers: [{ address: host, port: c.port, public_key: c.publicKey, ...(c.psk ? { pre_shared_key: c.psk } : {}), allowed_ips: ["0.0.0.0/0", "::/0"], persistent_keepalive_interval: 25 }] }],
+    dns: { servers: [{ type: "udp", tag: "vpn-dns", server: c.dns, detour: "wg" }], final: "vpn-dns" },
+    route: { final: "wg" },
+  };
+}
+
+/** 開（或沿用）這個帳號的轉接，回傳 "http://127.0.0.1:埠"。spec 見 specKey。 */
+function start(id, spec, onStatus) {
+  if (typeof spec === "string") spec = { conf: spec };
+  const key = specKey(spec);
   const cur = running.get(id);
   if (cur && cur.key === key && cur.proc.exitCode === null) return Promise.resolve(cur.proxy);
   if (cur) stop(id);
   if (starting.has(id)) return starting.get(id);
   const p = (async () => {
-    const c = parseConf(confText);
+    const c = spec.conf ? parseConf(spec.conf) : null;
+    if (!c && !interfaces().some((n) => n.name === spec.iface)) throw new Error(`找不到網卡「${spec.iface}」（手機沒接上、或分享網路沒開？）`);
     const exe = await ensureBinary(onStatus);
-    let host = c.host;
-    if (!netMod.isIP(host)) host = (await dns.lookup(host, { family: 4 })).address;
+    let host = c?.host;
+    if (c && !netMod.isIP(host)) host = (await dns.lookup(host, { family: 4 })).address;
     const port = await freePort();
-    const cfg = {
-      log: { level: "error" },
-      inbounds: [{ type: "http", tag: "in", listen: "127.0.0.1", listen_port: port }],
-      endpoints: [{ type: "wireguard", tag: "wg", system: false, mtu: c.mtu, address: c.address, private_key: c.privateKey,
-        peers: [{ address: host, port: c.port, public_key: c.publicKey, ...(c.psk ? { pre_shared_key: c.psk } : {}), allowed_ips: ["0.0.0.0/0", "::/0"], persistent_keepalive_interval: 25 }] }],
-      dns: { servers: [{ type: "udp", tag: "vpn-dns", server: c.dns, detour: "wg" }], final: "vpn-dns" },
-      route: { final: "wg" },
-    };
+    const cfg = configFor(spec, port, host, c);
     const file = path.join(dir(), `run-${id}-${port}.json`);
     fs.writeFileSync(file, JSON.stringify(cfg), { mode: 0o600 });
     const proc = spawn(exe, ["run", "-c", file], { windowsHide: true, stdio: "ignore" });
     try {
       let up = false;
       for (let t = 0; t < 40 && proc.exitCode === null; t++) { if (await canConnect(port)) { up = true; break; } await sleep(250); }
-      if (!up) { try { proc.kill(); } catch {} throw new Error("VPN 轉接沒有啟動，請確認設定檔是否完整"); }
+      if (!up) { try { proc.kill(); } catch {} throw new Error(spec.conf ? "VPN 轉接沒有啟動，請確認設定檔是否完整" : "網卡轉接沒有啟動"); }
     } finally {
       setTimeout(() => { try { fs.rmSync(file, { force: true }); } catch {} }, 1500); // 已讀進記憶體，不留金鑰在硬碟
     }
@@ -144,11 +167,12 @@ function stop(id) {
 function stopAll() { for (const id of [...running.keys()]) stop(id); }
 const proxyOf = (id) => running.get(id)?.proxy || "";
 
-/** 測試：開轉接後查對外 IP；回傳 { ip, place }。 */
-async function test(id, confText, onStatus) {
-  const c = parseConf(confText);
+/** 測試：開轉接後查對外 IP；回傳 { ip, place, home }（home＝電腦預設網路的 IP，相同就是沒分開）。 */
+async function test(id, spec, onStatus) {
+  if (typeof spec === "string") spec = { conf: spec };
+  const place = specLabel(spec);
   const runId = `test-${id}`; // 另開一條測試用轉接，不影響正在掛機的那條
-  const proxy = await start(runId, confText, onStatus);
+  const proxy = await start(runId, spec, onStatus);
   try {
     const ses = session.fromPartition(`raja-vpn-test-${id}`); // 不存檔的暫時 session，不帶遊戲登入資料
     await ses.setProxy({ mode: "fixed_servers", proxyRules: proxy });
@@ -157,7 +181,9 @@ async function test(id, confText, onStatus) {
     try {
       const r = await ses.fetch("https://api.ipify.org?format=json", { cache: "no-store", signal: ctl.signal });
       const { ip } = await r.json();
-      return { ip, place: placeOf(c) };
+      let home = "";
+      try { home = (await (await net.fetch("https://api.ipify.org?format=json", { cache: "no-store", signal: ctl.signal })).json()).ip; } catch {}
+      return { ip, place, home };
     } finally { clearTimeout(timer); }
   } finally { stop(runId); }
 }
@@ -172,4 +198,4 @@ function cleanupStale() {
   } catch {}
 }
 
-module.exports = { parseConf, placeOf, start, stop, stopAll, proxyOf, test, cleanupStale };
+module.exports = { parseConf, placeOf, interfaces, specLabel, start, stop, stopAll, proxyOf, test, cleanupStale };

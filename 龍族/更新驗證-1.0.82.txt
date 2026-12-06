@@ -1,0 +1,31 @@
+龍族桌寵 1.0.82 小檔更新（Windows ＋ Android 功能內容；APK 不變，仍為 1.0.78）
+
+背景：遊戲「同一個網路位址只能一個帳號在線」，登入和斷線重連都會檢查。1.0.81 已有每帳號 VPN；這版加不用 VPN 的做法。
+
+新增（電腦版）
+- 桌寵管理的「VPN」按鈕改為「VPN／網卡」，設定框可選兩種模式（二選一）：
+  - VPN 設定檔（同 1.0.81）。
+  - 指定網卡：選一張網卡（手機 USB 分享網路、第二條 PPPoE 撥接…），這個帳號的遊戲和登入用 Chrome 只走那張網卡。
+    清單來自 os.networkInterfaces（有 IPv4、非本機、非 169.254），有「重新整理」；已存但目前沒接上的網卡會標「目前沒接上」。
+    兩個帳號選同一張網卡會警告。網卡名稱不是祕密，明碼存在 accounts.json（netIf）。
+- vpn.js：網卡模式同樣用 sing-box 本機 HTTP 轉接，outbound 為 direct＋bind_interface（DNS 1.1.1.1 也走那張網卡）。
+  網卡不存在時直接報錯「找不到網卡…」，不會改走家裡網路。
+- 測試連線會同時顯示電腦預設網路的對外 IP；兩者相同時警告（網卡模式提示調高介面計量，VPN 模式提示換位置）。
+- 教學頁（ui/vpn-guide.html）新增「指定網卡」一節：手機 USB 分享步驟、介面計量 500 避免整台電腦改走手機、
+  第二條 PPPoE（取消「使用遠端網路上的預設閘道」）與業者規定提醒。
+
+Android：功能內容未改，只同步版號。
+
+測試
+- verify-content：content/1.0.82 118 檔、android/content/1.0.82 17 檔大小／雜湊正確，57 個 JS 語法正確。
+- tools/test-*.cjs 14 個 node 測試全過（test-hidden-game.cjs 補 netSpec／setNetIf／interfaces 假物件）；
+  test-combos-ui.cjs 需要 Electron 執行，沒有用 node 跑。
+- sing-box 1.14.7 bind_interface 單獨實測：指定「Wi-Fi」取得對外 IP 成功；指定不存在的網卡連線失敗、不會退回其他網卡。
+
+還沒實測／已知
+- 桌寵管理畫面用假 API 在瀏覽器測過：模式切換、網卡清單（含「目前沒接上」）、儲存呼叫 netSave、按鈕文字、IP 相同警告都正常。
+- 沒有實際接手機 USB 分享網路跑整套（使用者自行測試）；沒在 Electron 裡開真的桌寵管理。
+- Windows 可能把手機網卡當成預設路由，讓沒設定的帳號也走手機 → 教學已寫調介面計量，測試連線會警告。
+- Tailscale 等虛擬網卡也會出現在清單，選錯會連不上。
+
+本次只放小檔（content 1.0.82、android/content 1.0.82），沒有 EXE／APK；尚未 commit／push。

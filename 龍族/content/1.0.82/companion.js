@@ -40,16 +40,16 @@ module.exports = function createCompanion({ accountId = null, slot = 0, onChange
   const ipcMain = { on: (name, fn) => events.set(name, fn), handle: (name, fn) => handlers.set(name, fn) };
   const currentAccount = () => accountId;
   const gameSession = () => session.fromPartition(partitionOf(accountId));
-  // 這個帳號有設 VPN 就先開好轉接、讓遊戲視窗走它；沒設就直連。VPN 開不起來不改走直連（會撞到別隻的 IP），交給重試。
+  // 這個帳號有設 VPN／指定網卡就先開好轉接、讓遊戲視窗走它；沒設就直連。開不起來不改走直連（會撞到別隻的 IP），交給重試。
   let proxyApplied = ""; // Session 的代理不會存檔，重開都是直連
   async function readyNetwork() {
-    const conf = accountId ? accounts.vpnConf(accountId) : "";
-    const proxy = conf ? await vpn.start(accountId, conf, (t) => notice(t)) : "";
+    const spec = accountId ? accounts.netSpec(accountId) : null;
+    const proxy = spec ? await vpn.start(accountId, spec, (t) => notice(t)) : "";
     if (proxy !== proxyApplied) {
       const ses = gameSession();
       await ses.setProxy(proxy ? { mode: "fixed_servers", proxyRules: proxy } : { mode: "direct" });
       await ses.closeAllConnections?.();
-      if (proxy) logGame(`這隻桌寵走 VPN（${accounts.find(accountId)?.vpn || "VPN"}）`);
+      if (proxy) logGame(`這隻桌寵走 ${accounts.find(accountId)?.vpn || "VPN"}`);
       proxyApplied = proxy;
     }
     return proxy;
@@ -403,7 +403,7 @@ async function loadGame() {
   try {
     const win = game.win;
     if (quitting || !win || win.isDestroyed()) return;
-    try { await readyNetwork(); } catch (e) { throw new Error(`VPN 沒接上：${e.message}`); }
+    try { await readyNetwork(); } catch (e) { throw new Error(`指定的連線（VPN／網卡）沒接上：${e.message}`); }
     if (quitting || win.isDestroyed()) return;
     await win.loadURL(GAME_URL);
     game.failures = 0;
@@ -954,10 +954,10 @@ function startBrowserLogin() {
   const id = currentAccount();
   const acct = id && accounts.find(id);
   // 有設 VPN：登入用 Chrome 也要走同一個出口，不然會用電腦原本的 IP 登入、撞到別隻在線的帳號
-  if (id && accounts.vpnConf(id) && !vpn.proxyOf(id)) {
+  if (id && accounts.netSpec(id) && !vpn.proxyOf(id)) {
     if (vpnWaiting) return;
     vpnWaiting = true;
-    readyNetwork().then(() => { vpnWaiting = false; startBrowserLogin(); }, (e) => { vpnWaiting = false; notice(`VPN 沒接上，先不開登入：${e.message}`); });
+    readyNetwork().then(() => { vpnWaiting = false; startBrowserLogin(); }, (e) => { vpnWaiting = false; notice(`指定的連線（VPN／網卡）沒接上，先不開登入：${e.message}`); });
     return;
   }
   const cleaned = cleanBeforeLogin(id);

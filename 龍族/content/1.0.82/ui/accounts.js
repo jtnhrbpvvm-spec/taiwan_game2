@@ -69,8 +69,8 @@ function render({ accounts, pets = [] }) {
       row.append(btn("遊戲", "", () => act(api.showGame(a.id))));
       row.append(btn("關閉桌寵", "", () => act(api.close(a.id))));
     } else row.append(btn("開啟桌寵", "main", () => act(api.use(a.id))));
-    const vb = btn(a.vpn ? `VPN：${a.vpn}` : "VPN", `vpn${a.vpn ? " on" : ""}`, () => vpnEdit(a));
-    vb.title = a.vpn ? "這個帳號走 VPN，按這裡修改或移除" : "替這個帳號設定 VPN（多開時用）";
+    const vb = btn(a.vpn ? (a.netMode === "iface" ? a.vpn : `VPN：${a.vpn}`) : "VPN／網卡", `vpn${a.vpn ? " on" : ""}`, () => vpnEdit(a));
+    vb.title = a.vpn ? "這個帳號走指定的連線，按這裡修改或移除" : "替這個帳號設定 VPN 或指定網卡（多開時用）";
     row.append(vb);
     row.append(btn("修改", "", () => edit(a)));
     row.append(btn("刪除", "danger", async () => {
@@ -104,17 +104,55 @@ $("f-save").addEventListener("click", async () => {
 // ── VPN ──
 let vpnAcct = null;
 function vpnMsg(text, cls = "") { $("vpn-msg").className = cls; $("vpn-msg").textContent = text; }
+const confHint = $("vpn-conf").placeholder;
+const ifaceMode = () => $("mode-iface").checked;
+function showMode() {
+  $("iface-box").hidden = !ifaceMode();
+  $("conf-box").hidden = ifaceMode();
+  $("vpn-pick").hidden = ifaceMode();
+}
+async function loadIfaces(keep) {
+  const sel = $("iface-sel");
+  const want = keep ?? sel.value;
+  const r = await api.netList();
+  const list = r.interfaces || [];
+  sel.replaceChildren(...list.map((n) => {
+    const o = document.createElement("option");
+    o.value = n.name;
+    o.textContent = `${n.name}（${n.address}）`;
+    return o;
+  }));
+  if (want && !list.some((n) => n.name === want)) {
+    const o = document.createElement("option");
+    o.value = want;
+    o.textContent = `${want}（目前沒接上）`;
+    sel.prepend(o);
+  }
+  if (!sel.options.length) {
+    const o = document.createElement("option");
+    o.value = "";
+    o.textContent = "找不到網卡";
+    sel.append(o);
+  }
+  if (want) sel.value = want;
+}
 function vpnEdit(a) {
   vpnAcct = a;
   $("vpn-form").hidden = false;
-  $("vpn-title").textContent = `「${a.label || a.username}」的 VPN${a.vpn ? `（目前：${a.vpn}）` : "（還沒設定）"}`;
+  $("vpn-title").textContent = `「${a.label || a.username}」的連線${a.vpn ? `（目前：${a.vpn}）` : "（還沒設定）"}`;
   $("vpn-conf").value = "";
-  $("vpn-conf").placeholder = a.vpn ? "已存好設定檔（不顯示金鑰）。要換位置就貼上新的設定檔再儲存。" : $("vpn-conf").placeholder;
+  $("vpn-conf").placeholder = a.netMode === "vpn" ? "已存好設定檔（不顯示金鑰）。要換位置就貼上新的設定檔再儲存。" : confHint;
+  $(a.netMode === "iface" ? "mode-iface" : "mode-vpn").checked = true;
+  showMode();
+  loadIfaces(a.netIf || "");
   $("vpn-remove").hidden = !a.vpn;
   $("vpn-test").hidden = !a.vpn;
   vpnMsg("");
   $("vpn-form").scrollIntoView({ behavior: "smooth" });
 }
+$("mode-vpn").addEventListener("change", showMode);
+$("mode-iface").addEventListener("change", showMode);
+$("iface-refresh").addEventListener("click", () => loadIfaces());
 const afterChange = (r) => r.reopen ? "\n這隻桌寵開著：按「關閉桌寵」再「開啟桌寵」後才會換成新的連線。" : "";
 $("vpn-guide").addEventListener("click", () => api.vpnGuide());
 $("vpn-close").addEventListener("click", () => { $("vpn-form").hidden = true; vpnAcct = null; });
@@ -126,9 +164,16 @@ $("vpn-file").addEventListener("change", async () => {
 });
 $("vpn-save").addEventListener("click", async () => {
   if (!vpnAcct) return;
-  const conf = $("vpn-conf").value.trim();
-  if (!conf) return vpnMsg("請先貼上設定檔或選擇檔案", "warn");
-  const r = await api.vpnSave(vpnAcct.id, conf);
+  let r;
+  if (ifaceMode()) {
+    const iface = $("iface-sel").value;
+    if (!iface) return vpnMsg("請先選一張網卡（手機要先開 USB 網路共用，再按重新整理）", "warn");
+    r = await api.netSave(vpnAcct.id, iface);
+  } else {
+    const conf = $("vpn-conf").value.trim();
+    if (!conf) return vpnMsg("請先貼上設定檔或選擇檔案", "warn");
+    r = await api.vpnSave(vpnAcct.id, conf);
+  }
   if (r.error) return vpnMsg(r.error, "warn");
   render(r);
   $("vpn-conf").value = "";
@@ -137,13 +182,13 @@ $("vpn-save").addEventListener("click", async () => {
   vpnMsg(`已儲存（${r.saved}）。可以按「測試連線」確認對外 IP。${r.warn ? `\n⚠ ${r.warn}` : ""}${afterChange(r)}`, r.warn ? "warn" : "ok");
 });
 $("vpn-remove").addEventListener("click", async () => {
-  if (!vpnAcct || !confirm(`移除「${vpnAcct.label || vpnAcct.username}」的 VPN？之後這隻會用電腦原本的網路。`)) return;
+  if (!vpnAcct || !confirm(`移除「${vpnAcct.label || vpnAcct.username}」的連線設定？之後這隻會用電腦原本的網路。`)) return;
   const r = await api.vpnRemove(vpnAcct.id);
   if (r.error) return vpnMsg(r.error, "warn");
   render(r);
   const a = r.accounts.find((x) => x.id === vpnAcct.id);
   if (a) vpnEdit(a);
-  vpnMsg(`已移除 VPN。${afterChange(r)}`, "ok");
+  vpnMsg(`已移除連線設定。${afterChange(r)}`, "ok");
 });
 $("vpn-test").addEventListener("click", async () => {
   if (!vpnAcct) return;
@@ -152,7 +197,8 @@ $("vpn-test").addEventListener("click", async () => {
   try {
     const r = await api.vpnTest(vpnAcct.id);
     if (r.error) vpnMsg(r.error, "warn");
-    else vpnMsg(`連得上：位置 ${r.place}，對外 IP ${r.ip}`, "ok");
+    else if (r.home && r.home === r.ip) vpnMsg(`連得上，但對外 IP ${r.ip} 跟電腦預設網路一樣，等於沒分開。\n${vpnAcct.netMode === "iface" ? "可能是電腦整台都改走這張網卡了：請照教學調高這張網卡的「介面計量」，讓家裡網路當預設。" : "請換一個 VPN 位置。"}`, "warn");
+    else vpnMsg(`連得上：${r.place}，對外 IP ${r.ip}${r.home ? `（電腦預設網路是 ${r.home}）` : ""}`, "ok");
   } finally { $("vpn-test").disabled = false; }
 });
 api.onVpnStatus((t) => vpnMsg(t));

@@ -65,7 +65,7 @@ function save() {
   fs.writeFileSync(file(), JSON.stringify(list, null, 1));
 }
 
-const pub = (a) => ({ id: a.id, username: a.username, label: a.label || "", hasPassword: !!a.passEnc, vpn: a.vpnEnc ? a.vpnPlace || "VPN" : "" });
+const pub = (a) => ({ id: a.id, username: a.username, label: a.label || "", hasPassword: !!a.passEnc, vpn: a.vpnEnc ? a.vpnPlace || "VPN" : a.netIf ? `網卡：${a.netIf}` : "", netMode: a.vpnEnc ? "vpn" : a.netIf ? "iface" : "", netIf: a.netIf || "" });
 
 /** 給畫面用的清單（沒有密碼）。 */
 const all = () => list.map(pub);
@@ -111,6 +111,7 @@ function password(id) {
 function setVpn(id, text, place) {
   const a = find(id);
   if (!a) throw new Error("找不到這個帳號");
+  delete a.netIf; // VPN 和「走指定網卡」二選一
   if (!text) { delete a.vpnEnc; delete a.vpnPlace; save(); return pub(a); }
   if (!safeStorage.isEncryptionAvailable()) throw new Error("這台電腦不能加密儲存 VPN 金鑰");
   a.vpnEnc = safeStorage.encryptString(String(text).slice(0, 4000)).toString("base64");
@@ -118,10 +119,27 @@ function setVpn(id, text, place) {
   save();
   return pub(a);
 }
+/** 走指定網卡（手機 USB 網路、第二條撥接…）：網卡名稱不是祕密，明碼存。 */
+function setNetIf(id, name) {
+  const a = find(id);
+  if (!a) throw new Error("找不到這個帳號");
+  delete a.vpnEnc; delete a.vpnPlace;
+  name = String(name || "").trim().slice(0, 80);
+  if (name) a.netIf = name; else delete a.netIf;
+  save();
+  return pub(a);
+}
+/** 這個帳號的連線方式（給 vpn.start）：{ conf } / { iface } / null＝直連。 */
+function netSpec(id) {
+  const conf = vpnConf(id);
+  if (conf) return { conf };
+  const a = find(id);
+  return a?.netIf ? { iface: a.netIf } : null;
+}
 function vpnConf(id) {
   const a = find(id);
   if (!a?.vpnEnc) return "";
   try { return safeStorage.decryptString(Buffer.from(a.vpnEnc, "base64")); } catch { return ""; }
 }
 
-module.exports = { load, all, find: (id) => (find(id) ? pub(find(id)) : undefined), upsert, remove, password, setVpn, vpnConf };
+module.exports = { load, all, find: (id) => (find(id) ? pub(find(id)) : undefined), upsert, remove, password, setVpn, vpnConf, setNetIf, netSpec };

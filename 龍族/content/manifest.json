@@ -1,16 +1,16 @@
 {
-  "version": "1.0.81",
+  "version": "1.0.82",
   "shell": 1,
   "files": [
     {
       "path": "accounts-preload.js",
-      "sha256": "78106bdc7a0eaa632bd25709d2689ea19d0ac29ad7e7a52dda0b689a3fc19591",
-      "size": 1325
+      "sha256": "e63a869d22ef80a5514fd529960cc273bd1c8853d609cb2ee7de9e6860f364a1",
+      "size": 1465
     },
     {
       "path": "accounts.js",
-      "sha256": "18740ee64da8fd52cd337ebf387fb14dceb8c76b8e74efdd742038b4dc86bcbc",
-      "size": 5973
+      "sha256": "f3e961708870f926f820ffefaf31497dcce6de96934ee0132e550d88441cfadf",
+      "size": 6784
     },
     {
       "path": "art.json",
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "7bbc27aa36adf0fb83d214e3f80e0a48ea752e43dd1d2b990a3c502731285c5e",
-      "size": 91831
+      "sha256": "cf0f9f714997d989d8325ddf7bf0fe38e862eedaeb3096e61e73a76bbc463a91",
+      "size": 91892
     },
     {
       "path": "dismantle-preload.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "cf12abc7fc5880e9e61c2c58323e722bd9e6970d7ca8414c99d961653cee0b46",
-      "size": 57339
+      "sha256": "d8c497d74e3b034de0b0bbc837957d03ae28e0057c6735de37895e23b9a00be6",
+      "size": 58051
     },
     {
       "path": "pet-preload.js",
@@ -409,13 +409,13 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "36d3cd98c2adad46fe7b25642455bd968bd7807215f8c4653a071068729e181d",
-      "size": 5683
+      "sha256": "fe7573338c77129b575826bdfea0379b3a2b9c4e25f0a2d9fd386a05d622a1cc",
+      "size": 6854
     },
     {
       "path": "ui/accounts.js",
-      "sha256": "6a880fa3b6ff9ed57172a1a67bc526a12ab3737219617a0bf8af7fb3e7376537",
-      "size": 7718
+      "sha256": "6cd08aa54cb4fa00daf6203304cf4730a6a5b807e40258651ee279b355d1c310",
+      "size": 9699
     },
     {
       "path": "ui/auto.html",
@@ -549,8 +549,8 @@
     },
     {
       "path": "ui/vpn-guide.html",
-      "sha256": "8271fcc44b0f713a9bcbbb06ca86533f222bcb8cd852cff2e05257a56d1da451",
-      "size": 6179
+      "sha256": "6e50929b3c2cc3fe6712441efb694668652cf563b605450dc89d8fb82dfdf06c",
+      "size": 9273
     },
     {
       "path": "ui/vpn-guide/01-login.jpg",
@@ -589,8 +589,8 @@
     },
     {
       "path": "vpn.js",
-      "sha256": "06cb40a8cf957afdd84cfc18845865cb21aea39def962bc8773dac287bf2d67c",
-      "size": 9291
+      "sha256": "7597ddd859b0c7f83b1926b3bf0d8d8e2a95b4919edfa9291fea8f78b47bf2b0",
+      "size": 11092
     }
   ]
 }

@@ -269,12 +269,22 @@ accountAction("accounts:vpn-save", req => {
   return { ok: true, saved: a.vpn, warn: twin ? `「${twin.label || twin.username}」也用同一個 VPN 位置，兩隻會是同一個 IP，請換一個國家／城市的設定檔` : "", reopen: open };
 });
 accountAction("accounts:vpn-remove", id => { accounts.setVpn(id, ""); return { ok: true, reopen: pets.has(id) }; });
+// 走指定網卡（手機 USB 分享網路、第二條撥接…）：不經 VPN，直接用那張網卡的對外 IP
+accountAction("accounts:net-list", () => ({ interfaces: vpn.interfaces() }));
+accountAction("accounts:net-save", req => {
+  const id = req?.id, name = String(req?.iface || "").trim();
+  if (!accounts.find(id)) throw new Error("找不到這個帳號");
+  if (!name) throw new Error("請先選一張網卡");
+  const twin = accounts.all().find(a => a.id !== id && a.netIf === name);
+  const a = accounts.setNetIf(id, name);
+  return { ok: true, saved: a.vpn, warn: twin ? `「${twin.label || twin.username}」也走這張網卡，兩隻會是同一個 IP` : "", reopen: pets.has(id) };
+});
 ipcMain.handle("accounts:vpn-test", async (e, id) => {
   if (!fromAccounts(e)) return { error: "not allowed" };
-  const conf = accounts.vpnConf(id);
-  if (!conf) return { error: "這個帳號還沒設定 VPN" };
-  try { return await vpn.test(id, conf, t => accountsWin?.webContents.send("accounts:vpn-status", t)); }
-  catch (err) { return { error: `VPN 連不上：${err.message}` }; }
+  const spec = accounts.netSpec(id);
+  if (!spec) return { error: "這個帳號還沒設定 VPN 或網卡" };
+  try { return await vpn.test(id, spec, t => accountsWin?.webContents.send("accounts:vpn-status", t)); }
+  catch (err) { return { error: `連不上：${err.message}` }; }
 });
 let vpnGuideWin;
 ipcMain.handle("accounts:vpn-guide", e => {
