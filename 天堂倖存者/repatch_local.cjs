@@ -1,35 +1,45 @@
 #!/usr/bin/env node
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {Crawler,assertOutput}=require('./l1stw_crawler.cjs'),{defaultGameRoot,save,sha,offlineCheck}=require('./update-common.cjs');
-function ensureGMLauncher(dir=__dirname){return writeLauncher(dir,'GM模式.bat','repatch_local.cjs',['--launch','--choose-mode']);}
+const {Crawler,assertOutput,coreScriptName}=require('./l1stw_crawler.cjs'),{defaultGameRoot,save,sha,offlineCheck,writeDownloadSummary,TOOL_VERSION}=require('./update-common.cjs');
+function ensureGMLauncher(dir=__dirname){return writeLauncher(dir,'GM模式.bat','repatch_local.cjs',['--launch','--gm']);}
 const CORE_SOURCES=['index.html','game.js','cloud.js','audio.js','lg.js'];
 async function prepareGame({root=defaultGameRoot(),download=o=>new Crawler(o).run(),log=console.log}={}){
  root=path.resolve(root);assertOutput(root);
  const usable=p=>{try{const s=fs.statSync(p);return s.isFile()&&s.size>0;}catch{return false;}};
  const missing=CORE_SOURCES.filter(f=>!usable(path.join(root,'source',f)));
- if(!missing.length&&usable(path.join(root,'public','index.html')))return {status:'ready'};
+ const missingPrograms=()=>{let html='';try{html=fs.readFileSync(path.join(root,'source/index.html'),'utf8');}catch{}const out=[];for(const m of html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+)["']/gi))try{const u=new URL(m[1],'https://l1stw.com/'),rel=u.pathname.slice(1),target=coreScriptName(u.pathname)||rel;if(u.origin==='https://l1stw.com'&&!rel.includes('/')&&/\.js$/i.test(rel)&&target!=='lg.js'&&!/^lg_new\.js$|^patchnotes\d*\.js$/i.test(rel)&&!usable(path.join(root,'public',target)))out.push(target);}catch{}return out;};
+ if(!missing.length&&!missingPrograms().length&&usable(path.join(root,'public','index.html')))return {status:'ready'};
  log('遊戲資料夾：'+root);
- log(missing.length?'缺少遊戲原始檔：'+missing.join('、')+'；開始從遊戲原站重新取得，已下載的素材會沿用。':'首次啟動，開始從遊戲原站下載離線遊戲。');
- await download({output:root,concurrency:4,refresh:false});
- const remaining=CORE_SOURCES.filter(f=>!usable(path.join(root,'source',f)));
- if(remaining.length||!usable(path.join(root,'public','index.html')))throw Error('遊戲下載尚未完成'+(remaining.length?'，仍缺少原始 '+remaining.join('、'):'')+'；請稍後執行「更新下載.bat」，已下載的素材會沿用。');
+ if(missing.length===1&&missing[0]==='lg.js'){
+  const c=new Crawler({output:root,concurrency:4,bootstrap:true});
+  for(const p of fs.readdirSync(path.join(root,'source')))if(/\.(?:js|html)$/i.test(p))c.texts.set(p,fs.readFileSync(path.join(root,'source',p),'utf8'));
+  await c.restoreCoreSources();
+  if(usable(path.join(root,'source/lg.js'))){
+   try{const file=path.join(root,'download-report.json'),r=JSON.parse(fs.readFileSync(file,'utf8'));r.records=(r.records||[]).filter(x=>x.path!=='lg.js').concat([...c.records.values()].filter(x=>x.path==='lg.js'));r.files=r.records.length;for(const key of ['requiredFailures','optionalFailures'])r[key]=(r[key]||[]).filter(x=>x.path!=='lg.js');r.version=TOOL_VERSION;save(file,JSON.stringify(r,null,2));writeDownloadSummary(root,r);}catch{}
+   log('已修復登入程式的檔名對應，沿用既有素材。');
+  }
+ }
+ if(CORE_SOURCES.some(f=>!usable(path.join(root,'source',f)))||missingPrograms().length||!usable(path.join(root,'public/index.html'))){
+  log('先取得可執行的遊戲程式，其餘素材將在遊戲開啟後背景補齊。');
+  await download({output:root,concurrency:4,refresh:false,bootstrap:true});
+ }
+ const remaining=[...CORE_SOURCES.filter(f=>!usable(path.join(root,'source',f))),...missingPrograms()];
+ if(remaining.length||!usable(path.join(root,'public','index.html')))throw Error('必要程式下載尚未完成'+(remaining.length?'，仍缺少 '+remaining.join('、'):'')+'；請稍後重新開啟離線遊戲，已下載的素材會沿用。');
  return {status:'downloaded',missing};
 }
 async function launch({dir=__dirname,gameRoot=defaultGameRoot(),run,exists=fs.existsSync,open=true,checkUpdate=true,checkAssets=true,gm=false}={}){
  const execute=run||((file,args=[])=>new Promise((resolve,reject)=>{const p=require('node:child_process').spawn(process.execPath,[path.join(dir,file),...args],{cwd:dir,windowsHide:true,stdio:'inherit'});p.once('error',reject);p.once('exit',(code,signal)=>resolve(signal?1:(code??1)));}));
- // 不在開啟前等待網路：工具更新與原站新版都在玩家登入後於背景處理（見 offline_server.cjs）。
- if(!exists(path.join(gameRoot,'public','index.html'))){
-  console.log('尚未下載遊戲，開始從遊戲原站取得資料，已下載的素材會沿用。');
-  const code=await execute('l1stw_crawler.cjs');
-  if(code!==0||!exists(path.join(gameRoot,'public','index.html')))throw Error('遊戲下載尚未完成，請稍後執行「更新下載.bat」；已下載的素材會沿用。');
- }
+ console.log('天堂倖存者 '+TOOL_VERSION);
+ await execute('retry_missing.cjs',['--summary']);
+ if(checkUpdate)await execute('update_client.cjs');
  if(checkAssets)await execute('retry_missing.cjs',['--startup']);
  let patched=await execute('repatch_local.cjs');
  // 原站改版導致離線化失敗時，立即更新工具再試一次，避免玩家卡在無法開啟、也等不到背景更新。
  if(patched!==0&&checkUpdate){console.log('離線化失敗，正在檢查是否有修正工具…');await execute('update_client.cjs');patched=await execute('repatch_local.cjs');}
  if(patched!==0)throw Error('離線版準備失敗，請查看上方錯誤訊息。');
- return execute('offline_server.cjs',[...(open?['--open']:[]),...(gm?['--gm']:[])]);
+ await execute('retry_missing.cjs',['--summary']);
+ return execute('offline_server.cjs',[...(open?['--open']:[]),...(gm?['--gm']:[]),'--assets-background']);
 }
 function repatch(root=defaultGameRoot()){
  root=path.resolve(root);assertOutput(root);const reportFile=path.join(root,'download-report.json');
@@ -147,10 +157,11 @@ function modePickerPowerShell(){
 }
 function writeLauncher(dir,name,entry,args){
  const pre=['@echo off','setlocal','cd /d "%~dp0"','set "L1STW_ENTRY=%~f0"',`powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:L1STW_ENTRY); & ([scriptblock]::Create(($s -split '(?m)^# POWERSHELL_BOOTSTRAP\\r?$',2)[1]))"`,'set "L1STW_EXIT=%errorlevel%"','if not "%L1STW_EXIT%"=="0" pause','exit /b %L1STW_EXIT%','# POWERSHELL_BOOTSTRAP'];
- const p=path.join(dir,name),s=(pre.join('\n')+'\n'+windowsBootstrap(entry,args)).replace(/\r?\n/g,'\r\n');if(!fs.existsSync(p)||fs.readFileSync(p,'ascii')!==s)fs.writeFileSync(p,s,'ascii');return p;
+ const p=path.join(dir,name),s=(pre.join('\n')+'\n'+windowsBootstrap(entry,args)).replace(/[ \t]+(?=\r?$)/gm,'').replace(/\r?\n/g,'\r\n');if(!fs.existsSync(p)||fs.readFileSync(p,'ascii')!==s)fs.writeFileSync(p,s,'ascii');return p;
 }
 function ensureWindowsLaunchers(dir=__dirname){
- const entries={'開啟離線版.bat':['repatch_local.cjs',['--launch','--choose-mode']],'GM模式.bat':['repatch_local.cjs',['--launch','--choose-mode']],'更新下載.bat':['l1stw_crawler.cjs',[]],'重新補抓缺檔.bat':['retry_missing.cjs',['--concurrency','8']],'產生GitHub更新包.bat':['publish_update.cjs',[]],'檢查更新.bat':['update_client.cjs',['--repair']]};
+ const entries={'開啟離線版.bat':['repatch_local.cjs',['--launch']],'GM模式.bat':['repatch_local.cjs',['--launch','--gm']]};
+ for(const old of ['更新下載.bat','重新補抓缺檔.bat','產生GitHub更新包.bat','檢查更新.bat']){const p=path.join(dir,old);if(fs.existsSync(p)){const backup=path.join(dir,'.legacy-launchers');fs.mkdirSync(backup,{recursive:true});fs.renameSync(p,path.join(backup,old));}}
  return Object.entries(entries).map(([name,[entry,args]])=>writeLauncher(dir,name,entry,args));
 }
 

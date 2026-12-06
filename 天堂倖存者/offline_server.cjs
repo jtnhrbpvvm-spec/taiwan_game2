@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const argv=process.argv.slice(2),ROOT=path.resolve(argv.find(x=>!x.startsWith('--'))||path.join(require('./update-common.cjs').defaultGameRoot(),'public')),GM_MODE=argv.includes('--gm');
 const PORT=Number(process.env.L1STW_PORT||8379),HOST='127.0.0.1';
-const {isSource404,MISSING_404_NOTE}=require('./update-common.cjs');
+const {isSource404,MISSING_404_NOTE,TOOL_VERSION}=require('./update-common.cjs');
 let knownFailures=new Map();try{const r=JSON.parse(fs.readFileSync(path.join(ROOT,'..','download-report.json'),'utf8'));knownFailures=new Map([...(r.requiredFailures||[]),...(r.optionalFailures||[])].map(f=>[f.path,f]));}catch{}
 const missingLogged=new Set();
 // 玩家登入後在背景依序：檢查工具更新 → 檢查原站新版並慢慢下載。每次開啟伺服器只執行一次。
@@ -11,8 +11,8 @@ let backgroundStarted=false;
 function startBackgroundUpdate(){
  if(backgroundStarted||process.env.L1STW_NO_BACKGROUND)return;backgroundStarted=true;
  const step=(file,args)=>new Promise(resolve=>{const p=require('node:child_process').spawn(process.execPath,[path.join(__dirname,file),...args],{cwd:__dirname,windowsHide:true,stdio:'inherit'});p.once('error',()=>resolve());p.once('exit',()=>resolve());});
- console.log('玩家已登入，開始在背景檢查更新（不影響遊玩）…');
- step('update_client.cjs',['--background']).then(()=>step('retry_missing.cjs',['--background','--output',path.dirname(ROOT)])).then(()=>console.log('背景更新程序結束。'));
+ console.log('遊戲已啟動，開始在背景檢查與補齊素材（不影響遊玩）…');
+ (argv.includes('--assets-background')?Promise.resolve():step('update_client.cjs',['--background'])).then(()=>step('retry_missing.cjs',['--background','--output',path.dirname(ROOT)])).then(()=>console.log('背景更新程序結束。'));
 }
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.wav':'audio/wav','.ogg':'audio/ogg','.mp3':'audio/mpeg','.ico':'image/x-icon','.woff2':'font/woff2'};
 Object.assign(types,{'.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.avif':'image/avif','.jpeg':'image/jpeg','.gif':'image/gif','.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.woff':'font/woff','.ttf':'font/ttf','.otf':'font/otf'});
@@ -48,7 +48,8 @@ const server=http.createServer((req,res)=>{
 });
 server.on('error',e=>{console.error(e.code==='EADDRINUSE'?`連接埠 ${PORT} 已使用中。請先關閉舊的離線伺服器，或設定 L1STW_PORT。`:e.message);process.exitCode=1;});
 server.listen(PORT,HOST,()=>{
- console.log(`天堂倖存者${GM_MODE?' GM模式':'離線版'}：http://${HOST}:${PORT}/\n請在瀏覽器開啟上面網址。結束時關閉分頁並在此按 Ctrl+C。\n固定使用相同網址與瀏覽器，才能讀取原本的本機存檔。`);
+ if(argv.includes('--assets-background'))startBackgroundUpdate();
+ console.log(`天堂倖存者 ${TOOL_VERSION}${GM_MODE?' GM模式':'離線版'}：http://${HOST}:${PORT}/\n請在瀏覽器開啟上面網址。結束時關閉分頁並在此按 Ctrl+C。\n固定使用相同網址與瀏覽器，才能讀取原本的本機存檔。`);
  if(argv.includes('--open')){const child=require('node:child_process').spawn('cmd.exe',['/c','start','',`http://${HOST}:${PORT}/`],{windowsHide:true,stdio:'ignore'});child.on('error',()=>console.log('請手動開啟上方網址。'));}
 });
 process.on('SIGINT',()=>server.close(()=>process.exit(0)));

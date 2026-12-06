@@ -5,11 +5,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
-const {defaultGameRoot,annotateFailure,printFailureSummary,isSource404}=require('./update-common.cjs');
+const {defaultGameRoot,annotateFailure,printFailureSummary,isSource404,writeDownloadSummary,TOOL_VERSION}=require('./update-common.cjs');
 const ORIGIN = 'https://l1stw.com';
 const EXT = /\.(?:html|m?js|json|css|png|webp|avif|jpe?g|gif|svg|ico|mp3|ogg|wav|m4a|aac|flac|woff2?|ttf|otf|webmanifest)$/i;
 const TEXT = /\.(?:html|m?js|json|css|webmanifest)$/i;
 const hash = b => crypto.createHash('sha256').update(b).digest('hex');
+function coreScriptName(pathname){const m=/^\/(lg|cloud|audio|game)(?:[-_.]?(?:v)?\d[\w.-]*)?\.js$/i.exec(pathname);return m?m[1].toLowerCase()+'.js':null;}
 const dataValues = o => Object.values(Object.getOwnPropertyDescriptors(o)).filter(d=>Object.hasOwn(d,'value')).map(d=>d.value);
 function args(argv) {
   const o = {output:defaultGameRoot(), concurrency:4, refresh:false};
@@ -18,6 +19,7 @@ function args(argv) {
     if(a==='--output'||a==='--cache') {if(!argv[i+1])throw Error(a+' 需要路徑');o[a.slice(2)]=path.resolve(argv[++i]);}
     else if(a==='--concurrency') {o.concurrency=+argv[++i];if(!Number.isInteger(o.concurrency)||o.concurrency<1||o.concurrency>16)throw Error('concurrency 必須為 1–16');}
     else if(a==='--refresh')o.refresh=true;
+    else if(a==='--bootstrap')o.bootstrap=true;
     else if(a==='--help')o.help=true;
     else throw Error('未知參數：'+a);
   }
@@ -107,6 +109,7 @@ class Crawler {
     this.ctx={};this.ctx.window=this.ctx;this.evaluated=new Set();this.scanned=new Set();
     vm.createContext(this.ctx,{codeGeneration:{strings:false,wasm:false}});
     this.started=new Date().toISOString();this.count=0;
+    this.previous=new Map();if(options.bootstrap)try{for(const r of JSON.parse(fs.readFileSync(path.join(this.root,'download-report.json'),'utf8')).records||[])this.previous.set(r.path,r);}catch{}
   }
   // 暫存模式（options.stage）：圖片、音效等素材直接存入 public（只會新增檔案，不影響正在玩的版本）；
   // 程式文字檔、離線化結果與下載報告存到暫存資料夾，下次開啟時才一次套用。
@@ -120,7 +123,12 @@ class Crawler {
       const rel=targetRel??decodeURIComponent(u.pathname).replace(/^\/+/, '');
       localPath(this.pub,rel);
       if(this.seen.has(rel)) {if(!optional)this.optional.delete(rel);return;}
-      this.seen.set(rel,u.href);if(optional)this.optional.add(rel);this.queue.push({rel,url:u.href});
+      this.seen.set(rel,u.href);if(optional)this.optional.add(rel);
+      if(this.o.bootstrap&&!TEXT.test(rel)){
+        const dest=localPath(this.pub,rel);let stat;try{stat=fs.statSync(dest);}catch{}
+        if(stat?.isFile()&&stat.size>0){const old=this.previous.get(rel);this.records.set(rel,old&&old.bytes===stat.size?{...old,from:'existing'}:{path:rel,url:u.href,bytes:stat.size,sha256:hash(fs.readFileSync(dest)),from:'existing'});}
+        else this.failed.set(rel,{path:rel,url:u.href,error:'待背景下載',optional});
+      }else this.queue.push({rel,url:u.href});
     } catch {}
   }
   scan(text,base,localBase=base) {
@@ -160,7 +168,7 @@ class Crawler {
       this.failed.delete(rel);
       if(text){save(localPath(this.textRaw,rel),b);this.texts.set(rel,b.toString('utf8'));this.seen.set(rel,sourceURL);this.scan(b.toString('utf8'),sourceURL,ORIGIN+'/'+rel);this.scanned.add(rel);}
     }catch(e){this.failed.set(rel,{path:rel,url,error:e.message,optional:this.optional.has(rel)});}
-    if(++this.count%200===0){console.log('已處理',this.count,'已保存',this.records.size,'待處理',this.queue.length);printFailureSummary([...this.failed.values()]);save(path.join(this.reportRoot,'crawl-progress.json'),JSON.stringify({time:new Date().toISOString(),done:this.count,queued:this.queue.length,files:this.records.size,failed:[...this.failed.values()].map(annotateFailure)},null,2));}
+    if(++this.count%200===0){console.log('下載進度 '+TOOL_VERSION+'：已完成',this.records.size,'缺少',this.failed.size,'待處理',this.queue.length);save(path.join(this.reportRoot,'crawl-progress.json'),JSON.stringify({time:new Date().toISOString(),done:this.count,queued:this.queue.length,files:this.records.size,failed:[...this.failed.values()].map(annotateFailure)},null,2));}
   }
   async drain() {
     // 任一工作完成立即接下一個，避免一個慢檔案拖住整批下載。
@@ -178,7 +186,7 @@ class Crawler {
     }while(true);
   }
   evaluateData() {
-    const skipped=/^(?:game|cloud|lg|lg_new|audio|patchnotes|craft|levelup|stats|anta|plevel|itemuse)\.js$/;
+    const skipped=/^(?:(?:game|cloud|lg|audio)\d*|lg_new|patchnotes\d*|craft|levelup|stats|anta|plevel|itemuse)\.js$/;
     const names=new Set();
     // 保留 HTML 中的載入順序，META 依賴 DATA，其他資料又依賴 META。
     const html=this.texts.get('index.html')||'';
@@ -261,6 +269,7 @@ class Crawler {
     const formats=id=>[`assets/mus/${id}.mp3`,`assets/mus/${id}.ogg`,`assets/mus/${id}.wav`,`assets/mus/music${id}.mp3`,`assets/snd/music${id}.mp3`];
     this.musicMap={};this.musicMissing=[];
     const ids=[...(this.musicIds||[])];
+    if(this.o.bootstrap){for(const id of ids)this.add(formats(id)[0],undefined,true);this.musicMissing=ids;return;}
     await Promise.all(Array.from({length:Math.min(4,this.o.concurrency)},async()=>{
       while(ids.length){const id=ids.shift();
         for(const rel of formats(id)) {
@@ -271,12 +280,36 @@ class Crawler {
       }
     }));
   }
+  async restoreCoreSources(){
+    const html=this.texts.get('index.html')||'',aliases=new Map();
+    for(const m of html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+)["']/gi))try{const u=new URL(m[1],ORIGIN+'/'),name=coreScriptName(u.pathname);if(u.origin===ORIGIN&&name)aliases.set(name,u);}catch{}
+    for(const rel of ['cloud.js','audio.js','game.js','lg.js']){
+      const source=aliases.get(rel),active=source?.pathname.slice(1);
+      if(active&&active!==rel&&this.texts.has(active)){
+        const b=Buffer.from(this.texts.get(active));save(localPath(this.textRaw,rel),b);save(localPath(this.textPub,rel),b);this.texts.set(rel,b.toString());this.records.set(rel,{...this.records.get(active),path:rel,url:source.href,bytes:b.length,sha256:hash(b)});this.failed.delete(rel);this.seen.set(rel,source.href);
+      }
+      if(!this.texts.has(rel)){await this.download({rel,url:source?.href||ORIGIN+'/'+rel});}
+    }
+    if(!this.texts.has('lg.js')){
+      let entries=[];try{entries=JSON.parse(fs.readFileSync(path.join(__dirname,'extra-resources.json'),'utf8'));}catch{}
+      const fallback=entries.find(x=>x&&typeof x==='object'&&x.path==='lg.js'&&x.kind==='source-fallback');
+      if(fallback&&/^[a-f0-9]{64}$/.test(fallback.sha256)){
+        const u=new URL(fallback.url),prefix='https://raw.githubusercontent.com/jtnhrbpvvm-spec/taiwan_game2/main/';
+        if(!u.href.startsWith(prefix)||!u.pathname.endsWith('/recovery/lg.js'))throw Error('登入備援來源不符');
+        const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'Cache-Control':'no-cache'}});
+        if(!r.ok){await r.body?.cancel();throw Error('登入備援下載 HTTP '+r.status);}
+        const b=Buffer.from(await r.arrayBuffer());if(hash(b)!==fallback.sha256)throw Error('登入備援檔案驗證失敗');
+        accountOnlyLogin(b.toString('utf8'));save(localPath(this.textRaw,'lg.js'),b);save(localPath(this.textPub,'lg.js'),b);this.texts.set('lg.js',b.toString('utf8'));this.records.set('lg.js',{path:'lg.js',url:u.href,bytes:b.length,sha256:hash(b),from:'github-recovery'});this.failed.delete('lg.js');
+      }
+    }
+  }
   patch() {
     let html=this.texts.get('index.html');
     if(!html)throw Error('沒有下載到 index.html');
     const api=/window\.L1S_API\s*=\s*["']https:\/\/l1stw\.com\/?["']\s*;/g;
     if(!api.test(html))throw Error('網站的 API 設定格式變更，停止離線轉換，原始碼已保留');
     html=html.replace(api,'window.L1S_API="";');
+    html=html.replace(/(<script\b[^>]*src\s*=\s*["'])([^"']+)(["'])/gi,(all,p,src,q)=>{try{const u=new URL(src,ORIGIN+'/'),name=coreScriptName(u.pathname);return u.origin===ORIGIN&&name?p+name+q:all;}catch{return all;}});
     html=html.replace(/<head([^>]*)>/i,'<head$1>\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'self\' \'unsafe-inline\' \'unsafe-eval\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; media-src \'self\' blob:; connect-src \'self\' blob: data:; worker-src \'none\'">\n<script src="offline-runtime.js"></script>');
     html=html.replace(/<title>(.*?)<\/title>/i,'<title>$1（離線版）</title>');
     save(path.join(this.textPub,'index.html'),html);
@@ -307,13 +340,14 @@ class Crawler {
     // 網站同時列出舊、新地圖路徑：新路徑存在時，舊路徑的 404 是可忽略的替代來源。
     for(const f of failures)if(/^assets\/map(\d+)\/map\.js$/.test(f.path)){const id=/^assets\/map(\d+)/.exec(f.path)[1];if(this.records.has(`maps/map${id}/map.js`)){f.optional=true;f.reason='已下載另一個地圖來源 maps/map'+id+'/map.js';}}
     const generated=patchError?[]:['index.html','cloud.js','game.js','audio.js','lg.js','offline-runtime.js','offline-gm.js','.ai-policy.json','AGENTS.md'].filter(p=>fs.existsSync(path.join(this.textPub,p))).map(p=>{const b=fs.readFileSync(path.join(this.textPub,p));return {path:p,bytes:b.length,sha256:hash(b)};});
-    const report={source:ORIGIN,started:this.started,finished:new Date().toISOString(),files:records.length,bytes:records.reduce((n,r)=>n+r.bytes,0),network:records.filter(r=>r.from==='network').length,requiredFailures:failures.filter(r=>!r.optional),optionalFailures:failures.filter(r=>r.optional),musicMissing:this.musicMissing,warnings:this.warnings,records,generated,patchStatus:patchError?'failed':'complete',...(patchError?{patchError}:{}),...(this.retrySummary?{retry:this.retrySummary}:{})};
+    const report={version:TOOL_VERSION,source:ORIGIN,started:this.started,finished:new Date().toISOString(),files:records.length,bytes:records.reduce((n,r)=>n+r.bytes,0),network:records.filter(r=>r.from==='network').length,requiredFailures:failures.filter(r=>!r.optional),optionalFailures:failures.filter(r=>r.optional),musicMissing:this.musicMissing,warnings:this.warnings,records,generated,patchStatus:patchError?'failed':'complete',...(patchError?{patchError}:{}),...(this.retrySummary?{retry:this.retrySummary}:{})};
     save(path.join(this.reportRoot,'download-report.json'),JSON.stringify(report,null,2));
     save(path.join(this.reportRoot,'catalog.json'),JSON.stringify(Object.fromEntries(Object.entries(this.values).map(([k,v])=>[k,typeof v==='object'&&v?Object.keys(v).length:typeof v])),null,2));
     console.log(patchError?'下載檔案已保留：':'完成：已保存',report.files,'個檔案，',(report.bytes/1048576).toFixed(1),'MB');
     printFailureSummary(failures);
-    console.log('下載報告：',path.join(this.reportRoot,'download-report.json'));
-    if(report.requiredFailures.some(f=>!isSource404(f)))process.exitCode=2;
+    writeDownloadSummary(this.reportRoot,report,{log:console.log});
+    console.log('下載報告 '+TOOL_VERSION+'：',path.join(this.reportRoot,'下載清單.json'));
+    if(report.requiredFailures.some(f=>!isSource404(f)&&f.error!=='待背景下載'))process.exitCode=2;
     return report;
   }
   finalize(){
@@ -323,17 +357,23 @@ class Crawler {
   async run() {
     assertOutput(this.root);
     const extra=path.join(__dirname,'extra-resources.json');
-    if(fs.existsSync(extra))for(const p of JSON.parse(fs.readFileSync(extra,'utf8')))this.add(p,ORIGIN+'/',true);
+    if(fs.existsSync(extra))for(const p of JSON.parse(fs.readFileSync(extra,'utf8')))if(typeof p==='string')this.add(p,ORIGIN+'/',true);
     this.add('/index.html');await this.drain();
     if(!this.texts.has('index.html'))throw Error('首頁下載失敗');
-    await this.discoverAll();
+    await this.restoreCoreSources();await this.discoverAll();
+    if(this.o.bootstrap){
+      const first=new Set(['assets/old/310.png','assets/old/304.png','assets/old/305.png','assets/old/306.png','assets/old/307.png']);
+      const cls=Array.isArray(this.values.CLS)?this.values.CLS[0]:null;
+      if(cls){for(const id of cls.slice(1,3))first.add(`assets/old/${id}.png`);for(const base of (cls[5]||[]).slice(0,2))for(let n=base;n<base+24;n++)first.add(`assets/old/f${n}.png`);}
+      for(const rel of first)if(this.failed.get(rel)?.error==='待背景下載')await this.download({rel,url:this.seen.get(rel)});
+    }
     await this.music();return this.finalize();
   }
 }
 if(require.main===module) {
   try {const o=args(process.argv.slice(2));if(o.help)console.log('node l1stw_crawler.cjs [--output 路徑] [--cache 舊資源路徑] [--refresh] [--concurrency 1-16]');else new Crawler(o).run().catch(e=>{console.error(e);process.exitCode=1;});}catch(e){console.error(e.message);process.exitCode=1;}
 }
-module.exports={Crawler,args,expression,localPath,assertOutput,accountOnlyLogin,offlineLogin,removeCommunityLink,discoverTextAssets};
+module.exports={Crawler,args,expression,localPath,assertOutput,accountOnlyLogin,offlineLogin,removeCommunityLink,discoverTextAssets,coreScriptName};
 
 function accountOnlyLogin(source){
  if(typeof source!=='string')throw Error('缺少原始 lg.js，請先重新下載遊戲程式');

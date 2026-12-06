@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {Crawler,args,assertOutput,localPath}=require('./l1stw_crawler.cjs');
-const {defaultGameRoot,sha,isSource404,annotateFailure,printFailureSummary,offlineCheck}=require('./update-common.cjs');
+const {Crawler,args,assertOutput,localPath,coreScriptName}=require('./l1stw_crawler.cjs');
+const {defaultGameRoot,sha,isSource404,annotateFailure,printFailureSummary,offlineCheck,writeDownloadSummary,TOOL_VERSION}=require('./update-common.cjs');
+function showSummary(output=defaultGameRoot()){
+ assertOutput(output);try{const report=JSON.parse(fs.readFileSync(path.join(output,'download-report.json'),'utf8'));return writeDownloadSummary(output,report,{checkDisk:true,log:console.log});}catch(e){if(e.code!=='ENOENT')throw e;console.log('下載報告 '+TOOL_VERSION+'：尚無清單，將檢查必要程式。');return null;}
+}
 async function retry(options){
  const root=path.resolve(options.output),old=JSON.parse(fs.readFileSync(path.join(root,'download-report.json'),'utf8'));
  assertOutput(root);
@@ -14,7 +17,7 @@ async function retry(options){
  }
  for(const f of failures){c.failed.set(f.path,f);if(f.optional)c.optional.add(f.path);if(options.only==='transient'&&isSource404(f))c.seen.set(f.path,f.url);else c.add(f.url,undefined,f.optional,f.path);}
  function read(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())read(p);else if(/\.(m?js|json|html|css|webmanifest)$/i.test(p))c.texts.set(path.relative(c.raw,p).replaceAll('\\','/'),fs.readFileSync(p,'utf8'));}}
- read(c.raw);const attempted=failures.filter(f=>options.only!=='transient'||!isSource404(f));console.log('重新嘗試待補資源',attempted.length);await c.drain();
+ read(c.raw);const attempted=failures.filter(f=>options.only!=='transient'||!isSource404(f));console.log('背景補檔 '+TOOL_VERSION+'：待補',attempted.length);c.queue.sort((a,b)=>Number(!/^assets\/(?:old|ui\d*|icons)\//.test(a.rel))-Number(!/^assets\/(?:old|ui\d*|icons)\//.test(b.rel)));await c.drain();
  await c.discoverAll();await c.music();
  c.retrySummary={started:c.started,previousMissing:failures.length,attempted:attempted.length,recovered:failures.filter(f=>c.records.has(f.path)).length};
  // noPatch：背景補檔時不在遊玩中改寫遊戲程式，下次開啟時由啟動器重新離線化。
@@ -23,13 +26,13 @@ async function retry(options){
 }
 function sourceFingerprint(html){
  const scripts=[];for(const m of html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+)["']/gi))try{const u=new URL(m[1],'https://l1stw.com/');if(u.origin==='https://l1stw.com')scripts.push(u.pathname+u.search);}catch{}
- if(!scripts.some(s=>/^\/game\.js(?:\?|$)/.test(s)))throw Error('原站頁面格式不符，稍後再檢查');return sha(JSON.stringify(scripts));
+ if(!scripts.some(s=>coreScriptName(s.split('?')[0])==='game.js'))throw Error('原站頁面格式不符，稍後再檢查');return sha(JSON.stringify(scripts));
 }
 // 遊戲本體更新分兩段，玩家不必等待：
 // 1. 背景（玩家登入後）：原站改版時把新版下載到暫存資料夾 .pending-game。新素材直接放進 public（只新增檔案），
 //    程式文字檔與離線化結果留在暫存區，正在玩的版本完全不受影響。
 // 2. 下次開啟：先套用暫存的新版並重新離線化；任何一步失敗都還原，舊版照常可玩。
-const PENDING='.pending-game',GAME_TEXT=/\.(?:html|m?js|json|css|webmanifest)$/i,ROOT_FILES=['download-report.json','catalog.json','crawl-progress.json','.asset-retry-state.json'];
+const PENDING='.pending-game',GAME_TEXT=/\.(?:html|m?js|json|css|webmanifest)$/i,ROOT_FILES=['download-report.json','下載清單.json','catalog.json','crawl-progress.json','.asset-retry-state.json'];
 function listTextFiles(dir,base=dir,out=[]){if(!fs.existsSync(dir))return out;for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())listTextFiles(p,base,out);else if(GAME_TEXT.test(e.name))out.push(path.relative(base,p));}return out;}
 function copyTree(from,to){for(const rel of listTextFiles(from)){const d=path.join(to,rel);fs.mkdirSync(path.dirname(d),{recursive:true});fs.copyFileSync(path.join(from,rel),d);}}
 function snapshot(root){
@@ -88,7 +91,7 @@ async function checkDailyTasks({output=defaultGameRoot(),fetcher=fetch,log=conso
  const headers={'Cache-Control':'no-cache','User-Agent':'Mozilla/5.0 L1STW-Offline-Task-Check/1.0'};
  try{
   const page=await fetcher('https://l1stw.com/index.html',{redirect:'manual',signal:AbortSignal.timeout(5000),headers});if(!page.ok){await page.body?.cancel();throw Error('HTTP '+page.status);}const html=await page.text();if(Buffer.byteLength(html)>2*1048576)throw Error('首頁大小不符');
-  let gameURL='https://l1stw.com/game.js';for(const m of html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+)["']/gi)){const u=new URL(m[1],'https://l1stw.com/');if(u.origin==='https://l1stw.com'&&u.pathname==='/game.js')gameURL=u.href;}
+  let gameURL='https://l1stw.com/game.js';for(const m of html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+)["']/gi)){const u=new URL(m[1],'https://l1stw.com/');if(u.origin==='https://l1stw.com'&&coreScriptName(u.pathname)==='game.js')gameURL=u.href;}
   const h={...headers};if(state.gameURL===gameURL&&state.etag)h['If-None-Match']=state.etag;
   const response=await fetcher(gameURL,{redirect:'manual',signal:AbortSignal.timeout(5000),headers:h});
   if(response.status!==304){if(!response.ok){await response.body?.cancel();throw Error('HTTP '+response.status);}const code=await response.text();if(Buffer.byteLength(code)>4*1048576||!code.includes('function dailyList'))throw Error('每日任務格式已變更，保留本機任務');state={gameURL,etag:response.headers?.get?.('etag')||'',fingerprint:sha(code),status:code.includes("srvDo('dqGet'")?'requires-login':'changed-needs-review'};}
@@ -97,5 +100,5 @@ async function checkDailyTasks({output=defaultGameRoot(),fetcher=fetch,log=conso
  }catch(e){log('線上每日任務檢查未完成：'+e.message+'；本機每日任務仍可使用。');return {status:'unavailable',error:e.message};}
 }
 // --startup：開啟遊戲前套用背景已下載好的新版（不連網路）。--background：玩家登入後由本機伺服器啟動的背景更新。
-if(require.main===module){try{const argv=process.argv.slice(2),startup=argv.includes('--startup'),background=argv.includes('--background'),o=args(argv.filter(a=>a!=='--startup'&&a!=='--background'));(startup?Promise.resolve(applyPendingGame(o)):background?backgroundCheck(o):retry(o)).catch(e=>{console.error(e);process.exitCode=1;});}catch(e){console.error(e);process.exitCode=1;}}
-module.exports={retry,sourceFingerprint,backgroundCheck,applyPendingGame,stageGameUpdate,checkDailyTasks,PENDING};
+if(require.main===module){try{const argv=process.argv.slice(2),startup=argv.includes('--startup'),background=argv.includes('--background'),summary=argv.includes('--summary'),o=args(argv.filter(a=>!['--startup','--background','--summary'].includes(a)));(summary?Promise.resolve(showSummary(o.output)):startup?Promise.resolve(applyPendingGame(o)):background?backgroundCheck(o):retry(o)).catch(e=>{console.error(e);process.exitCode=1;});}catch(e){console.error(e);process.exitCode=1;}}
+module.exports={retry,sourceFingerprint,backgroundCheck,applyPendingGame,stageGameUpdate,checkDailyTasks,PENDING,showSummary};

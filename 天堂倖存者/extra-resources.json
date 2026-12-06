@@ -12,5 +12,11 @@
   "assets/ui2/o10849.png",
   "assets/ui2/o10913.png",
   "assets/ui2/o10833.png",
-  "assets/ui2/o10832.png"
+  "assets/ui2/o10832.png",
+  {
+    "kind": "source-fallback",
+    "path": "lg.js",
+    "url": "https://raw.githubusercontent.com/jtnhrbpvvm-spec/taiwan_game2/main/%E5%A4%A9%E5%A0%82%E5%80%96%E5%AD%98%E8%80%85/recovery/lg.js",
+    "sha256": "d8ef3d287a24ad05cf4b81780a5b39ceb1ececd2bb42411be6bddadf481c3c43"
+  }
 ]

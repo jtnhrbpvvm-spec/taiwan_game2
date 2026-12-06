@@ -1,4 +1,5 @@
 .publisher/
+.legacy-launchers/
 .update-stage/
 .pending-update.json
 .installed-update.json
