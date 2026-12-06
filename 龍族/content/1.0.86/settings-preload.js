@@ -26,7 +26,12 @@ const api = { get: () => call("get"), set: (...args) => call("set", ...args) };
 if (kind === "life") { api.save = cfg => call("save", cfg); api.buyTool = skill => call("buyTool", skill); }
 if (kind === "idle") api.share = on => call("share", on);
 if (kind === "dismantle") api.run = cfg => call("run", cfg);
-if (kind === "forge") { api.run = job => call("run", job); api.stop = () => call("stop"); }
+if (kind === "forge") {
+  api.get = sel => call("get", sel);
+  api.run = job => call("run", job); api.stop = () => call("stop");
+  api.items = (fn, ...args) => call("items", fn, ...args);
+  api.fuseSet = cfg => call("fuseSet", cfg); // 自動合成（1.0.86 從「補給、合成與配點」搬過來）
+}
 if (kind === "auto") api.onStatus = cb => {
   let running = false;
   const refresh = async () => {

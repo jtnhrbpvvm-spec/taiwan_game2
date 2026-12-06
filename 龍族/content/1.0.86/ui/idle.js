@@ -16,6 +16,25 @@ const POTION_AT = [[0, "關"], [30, "30%"], [40, "40%"], [50, "50%"], [60, "60%"
 const PICKUP = [[0, "全部"], [1, "稀有以上"], [2, "高級以上"]];
 const ALLY_SUPPORT = [["self", "自己"], ["party", "隊伍"], ["nearby", "附近本國"]];
 const RARITY = [[1, "普通"], [2, "稀有"], [4, "高級"]];
+// 新版遊戲（跟遊戲「自動拾取」「背包快滿時自動賣出」一樣）：位元見 game-hook pickupMaskOf；sellExtra 的位元左移 8 跟 sellRarity 分開
+const PICK_KINDS = [[1, "普通"], [2, "稀有"], [4, "高級"], [8, "傳說"], [16, "史詩"], [128, "獨特"]];
+const PICK_EXTRA = [[32, "另外撿 ★ 裝"], [64, "另外撿首領飾品"]];
+const SELL_EXTRA_COLORS = [[256, "傳說"], [512, "史詩"]];
+const SELL_MORE = [[8, "含一般飾品"], [16, "含披風、翅膀"], [1024, "含珍品裝備"]];
+/** 多選按鈕列：choices [[位元, 文字]]，mask 目前的值，onToggle(位元) */
+function bits(el, choices, mask, onToggle) {
+  const key = choices.map((c) => c[1]).join("|");
+  if (el.dataset.key !== key) {
+    el.dataset.key = key;
+    el.replaceChildren(...choices.map(() => Object.assign(document.createElement("button"), { type: "button" })));
+  }
+  [...el.children].forEach((b, i) => {
+    const on = (mask & choices[i][0]) !== 0;
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = `${on ? "✓ " : ""}${choices[i][1]}`;
+    b.onclick = () => onToggle(choices[i][0]);
+  });
+}
 const RULE_OFF = 4;
 const RULES = [[4, "關閉"], [0, "一直用"], [1, "只打菁英首領"], [2, "HP 低於 50%"], [3, "2 隻以上或菁英"]];
 const RULE_NO_SUPPORT = [5, "無需補助才放"]; // 遊戲 beta-v1.2.2483 起，只給攻擊魔法
@@ -131,23 +150,32 @@ function render(s) {
     for (const k of ["hold", "repair", "expLock", "sell"]) if (u[k] !== null) sw($(k), u[k], (v) => set(k, v));
     // 舊版遊戲沒有「附近本國」，只有開（隊伍）／關（自己）
     seg($("allySupport"), u.allySupportNew === false ? ALLY_SUPPORT.slice(0, 2) : ALLY_SUPPORT, u.allySupport, (v) => set("allySupport", v));
-    seg($("pickupMin"), PICKUP, u.pickupMin, (v) => set("pickupMin", v));
-    const checks = $("sellRarity");
-    checks.hidden = !u.sell;
-    if (checks.childElementCount !== RARITY.length) {
-      checks.replaceChildren(...RARITY.map(([bit, label]) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = label;
-        b.addEventListener("click", () => set("sellRarity", (snap.upkeep.sellRarity ^ bit) & 7));
-        return b;
-      }));
+    // 新版遊戲的掛機選項：遊戲沒有這個欄位（null）就藏起那一列
+    for (const k of ["autoBasic", "bossPriority"]) { $(`${k}Row`).hidden = u[k] === null; if (u[k] !== null) sw($(k), u[k], (v) => set(k, v)); }
+    $("spellMeleeRow").hidden = u.spellMelee === null || !u.caster || !u.autoBasic;
+    if (u.spellMelee !== null) sw($("spellMelee"), u.spellMelee, (v) => set("spellMelee", v));
+    // 撿裝備：新版是多選（pickupMask），舊版三選一
+    const multi = u.pickupMask !== null && u.pickupMask !== undefined;
+    $("pickupMinRow").hidden = multi;
+    $("pickupMaskRow").hidden = !multi;
+    if (multi) {
+      bits($("pickupMask"), PICK_KINDS, u.pickupMask, (bit) => set("pickupMask", snap.upkeep.pickupMask ^ bit));
+      bits($("pickupMaskExtra"), PICK_EXTRA, u.pickupMask, (bit) => set("pickupMask", snap.upkeep.pickupMask ^ bit));
+    } else seg($("pickupMin"), PICKUP, u.pickupMin, (v) => set("pickupMin", v));
+    $("potionCapRow").hidden = u.potionCap === null;
+    if (u.potionCap !== null && document.activeElement !== $("potionCap")) $("potionCap").value = String(u.potionCap);
+    // 自動賣出：顏色（普通／稀有／高級＋新版的傳說／史詩）、飾品、披風翅膀、珍品
+    const newSell = u.sellExtra !== null && u.sellExtra !== undefined;
+    $("sellRarity").hidden = !u.sell;
+    bits($("sellRarity"), newSell ? [...RARITY, ...SELL_EXTRA_COLORS] : RARITY, newSell ? (u.sellRarity & 7) | ((u.sellExtra & 3) << 8) : u.sellRarity,
+      (bit) => bit >= 256 ? set("sellExtra", snap.upkeep.sellExtra ^ (bit >> 8)) : set("sellRarity", snap.upkeep.sellRarity ^ bit));
+    $("sellMore").hidden = !u.sell || !newSell;
+    if (newSell) {
+      bits($("sellExtra"), SELL_MORE, (u.sellRarity & 24) | ((u.sellExtra & 4) << 8),
+        (bit) => bit >= 256 ? set("sellExtra", snap.upkeep.sellExtra ^ (bit >> 8)) : set("sellRarity", snap.upkeep.sellRarity ^ bit));
+      sw($("sellTrinkets"), u.sellTrinkets, (v) => set("sellTrinkets", v));
+      if (u.keepBossRelics !== null) sw($("keepBossRelics"), u.keepBossRelics, (v) => set("keepBossRelics", v));
     }
-    [...checks.children].forEach((b, i) => {
-      const on = (u.sellRarity & RARITY[i][0]) !== 0;
-      b.setAttribute("aria-pressed", String(on));
-      b.textContent = `${on ? "✓ " : ""}${RARITY[i][1]}`;
-    });
     // 新版遊戲才有的：施法風格、跟隨隊友、技能組（舊版遊戲整區藏起來）
     for (const el of document.querySelectorAll(".newOpt")) el.hidden = !u.newOptions;
     if (u.newOptions) {
@@ -492,6 +520,11 @@ for (const id of ["soundVolume", "musicVolume"]) {
   el.addEventListener("change", () => set(id, Number(el.value)));
 }
 $("hpItem").addEventListener("change", (e) => set("hpItem", Number(e.target.value)));
+$("potionCap").addEventListener("change", (e) => {
+  const n = Number(e.target.value);
+  if (e.target.value !== "" && Number.isInteger(n) && n >= 0 && n <= 9999) set("potionCap", n);
+  else if (snap?.upkeep) e.target.value = String(snap.upkeep.potionCap ?? 200);
+});
 $("mpItem").addEventListener("change", (e) => set("mpItem", Number(e.target.value)));
 $("allOff").addEventListener("click", () => set("allRulesOff"));
 for (const b of document.querySelectorAll(".tabs button")) {

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.84",
+  "version": "1.0.86",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "77ce57b5efb8aa6dfe3cbe70d860a67fd2d3e59999ba574818ca718ac45d2eae",
-      "size": 94112
+      "sha256": "1e366ca5bb1e98b726ea0ee14ef7d27041f1c6f64c375ef1b7daec0f0297a709",
+      "size": 95914
     },
     {
       "path": "dismantle-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "6eb5dd57d2cf76e929a537e364cc5f3a871418c78aa6a579451cdb190dfe3d13",
-      "size": 296275
+      "sha256": "754f95bd7579f1e8b0621716ee36c7b41960ae712ff847d51dd4de5da07a0d5a",
+      "size": 306293
     },
     {
       "path": "game-patch.js",
-      "sha256": "a62e63e2ec06d29259d6b75ccc71967d9deb365407bd6236639f334ff4784fe1",
-      "size": 26372
+      "sha256": "cf9d8a05ad4c061edf395bd35f13a140fa8e31bdb66a429653c5e780c7e0bf0c",
+      "size": 26780
     },
     {
       "path": "game-preload.js",
@@ -369,13 +369,13 @@
     },
     {
       "path": "settings-preload.js",
-      "sha256": "71504aaccd4c0892a3d755021240a4db191be64590bb81d2f83fd882fcabc78f",
-      "size": 1993
+      "sha256": "e8c12b17d4a42f4a79def34b60169ffcae3a21eb0fd9ea151cc86a761f013c47",
+      "size": 2207
     },
     {
       "path": "settings-router.js",
-      "sha256": "fe3cfa1f7eb6040f921f8ec6101de2ea0f95b05893783362a14bdcd2e28bed58",
-      "size": 2859
+      "sha256": "9c0ab86a067e2bb725c593c5a9e8f361b659d1ef161e14a0c48889c1eeab2fb1",
+      "size": 2879
     },
     {
       "path": "stat-alloc.js",
@@ -419,13 +419,13 @@
     },
     {
       "path": "ui/auto.html",
-      "sha256": "327fb40cc3db598be119451e0322828fbfb0d9ad070b8aa66f18144fba0a8d75",
-      "size": 12123
+      "sha256": "d53095b28a8c7b8712c46cd0f84869e8e905ddba76ceec10ba2a40b536578a23",
+      "size": 11154
     },
     {
       "path": "ui/auto.js",
-      "sha256": "3d8e00a5c9bc8778e3b65c038ab432ac0356370646c83d71fd83ec6913f07e6c",
-      "size": 18080
+      "sha256": "9293976c2c4c3decba652c2705f91d2ffeb24aa3d0c8d5183a30dfff535db00b",
+      "size": 15506
     },
     {
       "path": "ui/chat.html",
@@ -458,14 +458,19 @@
       "size": 9594
     },
     {
+      "path": "ui/forge-items.js",
+      "sha256": "a81a399f178d2c877986069db450f530e162d44f43c208ab91719f3d6b4d6a6f",
+      "size": 493
+    },
+    {
       "path": "ui/forge.html",
-      "sha256": "539feccb15373616919496b414828870061d732c9474966f0e3c88ac5bb08dd1",
-      "size": 5756
+      "sha256": "19d4873e286eeb1c9ce106318bc89ffce08cf4ef6f528bc3606f55334169c3cb",
+      "size": 10097
     },
     {
       "path": "ui/forge.js",
-      "sha256": "cbe3b6522031eabf37c1ba12c1772343aec83a5379566bfd61757e6edef7ed4a",
-      "size": 9535
+      "sha256": "10ddf4e2816c1b4e38ecc8f74f50d52e70d49380ef8b38b233aef46abd645700",
+      "size": 17303
     },
     {
       "path": "ui/guild.html",
@@ -479,13 +484,13 @@
     },
     {
       "path": "ui/idle.html",
-      "sha256": "fe1475fadc84a5d512eb848f4bafd230fa1f953e498ebc3ba0c761f1963f3186",
-      "size": 16582
+      "sha256": "1e8072709b63827a44554fa907e01025c39a31b32f12ffe98f8f437e2e0e4144",
+      "size": 19431
     },
     {
       "path": "ui/idle.js",
-      "sha256": "298cde4d2f1149025537a84e382a4fe784f58d9893979c06867762cafa86d38d",
-      "size": 27752
+      "sha256": "586b42f909f10ca0899cc54ee531557c5e0fa6978b804ab0b87aee69fba26997",
+      "size": 30570
     },
     {
       "path": "ui/inv.html",
@@ -499,8 +504,8 @@
     },
     {
       "path": "ui/item-grid.js",
-      "sha256": "a8a65972df1061f6225c2adac7459e1e6d093d469a9e0926306aa4f8b55da6d6",
-      "size": 9718
+      "sha256": "24525074f95bcf3e03679e721ad7c8838f5ef66cba5a14f0af25909c2f5c2c73",
+      "size": 10720
     },
     {
       "path": "ui/life.html",

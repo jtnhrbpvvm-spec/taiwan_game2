@@ -93,6 +93,23 @@
     root.replaceChildren(box);
     place(cell.getBoundingClientRect());
   }
+  /** 把遊戲的裝備卡片畫進 el（不是滑鼠提示，固定顯示；選物品視窗用）。fallback＝讀不到卡片時顯示的文字 */
+  window.showItemCard = async (el, petId, sig, where, fallback) => {
+    const root = shadow(el), no = (el.dataset.cardNo = String(Number(el.dataset.cardNo || 0) + 1));
+    await loadStyle(petId);
+    const key = `${JSON.stringify(petId)}|${where}|${sig}`;
+    let card = cards.get(key);
+    if (!card && api.hover) {
+      const r = await api.hover(petId, sig, where).catch(() => null);
+      if (r?.html) { card = { html: r.html }; cards.set(key, card); setTimeout(() => cards.delete(key), 60000); }
+    }
+    if (el.dataset.cardNo !== no) return; // 又點了別件
+    const box = document.createElement("div");
+    box.className = "tip";
+    if (card && styled) box.innerHTML = card.html;
+    else { const b = document.createElement("div"); b.className = "box"; b.textContent = fallback || ""; box.append(b); }
+    root.replaceChildren(box);
+  };
   addEventListener("blur", hideTip);
   document.addEventListener("scroll", hideTip, true);
 

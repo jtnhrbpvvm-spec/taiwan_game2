@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:" />
+    <title>裝備強化</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #0d0b08; color: #e9e4d8; font: 14px/1.5 "Microsoft JhengHei", sans-serif; }
+      main { padding: 12px 14px 20px; display: grid; grid-template-columns: minmax(330px, 400px) minmax(0, 1fr); gap: 12px; align-items: start; }
+      .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+      #inv-col { position: sticky; top: 12px; max-height: calc(100vh - 80px); overflow-y: auto; }
+      /* 跟遊戲背包一樣：左右各 4 格裝備、中間立繪（同物品欄視窗） */
+      #sheet { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; margin: 6px auto 0; padding: 8px; border-radius: 4px; border: 1px solid #6b5d49; background: radial-gradient(120% 80% at 50% 0, #78603c29, #0000 62%), linear-gradient(#17161a, #0d0c0f); box-shadow: 0 0 0 1px #000, inset 0 0 26px #000c; }
+      #hero { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; text-align: center; }
+      #figure { width: 100%; height: 160px; }
+      #hero b { color: #e6dcc3; letter-spacing: .08em; font-size: 14px; }
+      #bag-grid { margin-top: 6px; }
+      #pick-aff .aff { padding: 1px 0; }
+      section { background: #17130e; border: 1px solid #3a2f20; border-radius: 12px; padding: 10px 12px; }
+      h2 { margin: 0 0 6px; font-size: 15px; color: #f2bb4f; }
+      h3 { margin: 10px 0 4px; font-size: 14px; color: #f2d27a; }
+      .hint { color: #98a2b6; font-size: 12px; margin: 2px 0 6px; }
+      .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+      input[type="number"], select { padding: 3px 5px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: inherit; }
+      input[type="number"] { width: 56px; }
+      label { cursor: pointer; }
+      .gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+      .card { border: 1px solid #3a2f20; border-radius: 10px; padding: 6px 8px; background: #0d0b08; cursor: pointer; }
+      .card.on { border-color: #f2bb4f; box-shadow: 0 0 0 1px #f2bb4f inset; }
+      .card .t { font-weight: bold; }
+      .card .s { font-size: 12px; color: #98a2b6; }
+      .aff { font-size: 12px; }
+      .star { color: #f2bb4f; }
+      .r0 { color: #e9e4d8; } .r1 { color: #84b0ff; } .r2 { color: #f6e268; } .r3 { color: #c896ff; }
+      .bad { color: #ff8a7a; } .ok { color: #8fdc8f; }
+      .num { font-variant-numeric: tabular-nums; }
+      button { padding: 6px 14px; border: 0; border-radius: 8px; font: bold 14px "Microsoft JhengHei", sans-serif; cursor: pointer; background: #c9973f; color: #1a1408; }
+      button.once { background: #3d5a80; color: #fff; }
+      button.stop { background: #7a2e22; color: #ffe; }
+      button:disabled { opacity: .45; cursor: default; }
+      .box { border-top: 1px dashed #3a2f20; padding-top: 6px; margin-top: 8px; }
+      #log { font-size: 12px; color: #c9c2b2; white-space: pre-wrap; max-height: 220px; overflow-y: auto; }
+      #msg { color: #ffb46a; font-size: 13px; }
+      .bar { position: sticky; bottom: 0; background: #0d0b08; padding: 8px 14px; border-top: 1px solid #3a2f20; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="col" id="inv-col">
+        <section>
+          <h2>裝備欄</h2>
+          <div id="sheet"><div id="eq-left"></div><div id="hero"><div id="figure"></div><b id="hero-name"></b></div><div id="eq-right"></div></div>
+          <h2 style="margin-top:10px">物品欄 <small class="hint" id="bag-count"></small></h2>
+          <div class="hint">點一件裝備（身上或背包）選它；暗掉的不是裝備，不能點。</div>
+          <div id="bag-grid"></div>
+        </section>
+      </div>
+      <div class="col">
+      <div id="status" class="hint"></div>
+      <div class="hint" id="have"></div>
+      <section id="none" hidden><div class="hint" id="none-text"></div></section>
+
+      <section id="panel" hidden>
+        <h2 id="p-title"></h2>
+        <div class="hint" id="p-sub"></div>
+        <div id="pick-aff"></div>
+
+        <div class="box">
+          <h3>強化（全自動）</h3>
+          <div class="hint" id="en-info"></div>
+          <div class="row">強化到 <b>+</b><input type="number" id="en-target" min="1" max="20" />，最多做 <input type="number" id="en-max" min="1" max="500" value="50" /> 次</div>
+          <div class="row"><label><input type="checkbox" id="en-guard" /> 會掉級時用守護捲軸（失敗不掉級）</label></div>
+          <div class="row">損壞時：<label><input type="radio" name="en-repair" value="gold" checked /> 付金幣修好、穿回去繼續</label> <label><input type="radio" name="en-repair" value="none" /> 停下來</label> <span class="hint" id="en-repair-hint"></span></div>
+          <div class="row"><button type="button" id="en-go">開始強化</button></div>
+        </div>
+
+        <div class="box">
+          <h3>提升稀有度（全自動）</h3>
+          <div class="hint" id="fu-info"></div>
+          <div class="row">提升到 <select id="fu-target"><option value="1">稀有</option><option value="2">高級</option><option value="3">史詩</option></select>，最多做 <input type="number" id="fu-max" min="1" max="500" value="30" /> 次</div>
+          <div class="row"><label><input type="checkbox" id="fu-star" /> 連自動合成不拿的也拿來當材料（★／滿值詞綴、強化或升階過、追蹤詞綴的）</label></div>
+          <div class="row"><button type="button" id="fu-go">開始提升稀有度</button></div>
+          <div class="row"><button type="button" class="once" id="fp-this">掛機時優先升級這件</button> <span class="hint" id="fp-this-hint"></span></div>
+        </div>
+
+        <div class="box">
+          <h3>洗鍊／重擲品質（按一次做一次）</h3>
+          <div class="row">詞綴：<select id="rr-line"></select></div>
+          <div class="hint" id="rr-info"></div>
+          <div class="row"><label><input type="checkbox" id="rr-star" /> ★ 詞綴也洗（洗掉就沒了）</label></div>
+          <div class="row"><button type="button" class="once" id="rr-go">洗鍊這一條</button> <button type="button" class="once" id="qt-go">重擲這一條的品質</button></div>
+        </div>
+
+        <div class="box">
+          <h3>升階（按一次做一次）</h3>
+          <div class="hint" id="up-info"></div>
+          <div class="row"><label><input type="checkbox" id="up-guard" /> 會掉階時用守護捲軸</label></div>
+          <div class="row"><button type="button" class="once" id="up-go">升階一次</button></div>
+        </div>
+      </section>
+
+      <!-- 自動合成（使用者 2026-12-06：整個從「補給、合成與配點」搬過來；勾了、改了就自動記住，不用按儲存） -->
+      <section id="autofuse">
+        <h2>掛機自動合成（背包「合成」） <small class="ok" id="af-saved"></small></h2>
+        <div class="hint">某一檔可以合的裝備湊到設定的件數，就照遊戲的合成方式隨機抽 5 件合 1 件，一直合到湊不出 5 件。合成失敗會吃掉道具。<br />照遊戲預設不碰：鎖定、保留清單、追蹤詞綴、裝備組、強化或升階過、壞掉的裝備。勾了、改了就自動記住。</div>
+        <div class="row"><label><input type="checkbox" id="f0-on" /> 普通 → 稀有</label>，湊到 <input type="number" id="f0-n" min="5" max="96" /> 件就合</div>
+        <div class="row"><label><input type="checkbox" id="f1-on" /> 稀有 → 高級</label>，湊到 <input type="number" id="f1-n" min="5" max="96" /> 件就合</div>
+        <div class="row"><label><input type="checkbox" id="f2-on" /> 高級 → 史詩</label>，湊到 <input type="number" id="f2-n" min="5" max="96" /> 件就合</div>
+        <div class="row"><label><input type="checkbox" id="fp-on" /> 優先升級指定裝備：</label><b id="fp-name">（還沒指定）</b> 提升稀有度到 <select id="fp-target"><option value="1">稀有</option><option value="2">高級</option><option value="3">史詩</option></select></div>
+        <div class="hint">要換哪一件：在左邊點那件裝備，按上面「提升稀有度」裡的「掛機時優先升級這件」（格子上標「優」的就是）。勾了以後，每次自動合成先拿 4 件同稀有度的材料去提升這件的稀有度（主件和原本詞綴保留、成功會多一條詞綴；失敗只吃掉 4 件材料），到目標或材料不夠才照上面的檔次合成。材料規則跟上面一樣（★、追蹤詞綴、強化過的不拿）；不用勾上面的檔次也會做。<span id="fp-info"></span></div>
+        <div class="hint" id="af-state"></div>
+        <details id="fuse-skip" hidden style="margin-top:8px"><summary style="cursor:pointer;color:#c9b58a"></summary>
+          <div class="row"><input type="text" id="fuse-skip-q" placeholder="搜尋名稱或原因，例如：強力" style="flex:1;min-width:0;padding:3px 6px;border-radius:6px;border:1px solid #5a4a30;background:#0d0b08;color:#fff;font:inherit" /></div>
+          <div id="fuse-skip-list" class="hint" style="max-height:200px;overflow:auto"></div></details>
+      </section>
+
+      <section>
+        <h2>紀錄</h2>
+        <div id="log" class="hint">還沒有紀錄</div>
+      </section>
+      </div>
+    </main>
+    <div class="bar">
+      <button type="button" class="stop" id="stop" disabled>停止</button>
+      <span id="msg"></span>
+    </div>
+    <script src="forge-items.js"></script>
+    <script src="item-grid.js"></script>
+    <script src="forge.js"></script>
+    <script src="settings-switcher.js"></script>
+  </body>
+</html>

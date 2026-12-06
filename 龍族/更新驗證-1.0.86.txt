@@ -1,0 +1,81 @@
+﻿龍族桌寵 1.0.86 小檔更新（Windows 功能內容；Android 功能內容＋新 APK 1.0.86 手機版裝備強化）
+※ 1.0.85 還沒裝過就直接更新到 1.0.86，1.0.85 的內容（下面附原說明）都包含在內。
+
+零、手機版「裝備強化」（使用者 2026-12-06 要求「做手機版」）
+- 「功能」多一個分頁「裝備強化」（ui/mobile-forge.js）：身上 8 格、背包（可勾只列裝備）、掛機自動合成、紀錄；每 2.5 秒讀一次。
+  點一件從下面拉出面板：遊戲能力卡片（可收起）、強化／提升稀有度（含「掛機時優先升級這件」）、洗鍊／重擲品質、升階。
+- 掛機自動合成：三檔＋優先升級指定裝備，勾了、改了就自動記住（host.settings → Prefs → 遊戲），跟電腦版同一套設定。
+- 遊戲端：android game-hook 搬進電腦版整段 FORGE（__rajaPetForge）和 autoTick 的合成段；game-start 模組接點加 10 個強化用接點、patch-finders 加 forgeErr；
+  mobile-game 新增 forge.get／run／stop。
+- APK 要換：Kotlin GameService 允許 forge.get／run／stop、Prefs 放行 fusePriority，versionCode 8、versionName 1.0.86。舊 APK 只更新小檔看不到／用不了。
+- 格子圖示共用一份遊戲樣式（adoptedStyleSheets），不會每格複製 2MB 樣式。
+
+測試（手機版，模擬器 412 寬，除錯版 APK 1.0.86，測試帳號 渾沌之體 Lv.32 已登入）
+- 讀到真資料：身上 4 件、背包 69／120 格、裝備 41 件，圖示正常；「目前可合：普通 24、稀有 4、高級 10・沒進合成 5 件」。沒有橫向捲動。
+- 點背包「堅硬・輕皮甲」：面板拉出，卡片、強化成功率／材料、提升稀有度、洗鍊範圍、升階都讀得到。
+- 改第三檔件數 5→6：顯示「已自動記住」，host.status 讀回 count 6；再改回 5，已還原。
+- 瀏覽器假資料（375 寬）：優先升級按鈕送 {enabled:true, bag:true, slot, sig, name, target:3}、「優」標記移過去；強化送出的參數正確。
+- 沒實際按強化／提升稀有度／洗鍊（會花角色材料）。
+
+一、自動合成整個搬到「裝備強化」視窗（使用者 2026-12-06 要求；勾了、改了就自動記住）
+- 「補給、合成與配點」拿掉自動合成那一區（只留一行說明搬去哪），儲存時不再送 fuse／fusePriority；companion saveAuto 沒送就沿用舊值。
+- 裝備強化視窗右邊多「掛機自動合成」：三個檔次（勾選＋件數 5～96）、優先升級指定裝備（勾選＋目標稀有度）、目前可合件數、沒進合成的裝備清單（可搜尋）。
+  任何勾選、件數、目標一改就送 forge fuseSet（companion saveFuse：只改 settings.auto.fuse／fusePriority 再存檔、通知遊戲視窗），標題旁顯示「已自動記住」。
+- 優先升級哪一件：在左邊裝備欄／物品欄點一件，在「提升稀有度」那格按「掛機時優先升級這件」（同時打勾、自動記住；目標比現在低就改成史詩）。
+  那件的格子標「優」。背包裡的也可以：存 bag／slot／sig（物品內容）／name，背包整理換格子時 game-hook locate() 用同一種物品＋原本非 0 詞綴找回；
+  找不到就不做，視窗提示重新指定。
+- forge get 回傳多 fuse：{ fuse, fusePriority, fusable, fuseSkipped, priority（遊戲找到的那件與材料／成功率）, fuseOk }。
+- 先前做的「補給、合成與配點」選物品視窗已拿掉（auto 通道的 forgeGet／items 也拿掉）；item-grid 的 showItemCard 留著沒用到。
+- forge.html、auto.html 的安全設定允許 data: 圖片和字型（1.0.85 的裝備強化視窗在桌寵裡可能看不到部分圖示）。
+
+測試（1.0.86）
+- 用真遊戲抓的格子／卡片做假資料，瀏覽器開 forge.html：讀到的設定正確填入、身上武器標「優」；勾／改件數馬上送 fuseSet（件數 3 自動改成 5）；
+  點背包裝備按「掛機時優先升級這件」→ 送 {bag:true, slot:6, sig, name, enabled:true, target:3}、標「優」移到那格、按鈕變成「已經是…那件」。
+- auto.html：沒有錯誤，儲存只送 supply／mail／revive／repair／guild／worldBoss／alloc。
+- verify-content：content/1.0.86 121 檔、android/content/1.0.86 18 檔正確，60 個 JS 語法正確；tools/test-*.cjs 14 個 node 測試全過。
+- 實機（桌寵重開到 1.0.86，渾沌）：裝備強化視窗讀到合成設定、可合件數、「優」標記與圖示；沒在真帳號上改設定。
+
+還沒實測（1.0.86）
+- 沒在 Electron 裡開真的視窗、沒讓桌寵真的拿材料去升背包那件（要更新、重開桌寵）。
+
+本次只放小檔（content 1.0.86、android/content 1.0.86），1.0.85 已移到資源回收筒；沒有 EXE；正式 APK 已打包：raja-pet-1.0.86.apk（versionCode 8，7,382,305 bytes，SHA-256 453fbff4…，簽章 259d68fa…），
+android/app.json 與 index.html 已改指向它，1.0.78 APK 已移到資源回收筒；正式版沒在模擬器重裝測（測的是同內容的除錯版）；尚未 commit／push。
+==================== 以下為 1.0.85 原說明 ====================
+龍族桌寵 1.0.85 小檔更新（Windows 功能內容；Android 只同步版號，APK 不變，仍為 1.0.78）
+
+一、掛機設置補齊遊戲新選項（ui/idle.html、game-hook prefs、companion PREF_KEYS）
+- 新增：自動普攻怪物（autoBasic）、法術冷卻時上前補刀（spellMelee，法師／祭司且開自動普攻才顯示）、優先打王（bossPriority）。
+- 撿裝備：新版遊戲改成「自動拾取」多選（lootFilter.pickupMask：普通／稀有／高級／傳說／史詩／獨特＋另外撿 ★ 裝、另外撿首領飾品）；
+  舊版遊戲（沒有新欄位）照舊顯示三選一。
+- 藥水撿取上限（lootFilter.potionCap，0＝不限）。
+- 背包快滿時自動賣出：顏色多了傳說、史詩（sellExtra），另有 含一般飾品、含披風翅膀（sellRarity 8／16）、含珍品裝備（sellExtra 4）、
+  賣出一般晨鐘回鴉（sellTrinkets）、保護首領飾品免賣（lootFilter.keepBossRelics）。
+- 遊戲沒有的欄位回 null，視窗自動藏起那一列。
+
+二、自動領取信件（ui/auto.html「補給、合成與配點」，settings.auto.mail {enabled, del}）
+- 有新信（serviceAttention.mail）或每 10 分鐘讀一次信箱；沒附件的信讀過，有附件的領取，勾「領取後刪除」就把已領／已讀的刪掉。
+- 封包跟遊戲「系統信箱」一樣：mailbox{claim:id}、mailbox{remove:id}。
+- 在房間裡領附件，遊戲規定要先離房：用遊戲自己的流程（game-patch 新接點 mailLeave＝遊戲 tN：leaveRoom{mailbox} → 領 → 回原本那張圖）。
+  組隊中為了不跑到別間房，只在主城時領附件。
+
+三、裝備強化視窗改成跟遊戲物品欄＋裝備欄一樣（ui/forge.html／forge.js／forge-items.js）
+- 左邊：裝備欄（左右各 4 格＋中間立繪）、物品欄（遊戲自己的格子圖示，滑鼠移上去是遊戲的裝備卡片）；暗掉的不是裝備。
+- 背包裡的裝備也能點（封包 equipped:false、from＝背包格；強化損壞修好後留在背包；提升稀有度的材料排除主件自己）。
+- 右邊：選中那件的詞綴（實際數值＋可洗範圍＋品質）和強化／提升稀有度／洗鍊／重擲品質／升階。
+
+測試
+- game-patch 接點對目前遊戲檔（boot-DfiIHzc7／session-DL0KjhsH）全部找得到（mailLeave 也是；gearSlotsOf 本來就找不到、選用）。
+- 線上（劍士「渾沌之影」，把 1.0.85 FORGE 段落注入正在跑的 1.0.84 桌寵）：裝備欄 8 格、背包 240 格（85 格有東西、34 件裝備）正確；
+  選背包第 0 格「強力・匕首」讀到強化成功率、詞綴數值。
+- 線上把 bossPriority、pickupMask、potionCap、sellExtra 用遊戲 upkeepSet 改過再改回：遊戲設定與 idle:upkeep 存檔都跟著變，已還原。
+- 三個角色信箱都是空的，讀信箱（mailbox）回應正常；「領附件／刪信」沒有信可以實測。
+- 視窗：用真遊戲抓下來的格子 HTML／樣式做假資料，在瀏覽器開 forge.html、idle.html：圖示、立繪、選背包裝備、送出參數（bag:true, slot）正確；
+  掛機設置各按鈕送出的位元值正確（pickupMask 191／190、sellExtra 1／5、sellRarity 3／11、potionCap 300、bossPriority false）。
+- verify-content：content/1.0.85 121 檔、android/content/1.0.85 17 檔大小／雜湊正確，59 個 JS 語法正確。
+- tools/test-*.cjs 14 個 node 測試全過（test-combos-ui.cjs 要 Electron，沒跑）。
+
+還沒實測
+- 有附件的信真的領取、離房後回原圖、刪信（目前沒有信）。
+- 沒在 Electron 裡開真的三個視窗（要更新到 1.0.85、重開桌寵）；沒在桌寵裡實際按背包裝備強化。
+
+本次只放小檔（content 1.0.85、android/content 1.0.85），1.0.84 已移到資源回收筒；沒有 EXE／APK；尚未 commit／push。

@@ -27,7 +27,11 @@
       .switch:disabled { opacity: 0.4; cursor: default; }
       input[type="range"] { flex: 1; min-width: 140px; accent-color: #c9973f; }
       select { padding: 3px 6px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: inherit; max-width: 100%; }
-      .checks { display: flex; gap: 6px; width: 100%; }
+      .checks { display: flex; gap: 6px; width: 100%; flex-wrap: wrap; }
+      .checks + .checks { margin-top: 6px; }
+      #sellMore { width: 100%; margin-top: 6px; }
+      .subrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+      .subrow .name { flex: 1; font-weight: normal; }
       .checks button { flex: 1; padding: 5px 0; border: 1px solid #3a2f20; border-radius: 8px; background: #17130e; color: #98a2b6; font: 13px "Microsoft JhengHei", sans-serif; cursor: pointer; }
       .checks button[aria-pressed="true"] { background: #3a2c14; color: #f2bb4f; border-color: #8a6a2a; font-weight: bold; }
       .skill { margin-top: 8px; padding: 8px; border-radius: 8px; background: #0d0b08; border: 1px solid #2a2218; }
@@ -107,6 +111,12 @@
       <div class="item" id="nativeTargetsRow" hidden><span class="name">指定打怪（遊戲原生）</span><select id="nativeTargetMap" aria-label="原生指定怪物地圖"></select><div id="nativeTargetList"></div><button type="button" id="nativeTargetClear" class="small">取消這張地圖的指定</button><div class="hint" id="nativeTargetMessage">可選多種怪物，勾選立即套用並依地圖保存。與遊戲「掛機自動化」共用同一份設定。</div></div>
       <div class="item"><span class="name">原地自動戰鬥</span><button type="button" class="switch" role="switch" id="hold"></button>
         <div class="hint">自動戰鬥時站在原地不走動：只打武器、魔法打得到的怪，不追怪、不走去撿東西。自己點地面或搖桿移動不受影響。</div></div>
+      <div class="item" id="autoBasicRow" hidden><span class="name">自動普攻怪物</span><button type="button" class="switch" role="switch" id="autoBasic"></button>
+        <div class="hint">武器打得到就普攻。祭司、法師可以一邊移動或詠唱一邊出手。</div></div>
+      <div class="item" id="spellMeleeRow" hidden><span class="name">法術冷卻時上前補刀</span><button type="button" class="switch" role="switch" id="spellMelee"></button>
+        <div class="hint">自動戰鬥時，快捷列的攻擊法術都在冷卻就走向怪普攻，法術好了再放；生命低於一半時不上前。關掉＝留在施法距離等冷卻。</div></div>
+      <div class="item" id="bossPriorityRow" hidden><span class="name">優先打王</span><button type="button" class="switch" role="switch" id="bossPriority"></button>
+        <div class="hint">在練功地圖開啟自動戰鬥後，會優先追打活著的首領，場上沒有可打的首領時照常刷怪。手動鎖定、原地戰鬥與跟隨範圍仍照原設定。</div></div>
       <div class="item"><span class="name">支援對象</span><span class="seg" id="allySupport"></span>
         <div class="hint" id="allySupportHint">自動戰鬥時，快捷欄的治療、保護和增益要支援誰。自己：只有自己；隊伍：自己和隊友；附近本國：再加上射程內沒組隊的本國玩家（開 PK 或交戰中的不補）。回溯聖言會先救同隊，再救同國玩家。補助隊伍以外的人不算熟練、不給經驗。選哪種都仍可手動指定目標。</div></div>
       <div class="item newOpt"><span class="name">施法風格</span><span class="seg" id="castStyle"></span>
@@ -118,13 +128,26 @@
         <div class="hint">離隊友超過幾格就走回去。不追怪：跟隨時只打打得到的怪、不追過去。</div></div>
       <div class="item"><span class="name">自動修理</span><button type="button" class="switch" role="switch" id="repair"></button>
         <div class="hint">身上裝備耐久低於 20% 時，照一般修理費自動全修；壞掉卸下的裝備也會修好並穿回去；掛機修理不會降低耐久上限。</div></div>
-      <div class="item"><span class="name">撿裝備</span><span class="seg" id="pickupMin"></span>
+      <div class="item" id="pickupMinRow"><span class="name">撿裝備</span><span class="seg" id="pickupMin"></span>
         <div class="hint">掛機時撿哪些裝備。★、獨特、符合追蹤詞綴、比身上好又穿得上的一律會撿；藥水、材料等道具與金幣照撿。沒撿的留在地上，一分鐘後消失。</div></div>
+      <div class="item" id="pickupMaskRow" hidden><span class="name">自動拾取</span>
+        <div class="checks" id="pickupMask"></div>
+        <div class="checks" id="pickupMaskExtra"></div>
+        <div class="hint" id="pickupMaskHint">勾要撿的裝備種類（全不勾＝不撿裝備）。另外撿 ★ 裝：任何種類只要帶 ★ 都撿，只勾這項時無星裝備一律略過。另外撿首領飾品：龍魂使之戒、食人魔力量鐵手套，任何品質都優先撿取。金幣、材料和藥水另計。</div></div>
+      <div class="item" id="potionCapRow" hidden><span class="name">藥水撿取上限</span>
+        <input type="number" id="potionCap" min="0" max="9999" step="1" style="width:90px" aria-label="藥水撿取上限" />
+        <div class="hint">身上藥水到這個數量就不再撿；0＝不限。</div></div>
       <div class="item"><span class="name">停止角色升級</span><button type="button" class="switch" role="switch" id="expLock"></button>
         <div class="hint">打怪不加角色經驗，熟練照常加。角色比怪高越多，熟練漲得越慢；想先把熟練練上去可以開著。</div></div>
       <div class="item"><span class="name">背包快滿時自動賣裝</span><button type="button" class="switch" role="switch" id="sell"></button>
         <div class="hint">背包剩 20 格以下時，賣掉下面勾選稀有度的裝備（鎖定、★、追蹤詞綴、裝備組、強化或升階過、壞掉的不賣）。</div>
-        <div class="checks" id="sellRarity"></div></div>
+        <div class="checks" id="sellRarity"></div>
+        <div id="sellMore" hidden>
+          <div class="checks" id="sellExtra"></div>
+          <div class="subrow"><span class="name">賣出一般晨鐘、回鴉</span><button type="button" class="switch" role="switch" id="sellTrinkets"></button></div>
+          <div class="subrow"><span class="name">保護首領飾品免賣</span><button type="button" class="switch" role="switch" id="keepBossRelics"></button></div>
+          <div class="hint">勾選顏色中的 ★、滿值也會賣出。獨特裝另需勾「傳說」；晨鐘、回鴉看上面的開關。鎖定、追蹤詞綴、裝備組、強化、升階與損壞裝備會保留。</div>
+        </div></div>
 
       <div id="comboSection">
         <h2 style="margin-top:12px">連技設定</h2>

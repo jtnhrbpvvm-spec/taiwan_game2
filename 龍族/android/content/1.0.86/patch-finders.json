@@ -567,6 +567,13 @@
   },
   {
     "keys": [
+      "forgeErr"
+    ],
+    "re": "return\\{error:([\\w$]+)\\(e instanceof [\\w$]+\\?e\\.code:`UNKNOWN`\\)\\}",
+    "optional": true
+  },
+  {
+    "keys": [
       "moduleBridge"
     ],
     "re": "from\"(\\./session-[\\w-]+\\.js)\"",

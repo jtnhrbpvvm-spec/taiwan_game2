@@ -197,6 +197,8 @@ const FINDERS = [
   { keys: ["forgeRerollStones", "forgeRerollGold"], optional: true, re: new RegExp(`(${N})=e=>Math\\.min\\(5,1\\+Math\\.max\\(0,e\\)\\),${N}=\\[[\\de,]+\\],(${N})=e=>`) },
   // 錯誤代碼 → 遊戲的中文訊息（ENHANCE_NO_SEAL → 印記不夠…）
   { keys: ["forgeErr"], optional: true, re: new RegExp(`return\\{error:(${N})\\(e instanceof ${N}\\?e\\.code:\`UNKNOWN\`\\)\\}`) },
+  // 信箱領附件：遊戲自己的流程（先 leaveRoom{mailbox} 離房、做完 callback 再回原本那張圖）；遊戲在房間裡領附件一定要走這個
+  { keys: ["mailLeave"], optional: true, re: new RegExp(`async function (${N})\\(e\\)\\{let t=${N}\\(\\)\\.roomMeta;if\\(!t\\)throw Error\\(\`請先進入遊戲。\`\\);let n=await ${N}\\.request\\(\\{op:\`leaveRoom\`,mailbox:!0\\}\\)`) },
   { keys: ["expProgress"], re: new RegExp(`function (${N})\\(e,t\\)\\{let n=${N}\\(e\\);return\\{current:Math\\.max\\(0,t-n\\.expMin\\),needed:n\\.expMax-n\\.expMin\\+1\\}\\}`) },
 ];
 

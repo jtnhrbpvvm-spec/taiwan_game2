@@ -189,7 +189,11 @@ function cleanAuto(a) {
     },
     fuse: [0, 1, 2].map((i) => ({ enabled: !!a?.fuse?.[i]?.enabled, count: num(a?.fuse?.[i]?.count ?? 5, 5, 96) })),
     // 使用者 2026-12-06：自動合成時優先把指定的身上裝備（裝備格 slot）提升稀有度到 target（1 稀有 2 高級 3 史詩）
-    fusePriority: { enabled: !!a?.fusePriority?.enabled, slot: num(a?.fusePriority?.slot, 0, 20), target: num(a?.fusePriority?.target ?? 3, 1, 3) || 3 },
+    // 1.0.86 起可以選背包裡的裝備（bag＝true、slot＝背包格）；sig＝選的時候那件的內容，背包整理換了格子時用來找回同一件
+    fusePriority: { enabled: !!a?.fusePriority?.enabled, bag: !!a?.fusePriority?.bag, slot: num(a?.fusePriority?.slot, 0, a?.fusePriority?.bag ? 999 : 20),
+      target: num(a?.fusePriority?.target ?? 3, 1, 3) || 3,
+      sig: typeof a?.fusePriority?.sig === "string" ? a.fusePriority.sig.slice(0, 300) : "", name: typeof a?.fusePriority?.name === "string" ? a.fusePriority.name.slice(0, 80) : "" },
+    mail: { enabled: !!a?.mail?.enabled, del: a?.mail?.del !== false },
     revive: { enabled: !!a?.revive?.enabled, supply: a?.revive?.supply !== false, spot: a?.revive?.spot !== false, rest: a?.revive?.rest !== false, wait: a?.revive?.wait === true },
     repair: { enabled: a?.repair?.enabled !== false },
     guild: { checkin: a?.guild?.checkin !== false },
@@ -527,6 +531,7 @@ function autoStatus() {
     fuseSkipped: a?.fuseSkipped ?? null,
     equipGear: a?.equipGear ?? null,
     fusePriority: a?.fusePriority ?? null,
+    mailState: a?.mailState ?? "",
     guild: a?.guild ?? null,
     worldBoss: a?.worldBoss || "",
     supplyOk: !!a?.supplyOk,
@@ -596,7 +601,7 @@ function saveAuto(a) {
   const keep = settings.auto.alloc;
   // 設定視窗只送補給／合成／復活／配點；販售規則（物品欄視窗管）、生活技能（生活技能視窗管）要沿用，
   // 不然每按一次「儲存」就被清空（使用者 2026-11-24：自動販售清單一直消失）
-  settings.auto = cleanAuto({ ...a, fusePriority: a?.fusePriority ?? settings.auto.fusePriority, supply: { huntRoom: settings.auto.supply.huntRoom, huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
+  settings.auto = cleanAuto({ ...a, fuse: a?.fuse ?? settings.auto.fuse, fusePriority: a?.fusePriority ?? settings.auto.fusePriority, mail: a?.mail ?? settings.auto.mail, supply: { huntRoom: settings.auto.supply.huntRoom, huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
   if (a?.alloc?.target === null && keep.target) { settings.auto.alloc.target = keep.target; endTarget("canceled"); } // 設定視窗按了「取消目標」
   else settings.auto.alloc.target = keep.target;
   settings.auto.alloc.history = keep.history;
@@ -650,7 +655,7 @@ let forgeWin;
 function openForge() {
   if (forgeWin && !forgeWin.isDestroyed()) return forgeWin.focus();
   forgeWin = new BrowserWindow({
-    width: 820, height: 860, title: `裝備強化・${accountLabel()}`, autoHideMenuBar: true,
+    width: 1120, height: 900, title: `裝備強化・${accountLabel()}`, autoHideMenuBar: true,
     icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "settings-preload.js"), additionalArguments: ["--raja-settings=forge"] },
   });
@@ -660,13 +665,26 @@ function openForge() {
 const forgeGame = (js, fallback) => !game.win || game.win.isDestroyed() || game.loading
   ? Promise.resolve(fallback)
   : game.win.webContents.executeJavaScript(`window.__rajaPetForge ? ${js} : ${JSON.stringify(fallback)}`).catch(() => fallback);
-async function forgeInfo() {
-  const r = await forgeGame("window.__rajaPetForge.get()", { ok: false, gear: [], log: [] });
-  return { ...r, name: game.state?.character?.name || "", status: game.state?.status || "connecting" };
+async function forgeInfo(sel) {
+  const pick = sel && typeof sel === "object" && Number.isInteger(sel.slot) ? { bag: !!sel.bag, slot: sel.slot } : null;
+  const r = await forgeGame(`window.__rajaPetForge.get(${JSON.stringify(pick)})`, { ok: false, gear: [], equip: [], bagCells: [], log: [] });
+  const a = game.state?.auto;
+  // 自動合成（使用者 2026-12-06：整個從「補給、合成與配點」搬到裝備強化視窗）
+  const fuse = { fuse: settings.auto.fuse, fusePriority: settings.auto.fusePriority, fusable: a?.fusable ?? null, fuseSkipped: a?.fuseSkipped ?? null, priority: a?.fusePriority ?? null, fuseOk: !!a?.fuseOk };
+  return { ...r, fuse, name: game.state?.character?.name || "", status: game.state?.status || "connecting" };
+}
+function saveFuse(x) {
+  const keep = settings.auto.alloc;
+  settings.auto = cleanAuto({ ...settings.auto, fuse: x?.fuse ?? settings.auto.fuse, fusePriority: x?.fusePriority ?? settings.auto.fusePriority });
+  settings.auto.alloc.target = keep.target;
+  settings.auto.alloc.history = keep.history;
+  saveSettings();
+  sendAuto();
+  return { ok: true };
 }
 async function forgeRun(job) {
   const r = await forgeGame(`window.__rajaPetForge.run(${JSON.stringify(job && typeof job === "object" ? job : {})})`, { error: "遊戲還沒載入" });
-  return { ...(r || {}), info: await forgeInfo() };
+  return { ...(r || {}), info: await forgeInfo(job) };
 }
 // ── 生活技能（ui/life.html：選技能、配方或「最高等級」，材料不夠要不要買、要不要先用原料做中間材料） ──
 let lifeWin;
@@ -827,7 +845,8 @@ function openIdleSettings() {
 }
 const PREF_KEYS = new Set(["graphics", "effects", "soundOn", "soundVolume", "musicOn", "musicVolume", "shake", "potionAt", "hpItem", "mpItem",
   "targetMonsters", "hold", "allySupport", "repair", "expLock", "sell", "pickupMin", "sellRarity", "rule", "allRulesOff", "allyTarget",
-  "castStyle", "follow", "followRange", "followStay", "skillSetSave", "skillSetDelete", "skillSetApply", "quickSlot", "combos"]);
+  "castStyle", "follow", "followRange", "followStay", "autoBasic", "spellMelee", "bossPriority", "pickupMask", "potionCap", "keepBossRelics",
+  "sellExtra", "sellTrinkets", "skillSetSave", "skillSetDelete", "skillSetApply", "quickSlot", "combos"]);
 function inGame(code) {
   if (!game.win || game.win.isDestroyed() || game.loading) return Promise.resolve({ ready: false });
   return game.win.webContents.executeJavaScript(`window.__rajaPetPrefs ? ${code} : { ready: false }`).catch(() => ({ ready: false }));
@@ -1590,7 +1609,8 @@ function buildMenu() {
       if(kind==="auto") return method==="get"?autoStatus():method==="set"?saveAuto(args[0]):null;
       if(kind==="life") return method==="get"?lifeInfo():method==="set"?saveLife(args[0]):method==="save"?saveLife(args[0],true):method==="buyTool"?buyLifeTool(args[0]):null;
       if(kind==="dismantle") return method==="get"?dismantleInfo():method==="set"?saveDismantle(args[0]):method==="run"?runDismantle(args[0]):null;
-      if(kind==="forge") return method==="get"?forgeInfo():method==="run"?forgeRun(args[0]):method==="stop"?forgeGame("window.__rajaPetForge.stop()",{ok:false}):null;
+      // items＝遊戲圖示格子、卡片、立繪、樣式（跟物品欄視窗同一套，見 ui/item-grid.js）
+      if(kind==="forge") return method==="get"?forgeInfo(args[0]):method==="run"?forgeRun(args[0]):method==="stop"?forgeGame("window.__rajaPetForge.stop()",{ok:false}):method==="items"?this.itemsCall(...args):method==="fuseSet"?saveFuse(args[0]):null;
       if(kind==="idle") {
         if(method==="get")return inGame("window.__rajaPetPrefs.get()");
         if(method==="set"&&PREF_KEYS.has(args[0]))return inGame(`window.__rajaPetPrefs.set(${JSON.stringify(args[0])},${JSON.stringify(args[1]??null)})`);

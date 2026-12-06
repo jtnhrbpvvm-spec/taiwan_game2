@@ -3,7 +3,7 @@
 // 只有真正的設定視窗能切換目標；每次讀寫都綁定帳號與修訂號。
 module.exports = function settingsRouter({ pets, owner }) {
   const views = new WeakMap(), supportCache = new WeakMap();
-  const methods = { auto: ["get", "set"], idle: ["get", "set", "share"], life: ["get", "set", "save", "buyTool"], dismantle: ["get", "set", "run"], forge: ["get", "run", "stop"] };
+  const methods = { auto: ["get", "set"], idle: ["get", "set", "share"], life: ["get", "set", "save", "buyTool"], dismantle: ["get", "set", "run"], forge: ["get", "run", "stop", "items", "fuseSet"] };
   function view(sender) {
     const source = owner({ sender });
     const kind = source?.settingsKind(sender);

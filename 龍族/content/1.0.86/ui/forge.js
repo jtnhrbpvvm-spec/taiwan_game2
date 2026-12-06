@@ -1,0 +1,263 @@
+"use strict";
+// 裝備強化視窗（使用者 2026-12-06）：身上的裝備，強化、提升稀有度全自動；洗鍊、重擲品質、升階按一次做一次。
+// 資料從桌寵的遊戲視窗來（game-hook.js 的 __rajaPetForge：遊戲自己算的成功率、材料），按鈕送跟遊戲裝備頁一樣的封包。
+const $ = (id) => document.getElementById(id);
+const api = window.forgeApi;
+const RAR = ["普通", "稀有", "高級", "史詩"];
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const money = (n) => (n >= 1e4 ? `${Math.floor(n / 1e4).toLocaleString()} 萬` : Number(n || 0).toLocaleString());
+let info = null, pick = null, filledFor = ""; // pick＝{ bag, slot }：身上（bag false）或背包那一格
+const EQUIP_SHORT = ["武器", "盾牌", "頭盔", "鎧甲", "項鍊", "鞋子", "飾品", "飾品"]; // 跟遊戲背包的空格一樣
+// 選中那件的完整資料（遊戲那邊照 pick 算好送回來）；格子換了東西就當沒選
+const gearAt = () => { const p = info?.pick; return p && pick && p.bag === pick.bag && p.slot === pick.slot ? p : null; };
+// 跟遊戲卡片一樣顯示實際數值，後面附可洗區間與品質；舊資料（沒有 text）退回只顯示品質
+const affText = (a) => `${a.greater ? "★ " : ""}${a.text
+  ? `${a.text}${a.fixed ? "（固定）" : a.range ? `（${a.range}・品質 ${a.q}%）` : `（品質 ${a.q}%）`}`
+  : `${a.name} ${a.fixed ? "（固定）" : `品質 ${a.q}%`}`}`;
+
+// ── 裝備欄＋物品欄（遊戲自己的格子圖示、滑鼠移上去是遊戲的裝備卡片） ──
+const choose = (bag, r) => { const c = (bag ? info?.bagCells : info?.equip)?.[Number(r.key.slice(1))]; if (!c?.gear) return; pick = { bag, slot: c.slot }; filledFor = ""; refresh(); };
+const grids = {
+  left: createItemGrid($("eq-left"), { col: true, where: "equip", onClick: (r) => choose(false, r) }),
+  right: createItemGrid($("eq-right"), { col: true, where: "equip", onClick: (r) => choose(false, r) }),
+  bag: createItemGrid($("bag-grid"), { where: "bag", onClick: (r) => choose(true, r) }),
+};
+const figureRoot = $("figure").attachShadow({ mode: "open" });
+let figureSig = null, figureAt = 0;
+async function renderFigure() {
+  const sig = JSON.stringify((info?.equip || []).map((c) => c.sig || ""));
+  if (sig === figureSig || Date.now() - figureAt < 5000) return;
+  figureAt = Date.now();
+  try {
+    const r = await window.invApi.figure();
+    if (r?.html === undefined) return;
+    figureSig = sig;
+    figureRoot.innerHTML = `<style>span{display:block}:host>span{display:flex;justify-content:center;align-items:flex-end;height:100%;filter:drop-shadow(0 6px 6px #0009)}img{height:100%;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}[data-hero-figure=portrait]>span{border-radius:50%;overflow:hidden;background:#0009}</style>${r.html || ""}`;
+  } catch {}
+}
+// 優先升級的那件在哪一格（遊戲回報找到的位置；還沒回報就用設定存的）
+function priorityAt() {
+  const p = info?.fuse?.priority;
+  if (p && fp && p.bag === fp.bag && p.sig === fp.sig) return { bag: p.bag, slot: p.slot };
+  return fp && (fp.sig || !fp.bag) ? { bag: fp.bag, slot: fp.slot } : null;
+}
+function cellRow(c, bag, label) {
+  const on = !!pick && pick.bag === bag && pick.slot === c.slot;
+  if (!c.sig) return { key: `${bag ? "b" : "e"}${c.slot}`, label };
+  const pr = priorityAt(), isPri = !!pr && pr.bag === bag && pr.slot === c.slot;
+  return { key: `${bag ? "b" : "e"}${c.slot}`, sig: c.sig, name: `${c.enhance ? `+${c.enhance} ` : ""}${c.name}`, n: 1, tip: c.name,
+    focus: on, sel: on, dim: !c.gear, mark: c.damaged ? "壞" : isPri ? "優" : "" };
+}
+
+// ── 掛機自動合成（使用者 2026-12-06：從「補給、合成與配點」整個搬過來；勾了、改了就自動記住） ──
+let fp = null, fuseFilled = false, fuseSaving = Promise.resolve(), savedTimer = 0;
+function fillFuse() {
+  const f = info?.fuse;
+  if (!f) return;
+  if (!fuseFilled) {
+    fuseFilled = true;
+    (f.fuse || []).forEach((x, i) => { $(`f${i}-on`).checked = !!x.enabled; $(`f${i}-n`).value = x.count; });
+    $("fp-on").checked = !!f.fusePriority?.enabled;
+    $("fp-target").value = String(f.fusePriority?.target || 3);
+    fp = f.fusePriority ? { ...f.fusePriority } : null;
+  }
+  const p = f.priority, found = p && fp && p.bag === fp.bag && p.sig === fp.sig;
+  const name = found ? p.name : fp?.name;
+  $("fp-name").textContent = fp && (fp.name || !fp.bag) ? `${fp.bag ? "背包" : `身上・${EQUIP_SHORT[fp.slot] || ""}`}${name ? `：${name}` : ""}${found ? `（${RAR[p.rarity] || ""}）` : ""}` : "（還沒指定）";
+  $("fp-name").className = found ? `r${p.rarity}` : "";
+  $("fp-info").textContent = found ? `　目前可用材料 ${p.have}／${p.need} 件，成功率 ${p.rate}%。` : fp?.bag && fp.sig && info?.ok && !(info.bagCells || []).some((c) => c.sig === fp.sig) ? "　背包裡找不到指定的那件（賣掉、合成掉或拿去當材料了），請重新指定。" : "";
+  const parts = [];
+  if (info?.ok && !f.fuseOk) parts.push("這一版遊戲找不到合成要用的函式，自動合成停用。");
+  if (f.fusable) parts.push(`目前可合：普通 ${f.fusable[0]} 件、稀有 ${f.fusable[1]} 件、高級 ${f.fusable[2]} 件`);
+  $("af-state").textContent = parts.join("　");
+  showFuseSkip(f.fuseSkipped);
+}
+function saveFuse() {
+  const fuse = [0, 1, 2].map((i) => ({ enabled: $(`f${i}-on`).checked, count: Math.min(96, Math.max(5, Number($(`f${i}-n`).value) || 5)) }));
+  const fusePriority = { enabled: $("fp-on").checked, bag: !!fp?.bag, slot: fp?.slot ?? 0, sig: fp?.sig || "", name: fp?.name || "", target: Number($("fp-target").value) || 3 };
+  fuseSaving = fuseSaving.then(async () => {
+    const r = await api.fuseSet({ fuse, fusePriority }).catch(() => null);
+    if (r?.stale || r?.error) { $("af-saved").textContent = ""; return; }
+    if (info?.fuse) { info.fuse.fuse = fuse; info.fuse.fusePriority = fusePriority; }
+    $("af-saved").textContent = "已自動記住";
+    clearTimeout(savedTimer); savedTimer = setTimeout(() => ($("af-saved").textContent = ""), 1500);
+  });
+}
+for (const i of [0, 1, 2]) {
+  $(`f${i}-on`).addEventListener("change", saveFuse);
+  $(`f${i}-n`).addEventListener("change", () => { $(`f${i}-n`).value = Math.min(96, Math.max(5, Number($(`f${i}-n`).value) || 5)); saveFuse(); });
+}
+$("fp-on").addEventListener("change", saveFuse);
+$("fp-target").addEventListener("change", saveFuse);
+// 背包裡沒進自動合成的裝備（名稱含前綴）和原因，可搜尋
+let fuseSkipRows = [];
+function renderFuseSkip() {
+  const q = $("fuse-skip-q").value.trim();
+  const rows = fuseSkipRows.filter((r) => !q || r.name.includes(q) || r.why.includes(q));
+  $("fuse-skip-list").replaceChildren(...rows.map((r) => el("div", { textContent: `${r.name}${r.rarity ? `（${r.rarity}）` : ""}${r.n > 1 ? ` ×${r.n}` : ""}：${r.why}` })));
+  if (!rows.length) $("fuse-skip-list").textContent = q ? "沒有符合的" : "沒有";
+}
+function showFuseSkip(list) {
+  const box = $("fuse-skip");
+  box.hidden = !list;
+  if (!list) return;
+  const key = JSON.stringify(list);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  fuseSkipRows = list;
+  const sum = (f) => fuseSkipRows.filter(f).reduce((a, r) => a + r.n, 0);
+  box.querySelector("summary").textContent = `沒進合成的裝備 ${sum((r) => !r.mainOnly)} 件、只能當主件 ${sum((r) => r.mainOnly)} 件（點開看原因）`;
+  renderFuseSkip();
+}
+$("fuse-skip-q").addEventListener("input", renderFuseSkip);
+function renderGear() {
+  const eq = info?.equip || [], bag = info?.bagCells || [];
+  // 沒選或選的那格不是裝備了：改選遊戲回來的那件（預設身上第一件）
+  if (info?.pick && !gearAt()) pick = { bag: info.pick.bag, slot: info.pick.slot };
+  grids.left.render(null, [0, 1, 2, 3].map((i) => cellRow(eq[i] || { slot: i }, false, EQUIP_SHORT[i])));
+  grids.right.render(null, [4, 5, 6, 7].map((i) => cellRow(eq[i] || { slot: i }, false, EQUIP_SHORT[i])));
+  grids.bag.render(null, bag.map((c) => cellRow(c, true, "")));
+  $("bag-count").textContent = bag.length ? `${bag.filter((c) => c.sig).length}／${bag.length} 格` : "";
+  $("hero-name").textContent = info?.name || "";
+  renderFigure();
+  const none = !info?.pick;
+  $("none").hidden = !none;
+  $("none-text").textContent = info?.ok === false ? "還沒連上遊戲（角色進遊戲後才會列出）" : "身上和背包都沒有可以點的裝備";
+  renderHave();
+}
+function renderHave() {
+  const h = info?.have;
+  $("have").textContent = h ? `金幣 ${money(info.gold)}・藍色印記（武器）${h.sealWeapon}・紅色印記（其他）${h.sealOther}・守護捲軸 ${h.guard}・纏絲瑪瑙 ${h.agate}・封印之石的破片 ${h.stone}` : "";
+}
+
+function renderPanel() {
+  const g = gearAt();
+  $("panel").hidden = !g;
+  if (!g) return;
+  $("p-title").textContent = `${g.bag ? "背包" : "身上"}${g.part ? `・${g.part}` : ""}：${g.enhance ? `+${g.enhance} ` : ""}${g.name}`;
+  $("p-title").className = `r${g.rarity}`;
+  $("p-sub").textContent = `${RAR[g.rarity]}・G${g.grade}${g.damaged ? "・損壞" : ""}${g.locked ? "・鎖定" : ""}${g.rerolls ? `・洗過 ${g.rerolls} 次` : ""}`;
+  const affKey = JSON.stringify(g.affixes);
+  if ($("pick-aff").dataset.key !== affKey) {
+    $("pick-aff").dataset.key = affKey;
+    $("pick-aff").replaceChildren(...g.affixes.map((a) => el("div", { className: `aff${a.greater ? " star" : ""}`, textContent: affText(a) })));
+  }
+  $("en-repair-hint").textContent = g.bag ? "（背包裡的修好留在背包）" : "";
+  const busy = !!info?.job;
+  // 換了一件才重填預設值，免得蓋掉正在改的
+  const key = `${g.bag ? "b" : "e"}${g.slot}:${g.no}`;
+  if (filledFor !== key) {
+    filledFor = key;
+    $("en-target").value = Math.min(20, g.enhance + 1);
+    $("fu-target").value = String(Math.min(3, Math.max(1, g.rarity + 1)));
+    delete $("rr-line").dataset.key;
+  }
+  const lineKey = JSON.stringify(g.affixes);
+  if ($("rr-line").dataset.key !== lineKey) { // 詞綴變了才重建（下拉選單開著時重建會被關掉）
+    const keep = $("rr-line").dataset.key ? $("rr-line").value : "0";
+    $("rr-line").dataset.key = lineKey;
+    $("rr-line").replaceChildren(...g.affixes.map((a) => new Option(`第 ${a.line + 1} 條：${affText(a)}`, String(a.line))));
+    $("rr-line").value = keep;
+  }
+  // 強化
+  const e = g.enhance_;
+  if (g.damaged) $("en-info").innerHTML = `<span class="bad">這件損壞了，要先修理。</span>`;
+  else if (!e) $("en-info").textContent = "這一版遊戲找不到強化的檢查函式，送出後由伺服器判斷。";
+  else if (e.error && !e.next) $("en-info").textContent = e.error;
+  else $("en-info").textContent = `下一次 +${g.enhance} → +${e.next}：成功率 ${e.rate}%・${e.seal === 10059 ? "藍色" : "紅色"}印記 ${e.cost}（有 ${e.have}）${e.fee ? `・手續費 ${money(e.fee)}` : ""}${e.risky ? `・失敗 ${e.dropChance}% 掉級` : "・失敗不掉級"}${e.breakChance ? `・失敗 ${e.breakChance}% 損壞` : ""}${e.ok ? "" : `（${e.error || "現在不能強化"}）`}`;
+  // 提升稀有度
+  const f = g.fuse_;
+  $("fu-go").disabled = busy || !f;
+  const pr = priorityAt(), isPri = !!pr && pr.bag === g.bag && pr.slot === g.slot;
+  $("fp-this").disabled = !f || (isPri && $("fp-on").checked);
+  $("fp-this-hint").textContent = !f ? "" : isPri ? ($("fp-on").checked ? "已經是掛機優先升級的那件。" : "已指定這件，但下面「優先升級指定裝備」沒勾。") : "按了就改成這件並打勾，自動記住。";
+  $("fu-info").textContent = !f ? "已經是最高（史詩），不能再提升。" : `下一次 ${RAR[g.rarity]} → ${RAR[g.rarity + 1]}：成功率 ${f.rate}%・每次用 ${f.need} 件${RAR[g.rarity]}材料（照自動合成規則可用 ${f.plain} 件，連 ★、強化過的算進去 ${f.have} 件）・失敗只吃材料，主件保留。`;
+  // 洗鍊、重擲品質
+  const a = g.affixes[Number($("rr-line").value) || 0];
+  const r = g.reroll_ || {};
+  $("rr-info").textContent = a ? `洗鍊：把「${a.name}」換成這個部位隨機的一條（破片 ${r.stones} 顆、${money(r.gold)} 金幣；同一件每洗一次多 1 顆，最多 5 顆）。重擲品質：${a.fixed ? "這條是固定數值，不能擲。" : a.q >= 100 ? "品質已經 100%。" : `在${a.range ? `「${a.range}」` : "可洗區間"}裡重擲「${a.name}」的數值${a.text ? `（現在 ${a.text}）` : ""}，品質比 ${a.q}% 高才會變（${money(500000 + a.q * 10000)} 金幣）。`}` : "這件沒有詞綴。";
+  $("rr-go").disabled = busy || !a || (a.greater && !$("rr-star").checked);
+  $("qt-go").disabled = busy || !a || a.fixed || a.q >= 100;
+  // 升階
+  const u = g.upgrade_;
+  $("up-info").textContent = !u ? "這一版遊戲找不到升階的檢查函式，送出後由伺服器判斷。" : u.error && !u.nextGrade ? u.error : `G${g.grade} → G${u.nextGrade}：成功率 ${u.rate}%・纏絲瑪瑙 ${u.cost}（有 ${u.have}）・${u.dropChance > 0 ? `失敗 ${u.dropChance}% 掉一階` : "失敗不掉階"}${u.ok ? "" : `（${u.error || "現在不能升階"}）`}`;
+  $("up-guard").disabled = !(u && u.guardOk);
+  $("en-go").disabled = busy || g.damaged;
+  $("up-go").disabled = busy || !u || !u.ok;
+}
+
+function render() {
+  fillFuse();
+  renderGear();
+  renderPanel();
+  const job = info?.job;
+  $("stop").disabled = !job;
+  if (job) $("msg").textContent = `${job.auto ? "自動合成中：" : ""}正在${job.label}「${job.name}」…（第 ${job.tries + 1} 次）`;
+  $("log").textContent = (info?.log || []).length ? info.log.slice().reverse().join("\n") : "還沒有紀錄";
+  $("status").textContent = info?.name ? `角色：${info.name}` : info?.status === "ingame" ? "" : "桌寵還沒連上遊戲";
+}
+
+let refreshing = false;
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  let s;
+  const asked = pick;
+  try { s = await api.get(pick); } finally { refreshing = false; }
+  if (asked !== pick) return refresh(); // 等回應時又點了別件：用新的那件再問一次，免得被舊回應蓋回去
+  if (!s || s.stale) return;
+  document.body.dataset.petSettingsReady = "true"; window.dispatchEvent(new Event("petsettings:loaded"));
+  info = s;
+  render();
+}
+
+async function go(job, ask) {
+  if (!gearAt()) return;
+  if (ask && !confirm(ask)) return;
+  $("msg").textContent = "送出中…";
+  const p = api.run({ bag: pick.bag, slot: pick.slot, ...job });
+  setTimeout(refresh, 600); // 全自動的會跑很久，先刷新顯示進度
+  const r = await p;
+  if (r?.stale) return;
+  $("msg").textContent = r?.error ? `沒有完成：${r.error}` : r?.done || "完成";
+  if (r?.info) { info = r.info; render(); }
+}
+
+$("en-go").addEventListener("click", () => {
+  const g = gearAt(), target = Number($("en-target").value) || 0;
+  if (!g || target <= g.enhance) { $("msg").textContent = "目標要比現在的強化值高"; return; }
+  go({ action: "enhance", target, max: Number($("en-max").value) || 50, guard: $("en-guard").checked, repair: document.querySelector('input[name="en-repair"]:checked').value },
+    `把「${g.name}」從 +${g.enhance} 強化到 +${target}？\n+5 以上失敗可能掉級，+8 以上失敗可能損壞（會照設定付金幣修）。會用掉印記和金幣。`);
+});
+$("fu-go").addEventListener("click", () => {
+  const g = gearAt(), target = Number($("fu-target").value) || 3;
+  if (!g || target <= g.rarity) { $("msg").textContent = "目標要比現在的稀有度高"; return; }
+  go({ action: "fuse", target, max: Number($("fu-max").value) || 30, useStar: $("fu-star").checked },
+    `把「${g.name}」提升到${RAR[target]}？\n每次用掉 4 件同稀有度的裝備當材料，失敗只吃材料。`);
+});
+$("rr-go").addEventListener("click", () => {
+  const g = gearAt(), a = g && g.affixes[Number($("rr-line").value) || 0];
+  if (!a) return;
+  go({ action: "reroll", line: a.line, allowStar: $("rr-star").checked }, a.greater ? `確定洗掉 ★「${a.name}」？洗掉就沒了。` : "");
+});
+$("qt-go").addEventListener("click", () => {
+  const g = gearAt(), a = g && g.affixes[Number($("rr-line").value) || 0];
+  if (a) go({ action: "quality", line: a.line });
+});
+$("up-go").addEventListener("click", () => go({ action: "upgrade", guard: $("up-guard").checked }));
+$("fp-this").addEventListener("click", () => {
+  const g = gearAt();
+  if (!g || g.rarity >= 3) return;
+  const c = (g.bag ? info?.bagCells : info?.equip)?.[g.slot];
+  fp = { bag: g.bag, slot: g.slot, sig: c?.sig || "", name: g.name };
+  $("fp-on").checked = true;
+  if (Number($("fp-target").value) <= g.rarity) $("fp-target").value = "3";
+  saveFuse();
+  render();
+});
+$("rr-line").addEventListener("change", renderPanel);
+$("rr-star").addEventListener("change", renderPanel);
+$("stop").addEventListener("click", async () => { await api.stop(); $("msg").textContent = "做完這一次就停"; });
+window.addEventListener("petsettings:change", () => { info = null; pick = null; filledFor = ""; fp = null; fuseFilled = false; delete $("fuse-skip").dataset.key; $("msg").textContent = ""; refresh(); });
+refresh();
+setInterval(refresh, 1500);

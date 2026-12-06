@@ -231,7 +231,7 @@
         }, 6000);
         break;
       case "loginPosition":
-        // 登入排隊中：伺服器還沒回 auth，不是「沒登入」。不能讓主程式以為沒登入而清掉登入資料、開 Chrome（會丟掉排隊位置，2026-12-05 實測）
+        // 登入排隊中：伺服器還沒回 auth，不是「沒登入」（不然會跳出遊戲畫面要玩家登入，2026-12-05）
         clearTimeout(helloTimer);
         S.status = "queue";
         S.queue = { ahead: +msg.ahead || 0, total: +msg.total || 0, line: typeof msg.line === "number" ? msg.line : undefined,
@@ -3641,6 +3641,9 @@
     const count = (bag, no) => bag.reduce((n, s) => n + (s && s[0] === no ? (s.length === 2 ? s[1] : 1) : 0), 0);
     const gold = () => { try { return g().state().character.gold || 0; } catch { return 0; } };
     const equipAt = (slot) => { try { return (invNow().equip || [])[slot] || null; } catch { return null; } };
+    // 1.0.85 起背包裡的裝備也能點（使用者 2026-12-06：視窗做成跟遊戲物品欄＋裝備欄一樣）：bag＝true 時 slot 是背包格，封包 equipped:false
+    const itemAt = (bag, slot) => (bag ? rawBag()[slot] || null : equipAt(slot));
+    const at = (job) => itemAt(job.bag, job.slot);
     const errMsg = (code) => { try { return g().forgeErr ? g().forgeErr(code) : code; } catch { return code; } };
     /** 送封包：遊戲錯誤會 throw（code），轉成遊戲自己的中文訊息 */
     async function send(body, what) {
@@ -3661,9 +3664,10 @@
     /** 提升稀有度可用的材料（遊戲 n_：同稀有度、打怪掉或製作的、沒鎖定…）。
      *  使用者 2026-12-06：跟原本的「自動合成」綁在一起 → 預設只拿自動合成也會拿的（x.fuseAllowed：遊戲合成的候選扣掉追蹤詞綴、裝備組、★、強化或升階過…）；
      *  useStar＝連合成不碰的（★／滿值、強化過）也拿，貴重的排最後。 */
-    function fuseMaterials(s, useStar) {
+    function fuseMaterials(s, useStar, self = -1) {
       let idx = [];
-      try { idx = g().forgeFuseMaterials ? g().forgeFuseMaterials(rawBag(), -1, s) : []; } catch {}
+      try { idx = g().forgeFuseMaterials ? g().forgeFuseMaterials(rawBag(), self, s) : []; } catch {}
+      idx = idx.filter((i) => i !== self); // 背包裡的主件自己不能當材料
       const bag = rawBag(), x = gearOf(s) || {};
       let ok = null;
       try { ok = !useStar && fuseAllowed ? fuseAllowed(x.rarity) : null; } catch {}
@@ -3676,35 +3680,45 @@
     const rerollGold = (n) => { try { return g().forgeRerollGold ? g().forgeRerollGold(n) : [1e5, 2e5, 3e5, 4e5, 5e5][Math.min(4, n)]; } catch { return 0; } };
     const qualityGold = (q) => 5e5 + Math.max(0, Math.min(100, q)) * 1e4;
 
-    /** 身上每件裝備的資料（視窗用） */
-    function list() {
-      const inv = invNow();
-      if (!inv) return { ok: false, gear: [] };
-      const bag = rawBag();
-      const gear = (inv.equip || []).flatMap((s, slot) => {
-        const x = gearOf(s);
-        if (!x) return [];
-        const ep = enhancePlan(s, false), up = upgradePlan(s);
-        const fm = x.rarity < 3 ? fuseMaterials(s, true) : [];
-        return [{
-          slot, no: s[0], name: nameOf(s), part: PART[partOf(s)] || "", locked: s[4] === 1, ...x,
-          affixes: affixesOf(s), pool: poolOf(s),
-          enhance_: ep ? { ok: ep.ok, error: ep.error && errMsg(`ENHANCE_${ep.error}`), ...(ep.plan || {}) } : null,
-          upgrade_: up ? { ok: up.ok, error: up.error && errMsg(`UPGRADE_${up.error}`), ...(up.plan || {}) } : null,
-          fuse_: x.rarity < 3 ? { rate: fuseRate(x.rarity), need: fuseConf().copies - 1, have: fm.length, plain: fuseMaterials(s, false).length } : null,
-          reroll_: { stones: rerollStones(x.rerolls), gold: rerollGold(x.rerolls) },
-        }];
-      });
+    /** 一件裝備的完整資料（成功率、材料…）：bag＝在背包、slot＝格子 */
+    function detail(bag, slot) {
+      const s = itemAt(bag, slot), x = gearOf(s);
+      if (!x) return null;
+      const ep = enhancePlan(s, false), up = upgradePlan(s), self = bag ? slot : -1;
+      const fm = x.rarity < 3 ? fuseMaterials(s, true, self) : [];
       return {
-        ok: true, gear, gold: gold(),
+        bag: !!bag, slot, no: s[0], sig: JSON.stringify(s), name: nameOf(s), part: PART[partOf(s)] || "", locked: s[4] === 1, ...x,
+        affixes: affixesOf(s), pool: poolOf(s),
+        enhance_: ep ? { ok: ep.ok, error: ep.error && errMsg(`ENHANCE_${ep.error}`), ...(ep.plan || {}) } : null,
+        upgrade_: up ? { ok: up.ok, error: up.error && errMsg(`UPGRADE_${up.error}`), ...(up.plan || {}) } : null,
+        fuse_: x.rarity < 3 ? { rate: fuseRate(x.rarity), need: fuseConf().copies - 1, have: fm.length, plain: fuseMaterials(s, false, self).length } : null,
+        reroll_: { stones: rerollStones(x.rerolls), gold: rerollGold(x.rerolls) },
+      };
+    }
+    /** 視窗用：裝備欄 8 格、背包每一格（跟遊戲物品欄一樣），加上選中那件（sel＝{bag, slot}）的完整資料；
+     *  gear＝身上裝備的完整資料（舊視窗、自動合成「優先升級」用） */
+    function list(sel) {
+      const inv = invNow();
+      if (!inv) return { ok: false, gear: [], equip: [], bagCells: [] };
+      const bag = rawBag();
+      // 背包空格是 []（不是 null）
+      const cell = (s, slot) => { if (!s || !s.length) s = null; const x = s && gearOf(s); return s ? { slot, sig: JSON.stringify(s), name: nameOf(s), gear: !!x, ...(x ? { enhance: x.enhance, rarity: x.rarity, damaged: !!x.damaged } : {}) } : { slot }; };
+      const equip = Array.from({ length: 8 }, (_, i) => cell((inv.equip || [])[i] || null, i));
+      const bagCells = bag.map((s, i) => cell(s || null, i));
+      let pick = sel && Number.isInteger(sel.slot) ? detail(!!sel.bag, sel.slot) : null;
+      if (!pick) { const first = equip.find((c) => c.gear); pick = first ? detail(false, first.slot) : null; }
+      return {
+        ok: true, equip, bagCells, pick, gold: gold(),
+        gear: (inv.equip || []).flatMap((s, slot) => (gearOf(s) ? [detail(false, slot)] : [])),
         have: { sealWeapon: count(bag, SEAL_WEAPON), sealOther: count(bag, SEAL_OTHER), guard: count(bag, GUARD), agate: count(bag, AGATE), stone: count(bag, STONE) },
       };
     }
 
     // 損壞（強化失敗被卸到背包）：預設付金幣修，修好穿回原來的格子
-    async function repairAndWear(slot, no, from, how) {
+    // 背包裡的裝備（wear＝false）：修好就好，回傳修好後在背包第幾格
+    async function repairAndWear(slot, no, from, how, wear = true) {
       let bag = rawBag(), s = bag[from];
-      if (!s || s[0] !== no) { from = bag.findIndex((t) => t && t[0] === no && gearOf(t) && gearOf(t).damaged); s = bag[from]; }
+      if (!s || s[0] !== no || !(gearOf(s) || {}).damaged) { from = bag.findIndex((t) => t && t[0] === no && gearOf(t) && gearOf(t).damaged); s = bag[from]; }
       if (from < 0 || !s) throw new Error("找不到損壞的那件（背包裡沒有）");
       if (how !== "gold") throw new Error("裝備損壞了，設定是不自動修理，先停下來");
       const before = gold();
@@ -3713,16 +3727,18 @@
       bag = rawBag();
       let at = bag.findIndex((t) => t && t[0] === no && JSON.stringify(t.slice(6)) === JSON.stringify(s.slice(6)) && !(gearOf(t) || {}).damaged);
       if (at < 0) throw new Error("修理後找不到那件");
+      if (!wear) { say(`修好了（花 ${(before - gold()).toLocaleString()} 金幣）`); return at; }
       say(`修好了（花 ${(before - gold()).toLocaleString()} 金幣），穿回去`);
       await send({ op: "equip", from: at, expected: [...bag[at]] }, "穿裝備");
       await settle(() => { const e = equipAt(slot); return !!e && e[0] === no; });
       const e = equipAt(slot);
       if (!e || e[0] !== no) throw new Error("修好了但沒有穿回原本的格子，先停下來");
+      return slot;
     }
 
     async function runEnhance(job, no) {
       for (let n = 0; n < job.max && !F.stop; n++) {
-        const s = equipAt(job.slot);
+        const s = at(job);
         if (!s || s[0] !== no) throw new Error("那一格的裝備換掉了");
         const x = gearOf(s);
         if (x.enhance >= job.target) return `已經 +${x.enhance}，達到目標 +${job.target}`;
@@ -3731,16 +3747,19 @@
         if (job.guard && p && p.plan && p.plan.guardOk && p.plan.guards > 0) { const pg = enhancePlan(s, true); if (pg && pg.ok) { p = pg; guard = true; } }
         if (p && !p.ok) throw new Error(errMsg(`ENHANCE_${p.error}`));
         const pl = (p && p.plan) || {};
-        const r = await send({ op: "enhance", from: job.slot, equipped: true, ...(guard ? { protect: true } : {}) }, "強化");
+        const r = await send({ op: "enhance", from: job.slot, equipped: !job.bag, ...(guard ? { protect: true } : {}) }, "強化");
         const cur = x.enhance;
         F.tries++;
-        if (r.success || r.damaged || r.grade !== cur) await settle(() => { const e = equipAt(job.slot); return !e || JSON.stringify(e) !== JSON.stringify(s); });
+        if (r.success || r.damaged || r.grade !== cur) await settle(() => { const e = at(job); return !e || JSON.stringify(e) !== JSON.stringify(s); });
         const tail = `（成功率 ${r.rate ?? pl.rate}%${pl.cost ? `，印記 ${pl.cost}` : ""}${pl.fee ? `，手續費 ${pl.fee.toLocaleString()}` : ""}${r.guardUsed ? "，用掉守護捲軸" : ""}）`;
         if (r.success) say(`+${cur} → +${r.grade} 成功${tail}`);
         else if (r.damaged) say(`+${cur} 失敗，裝備損壞${tail}`, "warn");
         else if (r.grade < cur) say(`+${cur} 失敗，掉到 +${r.grade}${tail}`);
         else say(`+${cur} 失敗，沒掉級${tail}`);
-        if (r.damaged) await repairAndWear(job.slot, no, r.movedTo ?? -1, job.repair);
+        if (r.damaged) {
+          if (job.bag) job.slot = await repairAndWear(job.slot, no, r.movedTo ?? job.slot, job.repair, false);
+          else await repairAndWear(job.slot, no, r.movedTo ?? -1, job.repair);
+        }
         await sleep(randMs(600, 1200));
       }
       return F.stop ? "手動停止" : `做了 ${job.max} 次還沒到目標，先停`;
@@ -3748,16 +3767,16 @@
 
     // 升階：按一次做一次（使用者 2026-12-06：洗鍊、重擲品質、升階不用全自動）
     async function runUpgrade(job, no) {
-      const s = equipAt(job.slot);
+      const s = at(job);
       if (!s || s[0] !== no) throw new Error("那一格的裝備換掉了");
       const x = gearOf(s);
       const p = upgradePlan(s);
       if (p && !p.ok) throw new Error(errMsg(`UPGRADE_${p.error}`));
       const pl = (p && p.plan) || {};
       const guard = !!(job.guard && pl.guardOk && pl.guards > 0);
-      const r = await send({ op: "upgradeRare", from: job.slot, equipped: true, ...(guard ? { protect: true } : {}) }, "升階");
+      const r = await send({ op: "upgradeRare", from: job.slot, equipped: !job.bag, ...(guard ? { protect: true } : {}) }, "升階");
       F.tries++;
-      await settle(() => { const e = equipAt(job.slot); return !e || JSON.stringify(e) !== JSON.stringify(s); });
+      await settle(() => { const e = at(job); return !e || JSON.stringify(e) !== JSON.stringify(s); });
       const tail = `（成功率 ${r.rate}%，瑪瑙 ${pl.cost ?? "?"}${r.guardUsed ? "，用掉守護捲軸" : ""}）`;
       if (r.success) return `G${x.grade} → G${r.grade} 成功${tail}`;
       if (r.gradeDrop) return `G${x.grade} 失敗，掉到 G${r.grade}${tail}`;
@@ -3767,17 +3786,17 @@
     // 提升稀有度：全自動，一直合到目標稀有度或材料不夠
     async function runFuse(job, no) {
       for (let n = 0; n < job.max && !F.stop; n++) {
-        const s = equipAt(job.slot);
+        const s = at(job);
         if (!s || s[0] !== no) throw new Error("那一格的裝備換掉了");
         const x = gearOf(s);
         if (x.rarity >= job.target) return `已經是${RARITY[x.rarity]}，達到目標`;
         if (s[4] === 1) throw new Error("這件鎖著，先解鎖才能提升稀有度");
         const need = fuseConf().copies - 1;
-        const mats = fuseMaterials(s, !!job.useStar);
+        const mats = fuseMaterials(s, !!job.useStar, job.bag ? job.slot : -1);
         if (mats.length < need) return `材料不夠：要 ${need} 件${RARITY[x.rarity]}、打怪掉或製作的裝備，現在只有 ${mats.length} 件${job.useStar ? "" : "（照自動合成的規則，★、追蹤詞綴、強化過的不拿）"}`;
         const use = mats.slice(0, need), bag = rawBag();
         const names = use.map((i) => nameOf(bag[i])).join("、");
-        const r = await send({ op: "fuseRare", from: job.slot, use, equipped: true }, "提升稀有度");
+        const r = await send({ op: "fuseRare", from: job.slot, use, equipped: !job.bag }, "提升稀有度");
         F.tries++;
         await settle(() => use.every((i) => JSON.stringify(rawBag()[i] || []) !== JSON.stringify(bag[i])));
         if (r.success) say(`${nameOf(s)}：${RARITY[x.rarity]} → ${RARITY[Math.min(3, x.rarity + 1)]} 成功（成功率 ${r.rate}%，用掉 ${names}）`, "good");
@@ -3789,7 +3808,7 @@
 
     // 洗鍊：按一次洗一次，把那一條換成部位詞綴池裡隨機的一條
     async function runReroll(job, no) {
-      const s = equipAt(job.slot);
+      const s = at(job);
       if (!s || s[0] !== no) throw new Error("那一格的裝備換掉了");
       const a = affixesOf(s)[job.line];
       if (!a) throw new Error("這件沒有那一條詞綴");
@@ -3797,16 +3816,16 @@
       const x = gearOf(s), stones = rerollStones(x.rerolls), cost = rerollGold(x.rerolls);
       if (count(rawBag(), STONE) < stones) throw new Error(`封印之石的破片不夠（這次要 ${stones} 顆）`);
       if (gold() < cost) throw new Error(`金幣不夠（這次要 ${cost.toLocaleString()}）`);
-      const r = await send({ op: "reroll", from: job.slot, slot: job.line, equipped: true }, "洗鍊");
+      const r = await send({ op: "reroll", from: job.slot, slot: job.line, equipped: !job.bag }, "洗鍊");
       F.tries++;
-      await settle(() => { const e = equipAt(job.slot); return !e || JSON.stringify(e) !== JSON.stringify(s); });
-      const now = affixesOf(equipAt(job.slot) || [])[job.line];
+      await settle(() => { const e = at(job); return !e || JSON.stringify(e) !== JSON.stringify(s); });
+      const now = affixesOf(at(job) || [])[job.line];
       return `第 ${job.line + 1} 條「${affText(a)}」→「${now ? affText(now) : (defOf(r.kind ?? r.grade) || {}).name || "新詞綴"}」（破片 ${stones}、${cost.toLocaleString()} 金幣）`;
     }
 
     // 重擲品質：按一次擲一次，擲得比現在高才會變
     async function runQuality(job, no) {
-      const s = equipAt(job.slot);
+      const s = at(job);
       if (!s || s[0] !== no) throw new Error("那一格的裝備換掉了");
       const a = affixesOf(s)[job.line];
       if (!a) throw new Error("這件沒有那一條詞綴");
@@ -3815,10 +3834,10 @@
       if (s[4] === 1) throw new Error("這件鎖著，先解鎖才能重擲品質");
       const cost = qualityGold(a.q);
       if (gold() < cost) throw new Error(`金幣不夠（這次要 ${cost.toLocaleString()}）`);
-      const r = await send({ op: "rerollQuality", from: job.slot, slot: job.line, equipped: true }, "重擲品質");
+      const r = await send({ op: "rerollQuality", from: job.slot, slot: job.line, equipped: !job.bag }, "重擲品質");
       F.tries++;
-      if (r.after > r.before) await settle(() => { const e = equipAt(job.slot); return !e || JSON.stringify(e) !== JSON.stringify(s); });
-      const now = r.after > r.before ? affixesOf(equipAt(job.slot) || [])[job.line] : null;
+      if (r.after > r.before) await settle(() => { const e = at(job); return !e || JSON.stringify(e) !== JSON.stringify(s); });
+      const now = r.after > r.before ? affixesOf(at(job) || [])[job.line] : null;
       const val = a.text ? `，${a.text}${now && now.text ? ` → ${now.text}` : ""}${a.range ? `（範圍 ${a.range}）` : ""}` : "";
       return `「${a.name}」擲到 ${r.rolled}，品質 ${r.before}% → ${r.after}%${r.after > r.before ? "" : "（沒有比較高，不變）"}${val}（${(r.cost ?? cost).toLocaleString()} 金幣）`;
     }
@@ -3828,7 +3847,7 @@
     function clean(j) {
       const n = (v, lo, hi, d) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
       return {
-        action: ACTIONS[j && j.action] ? j.action : "", slot: n(j && j.slot, 0, 20, -1), line: n(j && j.line, 0, 3, 0),
+        action: ACTIONS[j && j.action] ? j.action : "", bag: !!(j && j.bag), slot: n(j && j.slot, 0, j && j.bag ? 999 : 20, -1), line: n(j && j.line, 0, 3, 0),
         target: n(j && j.target, 0, 20, 0), max: n(j && j.max, 1, 500, 50), guard: !!(j && j.guard), repair: j && j.repair === "none" ? "none" : "gold",
         allowStar: !!(j && j.allowStar), useStar: !!(j && j.useStar),
       };
@@ -3837,8 +3856,8 @@
       if (F.job) return { error: "已經在點裝備了，先按停止" };
       const job = clean(raw);
       if (!job.action) return { error: "沒有選要做什麼" };
-      const s = equipAt(job.slot);
-      if (!s || !gearOf(s)) return { error: "那一格沒有穿可以點的裝備" };
+      const s = at(job);
+      if (!s || !gearOf(s)) return { error: job.bag ? "背包那一格不是可以點的裝備" : "那一格沒有穿可以點的裝備" };
       if (!setBusy(true)) return { error: "桌寵正在忙別的（補給、販售…），稍後再試" };
       const [label, fn] = ACTIONS[job.action];
       F.job = { ...job, label, name: nameOf(s), started: Date.now() }; F.stop = false; F.tries = 0;
@@ -3856,21 +3875,39 @@
       return result;
     }
     /** 自動合成那邊呼叫（已經在 busy 裡）：cfg＝{enabled, slot, target}，優先把指定的身上裝備提升稀有度；材料照自動合成的規則 */
+    /** 優先升級指定的那件在哪：身上照裝備格；背包照格子，格子換了東西（整理過）就照道具編號＋詞綴找回同一件
+     *  （提升稀有度成功會多一條詞綴，所以只比原本那幾條是不是還在前面） */
+    function locate(cfg) {
+      if (!cfg) return null;
+      if (!cfg.bag) return { bag: false, slot: cfg.slot };
+      let want = null;
+      try { want = JSON.parse(cfg.sig || "null"); } catch {}
+      const bag = rawBag();
+      if (!Array.isArray(want)) return gearOf(bag[cfg.slot]) ? { bag: true, slot: cfg.slot } : null;
+      const affs = want.slice(6, 10); // 原本有的詞綴（0＝沒有，合成成功可能多一條）要都還在
+      const same = (s) => !!s && s.length > 5 && s[0] === want[0] && !!gearOf(s) && affs.every((v, i) => !v || s[6 + i] === v);
+      if (same(bag[cfg.slot])) return { bag: true, slot: cfg.slot };
+      const i = bag.findIndex(same);
+      return i >= 0 ? { bag: true, slot: i } : null;
+    }
     async function fuseAuto(cfg) {
       if (F.job || !cfg || !cfg.enabled) return;
-      const s = equipAt(cfg.slot), x = s && gearOf(s);
+      const where = locate(cfg);
+      if (!where) return;
+      const self = where.bag ? where.slot : -1;
+      const s = itemAt(where.bag, where.slot), x = s && gearOf(s);
       if (!x || x.rarity >= cfg.target || s[4] === 1) return;
-      if (fuseMaterials(s, false).length < fuseConf().copies - 1) return;
-      F.job = { action: "fuse", label: "提升稀有度", name: nameOf(s), slot: cfg.slot, started: Date.now(), auto: true }; F.stop = false; F.tries = 0;
+      if (fuseMaterials(s, false, self).length < fuseConf().copies - 1) return;
+      F.job = { action: "fuse", label: "提升稀有度", name: nameOf(s), bag: where.bag, slot: where.slot, started: Date.now(), auto: true }; F.stop = false; F.tries = 0;
       say(`自動合成：優先提升「${nameOf(s)}」的稀有度`);
-      try { const msg = await runFuse({ slot: cfg.slot, target: cfg.target, max: 30, useStar: false }, s[0]); say(`優先提升稀有度：${msg}（共 ${F.tries} 次）`); }
+      try { const msg = await runFuse({ bag: where.bag, slot: where.slot, target: cfg.target, max: 30, useStar: false }, s[0]); say(`優先提升稀有度：${msg}（共 ${F.tries} 次）`); }
       catch (e) { say(`優先提升稀有度停下來：${errText(e)}`, "warn"); }
       finally { F.last = { ...F.job, ended: Date.now() }; F.job = null; }
     }
     /** 身上裝備簡表（補給、合成設定視窗選「優先升級哪件」用） */
     const brief = () => { try { return (invNow().equip || []).flatMap((s, slot) => { const x = gearOf(s); return x ? [{ slot, name: nameOf(s), part: PART[partOf(s)] || "", rarity: x.rarity }] : []; }); } catch { return []; } };
     return {
-      list, run, fuseAuto, brief,
+      list, detail, locate, run, fuseAuto, brief,
       stop: () => { if (F.job) { F.stop = true; say("收到停止，做完這一次就停"); } return { ok: true }; },
       status: () => ({ job: F.job ? { ...F.job, tries: F.tries } : null, last: F.last, log: F.log.slice(-80) }),
     };
@@ -3887,7 +3924,7 @@
   const forge = forgeMake({ G, rawBag, invNow, log, timed, sleep, randMs, errText, waitFor, fuseAllowed,
     isDead: () => !!S.dead, setBusy: (on) => { if (on) { if (busy) return false; busy = true; return true; } busy = false; return true; } });
   Object.defineProperty(window, "__rajaPetForge", { value: Object.freeze({
-    get: () => (S.status === "ingame" && G() && G().net ? { ...forge.list(), ...forge.status() } : { ok: false, gear: [], ...forge.status() }),
+    get: (sel) => (S.status === "ingame" && G() && G().net ? { ...forge.list(sel), ...forge.status() } : { ok: false, gear: [], equip: [], bagCells: [], ...forge.status() }),
     run: (job) => (S.status === "ingame" && G() && G().net ? forge.run(job) : { error: "還沒連上遊戲" }),
     stop: () => forge.stop(),
   }) });
@@ -4160,7 +4197,7 @@
     try {
       // 「優先升級指定裝備」的材料夠不夠（設定視窗顯示）
       const fp = AUTO && AUTO.fusePriority;
-      if (fp && fp.enabled) { const it = forge.list().gear.find((x) => x.slot === fp.slot); auto.fusePriority = it ? { name: it.name, rarity: it.rarity, have: it.fuse_ ? it.fuse_.plain : 0, need: it.fuse_ ? it.fuse_.need : 4, rate: it.fuse_ ? it.fuse_.rate : 0 } : null; }
+      if (fp) { const w = forge.locate(fp), it = w && forge.detail(w.bag, w.slot); auto.fusePriority = it ? { bag: it.bag, slot: it.slot, sig: it.sig, name: it.name, rarity: it.rarity, have: it.fuse_ ? it.fuse_.plain : 0, need: it.fuse_ ? it.fuse_.need : 4, rate: it.fuse_ ? it.fuse_.rate : 0 } : null; }
     } catch {}
     // 生活技能（生活技能視窗要用）
     try {

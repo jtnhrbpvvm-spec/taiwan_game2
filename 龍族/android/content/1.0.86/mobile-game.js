@@ -24,6 +24,10 @@
       case 'life.offline':return call(window.__rajaPetOfflineLife,'start',a.settings?.life||a.settings);
       case 'targets.set':return call(window.__rajaPetTargets,'set',a.mapId,a.nos);
       case 'dismantle.run':return call(window.__rajaPetDismantle,'run',a);
+      // 裝備強化（1.0.86 手機版）：跟電腦版同一套 __rajaPetForge
+      case 'forge.get':return call(window.__rajaPetForge,'get',a.sel||null);
+      case 'forge.run':return call(window.__rajaPetForge,'run',a.job||{});
+      case 'forge.stop':return call(window.__rajaPetForge,'stop');
       case 'guide.pos':return call(window.__rajaPetGuide,'pos');
       case 'guide.set':call(window.__rajaPetGuide,'set',a.list);return {};
       default:throw Error('不允許的操作');
