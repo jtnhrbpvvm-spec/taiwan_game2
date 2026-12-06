@@ -243,6 +243,10 @@ class Crawler {
     for(const p of discoverTextAssets([...this.texts.values()]))this.add(p,undefined,true);
     // 舊版登入 UI 以 I(編號)、B([編號]) 及靜態常數組合檔名。
     const lg=this.texts.get('lg.js')||'';
+    // The local account screen uses this background even when the origin login changes.
+    this.add('assets/old/310.png');
+    for(const m of lg.matchAll(/\bA2\s*\+\s*['"]([\w.-]+\.(?:png|webp))['"]/g))this.add((this.values.A2||'assets/login/')+m[1]);
+    for(const [gfx,skin]of Object.entries(this.values.SKO||{}))if(/^[\w-]+$/.test(skin?.d||'')&&skin.s&&typeof skin.s[Symbol.iterator]==='function')for(const frame of skin.s)if(Number.isInteger(frame)&&frame>=0)this.add(`assets/${skin.d}/${gfx}-${frame}.png`);
     const game=this.texts.get('game.js')||'',optStart=game.indexOf("const IMG=n=>");
     if(optStart>=0)for(const m of game.slice(optStart,optStart+12000).matchAll(/["'](10[89]\d\d)["']/g))this.add(`assets/ui2/o${m[1]}.png`,undefined,true);
     for(const m of lg.matchAll(/\b(?:I|bg)\(\s*(\d+|["'][\w-]+["'])/g))this.add('assets/old/'+m[1].replace(/["']/g,'')+'.png',undefined,true);
@@ -380,11 +384,11 @@ class Crawler {
     const village=this.values.VILL,stages=this.values.STAGES||[];
     for(const [id,map]of Object.entries(this.values.MAPS||{})){
       const info=map?.info;if(!info?.dir)continue;
-      if((village&&info.wx===village.minx&&info.wy===village.miny)||id==='0'||id===String(stages[0]?.art??stages[0]?.mapId))dirs.add(new URL(info.dir,ORIGIN+'/').pathname.slice(1));
+      if((village&&info.wx===village.minx&&info.wy===village.miny)||id==='0'||id===String(stages[0]?.art??stages[0]?.mapId)){const dir=new URL(info.dir,ORIGIN+'/').pathname.slice(1);dirs.add(dir);dirs.add(dir.replace(/\/$/,'_m/'));}
     }
     return [...this.seen.keys()].filter(rel=>/\.(?:png|webp|jpe?g|gif|svg|ico|woff2?)$/i.test(rel)&&(
-      /^assets\/(?:login|create|old|ui\d*|icons|spell|cursor|ground|portrait|fonts)\//.test(rel)||/^assets\/[^/]+\.(?:png|webp)$/.test(rel)||
-      graphics.has(rel.split('/')[1])||[...dirs].some(dir=>rel.startsWith(dir))));
+      /^assets\/(?:login|create|old|ui\d*|icons|spell|fx|cursor|ground|portrait|fonts)\//.test(rel)||/^assets\/[^/]+\.(?:png|webp)$/.test(rel)||
+      graphics.has(rel.split('/')[1])||Object.values(this.values.SKO||{}).some(s=>s.d===rel.split('/')[1])||[...dirs].some(dir=>rel.startsWith(dir))));
   }
   async prepareVisuals(log=console.log){
     const paths=this.visualPaths(),pending=paths.filter(rel=>!this.records.has(rel));
