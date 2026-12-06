@@ -86,9 +86,10 @@ const READ_STORAGE = `(() => {
 })()`;
 
 /** 用登入用的設定檔開一個看不到的 Chrome，讀出遊戲網站的 Cookie 和 localStorage。 */
-async function readProfile(exe, userDataDir, origin) {
+async function readProfile(exe, userDataDir, origin, proxyServer) {
   const proc = spawn(exe, [
     `--user-data-dir=${userDataDir}`,
+    ...(proxyServer ? [`--proxy-server=${proxyServer}`] : []), // 這個帳號有設 VPN：登入也走同一個出口
     "--headless=new",
     "--remote-debugging-pipe",
     "--no-first-run",
@@ -166,13 +167,14 @@ function watchEnterGame(pid, character, onLine) {
   return { stop() { try { ps.kill(); } catch {} } };
 }
 
-function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill, character, autoStart = true }) {
+function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill, character, autoStart = true, proxyServer = "" }) {
   const exe = findBrowser();
   if (!exe) return { promise: Promise.reject(new Error("找不到 Chrome 或 Edge")), cancel() {} };
   try { prepareLoginProfile(userDataDir); }
   catch { return { promise: Promise.reject(new Error("無法設定登入瀏覽器，請關閉該帳號的登入視窗後再試")), cancel() {} }; }
   const proc = spawn(exe, [
     `--user-data-dir=${userDataDir}`,
+    ...(proxyServer ? [`--proxy-server=${proxyServer}`] : []), // 這個帳號有設 VPN：登入也走同一個出口
     "--no-first-run",
     "--no-default-browser-check",
     "--new-window",
@@ -203,7 +205,7 @@ function loginWithBrowser({ url, origin, userDataDir, onStatus = () => {}, fill,
       onStatus("讀取登入狀態中…");
       try {
         await sleep(1500); // 等瀏覽器把 Cookie 寫回硬碟
-        const got = await readProfile(exe, userDataDir, origin);
+        const got = await readProfile(exe, userDataDir, origin, proxyServer);
         if (!got.cookies.length) throw new Error("沒有讀到登入資料，可能還沒登入就把視窗關掉了");
         // 桌寵接手時連 Chrome 排到的同一個分流（遊戲的 idle:line 從 0 起算）：換分流會被當成新登入再排一次隊（2026-12-05 實測）
         if (queueLine) got.session = { ...(got.session || {}), "idle:line": String(queueLine - 1) };

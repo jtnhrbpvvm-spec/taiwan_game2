@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const accounts = require("./accounts");
 const createCompanion = require("./companion");
+const vpn = require("./vpn");
 const sellRules = require("./sell-rules");
 // 匿名啟動計數：每次主程式啟動只回報一次，不含帳號、角色或存檔。
 let startupCounted = false;
@@ -253,6 +254,37 @@ accountAction("accounts:visible", req => {
 });
 accountAction("accounts:login", id => { openPet(id).login(); });
 accountAction("accounts:finish-login", id => { pets.get(id)?.finishLogin(); });
+// ── 每個帳號的 VPN（WireGuard 設定檔）：存檔、移除、測試對外 IP、教學 ──
+function samePlace(id, conf) {
+  const c = vpn.parseConf(conf);
+  return accounts.all().filter(a => a.id !== id && a.vpn).find(a => { try { const o = vpn.parseConf(accounts.vpnConf(a.id)); return o.host === c.host && o.publicKey === c.publicKey; } catch { return false; } });
+}
+accountAction("accounts:vpn-save", req => {
+  const id = req?.id, text = String(req?.conf || "").trim();
+  if (!accounts.find(id)) throw new Error("找不到這個帳號");
+  const c = vpn.parseConf(text);
+  const twin = samePlace(id, text);
+  const a = accounts.setVpn(id, text, vpn.placeOf(c)); // 開著的桌寵沿用舊連線，關掉再開才換（不在掛機途中斷線）
+  const open = pets.has(id);
+  return { ok: true, saved: a.vpn, warn: twin ? `「${twin.label || twin.username}」也用同一個 VPN 位置，兩隻會是同一個 IP，請換一個國家／城市的設定檔` : "", reopen: open };
+});
+accountAction("accounts:vpn-remove", id => { accounts.setVpn(id, ""); return { ok: true, reopen: pets.has(id) }; });
+ipcMain.handle("accounts:vpn-test", async (e, id) => {
+  if (!fromAccounts(e)) return { error: "not allowed" };
+  const conf = accounts.vpnConf(id);
+  if (!conf) return { error: "這個帳號還沒設定 VPN" };
+  try { return await vpn.test(id, conf, t => accountsWin?.webContents.send("accounts:vpn-status", t)); }
+  catch (err) { return { error: `VPN 連不上：${err.message}` }; }
+});
+let vpnGuideWin;
+ipcMain.handle("accounts:vpn-guide", e => {
+  if (!fromAccounts(e)) return;
+  if (vpnGuideWin && !vpnGuideWin.isDestroyed()) { vpnGuideWin.show(); vpnGuideWin.focus(); return; }
+  vpnGuideWin = new BrowserWindow({ width: 900, height: 820, title: "VPN 設定教學", autoHideMenuBar: true, icon: path.join(__dirname, "build", "icon.png") });
+  vpnGuideWin.loadFile(path.join(__dirname, "ui", "vpn-guide.html"));
+  vpnGuideWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) require("electron").shell.openExternal(url); return { action: "deny" }; });
+  vpnGuideWin.on("closed", () => { vpnGuideWin = undefined; });
+});
 // 管理頁只開遊戲，不顯示刻意隱藏的娃娃。
 accountAction("accounts:show-game", id => { const p = pets.get(id) || openPet(id); selected = id; p.showGame(); });
 
@@ -787,6 +819,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", openAccounts);
   app.whenReady().then(() => {
+    vpn.cleanupStale(); // 上次沒正常關留下的 VPN 轉接
     countStartup();
     accounts.load();
     loadTeam();
@@ -847,6 +880,6 @@ else {
     }
   });
 }
-app.on("before-quit", () => { quitting = true; clearInterval(snapTimer); clearInterval(petCheckTimer); clearInterval(guildAcceptTimer); clearInterval(guideTimer); clearInterval(teamRelayTimer); clearInterval(teamResumeTimer); for (const p of pets.values()) p.dispose(); });
+app.on("before-quit", () => { quitting = true; clearInterval(snapTimer); clearInterval(petCheckTimer); clearInterval(guildAcceptTimer); clearInterval(guideTimer); clearInterval(teamRelayTimer); clearInterval(teamResumeTimer); for (const p of pets.values()) p.dispose(); vpn.stopAll(); });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => {});

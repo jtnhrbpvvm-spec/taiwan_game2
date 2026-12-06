@@ -69,6 +69,9 @@ function render({ accounts, pets = [] }) {
       row.append(btn("遊戲", "", () => act(api.showGame(a.id))));
       row.append(btn("關閉桌寵", "", () => act(api.close(a.id))));
     } else row.append(btn("開啟桌寵", "main", () => act(api.use(a.id))));
+    const vb = btn(a.vpn ? `VPN：${a.vpn}` : "VPN", `vpn${a.vpn ? " on" : ""}`, () => vpnEdit(a));
+    vb.title = a.vpn ? "這個帳號走 VPN，按這裡修改或移除" : "替這個帳號設定 VPN（多開時用）";
+    row.append(vb);
     row.append(btn("修改", "", () => edit(a)));
     row.append(btn("刪除", "danger", async () => {
       if (!confirm(`確定刪除「${a.label || a.username}」？（只刪桌寵記住的帳號密碼，不會動到遊戲帳號）`)) return;
@@ -97,6 +100,62 @@ $("f-save").addEventListener("click", async () => {
   edit(null);
   msg(`已儲存「${r.account.label || r.account.username}」${r.account.hasPassword ? "" : "（沒存密碼）"}`, "ok");
 });
+
+// ── VPN ──
+let vpnAcct = null;
+function vpnMsg(text, cls = "") { $("vpn-msg").className = cls; $("vpn-msg").textContent = text; }
+function vpnEdit(a) {
+  vpnAcct = a;
+  $("vpn-form").hidden = false;
+  $("vpn-title").textContent = `「${a.label || a.username}」的 VPN${a.vpn ? `（目前：${a.vpn}）` : "（還沒設定）"}`;
+  $("vpn-conf").value = "";
+  $("vpn-conf").placeholder = a.vpn ? "已存好設定檔（不顯示金鑰）。要換位置就貼上新的設定檔再儲存。" : $("vpn-conf").placeholder;
+  $("vpn-remove").hidden = !a.vpn;
+  $("vpn-test").hidden = !a.vpn;
+  vpnMsg("");
+  $("vpn-form").scrollIntoView({ behavior: "smooth" });
+}
+const afterChange = (r) => r.reopen ? "\n這隻桌寵開著：按「關閉桌寵」再「開啟桌寵」後才會換成新的連線。" : "";
+$("vpn-guide").addEventListener("click", () => api.vpnGuide());
+$("vpn-close").addEventListener("click", () => { $("vpn-form").hidden = true; vpnAcct = null; });
+$("vpn-pick").addEventListener("click", () => $("vpn-file").click());
+$("vpn-file").addEventListener("change", async () => {
+  const f = $("vpn-file").files[0];
+  if (f) $("vpn-conf").value = (await f.text()).slice(0, 4000);
+  $("vpn-file").value = "";
+});
+$("vpn-save").addEventListener("click", async () => {
+  if (!vpnAcct) return;
+  const conf = $("vpn-conf").value.trim();
+  if (!conf) return vpnMsg("請先貼上設定檔或選擇檔案", "warn");
+  const r = await api.vpnSave(vpnAcct.id, conf);
+  if (r.error) return vpnMsg(r.error, "warn");
+  render(r);
+  $("vpn-conf").value = "";
+  const a = r.accounts.find((x) => x.id === vpnAcct.id);
+  if (a) vpnEdit(a);
+  vpnMsg(`已儲存（${r.saved}）。可以按「測試連線」確認對外 IP。${r.warn ? `\n⚠ ${r.warn}` : ""}${afterChange(r)}`, r.warn ? "warn" : "ok");
+});
+$("vpn-remove").addEventListener("click", async () => {
+  if (!vpnAcct || !confirm(`移除「${vpnAcct.label || vpnAcct.username}」的 VPN？之後這隻會用電腦原本的網路。`)) return;
+  const r = await api.vpnRemove(vpnAcct.id);
+  if (r.error) return vpnMsg(r.error, "warn");
+  render(r);
+  const a = r.accounts.find((x) => x.id === vpnAcct.id);
+  if (a) vpnEdit(a);
+  vpnMsg(`已移除 VPN。${afterChange(r)}`, "ok");
+});
+$("vpn-test").addEventListener("click", async () => {
+  if (!vpnAcct) return;
+  $("vpn-test").disabled = true;
+  vpnMsg("連線測試中…");
+  try {
+    const r = await api.vpnTest(vpnAcct.id);
+    if (r.error) vpnMsg(r.error, "warn");
+    else vpnMsg(`連得上：位置 ${r.place}，對外 IP ${r.ip}`, "ok");
+  } finally { $("vpn-test").disabled = false; }
+});
+api.onVpnStatus((t) => vpnMsg(t));
 
 api.onChanged(render);
 api.list().then(render);

@@ -29,6 +29,11 @@
       #msg { margin-top: 8px; font-size: 13px; min-height: 1.4em; }
       .warn { color: #ffb46a; }
       .ok { color: #8fe08a; }
+      button.vpn { background: #213a55; }
+      button.vpn.on { background: #2b5f8a; }
+      textarea { width: 100%; box-sizing: border-box; min-height: 120px; padding: 6px 8px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: 12px/1.5 Consolas, monospace; resize: vertical; }
+      .link { background: none; padding: 0; color: #7fc4ff; text-decoration: underline; }
+      #vpn-msg { margin-top: 8px; font-size: 13px; min-height: 1.4em; white-space: pre-line; }
     </style>
   </head>
   <body>
@@ -40,6 +45,26 @@
       <h2>帳號</h2>
       <div id="list"></div>
       <div id="legacy"></div>
+    </section>
+
+    <section>
+      <h2>多開用 VPN <small class="hint">（選用）</small></h2>
+      <div class="hint">遊戲規定「同一個網路位址只能一個帳號在線」。想同時開好幾隻，就給第二隻起的帳號各設一個<b>不同國家／城市</b>的 VPN 設定檔，第一隻可以不設（用家裡原本的網路）。
+        桌寵只讓這隻的遊戲和登入用 Chrome 走 VPN，不會改到整台電腦的網路。<button type="button" class="link" id="vpn-guide">看設定教學（以 Surfshark 為例）</button></div>
+      <div id="vpn-form" hidden>
+        <div class="row"><b id="vpn-title"></b></div>
+        <div class="hint">貼上 VPN 網站下載的 WireGuard 設定檔（.conf）全文，或按「選擇檔案」。金鑰會用 Windows 內建加密存在這台電腦，只給這個帳號用。</div>
+        <textarea id="vpn-conf" spellcheck="false" placeholder="[Interface]&#10;Address = …&#10;PrivateKey = …&#10;&#10;[Peer]&#10;PublicKey = …&#10;Endpoint = …:51820"></textarea>
+        <input type="file" id="vpn-file" accept=".conf,.txt" hidden />
+        <div class="row" style="justify-content: flex-end">
+          <button type="button" id="vpn-pick">選擇檔案</button>
+          <button type="button" id="vpn-test">測試連線</button>
+          <button type="button" id="vpn-remove" class="danger">移除 VPN</button>
+          <button type="button" id="vpn-close">關閉</button>
+          <button type="button" id="vpn-save" class="main">儲存</button>
+        </div>
+        <div id="vpn-msg"></div>
+      </div>
     </section>
 
     <section>

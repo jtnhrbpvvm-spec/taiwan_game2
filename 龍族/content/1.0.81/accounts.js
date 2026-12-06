@@ -65,7 +65,7 @@ function save() {
   fs.writeFileSync(file(), JSON.stringify(list, null, 1));
 }
 
-const pub = (a) => ({ id: a.id, username: a.username, label: a.label || "", hasPassword: !!a.passEnc });
+const pub = (a) => ({ id: a.id, username: a.username, label: a.label || "", hasPassword: !!a.passEnc, vpn: a.vpnEnc ? a.vpnPlace || "VPN" : "" });
 
 /** 給畫面用的清單（沒有密碼）。 */
 const all = () => list.map(pub);
@@ -107,4 +107,21 @@ function password(id) {
   }
 }
 
-module.exports = { load, all, find: (id) => (find(id) ? pub(find(id)) : undefined), upsert, remove, password };
+/** VPN 設定檔（WireGuard .conf 全文）：跟密碼一樣用 Windows 內建加密；text 給空值＝移除。place 是給畫面看的位置名稱。 */
+function setVpn(id, text, place) {
+  const a = find(id);
+  if (!a) throw new Error("找不到這個帳號");
+  if (!text) { delete a.vpnEnc; delete a.vpnPlace; save(); return pub(a); }
+  if (!safeStorage.isEncryptionAvailable()) throw new Error("這台電腦不能加密儲存 VPN 金鑰");
+  a.vpnEnc = safeStorage.encryptString(String(text).slice(0, 4000)).toString("base64");
+  a.vpnPlace = String(place || "").slice(0, 40);
+  save();
+  return pub(a);
+}
+function vpnConf(id) {
+  const a = find(id);
+  if (!a?.vpnEnc) return "";
+  try { return safeStorage.decryptString(Buffer.from(a.vpnEnc, "base64")); } catch { return ""; }
+}
+
+module.exports = { load, all, find: (id) => (find(id) ? pub(find(id)) : undefined), upsert, remove, password, setVpn, vpnConf };

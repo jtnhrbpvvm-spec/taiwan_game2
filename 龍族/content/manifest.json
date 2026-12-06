@@ -1,16 +1,16 @@
 {
-  "version": "1.0.80",
+  "version": "1.0.81",
   "shell": 1,
   "files": [
     {
       "path": "accounts-preload.js",
-      "sha256": "abd6bc102c10e711105eecb4331e8e135baac5ff403bae4d4103ad4b10905a56",
-      "size": 885
+      "sha256": "78106bdc7a0eaa632bd25709d2689ea19d0ac29ad7e7a52dda0b689a3fc19591",
+      "size": 1325
     },
     {
       "path": "accounts.js",
-      "sha256": "6f28232d2cd3a5ba6077502a4761c742a7e67f6edc6cdb7b79b0d9ae85a46cc9",
-      "size": 5123
+      "sha256": "18740ee64da8fd52cd337ebf387fb14dceb8c76b8e74efdd742038b4dc86bcbc",
+      "size": 5973
     },
     {
       "path": "art.json",
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "776f55e21c15ff9b1f91e9ca45df4030661a3725eec70d15f0c27291260a9882",
-      "size": 90340
+      "sha256": "7bbc27aa36adf0fb83d214e3f80e0a48ea752e43dd1d2b990a3c502731285c5e",
+      "size": 91831
     },
     {
       "path": "dismantle-preload.js",
@@ -94,13 +94,13 @@
     },
     {
       "path": "login-browser.js",
-      "sha256": "b8f221bd64133ab932c10c3b5011b2c42abd13b72fb538c303d4eabd01cbec28",
-      "size": 12427
+      "sha256": "2e1b97622f708557b7faeaec7b3f3a7fda9bd27e0009f888071948dd714b6167",
+      "size": 12709
     },
     {
       "path": "main.js",
-      "sha256": "d90adc86e30929d76a40615aecbb2b225dc211031d3a1de990ae9ac8e871cecd",
-      "size": 55053
+      "sha256": "cf12abc7fc5880e9e61c2c58323e722bd9e6970d7ca8414c99d961653cee0b46",
+      "size": 57339
     },
     {
       "path": "pet-preload.js",
@@ -409,13 +409,13 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "7aceafe753d676df62aadfb6bcc7a439564cfbbc1a42e391e70f78b4c0ab67ba",
-      "size": 3590
+      "sha256": "36d3cd98c2adad46fe7b25642455bd968bd7807215f8c4653a071068729e181d",
+      "size": 5683
     },
     {
       "path": "ui/accounts.js",
-      "sha256": "aefabfa9d418a335bb4a87e230ddb8d91dfe9b2717e7eeac3b567802161208e6",
-      "size": 4832
+      "sha256": "6a880fa3b6ff9ed57172a1a67bc526a12ab3737219617a0bf8af7fb3e7376537",
+      "size": 7718
     },
     {
       "path": "ui/auto.html",
@@ -548,9 +548,49 @@
       "size": 2215
     },
     {
+      "path": "ui/vpn-guide.html",
+      "sha256": "8271fcc44b0f713a9bcbbb06ca86533f222bcb8cd852cff2e05257a56d1da451",
+      "size": 6179
+    },
+    {
+      "path": "ui/vpn-guide/01-login.jpg",
+      "sha256": "c16e419ec4ef60120db70eb7ee0c2a2b38e54e9121471faa6b06a397e29d1445",
+      "size": 36612
+    },
+    {
+      "path": "ui/vpn-guide/02-wireguard.jpg",
+      "sha256": "65aa66739979b3e39afa54d456be68127c32d11e380901da7dfe33e03e655b60",
+      "size": 43238
+    },
+    {
+      "path": "ui/vpn-guide/03-new-key.jpg",
+      "sha256": "901dc0a20471c5affd861074e91072917a951073b11eabcc8b0514a2771332f2",
+      "size": 42613
+    },
+    {
+      "path": "ui/vpn-guide/04-my-keys.jpg",
+      "sha256": "defdfdec79ba1ff4642443efe1d6e38738c1c7dd53410948bcd8081c0968104b",
+      "size": 34510
+    },
+    {
+      "path": "ui/vpn-guide/05-location.jpg",
+      "sha256": "cd44acf53594af9fe80469b5bdb0c668fb899be3d75712e71fc6ff1fdd37c782",
+      "size": 47750
+    },
+    {
+      "path": "ui/vpn-guide/06-download.jpg",
+      "sha256": "ae6324a043f6b11af0dc2cadb96b633456bb30226b244a7cdb560e39d80691f0",
+      "size": 33734
+    },
+    {
       "path": "ui/warehouse.js",
       "sha256": "46eb22954eedf1f2327aba0f7d4b2e057ec5eab7edc9f232eae005827b0f3c39",
       "size": 7828
+    },
+    {
+      "path": "vpn.js",
+      "sha256": "06cb40a8cf957afdd84cfc18845865cb21aea39def962bc8773dac287bf2d67c",
+      "size": 9291
     }
   ]
 }
