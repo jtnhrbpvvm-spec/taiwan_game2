@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261205.2';
+const D2ZH_GAME_BUILD = '20261205.3';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V76';
+const D2ZH_VERSION = 'V77';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,13 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261205.3
+"You now see a countdown on every screen when online play is about to update": "線上遊戲即將更新時，現在每個畫面都會顯示倒數計時",
+"With all ten shards of the Shattered Light, Tyrael now waits after Baal in a Terror tier too": "集齊破碎之光全部十塊碎片後，恐懼層中打倒巴爾後泰瑞爾也會在那裡等你",
+"Clicking a portal at a run's end now opens it, even when item names or hidden loot lie over it": "一局結束時點擊傳送門，即使上面蓋著物品名稱或隱藏的掉落物，現在也能打開",
+"Taking a Siege's portal out of Tristram no longer leaves Tristram's walls and ground over the next act": "從崔斯特姆走圍城的傳送門離開後，下一幕不會再殘留崔斯特姆的城牆和地面",
+"The desktop app's setup no longer hangs as it opens, so a first install can find your Diablo II again": "電腦版設定開啟時不會再卡住，第一次安裝又能找到你的《暗黑破壞神 II》了",
+"Your Tools of the Trade craft now keeps its item and the essences spent on it when online play updates mid-run": "線上遊戲在對局中途更新時，工欲善其事的打造會保留物品和已花費的精華",
 // 20261205.2
 "Crafted helms with All Skills made before the Christmas update no longer read \"Not legit\"": "聖誕節更新前打造、帶有所有技能的頭盔，不會再顯示「不合規」",
 "Krampus's Horns now gives +4 to All Skills, and crafted helms keep up to +3": "坎卜斯之角改成所有技能 +4，打造的頭盔仍然最多 +3",
@@ -3898,6 +3905,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V77', date: '2026-12-07', game: '遊戲 20261205.3', items: [
+'翻譯遊戲 20261205.3 新增的文字：線上更新倒數計時，以及這次的更新紀錄'] },
 { ver: 'V76', date: '2026-12-05', game: '遊戲 20261205.2', items: [
 '翻譯遊戲 20261203.1～20261205.2 新增的文字：聖誕節活動（坎卜斯、被偷走的禮物、聖誕樹、新傭兵冰霜暴躁怪、坎卜斯之角）、角色畫面的「來自裝備」、物品過濾的「拾取好詞綴珠寶」、地獄熔爐失敗後可再試、圍城說明，以及這次的更新紀錄',
 '功能優化'] },
@@ -5099,6 +5108,9 @@ text: {
 "Too many short runs this hour. Your hero can start a new run in # minute.": "這一小時內太多短局了。英雄 {0} 分鐘後才能開新的一局。",
 "Too many short runs this hour. Your hero can start a new run in 1 minute.": "這一小時內太多短局了。英雄 1 分鐘後才能開新的一局。",
 "ONLINE IS UPDATING": "線上更新中",
+"ONLINE UPDATE IN *": "線上更新倒數 {0}",
+"ONLINE IS UPDATING · back at about *": "線上更新中 · 預計 {0} 左右恢復",
+"ONLINE IS UPDATING · back in a few minutes": "線上更新中 · 幾分鐘後恢復",
 "Back at about *. Your hero is safe on the server. Offline play is open meanwhile.": "預計 {0} 左右恢復。你的英雄安全地存在伺服器上。這段時間仍然可以離線遊戲。",
 "Back in a few minutes. Your hero is safe on the server. Offline play is open meanwhile.": "幾分鐘後恢復。你的英雄安全地存在伺服器上。這段時間仍然可以離線遊戲。",
 "Online is updating. Your run goes on and is kept: play it out.": "線上正在更新。你這一局會繼續並保留：請把它打完。",
