@@ -2264,6 +2264,8 @@
   let walking = false;
   const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
   const autoOn = () => G().net.post({ op: "setAuto", locked: false });
+  /** 法師、祭司：遊戲允許一邊移動一邊施法（自動戰鬥中送 move 不會變 manual），走路時不必停下來打怪。 */
+  const walkCaster = () => { try { return ["mage", "priest"].includes(G().state().character?.classId); } catch { return false; } };
   function liveMonsters() {
     const w = G().world;
     const out = [];
@@ -2294,7 +2296,7 @@
       const t = guideTarget(g.selfPos() || here);
       if (t) { log(`隊友 ${t.name} 在這間房：去找隊友，不繞回倒下的地方`); return; }
     }
-    log(`走回倒下的地方附近（${spot.x}, ${spot.y}），路上看到怪就先打`);
+    log(`走回倒下的地方附近（${spot.x}, ${spot.y}），${walkCaster() ? "一路走一路施法" : "路上看到怪就先打"}`);
     walking = true;
     try {
       const end = Date.now() + SPOT_MAX_MS;
@@ -2308,7 +2310,15 @@
         const mode = (g.state().auto || {}).mode;
         const near = liveMonsters().some((e) => cheb(me, [e[2], e[3]]) <= MOB_NEAR);
         const tgt = currentTarget();
-        if (near || (mode === "auto" && tgt && cheb(me, [tgt[2], tgt[3]]) <= MOB_NEAR)) {
+        if (walkCaster()) {
+          // 法師／祭司邊走邊放：送 move 後自動戰鬥仍是 auto、照快捷列施法（2026-12-08 實測），所以不停下來打，一路走過去。
+          if (mode === "manual") autoOn();
+          if (mode !== "auto" || Date.now() - lastMove > 2000 || Date.now() - stillSince > 3000) {
+            g.net.post({ op: "move", x: spot.x, y: spot.y });
+            lastMove = Date.now();
+            stillSince = Date.now();
+          }
+        } else if (near || (mode === "auto" && tgt && cheb(me, [tgt[2], tgt[3]]) <= MOB_NEAR)) {
           if (mode !== "auto") autoOn(); // 看到怪：馬上開自動戰鬥（放技能）
         } else if (mode === "auto" || Date.now() - stillSince > 3000 || Date.now() - lastMove > 8000) {
           g.net.post({ op: "move", x: spot.x, y: spot.y });
@@ -2398,7 +2408,7 @@
           if (!lastPos || cheb(me, lastPos) > 0) { lastPos = me; stillSince = Date.now(); }
           const still = Date.now() - stillSince;
           if (Date.now() < fightUntil) { /* 先打擋路的怪 */ }
-          else if (still > 8000 && liveMonsters().some((e) => cheb(me, [e[2], e[3]]) <= MOB_NEAR)) { autoOn(); fightUntil = Date.now() + 8000; stillSince = Date.now() + 8000; }
+          else if (!walkCaster() && still > 8000 && liveMonsters().some((e) => cheb(me, [e[2], e[3]]) <= MOB_NEAR)) { autoOn(); fightUntil = Date.now() + 8000; stillSince = Date.now() + 8000; }
           else if (!goal || cheb(goal, t.at) > 4 || Date.now() - lastMove > 5000 || (still > 2500 && Date.now() - lastMove > 2500) || (g.state().auto || {}).mode === "auto") {
             // 隊友站的那格走不上去：走他旁邊，走不動就換一邊
             const side = me[0] <= t.at[0] ? -1 : 1, offs = [[side, 0], [0, -1], [0, 1], [-side, 0], [side * 2, 1], [side * 2, -1]];
@@ -2991,6 +3001,97 @@
     if (back) await backToHunt({ id: back, name: backName }, autoMode, opts.doneText || "補給完成", cfg);
     supplyResumeMode = undefined;
   }
+
+  // WEEKLY-BUY-BEGIN：只以伺服器本週已購數量計算，消耗或重開程式都不會重新補到持有量。
+  function weeklyBuyMake(x) {
+    let key = null, configKey = "", next = 0, message = "", progress = [];
+    function catalog() {
+      const table = x.tiers() || {};
+      return Object.entries(table).flatMap(([id, rows]) => {
+        if (![1046,10058,10059].includes(Number(id))) return [];
+        if (!Array.isArray(rows) || rows.length < 2) return [];
+        const finite = rows.slice(0,-1).map(r => r.upTo);
+        if (!finite.every(Number.isSafeInteger) || !finite.every(n => n > 0) || !rows.every(r => Number.isSafeInteger(r.price) && r.price > 0)) return [];
+        const target = finite[finite.length-1] + 1;
+        return [{ no: Number(id), name: x.name(Number(id)), target, rows }];
+      });
+    }
+    const status = () => ({ message, items: catalog().map(({rows,...i})=>i), progress });
+    async function tick(cfg) {
+      const who = x.character();
+      const config = JSON.stringify(cfg);
+      if (key !== who || configKey !== config) { key = who; configKey = config; next = 0; progress = []; message = ""; }
+      if (!who || !cfg?.enabled || x.now() < next || !x.eligible()) return;
+      const active = () => x.character() === who && x.enabled();
+      const check = () => { if (!active()) throw Error("角色或每週補購設定已變更，已停止"); };
+      next = x.now() + 300000;
+      const selected = catalog().filter(i => cfg.items?.includes(i.no));
+      if (!selected.length) { message = "請勾選要每週購買的材料，或等待遊戲價格資料"; return; }
+      let travelled = false;
+      const read = async () => {
+        check(); const r = await x.request({op:"weeklyShop"}); check();
+        if (r?.op !== "weeklyShop" || !Array.isArray(r.bought) || !Number.isFinite(r.resetAt) || r.resetAt <= x.now()) throw Error("本週購買資料未就緒，沒有購買");
+        return { week:r.week, resetAt:r.resetAt, bought:new Map(r.bought) };
+      };
+      try {
+        let state = await read();
+        const refreshProgress = () => { progress = selected.map(i=>({no:i.no,name:i.name,bought:state.bought.get(i.no)||0,target:i.target})); };
+        refreshProgress();
+        if (progress.every(i=>i.bought>=i.target)) { message="本週材料已買到最高價區間第一顆";next=state.resetAt+1000;return; }
+        message="每週材料補購中";
+        check();travelled=true;await x.enter();check();
+        for (const item of selected) {
+          check();if (!x.selected(item.no) || (state.bought.get(item.no)||0)>=item.target) continue;
+          await x.open(item.no);check();
+          // 每批依目前區間邊界、金幣與遊戲單次上限分批，送出 bought 防止並行購買價格變更。
+          for (let round=0;round<40;round++) {
+            check();if (!x.selected(item.no)) break;
+            state=await read();refreshProgress();
+            const bought=state.bought.get(item.no)||0;
+            if (!Number.isSafeInteger(bought)||bought<0) throw Error("本週數量異常，沒有購買");
+            if (bought>=item.target) break;
+            const tier=item.rows.find(r=>bought+1<=r.upTo);
+            if(!tier)throw Error("找不到目前價格區間");
+            const n=Math.min(item.target-bought,Number.isFinite(tier.upTo)?tier.upTo-bought:1,x.limit(item.no),Math.floor(x.gold()/tier.price));
+            if(!Number.isSafeInteger(n)||n<=0)throw Error(item.name+"：金幣不足或無法購買");
+            check();const r=await x.buy(item.no,n,bought);check();
+            if(r?.error)throw Error(String(r.error));
+            await x.sleep();
+            const after=await read();
+            if(after.week!==state.week || (after.bought.get(item.no)||0)!==bought+n)throw Error("購買結果尚未確認或週次已變更，停止避免重複購買");
+            state=after;refreshProgress();x.log("每週補購："+item.name+" +"+n+"，本週累計 "+(bought+n)+" / "+item.target);
+          }
+        }
+        if(progress.every(i=>i.bought>=i.target)){message="本週材料已買到最高價區間第一顆";next=state.resetAt+1000;}else message="本週尚有材料未買完，稍後再試";
+      } catch(e) { message="每週補購暫停："+x.error(e);x.log(message,"warn"); }
+      finally { if(travelled && x.character()===who) await x.leave(); }
+    }
+    return {tick,status};
+  }
+  let weeklyTrip = null, weeklyShop = null;
+  const weeklyBuyer = weeklyBuyMake({
+    now:()=>Date.now(),tiers:()=>G()?.weeklyPriceTiers,
+    name:no=>G()?.item?.(no)?.name||String(no),character:()=>S.status==="ingame"?G()?.state?.().character?.id:null,
+    enabled:()=>AUTO?.weeklyBuy?.enabled===true,selected:no=>AUTO?.weeklyBuy?.items?.includes(no),
+    eligible:()=>!S.dead&&(S.town||G()?.state?.().auto?.mode === "auto")&&!reviveHolding()&&!wbIn()&&!wbWant()&&!wbBack&&!PAUSED&&!LIFE_ONLY&&(!TEAM||S.town)&&!bossApproach&&!(currentTarget() && currentTarget()[10]===G()?.monsterKinds?.boss),
+    request:body=>timed(G().net.request(body),20000,"本週購買資料"),
+    gold:()=>G()?.state?.().character?.gold||0,limit:no=>G().buyLimit?G().buyLimit(no):99,
+    open:async no=>{const town=townInfo(S.mapId),shop=shopFor(no,town);if(!shop)throw Error("目前主城沒有賣這項材料");weeklyShop=shop.shop;await walkToShop(weeklyShop,true);},
+    buy:(no,n,bought)=>timed(G().net.request({op:"buy",shop:weeklyShop,item:no,n,bought}),30000,"每週補購"),
+    enter:async()=>{
+      weeklyTrip=null;if(S.town)return;
+      const g=G(),town=townInfo(AUTO?.supply?.town)||(g.towns||[]).map(t=>townInfo(t.mapId)).find(t=>t?.nation===S.nation);
+      if(!town)throw Error("找不到補給主城");
+      const target=huntTarget(AUTO?.supply),mode=g.state().auto?.mode;
+      const err=await timed(g.joinRoom(town.mapId,{town:true}),30000,"每週補購回城");if(err)throw Error(String(err));
+      weeklyTrip={target,mode};
+      if(!await waitFor(()=>S.town&&S.mapId===town.mapId,20000))throw Error("每週補購等待回城逾時");
+      if(!await waitFor(()=>!g.state().sceneLoading,20000))throw Error("場景仍在載入，尚未購買");
+    },
+    leave:async()=>{closeShop();const trip=weeklyTrip;weeklyTrip=null;if(trip&&!S.dead&&!PAUSED&&!wbIn()&&!wbWant())await backToHunt(trip.target,trip.mode,"每週材料補購完成",AUTO?.supply);},
+    sleep:()=>sleep(800),log,error:errText,
+  });
+  // WEEKLY-BUY-END
 
   // ---------- 自動復活 ----------
   // 跟玩家按「回主城」「念咒語復活」一樣（2026-11-21 實錄）：
@@ -3662,7 +3763,7 @@
     const partOf = (s) => { try { return g().forgeGearPart ? g().forgeGearPart(s) : 0; } catch { return 0; } };
     /** 這件可以洗出的詞綴（遊戲 Fp：部位的詞綴池） */
     function poolOf(s) {
-      try { const p = partOf(s); return p && g().forgeAffixPool ? g().forgeAffixPool(p).map((d) => ({ kind: d.id, name: d.name })) : []; } catch { return []; }
+      try { const p = partOf(s); return p && g().forgeAffixPool ? g().forgeAffixPool(p).map((d) => ({ kind: d.id, name: d.name, weight: d.parts?.[p] || 0 })) : []; } catch { return []; }
     }
     const nameOf = (s) => { try { const d = g().item(s[0]); return (g().stackName && d ? g().stackName(s, d.name) : d && d.name) || String(s[0]); } catch { return String(s[0]); } };
     const count = (bag, no) => bag.reduce((n, s) => n + (s && s[0] === no ? (s.length === 2 ? s[1] : 1) : 0), 0);
@@ -3792,8 +3893,8 @@
       return F.stop ? "手動停止" : `做了 ${job.max} 次還沒到目標，先停`;
     }
 
-    // 升階：按一次做一次（使用者 2026-12-06：洗鍊、重擲品質、升階不用全自動）
-    async function runUpgrade(job, no) {
+    // 單次升階；由 runUpgrade 依目標與次數控制重試。
+    async function upgradeOnce(job, no) {
       const s = at(job);
       if (!s || s[0] !== no) throw new Error("那一格的裝備換掉了");
       const x = gearOf(s);
@@ -3805,6 +3906,7 @@
       F.tries++;
       await settle(() => { const e = at(job); return !e || JSON.stringify(e) !== JSON.stringify(s); });
       const tail = `（成功率 ${r.rate}%，瑪瑙 ${pl.cost ?? "?"}${r.guardUsed ? "，用掉守護捲軸" : ""}）`;
+      if ((r.success || r.gradeDrop) && gearOf(at(job))?.grade !== r.grade) throw new Error("升階結果尚未同步，已停止");
       if (r.success) return `G${x.grade} → G${r.grade} 成功${tail}`;
       if (r.gradeDrop) return `G${x.grade} 失敗，掉到 G${r.grade}${tail}`;
       return `G${x.grade} 失敗，沒掉階${tail}`;
@@ -3834,7 +3936,7 @@
     }
 
     // 洗鍊：按一次洗一次，把那一條換成部位詞綴池裡隨機的一條
-    async function runReroll(job, no) {
+    async function rerollOnce(job, no) {
       const s = at(job);
       if (!s || s[0] !== no) throw new Error("那一格的裝備換掉了");
       const a = affixesOf(s)[job.line];
@@ -3869,14 +3971,45 @@
       return `「${a.name}」擲到 ${r.rolled}，品質 ${r.before}% → ${r.after}%${r.after > r.before ? "" : "（沒有比較高，不變）"}${val}（${(r.cost ?? cost).toLocaleString()} 金幣）`;
     }
 
+    // 每次送出前重新檢查角色及裝備，回應未同步就停止，避免重複消耗。
+    async function repeatJob(job, no, once, reached) {
+      for (let n = 0; n < job.max && !F.stop; n++) {
+        job.check?.();
+        const s = at(job);
+        if (!s || s[0] !== no) throw new Error("裝備已變更，已停止");
+        const done = reached(s); if (done) return done;
+        const before = JSON.stringify(s), msg = await once(job, no);
+        say(msg);
+        if (job.action === "reroll" && JSON.stringify(at(job)) === before) throw new Error("洗鍊結果尚未同步，已停止；請確認遊戲結果後再操作");
+        job.accept?.();
+        if (reached(at(job))) return reached(at(job));
+        await sleep(randMs(600, 1200));
+      }
+      return F.stop ? "手動停止" : `已達最多 ${job.max} 次，先停止`;
+    }
+    async function runUpgrade(job, no) {
+      if (!Number.isInteger(job.target) || job.target < 2 || job.target > 10) throw new Error("升階目標須為 G2～G10");
+      if (!g().forgeUpgradePlan) throw new Error("找不到遊戲升階規則，沒有執行");
+      return repeatJob(job, no, upgradeOnce, s => gearOf(s)?.grade >= job.target ? `已達目標 G${job.target}` : "");
+    }
+    async function runReroll(job, no) {
+      if (!job.targetKind) return rerollOnce(job, no);
+      if (!poolOf(at(job)).some(a => a.kind === job.targetKind)) throw new Error("這個部位洗不到指定詞綴");
+      return repeatJob(job, no, async (j,n) => {
+        const aff = affixesOf(at(j));
+        if (aff.some(a => a.line !== j.line && a.kind === j.targetKind)) throw new Error("其他欄已有指定詞綴，遊戲不允許重複洗出");
+        return rerollOnce(j,n);
+      }, s => affixesOf(s)[job.line]?.kind === job.targetKind ? `已洗到「${defOf(job.targetKind)?.name || job.targetKind}」，不限制數值` : "");
+    }
+
     const ACTIONS = { enhance: ["強化", runEnhance], fuse: ["提升稀有度", runFuse], reroll: ["洗鍊", runReroll], quality: ["重擲品質", runQuality], upgrade: ["升階", runUpgrade] };
-    const ONCE = new Set(["reroll", "quality", "upgrade"]);
+    const ONCE = new Set(["quality"]);
     function clean(j) {
       const n = (v, lo, hi, d) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
       return {
         action: ACTIONS[j && j.action] ? j.action : "", bag: !!(j && j.bag), slot: n(j && j.slot, 0, j && j.bag ? 999 : 20, -1), line: n(j && j.line, 0, 3, 0),
         target: n(j && j.target, 0, 20, 0), max: n(j && j.max, 1, 500, 50), guard: !!(j && j.guard), repair: j && j.repair === "none" ? "none" : "gold",
-        allowStar: !!(j && j.allowStar), useStar: !!(j && j.useStar),
+        allowStar: !!(j && j.allowStar), useStar: !!(j && j.useStar), targetKind: n(j && j.targetKind, 0, 255, 0),
       };
     }
     async function run(raw) {
@@ -3889,12 +4022,14 @@
       const characterId = g()?.state?.().character?.id;
       // 耐久會隨戰鬥改變；其餘數值變了就不再是送出時確認的裝備。
       const identity = (v) => v && JSON.stringify([v[0], ...v.slice(3)]);
-      const expected = identity(s);
+      let expected = identity(s);
+      job.check = () => { const reason = cancelled(); if (reason) throw new Error(reason); if (F.stop) throw new Error("手動停止"); };
+      job.accept = () => { expected = identity(at(job)); };
       const cancelled = () => isDead() ? "角色倒下了" : !isInGame() ? "遊戲已離線，請重新確認後再操作" :
         g()?.state?.().character?.id !== characterId ? "角色已切換，請重新確認後再操作" :
         identity(at(job)) !== expected ? "等待期間裝備已變更，請重新選取後再操作" : "";
       const [label, fn] = ACTIONS[job.action];
-      F.job = { ...job, label, name: nameOf(s), started: Date.now(), waiting: false }; F.stop = false; F.tries = 0;
+      F.job = { ...Object.fromEntries(Object.entries(job).filter(([,v]) => typeof v !== "function")), label, name: nameOf(s), started: Date.now(), waiting: false }; F.stop = false; F.tries = 0;
       let result, owned = false;
       try {
         owned = setBusy(true);
@@ -4312,6 +4447,7 @@
           }
         }
       }
+      if (AUTO.weeklyBuy?.enabled) await weeklyBuyer.tick(AUTO.weeklyBuy);
       const fusePrio = AUTO.fusePriority && AUTO.fusePriority.enabled && !S.dead ? AUTO.fusePriority : null;
       if (((Array.isArray(AUTO.fuse) && AUTO.fuse.some((f) => f && f.enabled)) || fusePrio) && Date.now() >= nextFuseAt && has(FUSE_NEED)) {
         nextFuseAt = Date.now() + 20000;
@@ -4422,6 +4558,7 @@
     auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m) }));
     auto.mobState = mobState();
     auto.nativeTargets = nativeTargets();
+    auto.weeklyBuy = weeklyBuyer.status();
     auto.mailGot = mailGot;
     auto.mailState = !(AUTO && AUTO.mail && AUTO.mail.enabled) ? "" : mailState || (watching ? "遊戲視窗開著，收起後再檢查信箱" : "等待檢查信箱");
     // 目前有幾瓶、各檔可以合幾件（設定視窗顯示，方便決定數字）

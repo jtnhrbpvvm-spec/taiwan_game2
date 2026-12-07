@@ -11,7 +11,9 @@ const SPECIAL_NAMES = { lifeMax: "HP 上限", manaMax: "MP 上限", divineMax: "
 const WEB = !window.codexApi;
 let me = null; // 角色（game-hook 的 auto.char）
 let alloc = null; // 配點目標、紀錄（主程式 allocInfo()）
-let sortKey = "level", sortDir = 1, selected = null;
+let sortKey = "level", sortDir = 1, selected = null, category = "all";
+const specialEquipment = window.RajaSpecialEquipment;
+const specialClassText = it => { const list = specialEquipment.classes(it); return list.length === codex.classes.length ? "通用" : list.map(className).join("、"); };
 
 /** 角色能力（物件）：照 statKeys 把 ab 陣列轉成 {str:…} */
 function charForCheck() {
@@ -55,9 +57,11 @@ function filtered() {
   const q = $("q").value.trim();
   const slot = $("slot").value, cls = $("cls").value, usable = $("usable").value, src = $("src").value;
   return codex.items.map((it) => ({ it, j: judge(it) })).filter(({ it, j }) => {
-    if (q && !it.name.includes(q)) return false;
+    if (category === "special" && !specialEquipment.isSpecial(it)) return false;
+    const search = category === "special" ? [it.name, it.unique?.power, it.unique?.effect, it.no === 9817 ? "治療燈" : ""].join(" ") : it.name;
+    if (q && !search.includes(q)) return false;
     if (slot === "thrown" ? !it.thrown : slot && String(it.slot) !== slot) return false;
-    if (cls && it.classes && !it.classes.includes(cls)) return false;
+    if (cls && (category === "special" ? !specialEquipment.classes(it).includes(cls) : it.classes && !it.classes.includes(cls))) return false;
     if (src && !sourceKinds(it).includes(src)) return false;
     if (usable === "ok" && j.state !== "ok") return false;
     if (usable === "points" && j.state !== "points") return false;
@@ -78,14 +82,20 @@ function sortRows(rows) {
 
 function renderList() {
   const rows = sortRows(filtered());
+  if (selected && !rows.some(row => row.it.no === selected)) {
+    selected = null;
+    $("detail").innerHTML = '<div class="muted">點選裝備查看特殊效果、穿戴限制與取得方式。</div>';
+  }
+  for (const node of document.querySelectorAll("th[data-special-column]")) node.hidden = category !== "special";
+  for (const node of document.querySelectorAll("th[data-normal-column]")) node.hidden = category === "special";
   $("count").textContent = `${rows.length} 件`;
   const body = $("rows");
   body.replaceChildren(...rows.slice(0, 600).map(({ it, j }) => {
     const tr = document.createElement("tr");
     tr.className = `item${selected === it.no ? " sel" : ""}`;
     tr.dataset.no = it.no;
-    tr.innerHTML = `<td>${esc(it.name)}${alloc?.target?.itemNo === it.no ? `<span class="target-tag">配點目標</span>` : ""}</td><td>${esc(slotName(it))}</td><td class="num">${levelOf(it) || ""}</td>` +
-      `<td class="num">${it.damage ? `${it.damage}${it.damageRandom ? `+${it.damageRandom}` : ""}` : ""}</td><td class="num">${it.ar || ""}</td><td>${statusText(j)}</td>`;
+    tr.innerHTML = `<td>${esc(it.name)}${alloc?.target?.itemNo === it.no ? `<span class="target-tag">配點目標</span>` : ""}</td><td>${esc(slotName(it))}</td><td data-special-column${category === "special" ? "" : " hidden"}>${esc(specialClassText(it))}</td><td data-special-column${category === "special" ? "" : " hidden"}>${esc(it.unique?.power || "")}</td><td class="num">${levelOf(it) || ""}</td>` +
+      `<td class="num" data-normal-column${category === "special" ? " hidden" : ""}>${it.damage ? `${it.damage}${it.damageRandom ? `+${it.damageRandom}` : ""}` : ""}</td><td class="num" data-normal-column${category === "special" ? " hidden" : ""}>${it.ar || ""}</td><td>${statusText(j)}</td>`;
     return tr;
   }));
   if (rows.length > 600) $("count").textContent += "（只列前 600 件，請用搜尋或篩選縮小範圍）";
@@ -259,6 +269,24 @@ function renderExtraInfo() {
   $("title-q").addEventListener('input',draw);draw();
 }
 
+function setCategory(next) {
+  category = next === "special" ? "special" : "all";
+  for (const button of document.querySelectorAll("[data-category]")) {
+    const active = button.dataset.category === category;
+    button.setAttribute("aria-selected", String(active)); button.tabIndex = active ? 0 : -1;
+    if (active) $("list").setAttribute("aria-labelledby", button.id);
+  }
+  $("q").placeholder = category === "special" ? "搜尋名稱或特殊技能" : "搜尋名稱";
+  renderList();
+}
+for (const button of document.querySelectorAll("[data-category]")) button.addEventListener("click", () => setCategory(button.dataset.category));
+document.querySelector(".catalog-tabs").addEventListener("keydown", e => {
+  if (!e.target.matches("[data-category]") || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  e.preventDefault();
+  const buttons = [...document.querySelectorAll("[data-category]")], index = e.key === "Home" ? 0 : e.key === "End" ? 1 : buttons.indexOf(e.target) ^ 1;
+  buttons[index].focus(); setCategory(buttons[index].dataset.category);
+});
+
 renderExtraInfo();
 fillFilters();
 for (const id of ["q", "slot", "cls", "usable", "src"]) $(id).addEventListener("input", () => { if (id === "cls") $("cls").dataset.touched = "1"; renderList(); });
@@ -287,6 +315,7 @@ $("detail").addEventListener("click", (e) => {
 $("target-cancel").addEventListener("click", () => setTarget(null));
 $("target-show").addEventListener("click", () => {
   if (!alloc?.target) return;
+  if (category === "special" && !specialEquipment.isSpecial(codex.items.find(it => it.no === alloc.target.itemNo) || {})) setCategory("all");
   selected = alloc.target.itemNo;
   renderList();
   renderDetail(selected);

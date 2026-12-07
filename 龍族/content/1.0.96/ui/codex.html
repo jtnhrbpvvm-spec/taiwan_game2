@@ -20,6 +20,10 @@
       h1 { margin: 0; font-size: 18px; color: #f2bb4f; display: flex; align-items: baseline; gap: 12px; }
       h1 small { font-size: 12px; color: #98a2b6; font-weight: normal; }
       #me { margin-top: 4px; font-size: 13px; color: #c9b58a; }
+      .catalog-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+      .catalog-tabs button { background: #17130e; color: #c9b58a; border: 1px solid #5a4a30; }
+      .catalog-tabs button[aria-selected="true"] { background: #3a2c14; color: #f2bb4f; border-color: #c9973f; }
+      .catalog-tabs button:focus-visible { outline: 2px solid #f2bb4f; outline-offset: 2px; }
       .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
       input, select { padding: 4px 8px; border-radius: 6px; border: 1px solid #5a4a30; background: #17130e; color: #fff; font: inherit; }
       input[type="search"] { width: 180px; }
@@ -79,10 +83,15 @@
         <button type="button" id="target-cancel" class="small" hidden>取消目標</button>
         <details id="hist"><summary>目標紀錄</summary><div id="hist-list" class="muted">（還沒有）</div></details>
       </div>
+      <div class="catalog-tabs" role="tablist" aria-label="裝備分類">
+        <button type="button" id="catalog-all" role="tab" aria-selected="true" aria-controls="list" data-category="all">全部裝備</button>
+        <button type="button" id="catalog-special" role="tab" aria-selected="false" aria-controls="list" tabindex="-1" data-category="special">特殊技能裝備</button>
+        <span data-help-text="特殊技能裝備收錄帶有獨特效果的武器、防具與飾品，包含治療燈、盾擊、貫穿、彈射及法術引爆。可依職業篩選；職業分類表示主要用途，通用裝備會出現在多個職業，真正的穿戴條件請看使用限制。">分類說明</span>
+      </div>
       <div class="filters">
         <input type="search" id="q" placeholder="搜尋名稱" />
         <select id="slot"><option value="">全部位置</option></select>
-        <select id="cls"><option value="">全部職業</option></select>
+        <select id="cls" aria-label="職業篩選"><option value="">全部職業</option></select>
         <select id="src"><option value="">全部取得方式</option></select>
         <select id="usable">
           <option value="">能不能用都列</option>
@@ -94,9 +103,9 @@
       </div>
     </header>
     <main>
-      <div id="list"><table><thead><tr>
-        <th data-sort="name">名稱</th><th data-sort="slot">位置</th><th data-sort="level" class="num">等級</th>
-        <th data-sort="damage" class="num">攻擊</th><th data-sort="ar" class="num">AC</th><th data-sort="status">能不能用</th>
+      <div id="list" role="tabpanel" aria-labelledby="catalog-all"><table><thead><tr>
+        <th data-sort="name">名稱</th><th data-sort="slot">位置</th><th data-special-column hidden>適合職業</th><th data-special-column hidden>特殊技能</th><th data-sort="level" class="num">等級</th>
+        <th data-sort="damage" class="num" data-normal-column>攻擊</th><th data-sort="ar" class="num" data-normal-column>AC</th><th data-sort="status">能不能用</th>
       </tr></thead><tbody id="rows"></tbody></table></div>
       <div id="detail"><div class="muted">點左邊的裝備看詳細能力和使用限制。</div>
         <div class="hint">數值是遊戲資料裡的基本值（遊戲對法師衣帽、少數道具的調整已經算進去），不含強化、稀有詞綴。<br />
@@ -106,6 +115,7 @@
     </main>
     <script src="../codex-data.js"></script>
     <script src="../stat-alloc.js"></script>
+    <script src="codex-special.js"></script>
     <script src="codex.js"></script>
   <script src="feature-help.js"></script>
 </body>

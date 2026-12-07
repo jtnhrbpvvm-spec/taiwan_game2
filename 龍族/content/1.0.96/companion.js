@@ -193,6 +193,7 @@ function cleanAuto(a) {
     fusePriority: { enabled: !!a?.fusePriority?.enabled, bag: !!a?.fusePriority?.bag, slot: num(a?.fusePriority?.slot, 0, a?.fusePriority?.bag ? 999 : 20),
       target: num(a?.fusePriority?.target ?? 3, 1, 3) || 3,
       sig: typeof a?.fusePriority?.sig === "string" ? a.fusePriority.sig.slice(0, 300) : "", name: typeof a?.fusePriority?.name === "string" ? a.fusePriority.name.slice(0, 80) : "" },
+    weeklyBuy: { enabled: a?.weeklyBuy?.enabled === true, items: [...new Set((Array.isArray(a?.weeklyBuy?.items) ? a.weeklyBuy.items : [1046,10058,10059]).filter(n => Number.isInteger(n) && n > 0 && n < 100000))].slice(0,16) },
     mail: { enabled: a?.mail?.enabled !== false, del: true },
     revive: { enabled: !!a?.revive?.enabled, supply: a?.revive?.supply !== false, spot: a?.revive?.spot !== false, rest: a?.revive?.rest !== false, wait: a?.revive?.wait === true },
     repair: { enabled: a?.repair?.enabled !== false },
@@ -531,6 +532,7 @@ function autoStatus() {
     fuseSkipped: a?.fuseSkipped ?? null,
     equipGear: a?.equipGear ?? null,
     fusePriority: a?.fusePriority ?? null,
+    weeklyBuy: a?.weeklyBuy ?? null,
     mailState: a?.mailState ?? "",
     mailLog: Array.isArray(settings.mailLog) ? settings.mailLog : [],
     guild: a?.guild ?? null,
@@ -602,7 +604,7 @@ function saveAuto(a) {
   const keep = settings.auto.alloc;
   // 設定視窗只送補給／合成／復活／配點；販售規則（物品欄視窗管）、生活技能（生活技能視窗管）要沿用，
   // 不然每按一次「儲存」就被清空（使用者 2026-11-24：自動販售清單一直消失）
-  settings.auto = cleanAuto({ ...a, fuse: a?.fuse ?? settings.auto.fuse, fusePriority: a?.fusePriority ?? settings.auto.fusePriority, mail: a?.mail ?? settings.auto.mail, supply: { huntRoom: settings.auto.supply.huntRoom, huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
+  settings.auto = cleanAuto({ ...a, fuse: a?.fuse ?? settings.auto.fuse, fusePriority: a?.fusePriority ?? settings.auto.fusePriority, mail: a?.mail ?? settings.auto.mail, weeklyBuy: a?.weeklyBuy ?? settings.auto.weeklyBuy, supply: { huntRoom: settings.auto.supply.huntRoom, huntBossFirst: settings.auto.supply.huntBossFirst, huntBossMap: settings.auto.supply.huntBossMap, ...a?.supply }, sell: settings.auto.sell, life: settings.auto.life, dismantle: settings.auto.dismantle }); // 分解由分解視窗管
   if (a?.alloc?.target === null && keep.target) { settings.auto.alloc.target = keep.target; endTarget("canceled"); } // 設定視窗按了「取消目標」
   else settings.auto.alloc.target = keep.target;
   settings.auto.alloc.history = keep.history;

@@ -1,5 +1,5 @@
 "use strict";
-// 裝備強化視窗（使用者 2026-12-06）：身上的裝備，強化、提升稀有度全自動；洗鍊、重擲品質、升階按一次做一次。
+// 裝備強化視窗（使用者 2026-12-06）：身上的裝備，強化、提升稀有度全自動；洗鍊可指定詞綴種類，升階可指定目標；重擲品質按一次做一次。
 // 資料從桌寵的遊戲視窗來（game-hook.js 的 __rajaPetForge：遊戲自己算的成功率、材料），按鈕送跟遊戲裝備頁一樣的封包。
 const $ = (id) => document.getElementById(id);
 const api = window.forgeApi;
@@ -192,6 +192,8 @@ function renderPanel() {
   if (filledFor !== key) {
     filledFor = key;
     $("en-target").value = Math.min(20, g.enhance + 1);
+    $("up-target").value = Math.min(10, g.grade + 1);
+    $("rr-target").value = "0"; delete $("rr-target").dataset.key;
     $("fu-target").value = String(Math.min(3, Math.max(1, g.rarity + 1)));
     delete $("rr-line").dataset.key;
   }
@@ -219,6 +221,19 @@ function renderPanel() {
   // 洗鍊、重擲品質
   const a = g.affixes[Number($("rr-line").value) || 0];
   const r = g.reroll_ || {};
+  const occupied = new Set(g.affixes.map(x => x.kind));
+  const possible = (g.pool || []).filter(x => !occupied.has(x.kind));
+  const total = possible.reduce((n,x) => n + x.weight, 0);
+  const options = (g.pool || []).filter(x => x.kind === a?.kind || !occupied.has(x.kind));
+  const poolKey = JSON.stringify([g.no, a?.line, options]);
+  if ($("rr-target").dataset.key !== poolKey) {
+    const keep = $("rr-target").value;
+    $("rr-target").replaceChildren(new Option("不指定（洗一次）", "0"), ...options.map(x => new Option(x.name + (x.kind === a?.kind ? "（目前已是）" : total > 0 ? `（${(x.weight / total * 100).toFixed(1)}%）` : ""), String(x.kind))));
+    $("rr-target").value = options.some(x => String(x.kind) === keep) ? keep : "0";
+    $("rr-target").dataset.key = poolKey;
+  }
+  $("rr-pool").textContent = total > 0 ? "目前可能洗出：" + possible.map(x => `${x.name} ${(x.weight / total * 100).toFixed(1)}%`).join("、") : "無可用洗鍊機率資料";
+  $("rr-go").textContent = Number($("rr-target").value) ? "開始洗到指定詞綴" : "洗鍊這一條";
   $("rr-info").textContent = a ? `洗鍊：把「${a.name}」換成這個部位隨機的一條（破片 ${r.stones} 顆、${money(r.gold)} 金幣；同一件每洗一次多 1 顆，最多 5 顆）。重擲品質：${a.fixed ? "這條是固定數值，不能擲。" : a.q >= 100 ? "品質已經 100%。" : `在${a.range ? `「${a.range}」` : "可洗區間"}裡重擲「${a.name}」的數值${a.text ? `（現在 ${a.text}）` : ""}，品質比 ${a.q}% 高才會變（${money(500000 + a.q * 10000)} 金幣）。`}` : "這件沒有詞綴。";
   $("rr-go").disabled = busy || !a || (a.greater && !$("rr-star").checked);
   $("qt-go").disabled = busy || !a || a.fixed || a.q >= 100;
@@ -252,7 +267,7 @@ async function refresh() {
   if (asked !== pick) return refresh(); // 等回應時又點了別件：用新的那件再問一次，免得被舊回應蓋回去
   if (!s || s.stale) return;
   document.body.dataset.petSettingsReady = "true"; window.dispatchEvent(new Event("petsettings:loaded"));
-  if (asked?.bag && asked.sig && s.ok) {
+  if (asked?.bag && asked.sig && s.ok && !s.job) {
     const cells = s.bagCells || [];
     const same = c => c?.gear && priorityMatches({ bag: true, slot: c.slot, sig: c.sig }, asked);
     const located = same(cells[asked.slot]) ? cells[asked.slot] : cells.find(same);
@@ -298,13 +313,19 @@ $("fu-go").addEventListener("click", () => {
 $("rr-go").addEventListener("click", () => {
   const g = gearAt(), a = g && g.affixes[Number($("rr-line").value) || 0];
   if (!a) return;
-  go({ action: "reroll", line: a.line, allowStar: $("rr-star").checked }, a.greater ? `確定洗掉 ★「${a.name}」？洗掉就沒了。` : "");
+  const targetKind = Number($("rr-target").value) || 0, max = Number($("rr-max").value) || 50;
+  go({ action: "reroll", line: a.line, allowStar: $("rr-star").checked, targetKind, max }, targetKind ? `連續洗鍊「${g.name}」第 ${a.line + 1} 條，直到指定詞綴或最多 ${max} 次？每次會消耗破片與金幣；只指定種類，不限制數值。${a.greater ? "目前的 ★ 詞綴會失去。" : ""}` : a.greater ? `確定洗掉 ★「${a.name}」？洗掉就沒了。` : "");
 });
 $("qt-go").addEventListener("click", () => {
   const g = gearAt(), a = g && g.affixes[Number($("rr-line").value) || 0];
   if (a) go({ action: "quality", line: a.line });
 });
-$("up-go").addEventListener("click", () => go({ action: "upgrade", guard: $("up-guard").checked }));
+$("up-go").addEventListener("click", () => {
+  const g = gearAt(), target = Number($("up-target").value), max = Number($("up-max").value) || 50;
+  if (!g || !Number.isInteger(target) || target <= g.grade || target > 10) { $("msg").textContent = "升階目標須高於目前階級，最高 G10"; return; }
+  go({ action: "upgrade", target, max, guard: $("up-guard").checked }, `把「${g.name}」從 G${g.grade} 升到 G${target}，最多 ${max} 次？會消耗纏絲瑪瑙，失敗可能掉階。`);
+});
+$("rr-target").addEventListener("change", renderPanel);
 $("fp-this").addEventListener("click", selectPriority);
 
 $("rr-line").addEventListener("change", renderPanel);

@@ -2257,6 +2257,8 @@
   let walking = false;
   const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
   const autoOn = () => G().net.post({ op: "setAuto", locked: false });
+  /** 法師、祭司：遊戲允許一邊移動一邊施法（自動戰鬥中送 move 不會變 manual），走路時不必停下來打怪。 */
+  const walkCaster = () => { try { return ["mage", "priest"].includes(G().state().character?.classId); } catch { return false; } };
   function liveMonsters() {
     const w = G().world;
     const out = [];
@@ -2287,7 +2289,7 @@
       const t = guideTarget(g.selfPos() || here);
       if (t) { log(`隊友 ${t.name} 在這間房：去找隊友，不繞回倒下的地方`); return; }
     }
-    log(`走回倒下的地方附近（${spot.x}, ${spot.y}），路上看到怪就先打`);
+    log(`走回倒下的地方附近（${spot.x}, ${spot.y}），${walkCaster() ? "一路走一路施法" : "路上看到怪就先打"}`);
     walking = true;
     try {
       const end = Date.now() + SPOT_MAX_MS;
@@ -2301,7 +2303,15 @@
         const mode = (g.state().auto || {}).mode;
         const near = liveMonsters().some((e) => cheb(me, [e[2], e[3]]) <= MOB_NEAR);
         const tgt = currentTarget();
-        if (near || (mode === "auto" && tgt && cheb(me, [tgt[2], tgt[3]]) <= MOB_NEAR)) {
+        if (walkCaster()) {
+          // 法師／祭司邊走邊放：送 move 後自動戰鬥仍是 auto、照快捷列施法（2026-12-08 實測），所以不停下來打，一路走過去。
+          if (mode === "manual") autoOn();
+          if (mode !== "auto" || Date.now() - lastMove > 2000 || Date.now() - stillSince > 3000) {
+            g.net.post({ op: "move", x: spot.x, y: spot.y });
+            lastMove = Date.now();
+            stillSince = Date.now();
+          }
+        } else if (near || (mode === "auto" && tgt && cheb(me, [tgt[2], tgt[3]]) <= MOB_NEAR)) {
           if (mode !== "auto") autoOn(); // 看到怪：馬上開自動戰鬥（放技能）
         } else if (mode === "auto" || Date.now() - stillSince > 3000 || Date.now() - lastMove > 8000) {
           g.net.post({ op: "move", x: spot.x, y: spot.y });
@@ -2391,7 +2401,7 @@
           if (!lastPos || cheb(me, lastPos) > 0) { lastPos = me; stillSince = Date.now(); }
           const still = Date.now() - stillSince;
           if (Date.now() < fightUntil) { /* 先打擋路的怪 */ }
-          else if (still > 8000 && liveMonsters().some((e) => cheb(me, [e[2], e[3]]) <= MOB_NEAR)) { autoOn(); fightUntil = Date.now() + 8000; stillSince = Date.now() + 8000; }
+          else if (!walkCaster() && still > 8000 && liveMonsters().some((e) => cheb(me, [e[2], e[3]]) <= MOB_NEAR)) { autoOn(); fightUntil = Date.now() + 8000; stillSince = Date.now() + 8000; }
           else if (!goal || cheb(goal, t.at) > 4 || Date.now() - lastMove > 5000 || (still > 2500 && Date.now() - lastMove > 2500) || (g.state().auto || {}).mode === "auto") {
             // 隊友站的那格走不上去：走他旁邊，走不動就換一邊
             const side = me[0] <= t.at[0] ? -1 : 1, offs = [[side, 0], [0, -1], [0, 1], [-side, 0], [side * 2, 1], [side * 2, -1]];

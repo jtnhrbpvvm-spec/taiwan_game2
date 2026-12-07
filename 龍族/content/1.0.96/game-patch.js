@@ -8,6 +8,7 @@
 
 const N = "[\\w$]+"; // 一個名字
 const FINDERS = [
+  { keys: ["weeklyPriceTiers"], optional: true, re: /([\w$]+)=\{\[[\w$]+\]:\[\{upTo:4,price:5e5/ },
   // 原生連技：存檔與技能組都用遊戲按鈕相同的函式。
   { keys: ["comboSet"], optional: true, re: /async function ([\w$]+)\(e\)\{let t=await [\w$]+\(\{op:\x60setFreeCombo\x60,pairs:e,/ },
   { keys: ["comboApplySet"], optional: true, re: /async function ([\w$]+)\(e\)\{let t=[\w$]+\(\)\.character\?\.id;if\(e\.combos!==void 0&&!/ },

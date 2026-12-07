@@ -87,18 +87,21 @@
         </div>
 
         <div class="box">
-          <h3>洗鍊／重擲品質（按一次做一次）</h3>
+          <h3>洗鍊／重擲品質</h3>
           <div class="row">詞綴：<select id="rr-line"></select></div>
           <div class="hint" id="rr-info"></div>
+          <div class="row">目標詞綴：<select id="rr-target"><option value="0">不指定（洗一次）</option></select>，最多洗 <input type="number" id="rr-max" min="1" max="500" value="50" /> 次</div>
+          <details><summary>可洗詞綴與機率</summary><div id="rr-pool" class="hint"></div></details>
           <div class="row"><label><input type="checkbox" id="rr-star" /> ★ 詞綴也洗（洗掉就沒了）</label></div>
           <div class="row"><button type="button" class="once" id="rr-go">洗鍊這一條</button> <button type="button" class="once" id="qt-go">重擲這一條的品質</button></div>
         </div>
 
         <div class="box">
-          <h3>升階（按一次做一次）</h3>
+          <h3>升階（全自動）</h3>
           <div class="hint" id="up-info"></div>
+          <div class="row">升階到 G<input type="number" id="up-target" min="2" max="10" value="10" />，最多做 <input type="number" id="up-max" min="1" max="500" value="50" /> 次</div>
           <div class="row"><label><input type="checkbox" id="up-guard" /> 會掉階時用守護捲軸</label></div>
-          <div class="row"><button type="button" class="once" id="up-go">升階一次</button></div>
+          <div class="row"><button type="button" class="once" id="up-go">開始升階</button></div>
         </div>
       </section>
 
