@@ -14,6 +14,8 @@ PORT = 8395
 # Launcher updates: only these files of our own may be replaced; saves are never touched.
 UPDATE_URL = os.environ.get('RO_SP_UPDATE_URL') or 'https://jtnhrbpvvm-spec.github.io/taiwan_game2/' + quote('RO倖存者/完整版更新') + '/'
 UPDATE_FILES = {'singleplayer.py', 'offline.js', 'offline.css', 'promotion.js', '說明.txt'}
+# Old files players no longer need; moved into dev-tools\previous on startup, never deleted outright.
+OBSOLETE_FILES = ('capture.py', 'capture-report.json')
 # Applied to the game bundle when it is served, so a stock bundle gets the same changes.
 BUNDLE_EDITS = [
     ('extended jobs unlocked', 'return Pt7().unlocks.includes(a);', 'return true;'),
@@ -81,6 +83,17 @@ def self_update():
     except Exception as exc:
         print(f'無法檢查更新，直接啟動目前版本（{current}）：{exc}', flush=True)
         return False
+
+def remove_obsolete():
+    found = [name for name in OBSOLETE_FILES if (HERE/name).is_file()]
+    if not found: return
+    backup = HERE/'dev-tools'/'previous'/('removed-' + time.strftime('%Y%m%d-%H%M%S'))
+    try:
+        backup.mkdir(parents=True, exist_ok=True)
+        for name in found: shutil.move(str(HERE/name), str(backup/name))
+        print(f'已移除不再需要的檔案：{"、".join(found)}（移到 {backup}）', flush=True)
+    except OSError as exc:
+        print(f'無法移除舊檔案：{exc}', flush=True)
 
 def patched_bundle(data):
     text = data.decode('utf8')
@@ -305,6 +318,7 @@ def main():
     if not args.no_update and self_update():
         print('啟動程式已更新，重新啟動中…',flush=True)
         raise SystemExit(subprocess.call([sys.executable,'-X','utf8','-u',str(Path(__file__).resolve()),*sys.argv[1:],'--no-update']))
+    remove_obsolete()
     entry=next((GAME/'build').glob('main-*.js'))
     patched_main(entry.read_bytes())
     bundle=HERE/'singleplayer-bundle.js'
