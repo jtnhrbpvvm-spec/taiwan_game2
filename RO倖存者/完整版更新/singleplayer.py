@@ -1,5 +1,5 @@
 """RO Survivors local single-player host. Only the launcher update check uses the internet."""
-import argparse, hashlib, http.server, json, mimetypes, os, re, shutil, subprocess, sys, threading, time, urllib.request, webbrowser
+import argparse, hashlib, http.server, json, mimetypes, os, re, shutil, socket, subprocess, sys, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
@@ -185,7 +185,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     except (OSError, ValueError, KeyError): pass
                 return self.reply(sorted(profiles,key=lambda x:x['updatedAt'],reverse=True))
             if path == '/__offline/health':
-                return self.reply({'mode':'singleplayer','version':'20261130_9742f92f6','internet':False})
+                return self.reply({'mode':'singleplayer','version':'20261130_9742f92f6','launcher':local_version(),'pid':os.getpid(),'internet':False})
             if path == '/status.json': return self.reply({'state':'ok'})
             if path.startswith('/api/') or path == '/ws':
                 return self.reply({'error':'offline','message':'單人版不使用官方伺服器'},503)
@@ -215,6 +215,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.allowed(): return self.reply({'error':'Local requests only'},403)
+        if urlsplit(self.path).path == '/__offline/shutdown':
+            # A newer launcher asks this one to step aside so it can serve the updated files.
+            self.close_connection = True
+            self.reply({'ok':True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         if urlsplit(self.path).path != '/__offline/profile':
             # Legacy online POST bodies must not become the next HTTP/1.1 request.
             self.close_connection = True
@@ -244,6 +250,50 @@ class Handler(http.server.BaseHTTPRequestHandler):
     do_HEAD=do_GET
     def log_message(self, *args): pass
 
+def running_instance(port):
+    """Health info of a single-player server already listening on the port, else None."""
+    try:
+        req = urllib.request.Request(f'http://127.0.0.1:{port}/__offline/health', headers={'Host': f'127.0.0.1:{port}'})
+        with urllib.request.urlopen(req, timeout=2) as response:
+            info = json.loads(response.read())
+        return info if info.get('mode') == 'singleplayer' else None
+    except Exception:
+        return None
+
+def listening_pids(port):
+    try:
+        # netstat prints in the system code page; only the ASCII columns are needed.
+        out = subprocess.run(['netstat', '-ano', '-p', 'TCP'], capture_output=True, timeout=10).stdout.decode('ascii', 'ignore')
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    pids = set()
+    for line in out.splitlines():
+        parts = line.split()
+        # A listening socket has no remote end (0.0.0.0:0); the state word itself is translated on some systems.
+        if len(parts) >= 5 and parts[1] == f'127.0.0.1:{port}' and parts[2] == '0.0.0.0:0' and parts[-1].isdigit():
+            pids.add(int(parts[-1]))
+    pids.discard(os.getpid())
+    return pids
+
+def stop_old_instances(port):
+    """An older launcher window left open would keep serving the old game files, so close it first."""
+    if not running_instance(port): return
+    print('偵測到之前開啟的遊戲伺服器還在執行，正在關閉舊的…', flush=True)
+    try:
+        req = urllib.request.Request(f'http://127.0.0.1:{port}/__offline/shutdown', data=b'{}', method='POST', headers={'Host': f'127.0.0.1:{port}', 'Content-Type': 'application/json'})
+        urllib.request.urlopen(req, timeout=3).read()
+    except Exception:
+        pass
+    for _ in range(20):
+        if not running_instance(port): break
+        time.sleep(.25)
+    else:
+        # Launchers before 1.2 have no shutdown request: end the process that answered as our server.
+        for pid in listening_pids(port):
+            try: os.kill(pid, 9)
+            except OSError: pass
+        time.sleep(1)
+
 def main():
     global PORT
     parser=argparse.ArgumentParser()
@@ -257,10 +307,23 @@ def main():
         raise SystemExit(subprocess.call([sys.executable,'-X','utf8','-u',str(Path(__file__).resolve()),*sys.argv[1:],'--no-update']))
     entry=next((GAME/'build').glob('main-*.js'))
     patched_main(entry.read_bytes())
+    bundle=HERE/'singleplayer-bundle.js'
+    if bundle.is_file(): PATCHES['bundle']=patched_bundle(bundle.read_bytes())
+    else: print('注意：找不到 singleplayer-bundle.js，聊天室、GM 模式等功能無法使用。請確認遊戲資料夾完整。', flush=True)
+    stop_old_instances(PORT)
     class LocalServer(http.server.ThreadingHTTPServer):
         request_queue_size = 256
         daemon_threads = True
-    server=LocalServer(('127.0.0.1',PORT),Handler)
+        # Windows lets a second server share the port silently; refuse that instead.
+        allow_reuse_address = False
+        def server_bind(self):
+            if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'): self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+    try:
+        server=LocalServer(('127.0.0.1',PORT),Handler)
+    except OSError:
+        print(f'連接埠 {PORT} 被其他程式占用，無法啟動。請關閉所有「開始遊戲」的黑色視窗後再試一次。', flush=True)
+        raise SystemExit(1)
     print(f'RO 倖存者單人版：http://127.0.0.1:{PORT}/\n僅輸入本機帳號名稱，不需要密碼。\n存檔位置：{SAVES}\n關閉此視窗即可停止。',flush=True)
     if not args.no_browser: threading.Timer(.5,lambda:webbrowser.open(f'http://127.0.0.1:{PORT}/')).start()
     try: server.serve_forever()

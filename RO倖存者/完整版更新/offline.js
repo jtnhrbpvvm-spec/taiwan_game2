@@ -155,6 +155,7 @@
       panel.remove();document.body.classList.remove('offline-logging-in');
       await import(new URL(window.__RS_ENTRY__,document.baseURI).href);
       if(changed)await flush();
+      if(!window.__roGameApi)report('遊戲主程式沒有套用單人版修改（聊天室、GM 無法使用）。請關閉所有「開始遊戲」黑色視窗後重新開啟。');
       if(reentering)enterAfterReload();
     }catch(e){
       if(!panel.isConnected){document.body.append(panel);document.body.classList.add('offline-logging-in');}
