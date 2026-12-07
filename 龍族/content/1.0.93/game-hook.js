@@ -3160,6 +3160,8 @@
       if (!inv) return { bag: [], slots: [] };
       const tracked = g.tracked(g.state().character && g.state().character.id) || [];
       const skip = g.fuseExclude(inv.bag, tracked, tier);
+      const fp = AUTO?.fusePriority, main = fp?.enabled && fp.bag ? forge.locate(fp) : null;
+      if (main) skip.add(main.slot); // 指定的背包主件不能被一般隨機合成拿走
       return { bag: inv.bag, slots: g.fuseCandidates(inv.bag, tier).filter((i) => !skip.has(i)) };
     };
     let { bag, slots } = allowed();
@@ -3880,6 +3882,7 @@
     async function run(raw) {
       if (F.job) return { error: "已經在點裝備或等待執行了，先按停止" };
       const job = clean(raw);
+      if (job.bag && raw?.sig) { const where = locate({ ...job, sig: raw.sig }); if (!where) return { error: "選中的背包裝備已不存在，請重新選取" }; job.slot = where.slot; }
       if (!job.action) return { error: "沒有選要做什麼" };
       const s = at(job);
       if (!s || !gearOf(s)) return { error: job.bag ? "背包那一格不是可以點的裝備" : "那一格沒有穿可以點的裝備" };
@@ -3919,7 +3922,7 @@
         result = { error: errText(e), tries: F.tries };
         say(`${label}${ONCE.has(job.action) ? "沒有做" : "停下來"}：${errText(e)}${ONCE.has(job.action) ? "" : `（共 ${F.tries} 次）`}`, "warn");
       } finally { F.last = { ...F.job, ...result, ended: Date.now() }; F.job = null; if (owned) setBusy(false); }
-      return result;
+      return { ...result, selection: { bag: job.bag, slot: job.slot, sig: at(job) ? JSON.stringify(at(job)) : "" } };
     }
     /** 自動合成那邊呼叫（已經在 busy 裡）：cfg＝{enabled, slot, target}，優先把指定的身上裝備提升稀有度；材料照自動合成的規則 */
     /** 優先升級指定的那件在哪：身上照裝備格；背包照格子，格子換了東西（整理過）就照道具編號＋詞綴找回同一件
@@ -4326,6 +4329,47 @@
     }
   }
   setInterval(autoTick, 5000);
+
+  // BAG-SORT-BEGIN
+  // 每隻角色進遊戲後每 10 分鐘整理一次；物品變動不會提早觸發。
+  function bagSortMake({ snapshot, request, acquire, release, log, now = () => Date.now() }) {
+    const PERIOD = 10 * 60 * 1000;
+    let key = null, nextAt = null, running = false, count = 0, generation = 0;
+    async function tick() {
+      const s = snapshot(), t = now();
+      if (!s?.ready || !Array.isArray(s.bag)) {
+        if (key !== null) generation++;
+        key = null; nextAt = null; return;
+      }
+      if (key !== s.key) { key = s.key; generation++; nextAt = t + PERIOD; }
+      if (running || t < nextAt || !s.safe) return;
+      if (!s.bag.some(item => Array.isArray(item) && item.length)) { nextAt = t + PERIOD; return; }
+      if (!acquire()) return;
+      running = true;
+      const owner = generation;
+      try {
+        await request();
+        if (generation === owner) { count++; nextAt = now() + PERIOD; }
+      } catch (e) {
+        if (generation === owner) { nextAt = now() + PERIOD; log(`背包自動整理沒有完成：${e?.code || e?.message || e}，10 分鐘後再試`, "warn"); }
+      } finally { running = false; release(); }
+    }
+    return { tick, status: () => ({ running, pending: nextAt !== null && now() >= nextAt, nextAt, count }) };
+  }
+  const bagSort = bagSortMake({
+    snapshot: () => {
+      const g = G(), st = g?.state?.(), bag = g?.store?.getState?.().inventory?.b;
+      return { key: st?.character?.id, bag, ready: S.status === "ingame" && !!st?.character?.id && !!g?.net && !st.sceneLoading,
+        safe: !S.dead && !dodgeBusy() && !busy && !warehouseBusy && !mailUiPending && !offlineLifeJob && !harvest && !forge.status().job &&
+          !(TRADE && TRADE.id && !tradeDone[TRADE.id]) && !st.trade && !st.tradeOpen && !st.mailboxOpen };
+    },
+    request: async () => { await timed(G().net.request({ op: "sortBag" }), 20000, "整理物品欄"); await sleep(350); },
+    acquire: () => { if (busy) return false; busy = true; return true; }, release: () => { busy = false; }, log,
+  });
+  Object.defineProperty(window, "__rajaPetBagSort", { value: Object.freeze({ status: () => bagSort.status() }) });
+  setInterval(() => { bagSort.tick().catch(() => {}); }, 1000);
+  // BAG-SORT-END
+
 
   // 主城清單、哪些遊戲函式接得到（設定視窗要用）
   setInterval(() => {

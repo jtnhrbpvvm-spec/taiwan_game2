@@ -109,8 +109,8 @@
         <div class="row"><label><input type="checkbox" id="f0-on" /> 普通 → 稀有</label>，湊到 <input type="number" id="f0-n" min="5" max="96" /> 件就合</div>
         <div class="row"><label><input type="checkbox" id="f1-on" /> 稀有 → 高級</label>，湊到 <input type="number" id="f1-n" min="5" max="96" /> 件就合</div>
         <div class="row"><label><input type="checkbox" id="f2-on" /> 高級 → 史詩</label>，湊到 <input type="number" id="f2-n" min="5" max="96" /> 件就合</div>
-        <div class="row"><label><input type="checkbox" id="fp-on" /> 優先升級指定裝備：</label><b id="fp-name">（還沒指定）</b> 提升稀有度到 <select id="fp-target"><option value="1">稀有</option><option value="2">高級</option><option value="3">史詩</option></select></div>
-        <div class="hint">要換哪一件：在左邊點那件裝備，按上面「提升稀有度」裡的「掛機時優先升級這件」（格子上標「優」的就是）。勾了以後，每次自動合成先拿 4 件同稀有度的材料去提升這件的稀有度（主件和原本詞綴保留、成功會多一條詞綴；失敗只吃掉 4 件材料），到目標或材料不夠才照上面的檔次合成。材料規則跟上面一樣（★、追蹤詞綴、強化過的不拿）；不用勾上面的檔次也會做。<span id="fp-info"></span></div>
+        <div class="row"><label><input type="checkbox" id="fp-on" /> 優先升級指定裝備：</label><b id="fp-name">（還沒指定）</b> <button type="button" class="once" id="fp-pick">指定選取裝備</button> 提升稀有度到 <select id="fp-target"><option value="1">稀有</option><option value="2">高級</option><option value="3">史詩</option></select></div>
+        <div class="hint">先在左邊選一件身上或背包裝備，再勾「優先升級指定裝備」，或按旁邊「指定選取裝備」（格子上標「優」的就是）。只點格子是瀏覽，不會更換已指定的目標。勾了以後，每次自動合成先拿 4 件同稀有度的材料去提升這件的稀有度（主件和原本詞綴保留、成功會多一條詞綴；失敗只吃掉 4 件材料），到目標或材料不夠才照上面的檔次合成。材料規則跟上面一樣（★、追蹤詞綴、強化過的不拿）；不用勾上面的檔次也會做。<span id="fp-info"></span></div>
         <div class="hint" id="af-state"></div>
         <details id="fuse-skip" hidden style="margin-top:8px"><summary style="cursor:pointer;color:#c9b58a"></summary>
           <div class="row"><input type="text" id="fuse-skip-q" placeholder="搜尋名稱或原因，例如：強力" style="flex:1;min-width:0;padding:3px 6px;border-radius:6px;border:1px solid #5a4a30;background:#0d0b08;color:#fff;font:inherit" /></div>

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.92",
+  "version": "1.0.93",
   "shell": 1,
   "files": [
     {
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "fc78a5f4a65955ca85ecd86ef7b434fb4275a7d6d0dd8f424d55a9098da720c3",
-      "size": 319545
+      "sha256": "afb8dd7bedc0ee55f158ea80b4d3818d4b790434885c5624711d3d1a4a068f05",
+      "size": 322281
     },
     {
       "path": "game-patch.js",
@@ -464,8 +464,8 @@
     },
     {
       "path": "ui/feature-help.js",
-      "sha256": "43e1cb0a81dfbcbf552d4c4eaf3751e279581fe575ac3cc3a23e888a78019467",
-      "size": 12020
+      "sha256": "a34a31c061dc678d9a815222048afbf6280851237aead7dba03be2ea85d3dab6",
+      "size": 12132
     },
     {
       "path": "ui/forge-items.js",
@@ -474,13 +474,13 @@
     },
     {
       "path": "ui/forge.html",
-      "sha256": "f4d319b08fbb2beb39dd3c9909b73f53b22284f5f594daf462a907745ee8ea27",
-      "size": 10187
+      "sha256": "70f67422c02d00d821d84d9954851f6c48aa74cdf311e10d8f0e73b3f8604f0b",
+      "size": 10326
     },
     {
       "path": "ui/forge.js",
-      "sha256": "e543d1073ca92b43a23bdff6c7e386c013697e834b5964e68b120ff4b8cf85de",
-      "size": 17846
+      "sha256": "2ef5d5cb9807b0a98ba23372ad612ca2b9a1096901f349a9e404572d08f7e2c2",
+      "size": 20444
     },
     {
       "path": "ui/guild.html",
@@ -504,8 +504,8 @@
     },
     {
       "path": "ui/inv.html",
-      "sha256": "85b4edf22316d0f6623cd19154ba0c7b4ed86aea7d23ae4edbada0a5df2af96a",
-      "size": 12089
+      "sha256": "8fa59c52e7acceb929a69973421fd4e0c70da37041977f0e7b0ae81cee82f6fa",
+      "size": 12228
     },
     {
       "path": "ui/inv.js",
