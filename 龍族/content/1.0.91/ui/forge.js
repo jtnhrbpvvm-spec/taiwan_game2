@@ -6,7 +6,7 @@ const api = window.forgeApi;
 const RAR = ["普通", "稀有", "高級", "史詩"];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const money = (n) => (n >= 1e4 ? `${Math.floor(n / 1e4).toLocaleString()} 萬` : Number(n || 0).toLocaleString());
-let info = null, pick = null, filledFor = ""; // pick＝{ bag, slot }：身上（bag false）或背包那一格
+let info = null, pick = null, filledFor = "", submitting = false; // pick＝{ bag, slot }：身上（bag false）或背包那一格
 const EQUIP_SHORT = ["武器", "盾牌", "頭盔", "鎧甲", "項鍊", "鞋子", "飾品", "飾品"]; // 跟遊戲背包的空格一樣
 // 選中那件的完整資料（遊戲那邊照 pick 算好送回來）；格子換了東西就當沒選
 const gearAt = () => { const p = info?.pick; return p && pick && p.bag === pick.bag && p.slot === pick.slot ? p : null; };
@@ -143,7 +143,7 @@ function renderPanel() {
     $("pick-aff").replaceChildren(...g.affixes.map((a) => el("div", { className: `aff${a.greater ? " star" : ""}`, textContent: affText(a) })));
   }
   $("en-repair-hint").textContent = g.bag ? "（背包裡的修好留在背包）" : "";
-  const busy = !!info?.job;
+  const busy = submitting || !!info?.job;
   // 換了一件才重填預設值，免得蓋掉正在改的
   const key = `${g.bag ? "b" : "e"}${g.slot}:${g.no}`;
   if (filledFor !== key) {
@@ -192,7 +192,8 @@ function render() {
   renderPanel();
   const job = info?.job;
   $("stop").disabled = !job;
-  if (job) $("msg").textContent = `${job.auto ? "自動合成中：" : ""}正在${job.label}「${job.name}」…（第 ${job.tries + 1} 次）`;
+  if (job?.waiting) $("msg").textContent = `等待目前的自動工作結束，再${job.label}「${job.name}」（可按停止取消）`;
+  else if (job) $("msg").textContent = `${job.auto ? "自動合成中：" : ""}正在${job.label}「${job.name}」…（第 ${job.tries + 1} 次）`;
   $("log").textContent = (info?.log || []).length ? info.log.slice().reverse().join("\n") : "還沒有紀錄";
   $("status").textContent = info?.name ? `角色：${info.name}` : info?.status === "ingame" ? "" : "桌寵還沒連上遊戲";
 }
@@ -212,15 +213,21 @@ async function refresh() {
 }
 
 async function go(job, ask) {
-  if (!gearAt()) return;
+  if (!gearAt() || submitting || info?.job) return;
   if (ask && !confirm(ask)) return;
+  submitting = true;
+  renderPanel();
   $("msg").textContent = "送出中…";
-  const p = api.run({ bag: pick.bag, slot: pick.slot, ...job });
-  setTimeout(refresh, 600); // 全自動的會跑很久，先刷新顯示進度
-  const r = await p;
-  if (r?.stale) return;
-  $("msg").textContent = r?.error ? `沒有完成：${r.error}` : r?.done || "完成";
-  if (r?.info) { info = r.info; render(); }
+  try {
+    const p = api.run({ bag: pick.bag, slot: pick.slot, ...job });
+    setTimeout(refresh, 600); // 等待背景工作時也會回報進度，並可按停止取消
+    const r = await p;
+    if (r?.stale) return;
+    $("msg").textContent = r?.error ? `沒有完成：${r.error}` : r?.done || "完成";
+    if (r?.info) { info = r.info; render(); }
+  } catch (e) {
+    $("msg").textContent = `無法取得操作結果：${e?.message || e}，請查看目前進度。`;
+  } finally { submitting = false; renderPanel(); }
 }
 
 $("en-go").addEventListener("click", () => {
@@ -257,7 +264,7 @@ $("fp-this").addEventListener("click", () => {
 });
 $("rr-line").addEventListener("change", renderPanel);
 $("rr-star").addEventListener("change", renderPanel);
-$("stop").addEventListener("click", async () => { await api.stop(); $("msg").textContent = "做完這一次就停"; });
+$("stop").addEventListener("click", async () => { const waiting = !!info?.job?.waiting; await api.stop(); $("msg").textContent = waiting ? "已要求取消等待，不會開始操作" : "做完這一次就停"; });
 window.addEventListener("petsettings:change", () => { info = null; pick = null; filledFor = ""; fp = null; fuseFilled = false; delete $("fuse-skip").dataset.key; $("msg").textContent = ""; refresh(); });
 refresh();
 setInterval(refresh, 1500);

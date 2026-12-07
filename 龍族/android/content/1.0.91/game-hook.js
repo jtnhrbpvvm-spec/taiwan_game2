@@ -231,7 +231,7 @@
         }, 6000);
         break;
       case "loginPosition":
-        // 登入排隊中：伺服器還沒回 auth，不是「沒登入」。不能讓主程式以為沒登入而清掉登入資料、開 Chrome（會丟掉排隊位置，2026-12-05 實測）
+        // 登入排隊中：伺服器還沒回 auth，不是「沒登入」（不然會跳出遊戲畫面要玩家登入，2026-12-05）
         clearTimeout(helloTimer);
         S.status = "queue";
         S.queue = { ahead: +msg.ahead || 0, total: +msg.total || 0, line: typeof msg.line === "number" ? msg.line : undefined,
@@ -590,13 +590,6 @@
       const x = c && f && typeof c.level === "number" && typeof c.exp === "number" ? f(c.level, c.exp) : null;
       S.expPct = x && x.needed > 0 ? Math.min(100, Math.floor((x.current / x.needed) * 10000) / 100) : undefined;
     } catch { S.expPct = undefined; }
-    // 這個帳號的角色格（遊戲選角畫面那份 account.characters，最多 4 格）：桌寵管理點名稱可以選要開哪一隻（使用者 2026-12-06）
-    try {
-      const st = window.__rajaGame && window.__rajaGame.state();
-      const cs = st && st.account && st.account.characters;
-      if (Array.isArray(cs)) S.roster = cs.slice(0, 4).map((c) => ({ id: String(c.id), name: String(c.name || ""), cls: String(c.classId || ""), lv: c.level | 0, ds: c.ds | 0 }));
-      S.charId = (st && st.character && st.character.id) || undefined;
-    } catch {}
     window.postMessage({ __rajaPet: JSON.parse(JSON.stringify(S)) }, location.origin);
   }
   function schedulePost() {
@@ -3284,7 +3277,7 @@
       // 結束了（phase 3＝已結算，獎勵寄到信箱）：遊戲跳「返回原本位置」，倒數 60 秒才自己送回（實測 2026-12-06）。
       // 王死、結算完就按遊戲自己的「返回原本位置」（wbReturn，跟玩家按一樣：joinRoom 回原本地圖），只按一次；
       // 遊戲倒數到了也會自己送，所以按過還在場內就等，70 秒還在才自己走。
-      if (!wbEndedAt) { wbEndedAt = now; wbReturnAt = now + randMs(3000, 6000); nextMailAt = Math.min(nextMailAt, now + 20000); } // 獎勵信很快就到，不等 10 分鐘
+      if (!wbEndedAt) { wbEndedAt = now; wbReturnAt = now + randMs(3000, 6000); }
       const g = G();
       if (S.dead) return true; // 倒下 15 秒原地復活，活了再走
       if (wbReturnAt && now >= wbReturnAt && typeof g.wbReturn === "function") {
@@ -3618,7 +3611,7 @@
   // 只點「身上穿的」：from＝裝備格。強化 +8 以上失敗可能損壞：遊戲把它卸到背包（movedTo），預設付金幣修（repairGear gold）再穿回去（equip）。
   // 能不能做、要多少材料，先問遊戲自己的檢查函式（game-patch 接出的 forge*，跟遊戲畫面算的一樣），最後由伺服器決定。
   function forgeMake(x) {
-    const { G, rawBag, invNow, log, timed, sleep, randMs, errText, waitFor, isDead, setBusy, fuseAllowed } = x;
+    const { G, rawBag, invNow, log, timed, sleep, randMs, errText, waitFor, isDead, setBusy, fuseAllowed, isInGame = () => true } = x;
     const RARITY = ["普通", "稀有", "高級", "史詩"];
     const PART = ["", "武器", "盾牌", "頭盔", "鎧甲", "鞋子", "飾品", "飾品", "箭"];
     const SEAL_WEAPON = 10059, SEAL_OTHER = 10058, GUARD = 9971, AGATE = 1046, STONE = 10232;
@@ -3878,25 +3871,47 @@
       };
     }
     async function run(raw) {
-      if (F.job) return { error: "已經在點裝備了，先按停止" };
+      if (F.job) return { error: "已經在點裝備或等待執行了，先按停止" };
       const job = clean(raw);
       if (!job.action) return { error: "沒有選要做什麼" };
       const s = at(job);
       if (!s || !gearOf(s)) return { error: job.bag ? "背包那一格不是可以點的裝備" : "那一格沒有穿可以點的裝備" };
-      if (!setBusy(true)) return { error: "桌寵正在忙別的（補給、販售…），稍後再試" };
+      const characterId = g()?.state?.().character?.id;
+      // 耐久會隨戰鬥改變；其餘數值變了就不再是送出時確認的裝備。
+      const identity = (v) => v && JSON.stringify([v[0], ...v.slice(3)]);
+      const expected = identity(s);
+      const cancelled = () => isDead() ? "角色倒下了" : !isInGame() ? "遊戲已離線，請重新確認後再操作" :
+        g()?.state?.().character?.id !== characterId ? "角色已切換，請重新確認後再操作" :
+        identity(at(job)) !== expected ? "等待期間裝備已變更，請重新選取後再操作" : "";
       const [label, fn] = ACTIONS[job.action];
-      F.job = { ...job, label, name: nameOf(s), started: Date.now() }; F.stop = false; F.tries = 0;
-      if (!ONCE.has(job.action)) say(`開始${label}：${nameOf(s)}`);
-      let result;
+      F.job = { ...job, label, name: nameOf(s), started: Date.now(), waiting: false }; F.stop = false; F.tries = 0;
+      let result, owned = false;
       try {
-        if (isDead()) throw new Error("角色倒下了");
-        const msg = await fn(job, s[0]);
-        result = { done: msg, tries: F.tries };
-        say(ONCE.has(job.action) ? `${label}：${nameOf(s)} ${msg}` : `${label}結束：${msg}（共 ${F.tries} 次）`);
+        owned = setBusy(true);
+        if (!owned) {
+          F.job.waiting = true;
+          say(`等待目前的自動工作結束，再${label}「${nameOf(s)}」（可按停止取消）`);
+          const ready = await waitFor(() => {
+            if (F.stop || cancelled()) return true;
+            owned = setBusy(true);
+            return owned;
+          }, 120000);
+          if (!ready) throw new Error("等待自動工作超過 2 分鐘，已取消；請稍後重新操作");
+        }
+        if (F.stop) result = { done: "已取消等待，沒有執行", tries: 0 };
+        else {
+          const reason = cancelled();
+          if (reason) throw new Error(reason);
+          F.job.waiting = false;
+          if (!ONCE.has(job.action)) say(`開始${label}：${nameOf(s)}`);
+          const msg = await fn(job, s[0]);
+          result = { done: msg, tries: F.tries };
+          say(ONCE.has(job.action) ? `${label}：${nameOf(s)} ${msg}` : `${label}結束：${msg}（共 ${F.tries} 次）`);
+        }
       } catch (e) {
         result = { error: errText(e), tries: F.tries };
         say(`${label}${ONCE.has(job.action) ? "沒有做" : "停下來"}：${errText(e)}${ONCE.has(job.action) ? "" : `（共 ${F.tries} 次）`}`, "warn");
-      } finally { F.last = { ...F.job, ...result, ended: Date.now() }; F.job = null; setBusy(false); }
+      } finally { F.last = { ...F.job, ...result, ended: Date.now() }; F.job = null; if (owned) setBusy(false); }
       return result;
     }
     /** 自動合成那邊呼叫（已經在 busy 裡）：cfg＝{enabled, slot, target}，優先把指定的身上裝備提升稀有度；材料照自動合成的規則 */
@@ -3933,7 +3948,7 @@
     const brief = () => { try { return (invNow().equip || []).flatMap((s, slot) => { const x = gearOf(s); return x ? [{ slot, name: nameOf(s), part: PART[partOf(s)] || "", rarity: x.rarity }] : []; }); } catch { return []; } };
     return {
       list, detail, locate, run, fuseAuto, brief,
-      stop: () => { if (F.job) { F.stop = true; say("收到停止，做完這一次就停"); } return { ok: true }; },
+      stop: () => { if (F.job) { F.stop = true; say(F.job.waiting ? "已要求取消等待，不會開始操作" : "收到停止，做完這一次就停"); } return { ok: true }; },
       status: () => ({ job: F.job ? { ...F.job, tries: F.tries } : null, last: F.last, log: F.log.slice(-80) }),
     };
   }
@@ -3947,7 +3962,7 @@
     return new Set(g.fuseCandidates(inv.bag, tier).filter((i) => !skip.has(i)));
   }
   const forge = forgeMake({ G, rawBag, invNow, log, timed, sleep, randMs, errText, waitFor, fuseAllowed,
-    isDead: () => !!S.dead, setBusy: (on) => { if (on) { if (busy) return false; busy = true; return true; } busy = false; return true; } });
+    isDead: () => !!S.dead, isInGame: () => S.status === "ingame", setBusy: (on) => { if (on) { if (busy) return false; busy = true; return true; } busy = false; return true; } });
   Object.defineProperty(window, "__rajaPetForge", { value: Object.freeze({
     get: (sel) => (S.status === "ingame" && G() && G().net ? { ...forge.list(sel), ...forge.status() } : { ok: false, gear: [], equip: [], bagCells: [], ...forge.status() }),
     run: (job) => (S.status === "ingame" && G() && G().net ? forge.run(job) : { error: "還沒連上遊戲" }),
@@ -4030,121 +4045,8 @@
     if (!priestWait) { priestWait = true; log("倒下了：先在原地等祭司復活，3 分鐘沒人救才回城"); }
     return true;
   }
-  // 信箱：自動領取信件附件、領完（或讀過）就刪除（使用者 2026-12-06）。AUTO.mail＝{ enabled, del（領完刪除，預設開） }
-  // 封包跟遊戲「系統信箱」一樣：mailbox{claim:id} 領取／讀信、mailbox{remove:id} 刪除（只刪已領取或已讀的），每次回第一頁最多 20 封。
-  // 有附件（道具或金幣）的信：在房間裡（練功、組隊、主城都一樣）用遊戲「領取附件」按鈕同一套 mailLeave
-  // （leaveRoom{mailbox} → 領 → joinRoom 回原本那張圖，約 3 秒）。房間裡直接 claim 會被伺服器拒絕（2026-12-06 實測）。
-  // 帳號信（世界王獎勵）領完附件信會自己消失，不用再刪。
-  const MAIL_EVERY_MS = 10 * 60000, MAIL_FLAG_MIN_MS = 60000;
-  let nextMailAt = 0, lastMailAt = 0, mailState = "", mailError = "";
-  const mailHasItem = (l) => (l.item | 0) > 0 || (l.gold ?? 0) > 0;
-  const itemName = (no) => { try { return (G().item && G().item(no) || {}).name || `道具 #${no}`; } catch { return `道具 #${no}`; } };
-  async function mailReq(extra, what) {
-    const r = await timed(G().net.request({ op: "mailbox", ...extra }), 20000, what);
-    if (!r || r.op !== "mailbox") throw new Error(r && r.op === "marketNotice" ? r.text : "信箱暫時無法讀取");
-    return r;
-  }
-  // 操作遊戲的「全部領取／已讀」按鈕；附件離房與返回完全交給原生 handler。
-  let mailUiPending = null;
-  function mailUiState() {
-    const list = document.querySelector('[data-testid="mail-list"]');
-    const dialog = list?.closest('[role="dialog"]');
-    if (!list || !dialog) return null;
-    return { list, dialog, claim: dialog.querySelector('[data-testid="mail-claim-all"]'),
-      notice: [...dialog.querySelectorAll('[role="status"]')].map(e => e.textContent || "").join(" "),
-      next: [...dialog.querySelectorAll('button')].find(e => e.textContent?.trim() === "下一頁"),
-      selectMode: dialog.querySelector('[data-testid="mail-select-mode"]'),
-      selectAll: dialog.querySelector('[data-testid="mail-select-all"]'),
-      remove: dialog.querySelector('[data-testid="mail-delete-selected"]') };
-  }
-  const mailUiFinished = ui => !!ui?.notice && (!ui.claim || !ui.claim.disabled) && ui.notice !== "處理中…";
-  async function mailClaimNative(del = false) {
-    const g = G(), st = g.state(), id = st.character?.id;
-    if (!id || !g.store?.setState || !g.net?.supports?.("fieldMailbox")) throw Error("遊戲原生信箱介面尚未就緒");
-    if (st.mailboxOpen || st.marketMap || st.marketField || st.sheet || g.npcSheet?.getState?.().open) return { deferred: true, processed: 0 };
-    const same = () => { if (G().state().character?.id !== id || S.status !== "ingame") throw Error("角色已切換或離線，停止領信"); };
-    const waitUi = async predicate => {
-      const end = Date.now() + 90000;
-      while (Date.now() < end) { same(); const ui = mailUiState(); if (predicate(ui)) return ui; await sleep(200); }
-      throw Error("遊戲全部領取尚未完成，請查看信箱");
-    };
-    let processed = 0, removed = 0, running = false;
-    g.store.setState({ mailboxOpen: true });
-    try {
-      await waitUi(ui => !!ui);
-      // 每次按鈕處理一頁；先處理完這頁再翻頁，有上限避免異常狀態無限重送。
-      for (let page = 0; page < 20; page++) {
-        let ui = await waitUi(ui => !!ui && (!ui.claim || !ui.claim.disabled));
-        for (let batch = 0; ui.claim && batch < 40; batch++) {
-          same(); running = true; mailUiPending = { id, at: Date.now() };
-          ui.claim.click();
-          await sleep(200);
-          ui = await waitUi(mailUiFinished);
-          running = false; mailUiPending = null;
-          const done = ui.notice.match(/已全部處理[（(](\d+)\s*封/);
-          if (!done) throw Error(ui.notice || "遊戲全部領取沒有完成");
-          processed += Number(done[1]);
-          if (!ui.claim) break;
-        }
-        if (ui.claim) throw Error("信件處理數量較多，稍後繼續");
-        if (del && ui.selectMode && !ui.selectMode.disabled) {
-          same(); ui.selectMode.click();
-          ui = await waitUi(u => !!u?.selectAll && !u.selectAll.disabled);
-          // 全選的是遊戲已驗證可刪的「已領／已讀」，不選未領附件或未讀信。
-          ui.selectAll.click();
-          ui = await waitUi(u => !!u?.remove && !u.remove.disabled);
-          same(); running = true; mailUiPending = { id, at: Date.now() };
-          ui.remove.click();
-          await sleep(200);
-          ui = await waitUi(mailUiFinished);
-          running = false; mailUiPending = null;
-          const done = ui.notice.match(/^已刪除\s*(\d+)\s*封信件/);
-          if (!done) throw Error(ui.notice || "遊戲批量刪信沒有完成");
-          removed += Number(done[1]);
-          if (ui.claim || ui.selectMode) continue; // 刪除後同頁補入新信，先處理這頁。
-        }
-        if (!ui.next || ui.next.disabled) return { processed, removed };
-        const before = ui.list.textContent;
-        ui.next.click();
-        await waitUi(next => !!next && next.list.textContent !== before && (!next.claim || !next.claim.disabled));
-      }
-      return { processed, removed };
-    } finally {
-      // 超時時保留原生畫面與鎖定，讓遊戲尚在進行的請求完成；不能重按。
-      if (!running && G().state().character?.id === id) g.store.setState({ mailboxOpen: false });
-    }
-  }
-
-  async function mailTick(cfg) {
-    const g = G(), st = g.state();
-    const flagged = !!(st.serviceAttention && st.serviceAttention.mail), now = Date.now();
-    // 信箱亮了（新信、世界王獎勵）就提早看，但最快 1 分鐘一次：領不到的信會讓它一直亮，不能每 5 秒讀一次信箱
-    if (flagged ? now < Math.min(nextMailAt, lastMailAt + MAIL_FLAG_MIN_MS) : now < nextMailAt) return;
-    lastMailAt = now;
-    nextMailAt = now + MAIL_EVERY_MS;
-    let r = await mailReq({}, "讀信箱");
-    let removed = 0;
-    let waiting = r.letters.filter(x => !x.received).length, refused = "";
-    if (waiting || cfg.del !== false && r.letters.some(x => x.received)) {
-      const native = await mailClaimNative(cfg.del !== false);
-      if (native.deferred) { mailState = "遊戲介面使用中，稍後自動全部領取"; nextMailAt = Date.now() + MAIL_FLAG_MIN_MS; return; }
-      if (native.processed) log(`信箱：使用遊戲「全部領取／已讀」處理 ${native.processed} 封`);
-      removed = native.removed || 0;
-      r = await mailReq({}, "確認領信結果");
-      waiting = r.letters.filter(x => !x.received).length;
-    }
-    if (removed) log(`信箱：刪除 ${removed} 封已領取／已讀的信件`);
-    mailState = waiting ? `還有 ${waiting} 封附件沒領${refused ? `（${refused}，稍後再試）` : ""}` : `已處理（${new Date().toLocaleTimeString("zh-TW", { hour12: false })}）`;
-    if (waiting) nextMailAt = Date.now() + 60000;
-    try { if (g.store && st.serviceAttention && st.serviceAttention.mail && !waiting && !r.letters.some((x) => !x.received)) g.store.setState({ serviceAttention: { ...st.serviceAttention, mail: false } }); } catch {}
-  }
-
   async function autoTick() {
     if (dodgeBusy() && !S.dead && !PAUSED && !LIFE_ONLY) return;
-    if (mailUiPending) {
-      if (G()?.state?.().character?.id !== mailUiPending.id || S.status !== "ingame" || !G().state().mailboxOpen || mailUiFinished(mailUiState())) mailUiPending = null;
-      else return; // 原生領信尚在進行，不與補給／組隊等流程互搶
-    }
     if (offlineLifeJob || harvest) return;
     applyPowerSave();
     noteLifeIdle();
@@ -4155,6 +4057,7 @@
       try { restoreAuto(TEAM ? teamAutoMode || "auto" : priestMode); } catch {}
     } else if (!S.dead) try { autoBeforeDeath = (G() && G().state && G().state().auto && G().state().auto.mode) || autoBeforeDeath; } catch {}
     if (busy || !AUTO || S.status !== "ingame") return;
+    if (forge.status().job?.waiting && !S.dead) return; // 手動操作已在等，不再插入下一輪背景工作
     // 遊戲視窗開著（玩家在看）時補給、合成先停，但倒下了照樣自動復活（使用者 2026-11-21：看著弓手倒下卻沒復活）
     const rev = AUTO.revive;
     // 世界王：比什麼都優先（停止練功除外）；在戰場裡其他自動功能全部先停（倒下會原地復活，不回城）
@@ -4272,11 +4175,6 @@
         try { await sellTick(AUTO.sell || {}); sellError = ""; }
         catch (e) { sellError = errText(e); log(`販售沒有完成：${sellError}。5 分鐘後再試`, "warn"); nextSellAt = Date.now() + 300000; }
       }
-      // 信箱：自動領附件、刪信
-      if (AUTO.mail && AUTO.mail.enabled && !S.dead && !reviveHolding() && has(["net"])) {
-        try { await mailTick(AUTO.mail); mailError = ""; }
-        catch (e) { mailError = errText(e); mailState = `沒有完成：${mailError}`; log(`信箱沒有處理完：${mailError}。5 分鐘後再試`, "warn"); nextMailAt = Date.now() + 300000; }
-      }
       // 自動修理損壞的裝備：買同名裝備當材料修，買不到就不管那件
       if (AUTO.repair && AUTO.repair.enabled && !S.dead && !reviveHolding() && (!TEAM || S.town)) { // 組隊中不離隊去買，只在主城時修
         try { await repairTick(); }
@@ -4319,7 +4217,6 @@
     auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m) }));
     auto.mobState = mobState();
     auto.nativeTargets = nativeTargets();
-    auto.mailState = !(AUTO && AUTO.mail && AUTO.mail.enabled) ? "" : mailState || (watching ? "遊戲視窗開著，收起後再檢查信箱" : "等待檢查信箱");
     // 目前有幾瓶、各檔可以合幾件（設定視窗顯示，方便決定數字）
     try {
       const inv = g.store && g.invView ? invNow() : null;
@@ -4560,20 +4457,14 @@
     }));
     get("nativeTargets",()=>({...nativeTargets(),maps:(g.huntMaps||[]).map(m=>({id:m.id,name:m.name,monsters:mobsOf(m)}))}));
     get("upkeep", () => {
-      const u = g.upkeepGet(), lf = u.lootFilter || null;
+      const u = g.upkeepGet();
       // 遊戲 beta-v1.2.2264 起「自動幫隊友施法」開關改成「支援對象」三選一（allySupport：self／party／nearby）；舊版只有 allyCast
       const allySupport = ALLY_SUPPORT.includes(u.allySupport) ? u.allySupport : u.allyCast === false ? "self" : "party";
       return { hold: u.hold, allySupport, allySupportNew: "allySupport" in u,
         // 遊戲 beta-v1.2.2989 拿掉掛機自動修理（op repair → repairGear 用材料／金幣修單件），沒有就不顯示開關
         repair: "repair" in u ? u.repair : null, pickupMin: u.lootFilter?.pickupMin ?? 0, expLock: u.expLock,
         sell: u.sell, sellRarity: u.sellRarity, rules: u.rules, allyTargets: u.allyTargets,
-        newOptions: newUpkeep(u), castStyle: u.castStyle ?? 0, follow: u.follow || "", followRange: u.followRange ?? 6, followStay: !!u.followStay,
-        // 遊戲 v1.3.42xx 起的掛機設置（使用者 2026-12-06 要補齊）：沒有這個欄位的舊版遊戲回 null，視窗就藏起那一列
-        autoBasic: "autoBasic" in u ? !!u.autoBasic : null, spellMelee: "spellMelee" in u ? !!u.spellMelee : null,
-        bossPriority: "bossPriority" in u ? !!u.bossPriority : null, caster: ["mage", "priest"].includes(g.state().character?.classId),
-        pickupMask: pickupMaskOf(u), potionCap: lf && "potionCap" in lf || "sellExtra" in u ? (Number.isInteger(lf?.potionCap) ? lf.potionCap : 200) : null,
-        keepBossRelics: lf && "keepBossRelics" in lf ? lf.keepBossRelics !== false : null,
-        sellExtra: "sellExtra" in u ? u.sellExtra | 0 : null, sellTrinkets: "sellTrinkets" in u ? !!u.sellTrinkets : null };
+        newOptions: newUpkeep(u), castStyle: u.castStyle ?? 0, follow: u.follow || "", followRange: u.followRange ?? 6, followStay: !!u.followStay };
     });
     get("combos", () => comboSnapshot());
     get("skillSets", () => readSkillSets().map((s) => s && { name: s.name, skills: s.quick.filter(Boolean).map((id) => g.skillName(id)) }));
@@ -4614,16 +4505,6 @@
         party:(st.party?.members||[]).map(m=>m[0]).filter(n=>n!==name),roomCode:st.roomMeta?.code||"",line:g.lines?.view?.self??null,at:Date.now()};
     } catch { return {ready:false,connected:false,skills:[],at:Date.now()}; }
   }
-  // 撿裝備（新版遊戲是多選）：lootFilter.pickupMask 位元 普通1 稀有2 高級4 傳說8 史詩16 ★32 首領飾品64 獨特128；
-  // 舊存檔只有 pickupMin 時照遊戲 _g 換算。舊版遊戲（只有三選一）回 null。
-  const PICK_ALL = 159;
-  function pickupMaskOf(u) {
-    const lf = u.lootFilter || {};
-    if (Number.isInteger(lf.pickupMask) && lf.pickupMask >= 0 && lf.pickupMask <= 255) return lf.pickupMask;
-    if (!("sellExtra" in u) && !("pickupMask" in lf)) return null;
-    const m = [PICK_ALL, 30 | 128 | 32, 28 | 128, 24 | 128 | 32, 32], n = lf.pickupMin ?? 0;
-    return (m[n] ?? PICK_ALL) | (lf.keepBossRelics !== false && n >= 1 && n <= 3 ? 64 : 0);
-  }
   function setUpkeep(patch) {
     const g = G();
     g.upkeepSet({ ...g.upkeepGet(), ...patch });
@@ -4654,14 +4535,7 @@
         break;
       }
       case "pickupMin": if ([0, 1, 2].includes(v)) setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, pickupMin: v } }); break;
-      // 新版掛機設置（遊戲有這個欄位才改，舊版遊戲不亂加）
-      case "autoBasic": case "spellMelee": case "bossPriority": case "sellTrinkets": if (key in g.upkeepGet()) setUpkeep({ [key]: !!v }); break;
-      case "sellExtra": if (Number.isInteger(v) && v >= 0 && v <= 7 && "sellExtra" in g.upkeepGet()) setUpkeep({ sellExtra: v }); break;
-      case "pickupMask": if (Number.isInteger(v) && v >= 0 && v <= 255) setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, pickupMask: v } }); break;
-      case "potionCap": if (Number.isInteger(v) && v >= 0 && v <= 9999) setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, potionCap: v } }); break;
-      case "keepBossRelics": setUpkeep({ lootFilter: { ...g.upkeepGet().lootFilter, keepBossRelics: !!v } }); break;
-      // 普通1 稀有2 高級4，新版另有「含一般飾品」8、「含披風、翅膀」16
-      case "sellRarity": if (Number.isInteger(v) && v >= 0 && v <= ("sellExtra" in g.upkeepGet() ? 31 : 7)) setUpkeep({ sellRarity: v }); break;
+      case "sellRarity": if (Number.isInteger(v) && v >= 0 && v <= 7) setUpkeep({ sellRarity: v }); break;
       case "rule": {
         // 「沒人需要補助才放」只給攻擊魔法（跟遊戲一樣）
         const quickId = g.state().combatSkills?.quick?.[v?.slot];
@@ -4727,44 +4601,6 @@
     if (r?.op !== "profile") return { available: true, error: true };
     return { available: true, on: r.profile.shareEquipment !== false };
   }
-  // 換成同帳號的另一個角色（桌寵管理點名稱選角色）：在遊戲裡就先用遊戲自己的「換角色」回選角畫面，
-  // 再按那個角色的「用 X 開始遊戲」（跟玩家自己按一樣）。選角畫面停太久會被踢回排隊，所以最多等 20 秒。
-  let pickBusy = false;
-  async function pickCharacter(id) {
-    const g = G();
-    if (!g || typeof g.state !== "function") return { error: "遊戲還沒載入" };
-    const list = g.state().account?.characters || [];
-    const c = list.find((x) => x && x.id === id);
-    if (!c) return { error: "這個帳號沒有這個角色（可能被刪掉了）" };
-    if (g.state().character?.id === id) return { ok: true, already: true };
-    if (pickBusy) return { error: "正在換角色，請稍等" };
-    pickBusy = true;
-    try {
-      if (g.state().character) {
-        if (typeof g.logoutCharacter !== "function") return { error: "遊戲的換角色功能沒接上，請手動換" };
-        log(`換角色：先回選角畫面，改用「${c.name}」`);
-        await timed(g.logoutCharacter(), 20000, "回選角畫面");
-      }
-      const label = `用 ${c.name} 開始遊戲`;
-      const btn = await (async () => {
-        for (let i = 0; i < 40; i++) {
-          const b = [...document.querySelectorAll("button[aria-label]")].find((x) => x.getAttribute("aria-label") === label && !x.disabled);
-          if (b) return b;
-          await sleep(500);
-        }
-        return null;
-      })();
-      if (!btn) return { error: "沒看到選角畫面，請打開遊戲視窗自己選" };
-      btn.click();
-      if (!(await waitFor(() => G().state().character?.id === id, 20000))) return { error: "按了開始但還沒進到遊戲，請打開遊戲視窗看看" };
-      log(`換角色：已用「${c.name}」進入遊戲`);
-      return { ok: true };
-    } catch (e) {
-      return { error: errText(e) };
-    } finally { pickBusy = false; schedulePost(); }
-  }
-  Object.defineProperty(window, "__rajaPetPickChar", { value: pickCharacter });
-
   Object.defineProperty(window, "__rajaPetPrefs", {
     value: Object.freeze({ get: prefsSnapshot, set: prefsSet, share: shareEquipment, support: supportSnapshot }),
   });

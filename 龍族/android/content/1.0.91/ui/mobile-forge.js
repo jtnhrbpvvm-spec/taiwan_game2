@@ -106,7 +106,7 @@ function fgDraw() {
   const h = r.have;
   $('fg-have').textContent = h ? `金幣 ${fgMoney(r.gold)}・藍色印記 ${h.sealWeapon}・紅色印記 ${h.sealOther}・守護捲軸 ${h.guard}・纏絲瑪瑙 ${h.agate}・封印之石的破片 ${h.stone}` : '';
   const j = r.job;
-  $('fg-job').replaceChildren(...(j ? [el('span', `${j.auto ? '自動合成中：' : ''}正在${j.label}「${j.name}」…（第 ${j.tries + 1} 次）`), button('停止', async () => { await rpc('forge.stop'); message('做完這一次就停'); })] : []));
+  $('fg-job').replaceChildren(...(j ? [el('span', j.waiting ? `等待目前的自動工作結束，再${j.label}「${j.name}」（可按停止取消）` : `${j.auto ? '自動合成中：' : ''}正在${j.label}「${j.name}」…（第 ${j.tries + 1} 次）`), button('停止', async () => { await rpc('forge.stop'); message(j.waiting ? '已要求取消等待，不會開始操作' : '做完這一次就停'); })] : []));
   $('fg-log').textContent = (r.log || []).length ? r.log.slice().reverse().join('\n') : '還沒有紀錄';
   fgFuseInfo();
 }
