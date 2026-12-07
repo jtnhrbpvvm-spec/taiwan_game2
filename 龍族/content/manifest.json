@@ -1,5 +1,5 @@
 {
-  "version": "1.0.91",
+  "version": "1.0.92",
   "shell": 1,
   "files": [
     {
@@ -409,8 +409,8 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "3b15b06ef5b08f71fafd25e32ff105795ea6b5800d637f397112e1a6bc0c6f6d",
-      "size": 8611
+      "sha256": "406b3c2fac043dc66efe7dcbc6897976780d6e4de995c323d8aa453104a46f66",
+      "size": 8893
     },
     {
       "path": "ui/accounts.js",
@@ -419,8 +419,8 @@
     },
     {
       "path": "ui/auto.html",
-      "sha256": "e57935bc675b00b7b72978e7199aca322118d6aa298a0f54f34524c39e0fbc75",
-      "size": 10893
+      "sha256": "076dd4436444a976d9124120a97ace8acd6c3a2f6eeb1f04720988d9b354f75a",
+      "size": 10983
     },
     {
       "path": "ui/auto.js",
@@ -439,8 +439,8 @@
     },
     {
       "path": "ui/codex.html",
-      "sha256": "80149318e1d92fec4bd7110e104e347dfb59d7d172552718d4b4553d261caf5a",
-      "size": 7357
+      "sha256": "fda3da112e4b243962b3a1ba0da00608c74ea3632cfa0f1b0c23228acfc7b395",
+      "size": 7447
     },
     {
       "path": "ui/codex.js",
@@ -449,13 +449,23 @@
     },
     {
       "path": "ui/dismantle.html",
-      "sha256": "bcd05f1b0ce50e839b5488c30956c85b8ba7daf576ae32a5bdb4afc0d737f8a9",
-      "size": 5540
+      "sha256": "8c3161754ab00e53061238d9e438b8c661a7e1f2daf64fbad2692919972ebacc",
+      "size": 5729
     },
     {
       "path": "ui/dismantle.js",
       "sha256": "8df6fd59b0e2aa8ce95b12193a0b308066f74df9fc31aa94ca4a7e3309590211",
       "size": 9594
+    },
+    {
+      "path": "ui/feature-help.css",
+      "sha256": "56d14bb320ee20c86ca8fd56aff57a9519c2f9d46c696f8607339b4d1ab6ad60",
+      "size": 2264
+    },
+    {
+      "path": "ui/feature-help.js",
+      "sha256": "43e1cb0a81dfbcbf552d4c4eaf3751e279581fe575ac3cc3a23e888a78019467",
+      "size": 12020
     },
     {
       "path": "ui/forge-items.js",
@@ -464,8 +474,8 @@
     },
     {
       "path": "ui/forge.html",
-      "sha256": "19d4873e286eeb1c9ce106318bc89ffce08cf4ef6f528bc3606f55334169c3cb",
-      "size": 10097
+      "sha256": "f4d319b08fbb2beb39dd3c9909b73f53b22284f5f594daf462a907745ee8ea27",
+      "size": 10187
     },
     {
       "path": "ui/forge.js",
@@ -474,8 +484,8 @@
     },
     {
       "path": "ui/guild.html",
-      "sha256": "fdcdd1191b934110e79f0732092567c873fca9764e9edb9175fa44f1d3093143",
-      "size": 2100
+      "sha256": "3e2ef39560eb98ceb48515170151391c210315876c89e5709f708e4ec4537410",
+      "size": 2190
     },
     {
       "path": "ui/guild.js",
@@ -484,8 +494,8 @@
     },
     {
       "path": "ui/idle.html",
-      "sha256": "1e8072709b63827a44554fa907e01025c39a31b32f12ffe98f8f437e2e0e4144",
-      "size": 19431
+      "sha256": "487500fb62da2d77c6ecf77eee28688489f4d5d30ac17bd0c973aa508c8654b3",
+      "size": 19407
     },
     {
       "path": "ui/idle.js",
@@ -494,8 +504,8 @@
     },
     {
       "path": "ui/inv.html",
-      "sha256": "c7d2a616a8fcb5ad93f06d27fe8ed16d7f5061bd3023d95c8baf357663c91943",
-      "size": 11465
+      "sha256": "85b4edf22316d0f6623cd19154ba0c7b4ed86aea7d23ae4edbada0a5df2af96a",
+      "size": 12089
     },
     {
       "path": "ui/inv.js",
@@ -509,8 +519,8 @@
     },
     {
       "path": "ui/life.html",
-      "sha256": "9a76090565e483f62944a47f62a1b7359794d36c65fdc0662ed295efe44f8eeb",
-      "size": 6631
+      "sha256": "3b45a8f2ed4053b0a2c6cd4828466fc91b9549211673f35e3c01bf9b3e3bf806",
+      "size": 6721
     },
     {
       "path": "ui/life.js",
@@ -529,13 +539,13 @@
     },
     {
       "path": "ui/settings-switcher.js",
-      "sha256": "50078c26690461906a63f03388a4ac32de60ac8a89ffb0e15f8f59b9f26388f0",
-      "size": 3365
+      "sha256": "ae7ffbebdb52046c62d457d687dd14560619bfec7cdaf31abb46f577f66b9aa0",
+      "size": 3461
     },
     {
       "path": "ui/solo.html",
-      "sha256": "384250d039d4b872fbea7e9d9b045e3469dca4a4d011e1bfc340beb493b506bb",
-      "size": 2683
+      "sha256": "69561f294b8168044f0cfa8cdf412e18690738a5a23c9905a5ce78a94e19d2fd",
+      "size": 2773
     },
     {
       "path": "ui/solo.js",
@@ -549,8 +559,8 @@
     },
     {
       "path": "ui/team.html",
-      "sha256": "e8b5f8bfc36ba09a7e69b78e6f5cf616d709e18f3251363998a5a175aba7f2e5",
-      "size": 7066
+      "sha256": "eecefa6823e42efb6124b72f595e8bfb1ba3a0130bf4e61f2ba9a628d8719837",
+      "size": 7156
     },
     {
       "path": "ui/team.js",

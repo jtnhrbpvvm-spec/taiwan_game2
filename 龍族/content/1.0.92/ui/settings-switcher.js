@@ -7,13 +7,14 @@
   bar.style.cssText = "padding:10px 12px;margin:0 0 12px;border:1px solid #5a4a30;border-radius:10px;background:#17130e;font-size:13px";
   const label = document.createElement("label");
   label.textContent = "正在設定：";
+  label.dataset.helpText = "先儲存再切換；未儲存的內容不會帶到另一隻桌寵。請先從選單選擇要設定的角色，再調整下方功能。";
   const select = document.createElement("select");
   select.id = "settings-pet"; select.setAttribute("aria-label", "切換要設定的桌寵");
   select.style.cssText = "max-width:100%;padding:4px;color:#fff;background:#0d0b08;border:1px solid #5a4a30;border-radius:6px";
   label.append(select);
   const note = document.createElement("div");
   note.style.cssText = "font-size:12px;color:#98a2b6;margin-top:4px";
-  note.textContent = "先儲存再切換；未儲存的內容不會帶到另一隻桌寵。";
+  note.textContent = "";
   bar.append(label, note); document.body.prepend(bar);
   let loading = document.body.dataset.petSettingsReady!=="true", changing = false, context;
   function fill(c) {
@@ -31,9 +32,9 @@
     select.value = JSON.stringify(c.targetId);
   }
   for (const type of ["click", "input", "change"]) document.addEventListener(type, e => {
-    if (loading && !bar.contains(e.target) && !e.target.closest?.("#training-tabs") && e.target.closest?.("button,input,select,textarea")) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (loading && !bar.contains(e.target) && !e.target.closest?.("#training-tabs") && !e.target.closest?.(".feature-help-button,.feature-help-dialog") && e.target.closest?.("button,input,select,textarea")) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
-  window.addEventListener("petsettings:loaded", () => { loading = false; if (context?.available !== false) note.textContent = "先儲存再切換；未儲存的內容不會帶到另一隻桌寵。"; });
+  window.addEventListener("petsettings:loaded", () => { loading = false; if (context?.available !== false) note.textContent = ""; });
   select.addEventListener("change", async () => {
     if (changing) return;
     changing = true; loading = true; document.body.dataset.petSettingsReady="false"; select.disabled = true;
