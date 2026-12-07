@@ -4008,11 +4008,14 @@
   // 遊戲視窗藏起來時自動開遊戲的「省電掛機」，叫出來時關掉（使用者 2026-11-23）。主程式用 __rajaPetPowerSave(on) 指定；
   // 遊戲自己可能把它關掉（例如畫面重建），所以每 5 秒對一次。只在遊戲中才開。
   let wantPowerSave = false;
+  // 遊戲省電模式（遊戲視窗藏起來時開）不畫信箱等介面：打開信箱後 mail-list 永遠不出現（2026-12-07 劍士實測），
+  // 用遊戲按鈕領信、刪信那幾秒先關掉省電模式，處理完再開回去。
+  let mailUiHold = false;
   function applyPowerSave() {
     try {
       const ps = G() && G().powerSave;
       if (!ps || !ps.getState) return;
-      const want = wantPowerSave && S.status === "ingame";
+      const want = wantPowerSave && S.status === "ingame" && !mailUiHold;
       if (!!ps.getState().active !== want) ps.getState().setActive(want);
     } catch {}
   }
@@ -4094,6 +4097,9 @@
       throw Error("遊戲全部領取尚未完成，請查看信箱");
     };
     let processed = 0, removed = 0, running = false;
+    mailUiHold = true;
+    applyPowerSave();
+    await sleep(300);
     g.store.setState({ mailboxOpen: true });
     try {
       // 信箱視窗會先出現空的列表、約 0.5 秒後信才載入（2026-12-07 實測）。只等「視窗出現」就找按鈕會一顆都找不到、直接結束，
@@ -4146,6 +4152,7 @@
     } finally {
       // 超時時保留原生畫面與鎖定，讓遊戲尚在進行的請求完成；不能重按。
       if (!running && G().state().character?.id === id) g.store.setState({ mailboxOpen: false });
+      if (!running) { mailUiHold = false; applyPowerSave(); } // 還在等遊戲請求時，由 autoTick 清掉 mailUiPending 後再開回省電
     }
   }
 
@@ -4196,7 +4203,7 @@
   async function autoTick() {
     if (dodgeBusy() && !S.dead && !PAUSED && !LIFE_ONLY) return;
     if (mailUiPending) {
-      if (G()?.state?.().character?.id !== mailUiPending.id || S.status !== "ingame" || !G().state().mailboxOpen || mailUiFinished(mailUiState())) mailUiPending = null;
+      if (G()?.state?.().character?.id !== mailUiPending.id || S.status !== "ingame" || !G().state().mailboxOpen || mailUiFinished(mailUiState())) { mailUiPending = null; mailUiHold = false; }
       else return; // 原生領信尚在進行，不與補給／組隊等流程互搶
     }
     if (offlineLifeJob || harvest) return;

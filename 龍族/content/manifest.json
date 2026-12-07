@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "f85239d5b9b3e04c53faabdfcabd18f0edbea8a333e32db41ce768a820e604fb",
-      "size": 324221
+      "sha256": "70e52384a6fbe0d806f8300ec10395bc4c2e3fcda0b9f2e4f42dc788bb6b3134",
+      "size": 324745
     },
     {
       "path": "game-patch.js",

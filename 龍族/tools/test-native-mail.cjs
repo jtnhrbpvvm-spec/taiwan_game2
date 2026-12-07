@@ -3,9 +3,10 @@ const base=process.env.RAJA_TEST_ROOT||path.resolve(__dirname,'../content');
 const version=JSON.parse(fs.readFileSync(path.join(base,'manifest.json'),'utf8')).version;
 const source=fs.readFileSync(path.join(base,version,'game-hook.js'),'utf8');
 const code=source.slice(source.indexOf('  let mailUiPending = null;'),source.indexOf('  async function autoTick()'));
-function fixture({pages=1,error='',stalled=false,switchRole=false,manual=false,keep=false,received=false,deleteError='',lazy=0,neverLoad=false}={}){
- let now=1e6,page=0,notice='',disabled=false,pending=null,selecting=false,selected=[],openedAt=0;
- const loaded=()=>!neverLoad&&now-openedAt>=lazy; // lazy：信箱視窗先空白、lazy 毫秒後信才載入（2026-12-07 實測約 0.5 秒）
+function fixture({pages=1,error='',stalled=false,switchRole=false,manual=false,keep=false,received=false,deleteError='',lazy=0,neverLoad=false,powerSave=false}={}){
+ let now=1e6,page=0,notice='',disabled=false,pending=null,selecting=false,selected=[],openedAt=0,psActive=powerSave;const psLog=[];
+ // powerSave：遊戲視窗藏起來時的省電模式不畫信箱（2026-12-07 劍士實測），要先關掉省電才載入
+ const loaded=()=>!neverLoad&&!psActive&&now-openedAt>=lazy; // lazy：信箱視窗先空白、lazy 毫秒後信才載入（2026-12-07 實測約 0.5 秒）
  const letters=Array.from({length:pages*3},(_,i)=>({id:i+1,received,item:i%2?0:1000,gold:0}));
  const st={character:{id:'warrior'},roomMeta:{code:'same-room'},auto:{mode:'auto'},serviceAttention:{mail:true},mailboxOpen:manual};
  const calls=[],logs=[];let clicked=0;
@@ -26,10 +27,11 @@ function fixture({pages=1,error='',stalled=false,switchRole=false,manual=false,k
  const ctx={G:()=>g,S:{status:'ingame'},document:doc,Date:class extends Date{static now(){return now}},
   sleep:async ms=>{now+=ms;if(pending){const p=pending;pending=null;p();}},log:t=>logs.push(t),
   nextMailAt:0,lastMailAt:0,MAIL_FLAG_MIN_MS:60000,MAIL_EVERY_MS:300000,mailState:'',
+  applyPowerSave:()=>{psActive=powerSave&&!ctx.mailUiHold;psLog.push(psActive);},mailUiHold:false,
   randMs:()=>400,mailHasItem:l=>(l.item|0)>0||(l.gold??0)>0,itemName:no=>'道具'+no,mailReq:async args=>{assert(!args.claim,'hook must never issue individual claims');assert(!args.remove,'hook must never issue individual deletes');calls.push('read');return {letters:letters.slice(0,3).map(x=>({...x})),more:letters.length>3};}
  };
  vm.runInNewContext(code+';globalThis.test={mailTick,mailClaimNative,pending:()=>mailUiPending,got:()=>mailGot};',ctx);
- return {ctx,st,calls,logs,letters,clicked:()=>clicked,run:()=>ctx.test.mailTick({enabled:true,del:!keep}),advance:ms=>now+=ms};
+ return {ctx,st,calls,ps:()=>psActive,psLog,logs,letters,clicked:()=>clicked,run:()=>ctx.test.mailTick({enabled:true,del:!keep}),advance:ms=>now+=ms};
 }
 (async()=>{
  const one=fixture();await one.run();assert.equal(one.clicked(),1);assert.equal(one.letters.length,0);assert.equal(one.st.mailboxOpen,false);assert(one.logs.some(s=>s.includes('處理 3 封')));
@@ -46,6 +48,9 @@ function fixture({pages=1,error='',stalled=false,switchRole=false,manual=false,k
  const lazyLoad=fixture({lazy:600});await lazyLoad.run();assert.equal(lazyLoad.clicked(),1);assert.equal(lazyLoad.letters.length,0);
  const lazyDel=fixture({lazy:600,received:true});await lazyDel.run();assert.equal(lazyDel.letters.length,0);
  const noLoad=fixture({neverLoad:true});await assert.rejects(noLoad.run(),/沒有載入/);assert.equal(noLoad.clicked(),0);assert.equal(noLoad.st.mailboxOpen,false);
+ // 1.0.94：遊戲視窗藏起來（省電模式）也要領得到，領完省電模式開回去
+ {const h=fixture({powerSave:true,lazy:400});await h.run();assert.equal(h.clicked(),1);assert.equal(h.letters.length,0);assert.equal(h.ps(),true,'省電模式要開回去');assert.ok(h.psLog.includes(false),'處理時要關省電');
+  const hf=fixture({powerSave:true,error:'已處理 0 封，目前忙碌，請稍後再試。'});await hf.run().catch(()=>{});assert.equal(hf.ps(),true,'失敗也要開回省電');}
  // 1.0.94：記最近領到的內容物（只記有附件、真的領到的；最多 10 次）
  {const g1=fixture();await g1.run();const got=g1.ctx.test.got();assert.equal(got.length,1);assert.equal(got[0].letters.length,2);assert.deepEqual(got[0].letters.map(l=>l.items.join()),['道具1000 ×1','道具1000 ×1']);
   const st=fixture({error:'已處理 0 封，目前忙碌，請稍後再試。'});await st.run().catch(()=>{});assert.equal(st.ctx.test.got().length,0);
