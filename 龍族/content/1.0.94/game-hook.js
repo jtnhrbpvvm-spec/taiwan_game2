@@ -4057,9 +4057,9 @@
   }
   // 信箱：自動領取信件附件、領完（或讀過）就刪除（使用者 2026-12-06）。AUTO.mail＝{ enabled, del（領完刪除，預設開） }
   // 封包跟遊戲「系統信箱」一樣：mailbox{claim:id} 領取／讀信、mailbox{remove:id} 刪除（只刪已領取或已讀的），每次回第一頁最多 20 封。
-  // 有附件（道具或金幣）的信：在房間裡（練功、組隊、主城都一樣）用遊戲「領取附件」按鈕同一套 mailLeave
-  // （leaveRoom{mailbox} → 領 → joinRoom 回原本那張圖，約 3 秒）。房間裡直接 claim 會被伺服器拒絕（2026-12-06 實測）。
-  // 帳號信（世界王獎勵）領完附件信會自己消失，不用再刪。
+  // 遊戲 v1.3.4444 起打怪房間裡可以直接領（2026-12-07 實測）：原生「全部領取／已讀」逐封送 mailbox{claim}，5 封約 2 秒，
+  // 不離房、不換房、自動戰鬥不停；「多選刪除 → 全選已領 → 刪除已選」逐封送 mailbox{remove}，5 封約 2 秒，也不離房。
+  // 帳號信（世界王獎勵）領完會留在信箱顯示「已領取」，要刪才會消失。
   const MAIL_EVERY_MS = 10 * 60000, MAIL_FLAG_MIN_MS = 60000;
   let nextMailAt = 0, lastMailAt = 0, mailState = "", mailError = "";
   const mailHasItem = (l) => (l.item | 0) > 0 || (l.gold ?? 0) > 0;
@@ -4096,7 +4096,16 @@
     let processed = 0, removed = 0, running = false;
     g.store.setState({ mailboxOpen: true });
     try {
-      await waitUi(ui => !!ui);
+      // 信箱視窗會先出現空的列表、約 0.5 秒後信才載入（2026-12-07 實測）。只等「視窗出現」就找按鈕會一顆都找不到、直接結束，
+      // 世界王獎勵因此一直沒領；要等「全部領取」或「多選刪除」按鈕出來（讀信箱已確定有信要處理才會呼叫這裡）。
+      const loadEnd = Date.now() + 15000;
+      for (;;) {
+        same();
+        const ui = mailUiState();
+        if (ui && (ui.claim || ui.selectMode)) break;
+        if (Date.now() > loadEnd) throw Error("信箱列表沒有載入");
+        await sleep(200);
+      }
       // 每次按鈕處理一頁；先處理完這頁再翻頁，有上限避免異常狀態無限重送。
       for (let page = 0; page < 20; page++) {
         let ui = await waitUi(ui => !!ui && (!ui.claim || !ui.claim.disabled));
@@ -4140,6 +4149,20 @@
     }
   }
 
+  // 最近領到的信件內容（使用者 2026-12-07：記最近 10 次領信的內容物跟時間）。主程式收進設定檔保存，這裡只放這次開遊戲後的。
+  // 一次領信＝一筆 { at, letters:[{ subject, items:["名稱 ×N", "N 金幣"] }] }
+  let mailGot = [];
+  function mailGotAdd(letters) {
+    if (!letters.length) return;
+    const fmt = (l) => {
+      const items = [];
+      if ((l.gold ?? 0) > 0) items.push(`${Number(l.gold).toLocaleString("en-US")} 金幣`);
+      if ((l.item | 0) > 0) items.push(`${itemName(l.item)} ×${Math.max(1, l.amount | 0)}`);
+      return { subject: String(l.subject || "").slice(0, 60), items };
+    };
+    mailGot = [...mailGot, { at: Date.now(), letters: letters.slice(0, 20).map(fmt) }].slice(-10);
+    log(`信箱：領到 ${letters.map(l => fmt(l).items.join("、")).join("；")}`);
+  }
   async function mailTick(cfg) {
     const g = G(), st = g.state();
     const flagged = !!(st.serviceAttention && st.serviceAttention.mail), now = Date.now();
@@ -4155,8 +4178,14 @@
       if (native.deferred) { mailState = "遊戲介面使用中，稍後自動全部領取"; nextMailAt = Date.now() + MAIL_FLAG_MIN_MS; return; }
       if (native.processed) log(`信箱：使用遊戲「全部領取／已讀」處理 ${native.processed} 封`);
       removed = native.removed || 0;
-      r = await mailReq({}, "確認領信結果");
-      waiting = r.letters.filter(x => !x.received).length;
+      if (native.processed) { // 只有真的領了才再讀一次確認（背包滿等領不到的會留著）
+        const before = r.letters.filter(x => !x.received && mailHasItem(x));
+        r = await mailReq({}, "確認領信結果");
+        waiting = r.letters.filter(x => !x.received).length;
+        // 領到的＝原本沒領、現在已領取或已被刪掉（遊戲只刪已領的信）
+        const left = new Set(r.letters.filter(x => !x.received).map(x => x.id));
+        mailGotAdd(before.filter(x => !left.has(x.id)));
+      }
     }
     if (removed) log(`信箱：刪除 ${removed} 封已領取／已讀的信件`);
     mailState = waiting ? `還有 ${waiting} 封附件沒領${refused ? `（${refused}，稍後再試）` : ""}` : `已處理（${new Date().toLocaleTimeString("zh-TW", { hour12: false })}）`;
@@ -4386,6 +4415,7 @@
     auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m) }));
     auto.mobState = mobState();
     auto.nativeTargets = nativeTargets();
+    auto.mailGot = mailGot;
     auto.mailState = !(AUTO && AUTO.mail && AUTO.mail.enabled) ? "" : mailState || (watching ? "遊戲視窗開著，收起後再檢查信箱" : "等待檢查信箱");
     // 目前有幾瓶、各檔可以合幾件（設定視窗顯示，方便決定數字）
     try {

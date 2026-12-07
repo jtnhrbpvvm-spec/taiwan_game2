@@ -532,6 +532,7 @@ function autoStatus() {
     equipGear: a?.equipGear ?? null,
     fusePriority: a?.fusePriority ?? null,
     mailState: a?.mailState ?? "",
+    mailLog: Array.isArray(settings.mailLog) ? settings.mailLog : [],
     guild: a?.guild ?? null,
     worldBoss: a?.worldBoss || "",
     supplyOk: !!a?.supplyOk,
@@ -1145,6 +1146,14 @@ ipcMain.on("game:state", (e, s) => {
     }
   }
   updateGameTitle();
+  // 最近 10 次領信的內容物跟時間（使用者 2026-12-07）：遊戲端只記這次開遊戲後的，這裡併進設定檔保存，重開桌寵也看得到
+  if (Array.isArray(s.auto?.mailGot) && s.auto.mailGot.length) {
+    const have = Array.isArray(settings.mailLog) ? settings.mailLog : [];
+    const who = String(s.character?.name || "").slice(0, 40);
+    const add = s.auto.mailGot.filter((m) => m && Number.isFinite(m.at) && Array.isArray(m.letters) && !have.some((h) => h.at === m.at))
+      .map((m) => ({ at: m.at, who, letters: m.letters.slice(0, 20).map((l) => ({ subject: String(l?.subject || "").slice(0, 60), items: (Array.isArray(l?.items) ? l.items : []).slice(0, 5).map((x) => String(x).slice(0, 60)) })) }));
+    if (add.length) { settings.mailLog = [...have, ...add].sort((a, b) => a.at - b.at).slice(-10); saveSettings(); }
+  }
   if (s.auto?.char && JSON.stringify(s.auto.char) !== JSON.stringify(prev?.auto?.char)) checkAllocTarget();
   if (s.status === "ingame" && s.lastHuntMap && /^[A-Za-z0-9_-]{1,64}$/.test(s.lastHuntMap.id) &&
       (settings.lastHuntMap?.id !== s.lastHuntMap.id || settings.lastHuntMap?.name !== s.lastHuntMap.name)) {

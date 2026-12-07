@@ -43,6 +43,12 @@ function fillTowns(st) {
 function showStatus(st) {
   $("wb-info").textContent = st.worldBoss || "";
   $("mail-info").textContent = st.mailState ? `目前：${st.mailState}` : "";
+  // 最近 10 次領信（新的在上面）：時間、角色、每封信的主旨與內容物
+  const ml = Array.isArray(st.mailLog) ? st.mailLog.slice().reverse() : [];
+  $("mail-log").textContent = ml.length ? ml.map((m) => {
+    const t = new Date(m.at).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+    return `${t}${m.who ? `（${m.who}）` : ""}\n` + (m.letters || []).map((l) => `　・${l.subject || "信件"}：${(l.items || []).join("、") || "（無附件）"}`).join("\n");
+  }).join("\n") : "（還沒有自動領過信）";
   const gi = st.guild;
   $("guild-info").textContent = !gi ? "還沒讀到公會資料（進遊戲後會讀）。" : !gi.name ? "這個角色沒有公會。" :
     `公會「${gi.name}」Lv.${gi.level}：${gi.checkedIn === true ? "今日已簽到" : gi.checkedIn === false ? "今日尚未簽到" : "讀不到簽到狀態"}，今日 ${gi.checkinToday ?? "?"} 人簽到。`;
