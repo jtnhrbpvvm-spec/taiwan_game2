@@ -1647,6 +1647,10 @@ function buildMenu() {
         log: autoLog.filter((l) => / 組隊|復活|倒下/.test(l)).slice(-8),
       };
     },
+    /** 遊戲的維護預告 { start, end, active, text }（毫秒時間），沒有就 null。 */
+    maintInfo() { const m = game.state?.status === "ingame" ? game.state.maint : null; return m && m.start > 0 ? m : null; },
+    /** 組隊全滅：叫這隻立即回城（見 game-hook.js 的 __rajaPetWipe）。 */
+    wipeRecall: () => inGame("window.__rajaPetWipe ? window.__rajaPetWipe() : { skip: true }"),
     settingsKind(sender) {
       return [["auto",autoWin],["idle",idleWin],["life",lifeWin],["dismantle",dismantleWin],["forge",forgeWin]].find(([,w])=>w&&!w.isDestroyed()&&w.webContents===sender)?.[0] || null;
     },

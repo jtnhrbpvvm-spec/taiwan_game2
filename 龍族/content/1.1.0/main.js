@@ -32,7 +32,7 @@ const PET_WARNING_AFTER = 5; // 無硬上限；第六隻起由使用者確認連
 const pets = new Map();
 let tray, accountsWin, selected = null, quitting = false;
 let lastInfo;
-let snapTimer, petCheckTimer, guildAcceptTimer, guideTimer, guiding = 0;
+let snapTimer, petCheckTimer, guildAcceptTimer, guideTimer, guardTimer, guiding = 0;
 const guildAuto=require("./guild-auto")({pets,isQuitting:()=>quitting});
 const rosterFile = () => path.join(app.getPath("userData"), "active-pets.json");
 const owner = e => [...pets.values()].find(p => p.owns(e.sender));
@@ -46,6 +46,9 @@ function changed() {
   // 有桌寵才巡查（桌寵不見了會自己叫回來，見 checkPets）
   if (pets.size && !petCheckTimer) petCheckTimer = setInterval(checkPets, PET_CHECK_MS);
   else if (!pets.size && petCheckTimer) { clearInterval(petCheckTimer); petCheckTimer = undefined; }
+  // 組隊全滅、維護預告（見 teamWipeTick／maintTick）
+  if(pets.size&&!guardTimer)guardTimer=setInterval(()=>{try{teamWipeTick();}catch{}try{maintTick();}catch{}},2000);
+  else if(!pets.size&&guardTimer){clearInterval(guardTimer);guardTimer=undefined;}
   if(pets.size&&!guildAcceptTimer)guildAcceptTimer=setInterval(()=>guildAuto.tick().catch(()=>{}),5000);
   else if(!pets.size&&guildAcceptTimer){clearInterval(guildAcceptTimer);guildAcceptTimer=undefined;}
   // 找隊友：兩隻以上才要互相轉座標
@@ -451,6 +454,37 @@ function stopTeam(group=selectedTeamGroup){
   slot.current=null;slot.pending=null;slot.saved=null;slot.draft=null;
   if(!teamGroups.slice(1).some(s=>s.current)){clearInterval(teamRelayTimer);teamRelayTimer=undefined;}
   persistTeams();
+}
+// 組隊全滅（使用者 2026-12-08）：同一組的桌寵都在線、全部倒下，就叫每隻立即回城（不等祭司、不等延遲）；
+// 有人活過來才重新計算下一次全滅。
+function teamWipeTick(){
+  for(const group of [1,2]){
+    const slot=teamSlot(group),t=slot?.current;if(!t)continue;
+    const ids=teamIds(t),infos=ids.map(id=>pets.get(id)?.teamInfo()).filter(i=>i&&i.status==="ingame");
+    if(ids.length<2||infos.length!==ids.length||!infos.every(i=>i.dead)){slot.wipeAt=0;continue;}
+    if(slot.wipeAt||infos.every(i=>i.town))continue;
+    slot.wipeAt=Date.now();
+    for(const id of ids){const p=pets.get(id);p.log("組隊：全部倒下，立即全部回城");p.wipeRecall().catch(()=>{});}
+    pets.get(t.leaderId)?.say?.("第 "+group+" 組全部倒下，全部回城");
+  }
+}
+// 維護預告（使用者 2026-12-08）：遊戲 ops 封包帶 maint{start,end,text,active}。任一隻收到就先提醒一次，
+// 剩 1 分鐘時執行「全部桌寵回到城內掛生產離線」。同一場維護只做一次。
+const MAINT_LEAD_MS=60000;
+let maintSeen=0,maintDone=0;
+function maintTick(){
+  if(quitting||!pets.size)return;
+  const m=[...pets.values()].map(p=>p.maintInfo()).find(x=>x&&!x.active);
+  if(!m)return;
+  const left=m.start-Date.now(),when=new Date(m.start).toLocaleString("zh-TW",{hour12:false,month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+  if(maintSeen!==m.start&&left>MAINT_LEAD_MS){
+    maintSeen=m.start;
+    for(const p of pets.values())p.log("維護預告："+when+" 開始，剩 1 分鐘時全部回城掛生產");
+  }
+  if(maintDone===m.start||allOfflineRunning||left>MAINT_LEAD_MS||left<-5*60000)return;
+  maintDone=m.start;
+  for(const p of pets.values()){p.log("維護預告："+when+" 開始，全部回城掛生產");p.say("伺服器即將維護，全部回城掛生產");}
+  offlineAllPets();
 }
 // 舊版單組 team.json 自動放到第 1 組；兩組各自儲存、恢復，不會互相搶桌寵。
 const teamFile=()=>path.join(app.getPath("userData"),"team.json");

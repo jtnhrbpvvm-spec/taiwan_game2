@@ -596,6 +596,9 @@
       const cs = st && st.account && st.account.characters;
       if (Array.isArray(cs)) S.roster = cs.slice(0, 4).map((c) => ({ id: String(c.id), name: String(c.name || ""), cls: String(c.classId || ""), lv: c.level | 0, ds: c.ds | 0 }));
       S.charId = (st && st.character && st.character.id) || undefined;
+      // 維護預告（遊戲 ops 封包的 maint，start／end 是毫秒時間）：主程式看到剩 1 分鐘就全部回城掛生產（使用者 2026-12-08）
+      const mt = st && st.maintenance;
+      S.maint = mt && typeof mt.start === "number" ? { start: mt.start, end: mt.end, active: !!mt.active, text: String(mt.text || "") } : undefined;
     } catch {}
     window.postMessage({ __rajaPet: JSON.parse(JSON.stringify(S)) }, location.origin);
   }
@@ -2672,6 +2675,7 @@
 
   // 法師無目標又原地停留時，只在附近試走幾格，不傳送、不重選BOSS。
   let mageTargetStep = null;
+  const MAGE_HIT_MS = 5000, MAGE_HIT_R = 15;
   function mageTargetStepTick() {
     if (dodgeBusy()) return;
     const g = G(), meta = roomMetaNow(), st = g?.state?.(), me = g?.selfPos?.();
@@ -2683,16 +2687,32 @@
     if (currentTarget()) { mageTargetStep = null; return false; }
     if (mageTargetStep?.pending) return true;
     if (mode !== "auto") { mageTargetStep = null; return false; }
-    if (!mageTargetStep) mageTargetStep = { key, anchor: [...me], last: [...me], since: now, nextAt: now + 6000, attempts: 0, pending: false };
+    if (!mageTargetStep) mageTargetStep = { key, anchor: [...me], last: [...me], since: now, nextAt: now + 6000, attempts: 0, pending: false, lost: now, hitAt: 0, tried: [] };
     const step = mageTargetStep;
     if (cheb(me, step.last) > 0) { step.last = [...me]; step.since = now; if (!step.attempts) step.anchor = [...me]; }
-    if (now - step.since < 6000 || now < step.nextAt) return false;
     const prefs = g.upkeepGet?.() || {}, followAt = prefs.follow ? matePos(prefs.follow) : null;
-    if (prefs.follow && !followAt) return false; // 不知道隊友在哪時不擅自走散。
     const followLimit = followAt ? Math.max(prefs.followRange || 6, cheb(me, followAt)) : 0;
     const allowed = prefs.targetMonstersByMap?.[S.mapId], hunt = huntTargetSettings();
     const nearby = liveMonsters().filter(e => (!Array.isArray(allowed) || !allowed.length || allowed.includes(e[12])) && (!hunt?.huntMob || hunt.huntMobMap && hunt.huntMobMap !== S.mapId || e[12] === hunt.huntMob))
       .sort((a,b) => cheb(me,[a[2],a[3]]) - cheb(me,[b[2],b[3]]));
+    // 使用者 2026-12-08：法師 5 秒還沒目標，就直接鎖定最近的怪（跟玩家點怪同一個函式），3 秒沒打上換下一隻。
+    // 只鎖附近的怪（1.0.74 實測：鎖 60 格外的怪伺服器不理）；跟隨中只鎖隊友附近的怪，不擅自走散。
+    if (now - step.lost >= MAGE_HIT_MS && now - step.hitAt >= 3000 && typeof g.targetEntity === "function") {
+      const ok = e => cheb(me,[e[2],e[3]]) <= MAGE_HIT_R && (followAt ? cheb([e[2],e[3]],followAt) <= followLimit + 6 : !prefs.follow || cheb(me,[e[2],e[3]]) <= 6);
+      let mob = nearby.find(e => ok(e) && !step.tried.includes(e[0]));
+      if (!mob && step.tried.length) { step.tried = []; mob = nearby.find(ok); }
+      if (mob) {
+        step.hitAt = now; step.tried.push(mob[0]);
+        log(`法師 ${Math.round((now - step.lost) / 1000)} 秒找不到目標：改打最近的怪（約 ${cheb(me,[mob[2],mob[3]])} 格）`);
+        if (g.targetEntity(mob[0]) !== false) {
+          autoOn(); // target 可能讓伺服器切成手動攻擊，緊接著開回自動戰鬥（同 preferBoss）
+          step.nextAt = Math.max(step.nextAt, now + 3000);
+          return true;
+        }
+      }
+    }
+    if (now - step.since < 6000 || now < step.nextAt) return false;
+    if (prefs.follow && !followAt) return false; // 不知道隊友在哪時不擅自走散。
     const toward = nearby[0] ? [Math.sign(nearby[0][2]-me[0]), Math.sign(nearby[0][3]-me[1])] : null;
     const directions = [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
     if (toward && (toward[0] || toward[1])) directions.unshift(toward);
@@ -4193,6 +4213,38 @@
     if (!priestWait) { priestWait = true; log("倒下了：先在原地等祭司復活，3 分鐘沒人救才回城"); }
     return true;
   }
+  // 組隊全滅（使用者 2026-12-08）：隊伍裡的桌寵全部倒下時主程式叫每隻立即回城（不等祭司、不等延遲），
+  // 回城後照原本的自動復活設定念咒語、補給、回隊伍。世界王場內原地復活，不處理。
+  let wipePending = false;
+  async function wipeRecallRun() {
+    wipePending = false;
+    if (!S.dead || S.town || wbIn() || S.status !== "ingame" || !has(REVIVE_NEED)) return;
+    busy = true;
+    try {
+      const g = G(), sup = AUTO && AUTO.supply;
+      const own = (g.towns || []).find((t) => t.nation === S.nation);
+      const town = (sup && sup.town && townInfo(sup.town)) || (own && townInfo(own.mapId));
+      if (!town) throw new Error("找不到主城");
+      priestWait = false; nextReviveAt = 0;
+      log(`組隊全部倒下：立即回「${town.name}」`, "warn");
+      const err = await timed(g.joinRoom(town.mapId, { town: true }), 30000, "回主城");
+      if (err) throw new Error(errText(err));
+    } catch (e) {
+      log(`全滅回城沒有完成：${errText(e)}`, "warn");
+    } finally { busy = false; }
+  }
+  Object.defineProperty(window, "__rajaPetWipe", { value: () => {
+    if (!S.dead || S.town || wbIn()) return { skip: true };
+    wipePending = true;
+    if (!busy && !offlineLifeJob && !harvest) wipeRecallRun();
+    return { ok: true };
+  } });
+  // 維護預告是 ops 封包改的遊戲狀態，不一定有別的事件觸發回報：5 秒看一次，變了就回報主程式
+  let maintKey = "";
+  setInterval(() => {
+    try { const k = JSON.stringify((G() && G().state && G().state().maintenance) || null); if (k !== maintKey) { maintKey = k; schedulePost(); } } catch {}
+  }, 5000);
+
   // 信箱：自動領取信件附件、領完（或讀過）就刪除（使用者 2026-12-06）。AUTO.mail＝{ enabled, del（領完刪除，預設開） }
   // 封包跟遊戲「系統信箱」一樣：mailbox{claim:id} 領取／讀信、mailbox{remove:id} 刪除（只刪已領取或已讀的），每次回第一頁最多 20 封。
   // 遊戲 v1.3.4444 起打怪房間裡可以直接領（2026-12-07 實測）：原生「全部領取／已讀」逐封送 mailbox{claim}，5 封約 2 秒，
@@ -4342,6 +4394,7 @@
       else return; // 原生領信尚在進行，不與補給／組隊等流程互搶
     }
     if (offlineLifeJob || harvest) return;
+    if (wipePending && !busy) { await wipeRecallRun(); return; }
     applyPowerSave();
     noteLifeIdle();
     // 記下還活著時的自動戰鬥模式，復活回去後照這個恢復

@@ -2665,6 +2665,7 @@
 
   // 法師無目標又原地停留時，只在附近試走幾格，不傳送、不重選BOSS。
   let mageTargetStep = null;
+  const MAGE_HIT_MS = 5000, MAGE_HIT_R = 15;
   function mageTargetStepTick() {
     if (dodgeBusy()) return;
     const g = G(), meta = roomMetaNow(), st = g?.state?.(), me = g?.selfPos?.();
@@ -2676,16 +2677,32 @@
     if (currentTarget()) { mageTargetStep = null; return false; }
     if (mageTargetStep?.pending) return true;
     if (mode !== "auto") { mageTargetStep = null; return false; }
-    if (!mageTargetStep) mageTargetStep = { key, anchor: [...me], last: [...me], since: now, nextAt: now + 6000, attempts: 0, pending: false };
+    if (!mageTargetStep) mageTargetStep = { key, anchor: [...me], last: [...me], since: now, nextAt: now + 6000, attempts: 0, pending: false, lost: now, hitAt: 0, tried: [] };
     const step = mageTargetStep;
     if (cheb(me, step.last) > 0) { step.last = [...me]; step.since = now; if (!step.attempts) step.anchor = [...me]; }
-    if (now - step.since < 6000 || now < step.nextAt) return false;
     const prefs = g.upkeepGet?.() || {}, followAt = prefs.follow ? matePos(prefs.follow) : null;
-    if (prefs.follow && !followAt) return false; // 不知道隊友在哪時不擅自走散。
     const followLimit = followAt ? Math.max(prefs.followRange || 6, cheb(me, followAt)) : 0;
     const allowed = prefs.targetMonstersByMap?.[S.mapId], hunt = huntTargetSettings();
     const nearby = liveMonsters().filter(e => (!Array.isArray(allowed) || !allowed.length || allowed.includes(e[12])) && (!hunt?.huntMob || hunt.huntMobMap && hunt.huntMobMap !== S.mapId || e[12] === hunt.huntMob))
       .sort((a,b) => cheb(me,[a[2],a[3]]) - cheb(me,[b[2],b[3]]));
+    // 使用者 2026-12-08：法師 5 秒還沒目標，就直接鎖定最近的怪（跟玩家點怪同一個函式），3 秒沒打上換下一隻。
+    // 只鎖附近的怪（1.0.74 實測：鎖 60 格外的怪伺服器不理）；跟隨中只鎖隊友附近的怪，不擅自走散。
+    if (now - step.lost >= MAGE_HIT_MS && now - step.hitAt >= 3000 && typeof g.targetEntity === "function") {
+      const ok = e => cheb(me,[e[2],e[3]]) <= MAGE_HIT_R && (followAt ? cheb([e[2],e[3]],followAt) <= followLimit + 6 : !prefs.follow || cheb(me,[e[2],e[3]]) <= 6);
+      let mob = nearby.find(e => ok(e) && !step.tried.includes(e[0]));
+      if (!mob && step.tried.length) { step.tried = []; mob = nearby.find(ok); }
+      if (mob) {
+        step.hitAt = now; step.tried.push(mob[0]);
+        log(`法師 ${Math.round((now - step.lost) / 1000)} 秒找不到目標：改打最近的怪（約 ${cheb(me,[mob[2],mob[3]])} 格）`);
+        if (g.targetEntity(mob[0]) !== false) {
+          autoOn(); // target 可能讓伺服器切成手動攻擊，緊接著開回自動戰鬥（同 preferBoss）
+          step.nextAt = Math.max(step.nextAt, now + 3000);
+          return true;
+        }
+      }
+    }
+    if (now - step.since < 6000 || now < step.nextAt) return false;
+    if (prefs.follow && !followAt) return false; // 不知道隊友在哪時不擅自走散。
     const toward = nearby[0] ? [Math.sign(nearby[0][2]-me[0]), Math.sign(nearby[0][3]-me[1])] : null;
     const directions = [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
     if (toward && (toward[0] || toward[1])) directions.unshift(toward);

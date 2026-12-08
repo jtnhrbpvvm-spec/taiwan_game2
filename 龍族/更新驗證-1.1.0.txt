@@ -1,0 +1,13 @@
+﻿龍族桌寵 1.1.0（2026-12-08）
+版號規則改變（使用者指定）：本版起為 1.1.0，下一版 1.1.1，依此類推。
+內容：包含 1.0.98 全部內容，另加（電腦版 main.js／companion.js／game-hook.js）：
+1. 維護預告：遊戲 ops 封包的 maint{start,end,text,active}（start 為毫秒時間）存在遊戲狀態 maintenance，game-hook 每 5 秒檢查、變了就回報（S.maint）。
+   主程式每 2 秒看所有桌寵：第一次看到預告先在每隻桌寵紀錄「維護預告：MM/DD HH:mm 開始」；剩 1 分鐘（含已過開始 5 分鐘內、仍未進入維護）時執行一次「全部桌寵回到城內掛生產離線」。同一場維護只做一次。
+   沒設定生活技能配方的桌寵會照原本按鈕的行為提示並保留連線。
+2. 組隊全滅：同一組隊長＋隊員全部在線且全部倒下（且至少一隻不在主城），主程式立即叫每隻回城（__rajaPetWipe：不等祭司 3 分鐘、不等人性化延遲，直接 joinRoom 主城），回城後照原本的自動復活設定念咒語、補給、回隊伍。只叫一次，有人活過來再全滅才再叫。世界王場內不處理（原地復活）。
+3. Android 未改（只同步版號），手機版沒有多隻桌寵組隊與全部回城掛生產。
+
+離線：tools/test-maint-wipe.cjs（新增）通過；test-team-regression、test-offline-life、test-team-map-apply、test-worldboss-follow、test-worldboss-return-mail、test-login-queue、test-dodge、test-crowd、test-boss-target、test-forge-wait、test-native-mail、test-mage-target-step、test-caster-walk 通過；verify-content（manifest 128＋18 檔、JS 語法）通過。
+test-hidden-game 在「重開只開第一隻」一項失敗：1.0.97 已改為重開全部桌寵，1.0.98 同樣失敗，屬舊測試未更新，與本版無關。
+實機（2026-12-08 10:46～10:49，真的維護預告 10:50 開始）：1.1.0 放進 AppData、重開桌寵三隻（渾沌、渾沌之影、渾沌之癒）都進遊戲並讀到預告；10:46:23 三隻紀錄「維護預告：12/08 10:50 開始…」，10:49:00（剩 60 秒）三隻同時回主城、開始生活技能、確認下線並關閉桌寵，只剩桌寵管理視窗。組隊全滅回城未實機測。
+小檔更新，無 EXE／APK／壓縮檔。
