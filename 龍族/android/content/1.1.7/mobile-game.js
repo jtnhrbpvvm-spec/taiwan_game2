@@ -17,6 +17,16 @@
       case 'warehouse.get':case 'warehouse.move':return call(window.__rajaPetWarehouse,'call',method.split('.')[1],a);
       case 'chat.detail':return call(window.__rajaPetChat,'itemDetail',a.stack);
       case 'chat.send':return call(window.__rajaPetChat,'send',a.text,a.ch||0,a.to||'');
+      case 'chat.extras':return call(window.__rajaPetChat,'extras');
+      case 'chat.emote':return call(window.__rajaPetChat,'emote',a.no);
+      case 'chat.say':return call(window.__rajaPetChat,'say',a.index);
+      case 'chat.item':return call(window.__rajaPetChat,'item',a.where,a.index,a.ch||0,a.to||'');
+      case 'chat.act':return call(window.__rajaPetChat,'cardAct',a.index,a.value);
+      case 'chat.close':return call(window.__rajaPetChat,'cardClose');
+      case 'chat.redPackets':return typeof a.enabled==='boolean'?call(window.__rajaPetRedPackets,'setEnabled',a.enabled):call(window.__rajaPetRedPackets,'status');
+      case 'prefs.share':return call(window.__rajaPetPrefs,'share',a.enabled);
+      case 'guild.get':case 'guild.invite':case 'guild.answer':return call(window.__rajaPetGuild,'call',method.split('.')[1],a.value);
+      case 'wipe.recall':return window.__rajaPetWipe();
       case 'prefs.get':return call(window.__rajaPetPrefs,'get');
       case 'prefs.set':return call(window.__rajaPetPrefs,'set',a.key,a.value);
       case 'party.transfer':return call(window.__rajaPetParty,'transfer',a.name);

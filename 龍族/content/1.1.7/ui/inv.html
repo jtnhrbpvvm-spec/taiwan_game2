@@ -45,6 +45,7 @@
       /* 身上裝備：照遊戲背包的排法（左四格、立繪、右四格） */
       #sheet { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; max-width: 360px; margin: 6px auto 0; padding: 8px; border-radius: 4px; border: 1px solid #6b5d49; background: radial-gradient(120% 80% at 50% 0, #78603c29, #0000 62%), linear-gradient(#17161a, #0d0c0f); box-shadow: 0 0 0 1px #000, inset 0 0 26px #000c; }
       #hero { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; text-align: center; }
+      #eq-back { width: 56px; margin-bottom: auto; } /* 遊戲新版的第 9 格：背部（披風／翅膀），遊戲也放在立繪上方 */
       #hero b { color: #e6dcc3; letter-spacing: .08em; font-size: 14px; }
       #hero small { color: #9a927f; font-size: 11px; }
       /* 點背包物品跳出來的選單 */
@@ -70,7 +71,7 @@
         <div id="inv-head" class="hint">讀取中…</div>
         <div id="inv-body" hidden>
           <h2>身上裝備</h2>
-          <div id="sheet"><div id="eq-left"></div><div id="hero"><div id="figure"></div><b id="hero-name"></b><small id="hero-class"></small></div><div id="eq-right"></div></div>
+          <div id="sheet"><div id="eq-left"></div><div id="hero"><div id="eq-back" title="背部（披風／翅膀）"></div><div id="figure"></div><b id="hero-name"></b><small id="hero-class"></small></div><div id="eq-right"></div></div>
           <h2>背包 <small id="bag-count"></small></h2>
           <div id="bag-grid"></div>
           <div id="itemmenu" role="menu" hidden></div>

@@ -1,11 +1,11 @@
 'use strict';
 // 手機版「裝備強化」（使用者 2026-12-06：電腦版的強化頁太大，手機另做一版）。
-// 版面：上面身上 8 格、下面背包（預設只列裝備）；點一件從下方拉出選單（遊戲能力卡片＋強化／提升稀有度／洗鍊／升階）；
+// 版面：上面身上 8 格（新版遊戲 9 格，多背部）、下面背包（預設只列裝備）；點一件從下方拉出選單（遊戲能力卡片＋強化／提升稀有度／洗鍊／升階）；
 // 最下面「掛機自動合成」勾了、改了就自動記住。資料跟電腦版同一套（game-hook 的 __rajaPetForge，經 mobile-game.js）。
 // 用到 mobile.js 的 $、el、button、section、field、select、check、number、rpc、message、settings、auto、styles、renderGameHtml、page。
 const FG = { info: null, pick: null, onlyGear: true, timer: 0, rev: 0, slots: new Map(), filled: '' };
 const FG_RAR = ['普通', '稀有', '高級', '史詩'];
-const FG_PART = ['武器', '盾牌', '頭盔', '鎧甲', '項鍊', '鞋子', '飾品', '飾品'];
+const FG_PART = ['武器', '盾牌', '頭盔', '鎧甲', '項鍊', '鞋子', '飾品', '飾品', '背部']; // 第 9 格背部＝披風／翅膀（遊戲 2026-12 新增）
 const fgMoney = n => (n >= 1e4 ? `${Math.floor(n / 1e4).toLocaleString()} 萬` : Number(n || 0).toLocaleString());
 const fgAff = a => `${a.greater ? '★ ' : ''}${a.text ? `${a.text}${a.fixed ? '（固定）' : a.range ? `（${a.range}・品質 ${a.q}%）` : `（品質 ${a.q}%）`}` : `${a.name} ${a.fixed ? '（固定）' : `品質 ${a.q}%`}`}`;
 // 遊戲樣式很大（約 2MB），每格各塞一份手機會很慢：共用一份樣式表
@@ -99,7 +99,7 @@ function fgDraw() {
       click: () => { if (!c.gear) { message('這不是裝備，不能強化。'); return; } FG.pick = { bag, slot: c.slot }; FG.filled = ''; fgOpen(); } };
   };
   const eq = r.equip || [];
-  fgCells($('fg-equip'), [0, 1, 2, 3, 4, 5, 6, 7].map(i => row(eq[i] || { slot: i }, false, FG_PART[i])));
+  fgCells($('fg-equip'), [0, 1, 2, 3, 4, 5, 6, 7, ...(eq.length > 8 ? [8] : [])].map(i => row(eq[i] || { slot: i }, false, FG_PART[i])));
   const cells = (r.bagCells || []).filter(c => c.sig && (!FG.onlyGear || c.gear));
   fgCells($('fg-bag'), cells.map(c => row(c, true, '')));
   $('fg-bag-count').textContent = r.ok === false ? '登入遊戲後才會列出。' : `背包 ${(r.bagCells || []).filter(c => c.sig).length}／${(r.bagCells || []).length} 格${FG.onlyGear ? `，裝備 ${cells.length} 件` : ''}`;
@@ -188,13 +188,15 @@ function fgSheet() {
 
   // 洗鍊／重擲品質
   const rr = el('section');
-  rr.append(el('h3', '洗鍊／重擲品質（按一次做一次）'));
+  rr.append(el('h3', '洗鍊／重擲品質'));
   if (g.affixes.length) {
     const line = k(field(rr, '詞綴', select(g.affixes.map(a => [a.line, `第 ${a.line + 1} 條：${fgAff(a)}`]), 0)), 'rrLine');
     const star = k(check(rr, '★ 詞綴也洗（洗掉就沒了）', false), 'rrStar');
+    const target = k(field(rr, '洗到指定詞綴（不限制數值）', select([[0,'不指定（只洗一次）'],...(g.pool||[]).map(a=>[a.kind,a.name])],0)), 'rrTarget');
+    const max = k(number(rr,'最多洗幾次',50),'rrMax');
     const info = el('p', '', { className: 'hint' });
     const r = g.reroll_ || {};
-    const goR = button('洗鍊這一條', () => { const a = g.affixes[Number(line.value) || 0]; return fgRun({ action: 'reroll', line: a.line, allowStar: star.checked }, a.greater ? `確定洗掉 ★「${a.name}」？洗掉就沒了。` : ''); });
+    const goR = button('洗鍊這一條', () => { const a = g.affixes[Number(line.value) || 0]; return fgRun({ action: 'reroll', line: a.line, allowStar: star.checked, targetKind:Number(target.value)||0, max:Number(max.value)||50 }, Number(target.value)?'確認連續洗到指定詞綴？會消耗破片與金幣。':a.greater ? `確定洗掉 ★「${a.name}」？洗掉就沒了。` : ''); });
     const goQ = button('重擲品質', () => { const a = g.affixes[Number(line.value) || 0]; return fgRun({ action: 'quality', line: a.line }); });
     const upd = () => {
       const a = g.affixes[Number(line.value) || 0];
@@ -212,10 +214,12 @@ function fgSheet() {
   // 升階
   const up = el('section');
   const u = g.upgrade_;
-  up.append(el('h3', '升階（按一次做一次）'), el('p', !u ? '這一版遊戲找不到升階的檢查函式，送出後由伺服器判斷。' : u.error && !u.nextGrade ? u.error : `G${g.grade} → G${u.nextGrade}：成功率 ${u.rate}%・纏絲瑪瑙 ${u.cost}（有 ${u.have}）・${u.dropChance > 0 ? `失敗 ${u.dropChance}% 掉一階` : '失敗不掉階'}${u.ok ? '' : `（${u.error || '現在不能升階'}）`}`, { className: 'hint' }));
+  up.append(el('h3', '升階（依目標自動執行）'), el('p', !u ? '這一版遊戲找不到升階的檢查函式，送出後由伺服器判斷。' : u.error && !u.nextGrade ? u.error : `G${g.grade} → G${u.nextGrade}：成功率 ${u.rate}%・纏絲瑪瑙 ${u.cost}（有 ${u.have}）・${u.dropChance > 0 ? `失敗 ${u.dropChance}% 掉一階` : '失敗不掉階'}${u.ok ? '' : `（${u.error || '現在不能升階'}）`}`, { className: 'hint' }));
   const upGuard = k(check(up, '會掉階時用守護捲軸', false), 'upGuard');
   upGuard.disabled = !(u && u.guardOk);
-  const upGo = button('升階一次', () => fgRun({ action: 'upgrade', guard: upGuard.checked }));
+  const upTarget = k(field(up,'目標階級',select(Array.from({length:9},(_,i)=>[i+2,'G'+(i+2)]).filter(([v])=>v>g.grade),Math.min(10,g.grade+1))),'upTarget');
+  const upMax = k(number(up,'最多升階幾次',50),'upMax');
+  const upGo = button('開始自動升階', () => fgRun({ action: 'upgrade', target:Number(upTarget.value), max:Number(upMax.value)||50, guard: upGuard.checked },'確認自動升階？會消耗瑪瑙及金幣，失敗可能掉階。'));
   upGo.disabled = busy || !u || !u.ok;
   up.append(upGo);
   parts.push(up);
@@ -228,7 +232,7 @@ async function fgRun(job, ask) {
   if (!g) return;
   if (ask && !confirm(ask)) return;
   message('送出中…');
-  const p = rpc('forge.run', { job: { bag: g.bag, slot: g.slot, ...job } });
+  const p = rpc('forge.run', { job: { bag: g.bag, slot: g.slot, sig: (g.bag ? FG.info.bagCells : FG.info.equip)?.[g.slot]?.sig, ...job } });
   setTimeout(() => fgRefresh().catch(() => {}), 800);
   try { const r = await p; message(r?.error ? `沒有完成：${r.error}` : r?.done || '完成'); }
   catch (e) { message(/逾時/.test(e.message) ? '還在進行中，看「裝備強化」上面的進度。' : e.message); }

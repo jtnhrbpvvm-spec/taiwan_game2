@@ -223,3 +223,9 @@ api.onNew(add);
   if (s) { log = s.log || []; me = s.name || ""; }
   renderTabs(); renderLog(); syncTo();
 })();
+
+async function syncRedPackets(enabled) {
+  try { const r = await api.redPackets(enabled); if (r?.error) say(r.error); else if (r) $('auto-red-packets').checked = r.enabled !== false; } catch { say('讀不到自動領紅包設定'); }
+}
+$('auto-red-packets').addEventListener('change', () => syncRedPackets($('auto-red-packets').checked));
+void syncRedPackets();

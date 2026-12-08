@@ -1,6 +1,6 @@
 {
-  "version": "1.1.2",
-  "shell": 1,
+  "version": "1.1.7",
+  "shell": 2,
   "files": [
     {
       "path": "art.json",
@@ -14,13 +14,13 @@
     },
     {
       "path": "game-hook.js",
-      "size": 308369,
-      "sha256": "997a6e2ca458342a9cc12c2f31577043a36b46622613e67ead1003003920db35"
+      "size": 341904,
+      "sha256": "596d5483bf21e4c6ad7b9ed05eef383ecb533a7269c56c75a249c4b41f746283"
     },
     {
       "path": "game-start.js",
-      "size": 13639,
-      "sha256": "1aefbfe1f87331dac5a5d67d5a02569eb9fd06b11983905d3580a3b7edc2268f"
+      "size": 4155,
+      "sha256": "d163bff1eae0485a8e97cb71a3ce8976f3bd68c09517a44c1977dd83ba3b9521"
     },
     {
       "path": "life-plan.js",
@@ -29,13 +29,13 @@
     },
     {
       "path": "mobile-game.js",
-      "size": 2620,
-      "sha256": "989162e21fe30e0921f6b90c5c78b70dd259cc9faabb20a09181dac8ab6b94b1"
+      "size": 3518,
+      "sha256": "dd76f5460ab562b14743d378ad9d280376d4758bd8d59bf50bb50f29a11fa664"
     },
     {
       "path": "patch-finders.json",
-      "size": 17111,
-      "sha256": "6de565a8090b2782c27c50e9db398e53909b890e0793d7634633c2e70210bcc7"
+      "size": 21539,
+      "sha256": "f05d4d794c769d19fe4962194d571ed3c6371a7362a7079b1cce278f8ca49be2"
     },
     {
       "path": "potion-supply.js",
@@ -68,9 +68,39 @@
       "sha256": "1e1cd0969bac315273a50b771e422a1db82b32c28d9dd9a1536926c666b833ad"
     },
     {
+      "path": "ui/codex.html",
+      "size": 709531,
+      "sha256": "e474aeae482c87ad223d514eb93ff57382789166d7ce28d4df7f08e8e8eddd58"
+    },
+    {
+      "path": "ui/feature-help.css",
+      "size": 2264,
+      "sha256": "56d14bb320ee20c86ca8fd56aff57a9519c2f9d46c696f8607339b4d1ab6ad60"
+    },
+    {
+      "path": "ui/feature-help.js",
+      "size": 12340,
+      "sha256": "3503fef0dabbd2313a51774f91fe301ddaa9b64f74e3a5f6c4c6ba01f1030a4b"
+    },
+    {
+      "path": "ui/idle-mobile.js",
+      "size": 688,
+      "sha256": "639f901a591c6e32c199fef4ce0379f5ad3ad8680b26df117f5cfa88b4ffdd39"
+    },
+    {
+      "path": "ui/idle.html",
+      "size": 19357,
+      "sha256": "dbac875541f334e6fa05c5413cd0d1be597b233b31abf4e9654b0ce35ce7e902"
+    },
+    {
+      "path": "ui/idle.js",
+      "size": 30570,
+      "sha256": "586b42f909f10ca0899cc54ee531557c5e0fa6978b804ab0b87aee69fba26997"
+    },
+    {
       "path": "ui/mobile-forge.js",
-      "size": 19805,
-      "sha256": "2b2ba817e7369c7a9c95ac63ea7336dc3eb41c6c1158175a3e70d4b1392c355b"
+      "size": 20733,
+      "sha256": "d89909c299af9b0f18637639a832c6135be4085976502f4118b52500f6bd5aca"
     },
     {
       "path": "ui/mobile.css",
@@ -79,18 +109,23 @@
     },
     {
       "path": "ui/mobile.html",
-      "size": 1918,
-      "sha256": "70cfcfddb1d10c82f47ebbab92769bb1a256c034a196897c0f95381d3e99d91c"
+      "size": 1933,
+      "sha256": "f485e7b5e0e765a9ddb4b7ddce280361d2b616040a6f3bff8da1f51fb83f9356"
     },
     {
       "path": "ui/mobile.js",
-      "size": 17608,
-      "sha256": "899ff334191e760a9fab704b4f0262bc87566070867334a89f18d06e07cd32a4"
+      "size": 23334,
+      "sha256": "03c31b763ed3854127ccc7a729e581741e75a652ddbaf55803ea47d994536029"
     },
     {
       "path": "ui/room-difficulty.js",
       "size": 3960,
       "sha256": "63da6e7e0331eeaff1861779d6dad25c513abe40ba1d0d227b3165ee84aaffa0"
+    },
+    {
+      "path": "ui/support-overlap.js",
+      "size": 5818,
+      "sha256": "110a1ba3472e3503f676c68e090d125ec4ea7b8ad8cb2815e08997a0044aa91c"
     }
   ]
 }

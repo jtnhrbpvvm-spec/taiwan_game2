@@ -14,6 +14,7 @@
       #sheet { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; margin: 6px auto 0; padding: 8px; border-radius: 4px; border: 1px solid #6b5d49; background: radial-gradient(120% 80% at 50% 0, #78603c29, #0000 62%), linear-gradient(#17161a, #0d0c0f); box-shadow: 0 0 0 1px #000, inset 0 0 26px #000c; }
       #hero { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; text-align: center; }
       #figure { width: 100%; height: 160px; }
+      #eq-back { width: 56px; margin-bottom: auto; } /* 遊戲新版第 9 格：背部（披風／翅膀），放立繪上方 */
       #hero b { color: #e6dcc3; letter-spacing: .08em; font-size: 14px; }
       #bag-grid { margin-top: 6px; }
       #pick-aff .aff { padding: 1px 0; }
@@ -52,7 +53,7 @@
       <div class="col" id="inv-col">
         <section>
           <h2>裝備欄</h2>
-          <div id="sheet"><div id="eq-left"></div><div id="hero"><div id="figure"></div><b id="hero-name"></b></div><div id="eq-right"></div></div>
+          <div id="sheet"><div id="eq-left"></div><div id="hero"><div id="eq-back" title="背部（披風／翅膀）"></div><div id="figure"></div><b id="hero-name"></b></div><div id="eq-right"></div></div>
           <h2 style="margin-top:10px">物品欄 <small class="hint" id="bag-count"></small></h2>
           <div class="hint">點一件裝備（身上或背包）選它；暗掉的不是裝備，不能點。</div>
           <div id="bag-grid"></div>

@@ -1,0 +1,22 @@
+龍族桌寵 小檔更新 1.1.7（2026-12-09）
+
+原因：遊戲新版（boot-GcPFSv3P／session-D_7YMg4k）身上裝備多了第 9 格「背部（翅膀／披風）」，遊戲背包放在立繪上方。
+桌寵只畫 0～7 格，角色身上的披風看不到，也不能選來強化。
+
+修改（電腦＋安卓，只換內容，不需新 APK）：
+1. 電腦「物品欄與交易」（ui/inv.js、inv.html）：立繪上方加「背部」格。物品欄資料本來就送整串 inventory.e，不用改。
+2. 電腦「裝備強化」（ui/forge.js、forge.html）：同樣在立繪上方加「背部」格，可點選強化。
+3. 安卓「裝備強化」（ui/mobile-forge.js）：身上格子多第 9 格「背部」。
+4. game-hook（電腦＋安卓）forge.list 的裝備格改照遊戲實際格數（8～9），背部那件部位名稱顯示「背部」。能不能強化、成功率、材料仍由遊戲自己的檢查函式判斷。
+5. 安卓「物品與倉庫」沒有身上裝備區，不需改。
+遊戲沒有第 9 格（舊版）時，以上都只畫 8 格。
+
+驗證：
+- 新版遊戲原始碼確認：boot 的 WO／HF 表 [武器,盾牌,頭盔,鎧甲,項鍊,鞋子,飾品,飾品,背部]，背包畫面 rn("equip",8) 放在 d4-back-slot；enhance 封包是通用的 {from, equipped}。
+- 假資料（第 9 格放披風）開物品欄頁面，披風顯示在立繪上方，其他格與背包正常。
+- 新版遊戲檔跑接點測試：Android 所有必要接點都找得到；桌機必要接點都找得到（test-game-patch-target 只因 targetEntity 的壓縮名稱從 uj 變成 $j 而在最後一步斷言失敗，接點本身正常）。
+- test-forge-priority（Electron 靜音）、test-forge-wait、test-forge-weekly、test-native-mail、test-chat-item-card、test-auto-red-packets 通過。
+- 桌機 128 檔、Android 25 檔 SHA256／size 及 68 份 JS 語法通過。
+
+未驗證：沒有在實機桌寵上看真的披風格，也沒實際強化披風（不花玩家材料）。強化視窗、安卓畫面的第 9 格只做了程式與舊測試回歸，沒有另外開畫面看。
+未 commit、未 push。

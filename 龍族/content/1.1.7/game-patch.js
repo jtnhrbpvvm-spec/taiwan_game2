@@ -169,9 +169,10 @@ const FINDERS = [
   // 「XX 貼的道具」視窗（點聊天裡的道具打開的那個）：getState().showItem(道具格, 誰貼的)／close()
   { keys: ["itemSheet"], re: new RegExp(`(${N})=${N}\\(\\)\\(e=>\\(\\{stack:null,owner:\`\`,peek:null,showItem:`) },
   // 那個視窗裡的道具內容元件（{stack}）、React 的 jsx 與 createRoot：桌寵對話視窗把同一張卡片另外畫出來（省電掛機、沒登入時遊戲視窗不會出現）
+  // 先以道具卡片本身定位；新版聊天視窗先渲染試穿，不能把第一個 {stack} 元件當道具卡。
   { keys: ["itemCard"], res: [
-    new RegExp(`\\$\\{t\\} 貼的道具[\\s\\S]{0,300}?\\.jsx\\)\\((${N}),\\{stack:e\\}\\)`),
     new RegExp(`function (${N})\\(\\{stack:e,worn:t,classId:n\\}\\)\\{let r=\\(${N}\\(e=>e\\.inventory\\)`),
+    new RegExp(`\\$\\{t\\} 貼的道具[\\s\\S]{0,300}?\\.jsx\\)\\((${N}),\\{stack:e\\}\\)`),
   ] },
   { keys: ["reactDom", "reactJsx"], re: new RegExp(`\\(0,(${N})\\.createRoot\\)\\(${N}\\)\\.render\\(\\(0,(${N})\\.jsx\\)\\(`) },
   // 背包格子、滑鼠移上去的裝備卡片、角色立繪（物品欄視窗畫成跟遊戲一樣；找不到就退回文字）

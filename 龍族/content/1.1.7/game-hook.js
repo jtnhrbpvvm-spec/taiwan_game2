@@ -214,6 +214,68 @@
   }
   setInterval(() => { harvestTick().catch(() => {}); }, 1000);
 
+  // RED-PACKET-AUTO-BEGIN
+  function makeRedPacketAuto({ game, storage, writeLog, now = Date.now, wait = ms => new Promise(r => setTimeout(r, ms)) }) {
+    const queue = [], seen = new Map();
+    let running = false, claimed = 0;
+    const enabled = () => { try { return storage.getItem('rajaPet:autoRedPackets') !== '0'; } catch { return true; } };
+    const serverNow = g => { const n = g.net.serverNow?.(); return Number.isFinite(n) ? n : now(); };
+    const context = () => { const g = game(), s = g?.state?.(), c = s?.character; return g?.net?.request && s?.auth?.status === 'ready' && s.connection?.status === 'open' && c?.id && c.level >= 25 ? {g, c} : null; };
+    function remember(character, id) {
+      const key = 'rajaPet:redPackets:' + character;
+      let ids = [];
+      try { ids = JSON.parse(storage.getItem(key) || '[]'); } catch {}
+      if (!Array.isArray(ids)) ids = [];
+      if (ids.includes(id)) return false;
+      ids.push(id);
+      try { storage.setItem(key, JSON.stringify(ids.slice(-300))); } catch {}
+      return true;
+    }
+    async function drain() {
+      if (running) return;
+      running = true;
+      try {
+        while (queue.length) {
+          const job = queue.shift(), ctx = context();
+          if (!enabled() || !ctx || ctx.c.id !== job.character || job.expiresAt <= serverNow(ctx.g)) continue;
+          if (!remember(job.character, job.id)) continue;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const current = context();
+            if (!enabled() || !current || current.c.id !== job.character || job.expiresAt <= serverNow(current.g)) break;
+            try {
+              const r = await current.g.net.request({op:'redPacketClaim', id:job.id});
+              if (r?.op === 'redPacketClaimed' && r.id === job.id && Number.isFinite(r.amount)) {
+                claimed++;
+                writeLog('自動領紅包：' + job.sender + '（' + (job.ch === 5 ? '世界' : '公會') + '） +' + r.amount.toLocaleString('zh-TW') + ' 金幣');
+              }
+              break;
+            } catch (e) {
+              if (e?.code === 'BUSY' && attempt < 2) { await wait(700); continue; }
+              if (!['ALREADY_CLAIMED','UNAVAILABLE'].includes(e?.code)) writeLog('自動領紅包：未領取（' + String(e?.code || e?.message || '連線失敗').slice(0,80) + '）', 'warn');
+              break;
+            }
+          }
+        }
+      } finally { running = false; }
+    }
+    function receive(msg) {
+      const p = msg?.redPacket, ctx = context();
+      if (!enabled() || msg?.op !== 'chat' || ![4,5].includes(msg.ch) || !ctx || !p || !Number.isSafeInteger(p.id) || p.id <= 0 || msg.name === ctx.c.name || !Number.isFinite(p.expiresAt) || p.expiresAt <= serverNow(ctx.g) || p.claimed >= p.shares) return;
+      const key = ctx.c.id + ':' + p.id;
+      if (seen.has(key)) return;
+      // 只接受遊戲送來的紅包編號，不依聊天文字或玩家連結領取。
+      seen.set(key, true);
+      if (seen.size > 600) seen.delete(seen.keys().next().value);
+      if (queue.length >= 100) return;
+      queue.push({id:p.id, ch:msg.ch, sender:String(msg.name || '').slice(0,32), expiresAt:p.expiresAt, character:ctx.c.id});
+      void drain();
+    }
+    return Object.freeze({receive, status:()=>({enabled:enabled(), running, queued:queue.length, claimed}), setEnabled(value) { if (typeof value !== 'boolean') return {error:'設定格式錯誤'}; try { storage.setItem('rajaPet:autoRedPackets',value?'1':'0'); } catch { return {error:'設定儲存失敗'}; } if (!value) queue.length=0; return {enabled:enabled()}; }});
+  }
+  const redPacketAuto = makeRedPacketAuto({ game:()=>window.__rajaGame, storage:localStorage, writeLog:(...args)=>log(...args) });
+  Object.defineProperty(window, '__rajaPetRedPackets', {value:redPacketAuto});
+  // RED-PACKET-AUTO-END
+
   let logoutSerial = 0;
   function onMessage(msg) {
     if (!msg || typeof msg.op !== "string") return;
@@ -290,6 +352,7 @@
         if (Array.isArray(msg.up)) msg.up.forEach(readEntity);
         break;
       case "chat":
+        redPacketAuto.receive(msg);
         // 聊天（遊戲 parse：from、name、text、ch 頻道 0 一般／1 密語／2 國家／3 系統／4 公會／5 世界、to 密語對象、item [道具號,…]、gm）
         pushChat({ ch: typeof msg.ch === "number" ? msg.ch : 0, name: msg.name || "", text: msg.text || "", to: msg.to || "", gm: !!msg.gm,
           item: Array.isArray(msg.item) && msg.item.length >= 2 ? msg.item : undefined });
@@ -3835,7 +3898,7 @@
       const ep = enhancePlan(s, false), up = upgradePlan(s), self = bag ? slot : -1;
       const fm = x.rarity < 3 ? fuseMaterials(s, true, self) : [];
       return {
-        bag: !!bag, slot, no: s[0], sig: JSON.stringify(s), name: nameOf(s), part: PART[partOf(s)] || "", locked: s[4] === 1, ...x,
+        bag: !!bag, slot, no: s[0], sig: JSON.stringify(s), name: nameOf(s), part: PART[partOf(s)] || (!bag && slot === 8 ? "背部" : ""), locked: s[4] === 1, ...x,
         affixes: affixesOf(s), pool: poolOf(s),
         enhance_: ep ? { ok: ep.ok, error: ep.error && errMsg(`ENHANCE_${ep.error}`), ...(ep.plan || {}) } : null,
         upgrade_: up ? { ok: up.ok, error: up.error && errMsg(`UPGRADE_${up.error}`), ...(up.plan || {}) } : null,
@@ -3843,7 +3906,7 @@
         reroll_: { stones: rerollStones(x.rerolls), gold: rerollGold(x.rerolls) },
       };
     }
-    /** 視窗用：裝備欄 8 格、背包每一格（跟遊戲物品欄一樣），加上選中那件（sel＝{bag, slot}）的完整資料；
+    /** 視窗用：裝備欄 8 格（新版遊戲 9 格，第 9 格背部＝披風／翅膀）、背包每一格（跟遊戲物品欄一樣），加上選中那件（sel＝{bag, slot}）的完整資料；
      *  gear＝身上裝備的完整資料（舊視窗、自動合成「優先升級」用） */
     function list(sel) {
       const inv = invNow();
@@ -3851,7 +3914,7 @@
       const bag = rawBag();
       // 背包空格是 []（不是 null）
       const cell = (s, slot) => { if (!s || !s.length) s = null; const x = s && gearOf(s); return s ? { slot, sig: JSON.stringify(s), name: nameOf(s), gear: !!x, ...(x ? { enhance: x.enhance, rarity: x.rarity, damaged: !!x.damaged } : {}) } : { slot }; };
-      const equip = Array.from({ length: 8 }, (_, i) => cell((inv.equip || [])[i] || null, i));
+      const equip = Array.from({ length: Math.max(8, Math.min(9, (inv.equip || []).length)) }, (_, i) => cell((inv.equip || [])[i] || null, i));
       const bagCells = bag.map((s, i) => cell(s || null, i));
       let pick = sel && Number.isInteger(sel.slot) ? detail(!!sel.bag, sel.slot) : null;
       if (!pick) { const first = equip.find((c) => c.gear); pick = first ? detail(false, first.slot) : null; }
@@ -4110,7 +4173,7 @@
       finally { F.last = { ...F.job, ended: Date.now() }; F.job = null; }
     }
     /** 身上裝備簡表（補給、合成設定視窗選「優先升級哪件」用） */
-    const brief = () => { try { return (invNow().equip || []).flatMap((s, slot) => { const x = gearOf(s); return x ? [{ slot, name: nameOf(s), part: PART[partOf(s)] || "", rarity: x.rarity }] : []; }); } catch { return []; } };
+    const brief = () => { try { return (invNow().equip || []).flatMap((s, slot) => { const x = gearOf(s); return x ? [{ slot, name: nameOf(s), part: PART[partOf(s)] || (slot === 8 ? "背部" : ""), rarity: x.rarity }] : []; }); } catch { return []; } };
     return {
       list, detail, locate, run, fuseAuto, brief,
       stop: () => { if (F.job) { F.stop = true; say(F.job.waiting ? "已要求取消等待，不會開始操作" : "收到停止，做完這一次就停"); } return { ok: true }; },

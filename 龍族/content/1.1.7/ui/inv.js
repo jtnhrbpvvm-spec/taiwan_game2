@@ -4,7 +4,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const codex = window.RajaCodex;
 const key = (id) => (id === null ? "null" : String(id));
 const unkey = (k) => (k === "null" ? null : k);
-const EQUIP_SHORT = ["武器", "盾牌", "頭盔", "鎧甲", "項鍊", "鞋子", "飾品", "飾品"]; // 跟遊戲背包的空格一樣
+const EQUIP_SHORT = ["武器", "盾牌", "頭盔", "鎧甲", "項鍊", "鞋子", "飾品", "飾品", "背部"]; // 跟遊戲背包的空格一樣（第 9 格背部＝披風／翅膀，遊戲 2026-12 新增）
 const time = (t) => new Date(t).toLocaleTimeString("zh-TW", { hour12: false });
 
 let latest = null, current = null; // current＝目前看的桌寵 key
@@ -38,6 +38,7 @@ function renderTabs(st) {
 const grids = {
   left: createItemGrid($("eq-left"), { col: true, where: "equip" }),
   right: createItemGrid($("eq-right"), { col: true, where: "equip" }),
+  back: createItemGrid($("eq-back"), { col: true, where: "equip" }),
   bag: createItemGrid($("bag-grid"), { where: "bag", onClick: (r, cell) => clickItem(r.key, cell) }),
 };
 let focusSlot = null; // 背包最近點的那格（跳出選單的那格）
@@ -71,6 +72,7 @@ function renderInv(p) {
   const eq = (i) => { const it = p.inv.equip[i]; return { key: `e${i}`, label: EQUIP_SHORT[i], ...(it ? { sig: it.sig, name: it.name, n: it.n, tip: itemTip(it) } : {}) }; };
   grids.left.render(p.accountId, [0, 1, 2, 3].map(eq));
   grids.right.render(p.accountId, [4, 5, 6, 7].map(eq));
+  grids.back.render(p.accountId, p.inv.equip.length > 8 ? [eq(8)] : []); // 舊版遊戲沒有背部格就不顯示
   $("hero-name").textContent = p.name || "";
   $("hero-class").textContent = `Lv ${p.level ?? "?"}　${CLASS_NAMES[p.classId] || ""}`;
   renderFigure(p);

@@ -7,7 +7,7 @@ const RAR = ["普通", "稀有", "高級", "史詩"];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const money = (n) => (n >= 1e4 ? `${Math.floor(n / 1e4).toLocaleString()} 萬` : Number(n || 0).toLocaleString());
 let info = null, pick = null, filledFor = "", submitting = false; // pick＝{ bag, slot }：身上（bag false）或背包那一格
-const EQUIP_SHORT = ["武器", "盾牌", "頭盔", "鎧甲", "項鍊", "鞋子", "飾品", "飾品"]; // 跟遊戲背包的空格一樣
+const EQUIP_SHORT = ["武器", "盾牌", "頭盔", "鎧甲", "項鍊", "鞋子", "飾品", "飾品", "背部"]; // 跟遊戲背包的空格一樣（第 9 格背部＝披風／翅膀）
 // 選中那件的完整資料（遊戲那邊照 pick 算好送回來）；格子換了東西就當沒選
 const gearAt = () => { const p = info?.pick; return p && pick && p.bag === pick.bag && p.slot === pick.slot ? p : null; };
 // 跟遊戲卡片一樣顯示實際數值，後面附可洗區間與品質；舊資料（沒有 text）退回只顯示品質
@@ -20,6 +20,7 @@ const choose = (bag, r) => { const c = (bag ? info?.bagCells : info?.equip)?.[Nu
 const grids = {
   left: createItemGrid($("eq-left"), { col: true, where: "equip", onClick: (r) => choose(false, r) }),
   right: createItemGrid($("eq-right"), { col: true, where: "equip", onClick: (r) => choose(false, r) }),
+  back: createItemGrid($("eq-back"), { col: true, where: "equip", onClick: (r) => choose(false, r) }),
   bag: createItemGrid($("bag-grid"), { where: "bag", onClick: (r) => choose(true, r) }),
 };
 const figureRoot = $("figure").attachShadow({ mode: "open" });
@@ -159,6 +160,7 @@ function renderGear() {
   if (info?.pick && !gearAt()) pick = { bag: info.pick.bag, slot: info.pick.slot };
   grids.left.render(null, [0, 1, 2, 3].map((i) => cellRow(eq[i] || { slot: i }, false, EQUIP_SHORT[i])));
   grids.right.render(null, [4, 5, 6, 7].map((i) => cellRow(eq[i] || { slot: i }, false, EQUIP_SHORT[i])));
+  grids.back.render(null, eq.length > 8 ? [cellRow(eq[8] || { slot: 8 }, false, EQUIP_SHORT[8])] : []); // 舊版遊戲沒有背部格
   grids.bag.render(null, bag.map((c) => cellRow(c, true, "")));
   $("bag-count").textContent = bag.length ? `${bag.filter((c) => c.sig).length}／${bag.length} 格` : "";
   $("hero-name").textContent = info?.name || "";

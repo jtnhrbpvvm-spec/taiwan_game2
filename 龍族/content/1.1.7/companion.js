@@ -793,6 +793,7 @@ const chatCall = (fn, args) => {
   return game.win.webContents.executeJavaScript(`window.__rajaPetChat && window.__rajaPetChat.${fn} ? window.__rajaPetChat.${fn}(${a}) : { error: "遊戲還沒載入" }`).catch(() => ({ error: "送不出去" }));
 };
 const intOr = (v, d = 0) => (Number.isInteger(v) ? v : d);
+handlers.set("chat:red-packets", (e, enabled) => (fromChat(e) ? game.win?.webContents.executeJavaScript(`window.__rajaPetRedPackets ? window.__rajaPetRedPackets.${typeof enabled === "boolean" ? "setEnabled(" + JSON.stringify(enabled) + ")" : "status()"} : {error:"請更新並重開桌寵"}`).catch(() => ({error:"遊戲尚未載入"})) : {error:"not allowed"}));
 handlers.set("chat:extras", (e) => (fromChat(e) ? chatCall("extras", []) : null));
 handlers.set("chat:emote", (e, no) => (fromChat(e) ? chatCall("emote", [intOr(no, -1)]) : { error: "not allowed" }));
 handlers.set("chat:say", (e, i) => (fromChat(e) ? chatCall("say", [intOr(i, -1)]) : { error: "not allowed" }));
