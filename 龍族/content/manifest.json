@@ -1,5 +1,5 @@
 {
-  "version": "1.0.96",
+  "version": "1.0.97",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "7daff6479cb6f0d2a80858a8d8025f3a329ca41bfa52d857ad2482c5ef931482",
-      "size": 99653
+      "sha256": "84e1684c73613157aee132bd60491102de501e825cbe052f9792134cdc27039f",
+      "size": 99692
     },
     {
       "path": "dismantle-preload.js",
@@ -78,6 +78,11 @@
       "size": 404
     },
     {
+      "path": "index.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
       "path": "inv-preload.js",
       "sha256": "17abdafff6296860610321860f0de16833b87104782307f50cf68ef4a56bda81",
       "size": 975
@@ -99,8 +104,13 @@
     },
     {
       "path": "main.js",
-      "sha256": "2a4f2fe5d09f28c85580bb0b67bd94ac580e749e4052bcf16c2ff138db6f625c",
-      "size": 61961
+      "sha256": "938b3bace383f86efa067b4baea407d37fa39c86f6a195196c18248d0bb840c9",
+      "size": 65335
+    },
+    {
+      "path": "memory-preload.js",
+      "sha256": "e9462d76923c065145679e59753dbc11f24880f5ee03ecd5085f53b815c6451f",
+      "size": 299
     },
     {
       "path": "pet-preload.js",
@@ -409,8 +419,8 @@
     },
     {
       "path": "ui/accounts.html",
-      "sha256": "406b3c2fac043dc66efe7dcbc6897976780d6e4de995c323d8aa453104a46f66",
-      "size": 8893
+      "sha256": "69e0804c15096624effa235364a5266c3b477a6a3c6ef4c8d022fbb0855e882c",
+      "size": 8914
     },
     {
       "path": "ui/accounts.js",
@@ -531,6 +541,16 @@
       "path": "ui/life.js",
       "sha256": "b8fe8cdb546761994539d4de8edf30025fd52838aec000e22cae56171832534b",
       "size": 13098
+    },
+    {
+      "path": "ui/memory.html",
+      "sha256": "a9da5e531d30cd214f4f295e99d80f477b5a766dfe71d1266949458c0ee2c104",
+      "size": 2008
+    },
+    {
+      "path": "ui/memory.js",
+      "sha256": "1004ddc3d2bfb80c878bc6ebbd5183322dae8168695617e61d21ebc4fa348519",
+      "size": 1390
     },
     {
       "path": "ui/native-monster-targets.js",

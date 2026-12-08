@@ -95,7 +95,7 @@ function openPet(id, restoring = false) {
   if (id !== null && !accounts.find(id)) throw new Error("找不到這個帳號");
   const existing = pets.get(id);
   if (existing) { selected = id; existing.show(); return existing; }
-  if (pets.size >= PET_WARNING_AFTER) {
+  if (!restoring && pets.size >= PET_WARNING_AFTER) {
     const options = {
       type: 'warning', title: '多開桌寵提醒',
       message: `即將開啟第 ${pets.size + 1} 隻桌寵`,
@@ -160,6 +160,7 @@ function managerMenu(forPetId) {
     inv: { label: currentTrade ? "物品欄與交易（交易中）…" : "物品欄與交易…", click: openInv },
     // 開關、登入、隱藏／顯示桌寵都在這個視窗（使用者 2026-11-30：原本的「其他桌寵」子選單、「桌寵顯示／隱藏」拿掉）
     manage: { label: `桌寵管理（${pets.size} 隻）…`, click: openAccounts },
+    memory: { label: `釋放記憶體（上限 ${(memLimitMb() / 1024).toFixed(1)} GB）…`, click: openMemory },
   };
 }
 
@@ -171,6 +172,24 @@ const PET_CHECK_MS = 15000;
 const PET_MIN_FRAMES = 40; // 15 秒畫不到這麼多格（正常上千格）＝停畫了
 const GPU_RESTART_GAP_MS = 60 * 60 * 1000; // 自動重開顯示卡程式最多一小時一次（短時間太多次 Chromium 會整個改用軟體畫）
 const PET_REBUILD_GAP_MS = 5 * 60 * 1000;
+// 顯示卡程式記憶體上限：玩家在「桌寵管理」用拉條自己決定（使用者 2026-12-08），
+// 範圍 1 GB～這台電腦實體記憶體的 80%，每格 0.5 GB；沒設過用 3 GB（正常約 250～400 MB）
+const MEM_STEP_MB = 512, MEM_MIN_MB = 1024, MEM_DEFAULT_MB = 3 * 1024;
+const memFile = () => path.join(app.getPath("userData"), "memory-guard.json");
+const memMaxMb = () => Math.max(MEM_MIN_MB, Math.floor(require("os").totalmem() / 1048576 * 0.8 / MEM_STEP_MB) * MEM_STEP_MB);
+const memClamp = (mb) => Math.min(memMaxMb(), Math.max(MEM_MIN_MB, Math.round((Number(mb) || MEM_DEFAULT_MB) / MEM_STEP_MB) * MEM_STEP_MB));
+let memLimitCache;
+function memLimitMb() {
+  if (memLimitCache === undefined) { try { memLimitCache = memClamp(JSON.parse(fs.readFileSync(memFile(), "utf8")).limitMb); } catch { memLimitCache = memClamp(MEM_DEFAULT_MB); } }
+  return memLimitCache;
+}
+function gpuMemMb() {
+  const gpu = app.getAppMetrics().find((m) => m.type === "GPU");
+  return gpu ? Math.round((gpu.memory?.workingSetSize || 0) / 1024) : 0;
+}
+function memInfo() {
+  return { limitMb: memLimitMb(), minMb: MEM_MIN_MB, maxMb: memMaxMb(), stepMb: MEM_STEP_MB, totalMb: Math.round(require("os").totalmem() / 1048576), gpuMb: gpuMemMb(), defaultMb: MEM_DEFAULT_MB };
+}
 let petSeen = new Map(), petBad = new Map(), lastGpuRestart = 0, lastPetRebuild = 0, checkingPets = false;
 /** 重開顯示卡程式；重開後各隻桌寵會自己重建視窗（companion.js 的 child-process-gone）。 */
 function restartGpu() {
@@ -192,6 +211,14 @@ async function checkPets() {
   if (checkingPets || quitting) return;
   checkingPets = true;
   try {
+    // 顯示卡程式記憶體上限（使用者 2026-12-08：掛一整晚漲到 7.4 GB，重開後只剩約 350 MB）。
+    // 超過就重開顯示卡程式（實測遊戲不斷線、三隻桌寵視窗都會自己重建），沒人用電腦時也要做
+    let gpuMb = gpuMemMb();
+    if (gpuMb > memLimitMb() && Date.now() - lastGpuRestart >= GPU_RESTART_GAP_MS) {
+      petSeen.clear(); petBad.clear();
+      if (restartGpu()) pets.values().next().value?.log(`顯示卡程式用了 ${(gpuMb / 1024).toFixed(1)} GB 記憶體：重開它釋放，桌寵視窗跟著重建（遊戲不斷線）`);
+      return;
+    }
     // 鎖定、螢幕關掉（沒人在用電腦）的時候本來就不會畫，不算
     if (powerMonitor && (powerMonitor.getSystemIdleState(60) === "locked" || powerMonitor.getSystemIdleTime() > 120)) { petSeen.clear(); petBad.clear(); return; }
     let stuck = false;
@@ -228,6 +255,30 @@ function openAccounts() {
   accountsWin.on("closed", () => { accountsWin = undefined; });
 }
 const fromAccounts = e => accountsWin && !accountsWin.isDestroyed() && e.sender === accountsWin.webContents;
+// 右鍵「桌寵設定」→「釋放記憶體…」：拉條小視窗（使用者 2026-12-08）
+let memWin;
+function openMemory() {
+  if (memWin && !memWin.isDestroyed()) { memWin.show(); memWin.focus(); return; }
+  memWin = new BrowserWindow({
+    width: 460, height: 400, resizable: false, title: "釋放記憶體", autoHideMenuBar: true,
+    icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "memory-preload.js") },
+  });
+  memWin.loadFile(path.join(__dirname, "ui", "memory.html"));
+  memWin.on("closed", () => { memWin = undefined; changed(); });
+}
+const fromMemory = e => memWin && !memWin.isDestroyed() && e.sender === memWin.webContents;
+ipcMain.handle("memory:get", (e) => (fromMemory(e) ? memInfo() : null));
+ipcMain.handle("memory:set", (e, mb) => {
+  if (!fromMemory(e)) return null;
+  const v = memClamp(mb);
+  if (v !== memLimitMb()) {
+    memLimitCache = v;
+    try { fs.writeFileSync(memFile(), JSON.stringify({ limitMb: v })); } catch {}
+    activePet()?.log(`釋放記憶體：上限改成 ${(v / 1024).toFixed(1)} GB`);
+  }
+  return memInfo();
+});
 function accountAction(name, action) {
   ipcMain.handle(name, (e, value) => {
     if (!fromAccounts(e)) return { error: "not allowed" };
@@ -904,11 +955,12 @@ else {
         if (!fs.existsSync(dest)) fs.writeFileSync(dest, JSON.stringify(old));
       }
     }
-    // 剛啟動只開一隻：帳號清單裡的第一個帳號（不寫死哪個帳號，給其他玩家用也一樣；清單沒有帳號才用上次開著的）；
-    // 要多開由玩家自己到「桌寵管理」一隻一隻加（使用者 2026-11-21 指定）
+    // 重開桌寵：上次關掉時開著的桌寵全部開回來（使用者 2026-12-08：重開要三隻都接上，不要只開一隻）。
+    // 上次沒有開著的（第一次用、或全部關掉才結束）才照舊只開帳號清單的第一個帳號。
+    const last = [...new Set(roster)].filter(id => id === null ? !accounts.all().length : accounts.find(id));
     const main = accounts.all()[0]?.id;
-    const first = main ?? [...new Set(roster)].find(id => id === null || accounts.find(id));
-    if (first !== undefined) openPet(first, true);
+    const open = last.length ? last : [main ?? [...new Set(roster)].find(id => id === null || accounts.find(id))].filter(id => id !== undefined);
+    for (const id of open) { try { openPet(id, true); } catch (e) { console.error("openPet", id, e.message); } }
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 }));
     const trayMenu = () => Menu.buildFromTemplate([
       ...managerList(), { type: "separator" },

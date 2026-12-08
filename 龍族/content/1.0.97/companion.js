@@ -1540,6 +1540,7 @@ function buildMenu() {
       { label: "大小", submenu: SIZE_CHOICES.map((n) => ({ label: `${n}%`, type: "radio", checked: settings.size === n, click: () => setSize(n) })) },
       { label: "專注模式（滑鼠穿過桌寵）", type: "checkbox", accelerator: CLICK_THROUGH_KEY, checked: clickThrough, click: (i) => setClickThrough(i.checked) },
       m.recall,
+      ...(m.memory ? [m.memory] : []),
     ] },
     { type: "separator" },
     { label: "關閉此桌寵", click: onClose },
