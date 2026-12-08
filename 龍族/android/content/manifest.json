@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "patch-finders.json",
-      "size": 16871,
-      "sha256": "e78727c537d00140564f7273ae615eebdce0e95572d494025351e81dce5c5222"
+      "size": 17111,
+      "sha256": "6de565a8090b2782c27c50e9db398e53909b890e0793d7634633c2e70210bcc7"
     },
     {
       "path": "potion-supply.js",

@@ -1278,6 +1278,28 @@ ipcMain.handle("pet:art", () => ({ gear: art.gear, order: art.order, layerOrders
 // 顯示卡程式（GPU process）當掉重開後，透明視窗會變成全透明、什麼都畫不出來，桌寵圖示就不見了，遊戲照跑
 // （使用者 2026-11-24：跑一段時間桌寵不見；當時 GPU 程式 09:29 重開過）。收到就把桌寵視窗整個重建。
 let gpuRebuildTimer, gpuRebuildLater;
+// GPU-GAME-REFRESH-BEGIN
+let gpuGameRefreshTimer, gpuGameResumeTimer, gpuGameRefreshSeq = 0;
+async function refreshGameFrameAfterGpu(seq) {
+  const win = game.win;
+  if (quitting || seq !== gpuGameRefreshSeq || !game.shown || !win || win.isDestroyed()) return;
+  try {
+    // 與藏起再叫出遊戲相同：先進入省電卸下舊場景，再依目前顯示狀態重建，保留連線。
+    await win.webContents.executeJavaScript("window.__rajaPetPowerSave && __rajaPetPowerSave(true)");
+  } catch {
+    if (!quitting && seq === gpuGameRefreshSeq && game.win === win && !win.isDestroyed()) syncParked();
+    return;
+  }
+  if (quitting || seq !== gpuGameRefreshSeq || game.win !== win || win.isDestroyed()) return;
+  gpuGameResumeTimer = setTimeout(() => {
+    if (quitting || seq !== gpuGameRefreshSeq || game.win !== win || win.isDestroyed()) return;
+    syncParked(); // 玩家在這段時間藏起視窗時，沿用隱藏狀態，不自動叫出。
+    win.webContents.invalidate();
+    logGame("釋放記憶體後：重新取得遊戲畫面");
+  }, 200);
+}
+// GPU-GAME-REFRESH-END
+
 function rebuildPetWindow(why) {
   if (quitting || !petWin) return;
   const old = petWin;
@@ -1289,6 +1311,10 @@ app.on("child-process-gone", (_e, d) => {
   if (d.type !== "GPU" || quitting) return;
   clearTimeout(gpuRebuildTimer);
   clearTimeout(gpuRebuildLater);
+  clearTimeout(gpuGameRefreshTimer);
+  clearTimeout(gpuGameResumeTimer);
+  const frameSeq = ++gpuGameRefreshSeq;
+  gpuGameRefreshTimer = setTimeout(() => refreshGameFrameAfterGpu(frameSeq), 5000);
   gpuRebuildTimer = setTimeout(() => rebuildPetWindow(`顯示卡程式重開（${d.reason}）`), 3000);
   // 顯示卡驅動重設（TDR）時 Windows 的桌面合成也會跟著重開、解析度來回變，太早重建的視窗會失去透明、
   // 變成一條黑底蓋住畫面底部（使用者 2026-11-29）：等穩定了再重建一次
@@ -1731,6 +1757,7 @@ function buildMenu() {
       browserLogin?.cancel();
       if (accountId) vpn.stop(accountId);
       clearInterval(loginTimer); clearTimeout(game.retryTimer); clearTimeout(eventTimer); clearTimeout(gpuRebuildTimer); clearTimeout(gpuRebuildLater);
+      ++gpuGameRefreshSeq; clearTimeout(gpuGameRefreshTimer); clearTimeout(gpuGameResumeTimer);
       pendingStorage = undefined; pendingEvents = [];
       for (const w of [autoWin, idleWin, chatWin, dismantleWin, game.win, petWin]) if (w && !w.isDestroyed()) w.destroy();
     },

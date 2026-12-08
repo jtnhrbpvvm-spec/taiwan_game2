@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "017b88adf5f3469d93ed1acda50b00351119cc06f298b8898c1d52ba3ab4be62",
-      "size": 100105
+      "sha256": "e8f1a41720354fe75838daa1db8c8618334232d89f05452699837b0f447cbf68",
+      "size": 101490
     },
     {
       "path": "dismantle-preload.js",
@@ -59,8 +59,8 @@
     },
     {
       "path": "game-patch.js",
-      "sha256": "75d2459aa18722ef2c66464fe77ad73ebe820e1c39e94189f63ff001b88c5234",
-      "size": 28019
+      "sha256": "4f2e7db6b630eca95c046eabbaada2fd456f300c6994c6e52c293c43f059d75e",
+      "size": 28215
     },
     {
       "path": "game-preload.js",

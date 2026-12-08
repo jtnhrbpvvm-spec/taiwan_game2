@@ -38,7 +38,10 @@ const FINDERS = [
   // 遊戲的連線物件：request({op,…}) 會自己編號、等回應
   { keys: ["net"], re: new RegExp(`(${N})=new ${N}\\(\\{onState:`) },
   // 點怪物鎖定實體，以及實體第10欄的首領種類（只選 boss，不把菁英當首領）。
-  { keys: ["targetEntity"], re: /function ([\w$]+)\(e\)\{if\(![\w$]+\(\)\)return!1;(?:if\((?:[\w$]+\(\),)?[\w$]+\(\)\.roomMeta\?\.duel\)return [\w$]+(?:\.post)?\(\{op:\x60target\x60,id:e\}\),!0;)?let t=[\w$]+\.entities\.get\(e\);return t&&/ },
+  { keys: ["targetEntity"], res: [
+    /function ([\w$]+)\(e\)\{if\(![\w$]+\(\)\)return!1;(?:if\((?:[\w$]+\(\),)?[\w$]+\(\)\.roomMeta\?\.duel\)return [\w$]+(?:\.post)?\(\{op:\x60target\x60,id:e\}\),!0;)?let t=[\w$]+\.entities\.get\(e\);return t&&/,
+    /function ([\w$]+)\(e\)\{return [\w$]+\(\)\?\([\w$]+\(\),[\w$]+\(\)\.roomMeta\?\.duel\?\([\w$]+\.post\(\{op:\x60target\x60,id:e\}\),!0\):\([\w$]+\.entities\.get\(e\)\?\.\[1\]===/,
+  ] },
   { keys: ["monsterKinds"], re: /([\w$]+)=\{normal:0,boss:1,guard:2,healer:3,elite:4\}/ },
   // 狀態倉庫的取值函式 $()（角色、背包…）、追蹤詞綴清單
   { keys: ["tracked", "state"], re: new RegExp(`tracked:(${N})\\((${N})\\(\\)\\.character\\?\\.id\\)`) },

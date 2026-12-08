@@ -63,7 +63,10 @@
     "keys": [
       "targetEntity"
     ],
-    "re": "function ([\\w$]+)\\(e\\)\\{if\\(![\\w$]+\\(\\)\\)return!1;(?:if\\((?:[\\w$]+\\(\\),)?[\\w$]+\\(\\)\\.roomMeta\\?\\.duel\\)return [\\w$]+(?:\\.post)?\\(\\{op:\\x60target\\x60,id:e\\}\\),!0;)?let t=[\\w$]+\\.entities\\.get\\(e\\);return t&&",
+    "res": [
+      "function ([\\w$]+)\\(e\\)\\{if\\(![\\w$]+\\(\\)\\)return!1;(?:if\\((?:[\\w$]+\\(\\),)?[\\w$]+\\(\\)\\.roomMeta\\?\\.duel\\)return [\\w$]+(?:\\.post)?\\(\\{op:\\x60target\\x60,id:e\\}\\),!0;)?let t=[\\w$]+\\.entities\\.get\\(e\\);return t&&",
+      "function ([\\w$]+)\\(e\\)\\{return [\\w$]+\\(\\)\\?\\([\\w$]+\\(\\),[\\w$]+\\(\\)\\.roomMeta\\?\\.duel\\?\\([\\w$]+\\.post\\(\\{op:\\x60target\\x60,id:e\\}\\),!0\\):\\([\\w$]+\\.entities\\.get\\(e\\)\\?\\.\\[1\\]==="
+    ],
     "optional": false
   },
   {
