@@ -1,4 +1,4 @@
-// 1.1.1：維護預告剩 1 分鐘全部回城掛生產、組隊全滅立即全部回城（node tools/test-maint-wipe.cjs）
+// 1.1.2：維護預告剩 1 分鐘全部回城掛生產、組隊全滅立即全部回城（node tools/test-maint-wipe.cjs）
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
