@@ -109,7 +109,7 @@ function fillHuntMaps(st) {
   if (sel.dataset.key !== key) {
     const last = st.lastHuntMap;
     const defaultLabel = `最後狩獵區（預設）${last ? `・${maps.find(m => m.id === last.id)?.name || last.name || last.id}` : ""}`;
-    sel.replaceChildren(new Option(defaultLabel, ""), ...maps.map(m => new Option(`${m.name}｜怪物 ${mapLevels(m)}`, m.id)));
+    sel.replaceChildren(new Option(defaultLabel, ""), ...maps.map(m => Object.assign(new Option(`${m.name}｜怪物 ${mapLevels(m)}${m.vault ? (m.closed ? "（只有週六、日開放）" : "（週六、日限定）") : ""}`, m.id), { disabled: !!m.closed })));
     sel.dataset.key = key;
   }
   if (want && ![...sel.options].some(o => o.value === want)) sel.append(new Option(`已儲存地圖：${want}（等待地圖資料）`, want));

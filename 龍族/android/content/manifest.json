@@ -1,5 +1,5 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "shell": 2,
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "game-hook.js",
-      "size": 341904,
-      "sha256": "596d5483bf21e4c6ad7b9ed05eef383ecb533a7269c56c75a249c4b41f746283"
+      "size": 347429,
+      "sha256": "1e958aa5f8099da1d3490bafd2a1e2a4cf6a6308a5ebf08fddd3e84a6544166f"
     },
     {
       "path": "game-start.js",

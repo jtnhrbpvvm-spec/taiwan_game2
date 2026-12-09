@@ -4618,6 +4618,40 @@
   }
   setInterval(autoTick, 5000);
 
+  // VAULT-BEGIN（安卓只擋金庫；試煉之塔目前只有電腦版）
+  // ---------- 警衛的秘密金庫（使用者 2026-12-09：傳送清單最底下那張，只有六日能進） ----------
+  // 遊戲 game-data 的 Pe()：台灣時間（UTC+8）週六、週日才開，另需 Lv110（錯誤碼 TREASURE_CLOSED／TREASURE_LEVEL）。
+  // 桌寵所有進房都經過 __rajaGame.joinRoom，在那裡擋：不能進就不送，直接回錯誤文字（呼叫的地方照「進不去」處理）。
+  const VAULT_MAP = "RELIC_HOLLOW", VAULT_LEVEL = 110;
+  const gameNow = () => { try { const n = G().net.serverNow?.(); return Number.isFinite(n) ? n : Date.now(); } catch { return Date.now(); } };
+  function vaultOpenAt(t) { const d = new Date(t + 288e5).getUTCDay(); return d === 6 || d === 0; }
+  /** 回傳不能進金庫的原因；能進（或不是金庫）回空字串。 */
+  function vaultBlock(mapId) {
+    if (mapId !== VAULT_MAP) return "";
+    if (!vaultOpenAt(gameNow())) return "警衛的秘密金庫只在台灣時間週六、週日開放，今天不能進去";
+    const lv = (() => { try { return G().state().character?.level || 0; } catch { return 0; } })();
+    return lv && lv < VAULT_LEVEL ? `警衛的秘密金庫需要 Lv${VAULT_LEVEL}` : "";
+  }
+  let vaultSaid = 0;
+  function vaultWrap() {
+    const g = G();
+    if (!g || typeof g.joinRoom !== "function" || g.joinRoom.__rajaVault) return;
+    const orig = g.joinRoom;
+    const wrapped = function (mapId, ...rest) {
+      const why = vaultBlock(mapId);
+      if (why) {
+        if (Date.now() - vaultSaid > 60000) { vaultSaid = Date.now(); log(why, "warn"); }
+        return Promise.resolve(why);
+      }
+      return orig.call(this, mapId, ...rest);
+    };
+    wrapped.__rajaVault = true;
+    g.joinRoom = wrapped;
+  }
+  setInterval(() => { try { vaultWrap(); } catch {} }, 1000);
+
+  // VAULT-END
+
   // BAG-SORT-BEGIN
   // 每隻角色進遊戲後每 10 分鐘整理一次；物品變動不會提早觸發。
   function bagSortMake({ snapshot, request, acquire, release, log, now = () => Date.now() }) {
@@ -4671,7 +4705,8 @@
       busy ? "正在執行補給、復活或合成" : "每 5 秒檢查藥水，主城內也會補給";
     // 每張圖的怪物（跟遊戲小地圖下方「怪物」選單同一份：同名合併、等級範圍、首領）
     auto.roomTiers = g.roomTiers || null;
-    auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m) }));
+    auto.huntMaps = (g.huntMaps || []).map(m => ({ id: m.id, name: m.name, levelMin: m.levelMin, levelMax: m.levelMax, coreLevelMin: m.coreLevelMin, coreLevelMax: m.coreLevelMax, monsters: mobsOf(m),
+      ...(m.id === VAULT_MAP ? { vault: true, closed: vaultBlock(m.id) || "" } : {}) })); // 金庫：週六、日才開（closed＝不能進的原因）
     auto.mobState = mobState();
     auto.nativeTargets = nativeTargets();
     auto.weeklyBuy = weeklyBuyer.status();
@@ -5226,6 +5261,7 @@
     if (ev[0] !== 36 || !ev.slice(1,5).every(Number.isFinite) || ev[3] < 0 || ev[4] <= 0 || ev[4] > 60000) return;
     const now = dodgeServerNow(G());
     dodgeTelegraphs.push({key: dodgeContext(G()), h: ['mob-' + (++dodgeSerial), 0, ev[1], ev[2], ev[3] + 0.5, 0, now, now + ev[4]]});
+    try { const m = G()?.state?.().roomMeta; if (inTowerRoom(m)) noteTowerSeen(m, { move: (ev[4] >= 1800 ? 'blueCircle' : 'redCircle') + Math.round(ev[3]), x: ev[1], y: ev[2], until: now + ev[4] }); } catch {}
     if (dodgeTelegraphs.length > 80) dodgeTelegraphs.shift();
   }
   function finishDodge(g, resume = true) {
@@ -5240,21 +5276,60 @@
       if (resume && dodgeContext(g) === session.key && !S.dead && !PAUSED && !LIFE_ONLY && g.state().auto?.mode === 'manual') g.net.post({op:'setAuto', locked:false});
     } catch {}
   }
+  // 試煉之塔的招式預警放在 roomMeta.towerBoard.hazards（不是世界王的 wbStore），形狀照遊戲畫的換成閃避用的格式：
+  //   毒沼（綠圈）／隕石 半徑 3.25、落石 2.25 → 圓；扇形重擊 7.2／神龍吐息 8.2 → 扇形；短衝 6／直線重擊 9／其他（火牛、弩矢、火線）52 格長 → 直線；
+  //   天雷點名 3.5 格方框 → 圓（點到自己時躲不掉，不閃，免得一直跑）。（使用者 2026-12-09：塔裡一律閃，盡量不碰到）
+  const TOWER_HAZARD_MS = { bow: 2000, lightning: 2200, breath: 3000, fire: 3000, meteor: 3000, venom: 3000 };
+  // 每層看到哪些招式（次數、點到自己幾次），只放記憶體，給摸規則用
+  const towerSeen = {}, towerSeenIds = new Set();
+  function noteTowerSeen(meta, z, selfId) {
+    const id = z.move + ':' + z.x + ':' + z.y + ':' + z.until;
+    if (towerSeenIds.has(id)) return;
+    towerSeenIds.add(id); if (towerSeenIds.size > 500) towerSeenIds.delete(towerSeenIds.values().next().value);
+    const f = (towerSeen[meta?.towerBoard?.floor || 0] ||= {}), r = (f[z.move] ||= { n: 0, me: 0 });
+    r.n++; if (selfId !== undefined && z.target === selfId) r.me++;
+  }
+  try { Object.defineProperty(window, '__rajaPetTowerSeen', { get: () => JSON.parse(JSON.stringify(towerSeen)), configurable: true }); } catch {}
+  function towerHazards(g, meta, serverNow) {
+    const list = meta?.towerBoard?.hazards;
+    if (!Array.isArray(list) || !list.length) return [];
+    const selfId = g?.world?.info?.selfId, local = Date.now(), out = [];
+    for (const z of list) {
+      if (!z || typeof z.move !== 'string' || ![z.x, z.y, z.until].every(Number.isFinite)) continue;
+      noteTowerSeen(meta, z, selfId);
+      if (z.move === 'lightning' && selfId !== undefined && z.target === selfId) continue;
+      // 伺服器時間；看起來是本機時間就換算
+      let end = z.until;
+      if (Math.abs(end - serverNow) > 60000 && Math.abs(end - local) <= 60000) end += serverNow - local;
+      const start = end - Math.max(500, Number.isFinite(z.duration) ? z.duration : (TOWER_HAZARD_MS[z.move] || 2500));
+      const id = 'tower-' + z.move + '-' + z.x + '-' + z.y + '-' + z.until, dx = +z.dx || 0, dy = +z.dy || 0;
+      if (z.move === 'venom' || z.move === 'meteor' || z.move === 'rock') out.push([id, 0, z.x, z.y, z.move === 'rock' ? 2.25 : 3.25, 0, start, end]);
+      else if (z.move === 'lightning') out.push([id, 0, z.x, z.y, 3.5 * Math.SQRT2, 0, start, end]);
+      else if (z.move === 'fan' || z.move === 'breath') out.push([id, 2, z.x, z.y, z.move === 'fan' ? 7.2 : 8.2, Math.atan2(dy, dx) * 180 / Math.PI, start, end]);
+      else {
+        const len = z.move === 'rush' ? 6 : z.move === 'strike' ? 9 : 52, a = Math.atan2(dy, dx);
+        out.push([id, 3, z.x, z.y, z.x + Math.cos(a) * len, z.y + Math.sin(a) * len, start, end]);
+      }
+    }
+    return out;
+  }
+  const inTowerRoom = meta => !!meta?.towerBoard || /^試煉之塔・/.test(meta?.name || '');
   function dodgeTick() {
     const g = G(), st = g?.state?.(), meta = st?.roomMeta, me = g?.selfPos?.(), now = Date.now(), key = dodgeContext(g);
-    const eligible = AUTO && AUTO.supply?.dodge !== false && !PAUSED && !LIFE_ONLY && !busy && !walking && !reviveHolding() && !S.dead && !S.town && S.status === 'ingame' && key && !meta?.duel && !meta?.practice && !meta?.dmg && g?.net && g.upkeepSend && g.upkeepGet && Array.isArray(me) && me.every(Number.isFinite);
+    const tower = inTowerRoom(meta); // 塔裡不看「閃避」開關、不等其他流程，一律閃
+    const eligible = (tower || (AUTO && AUTO.supply?.dodge !== false)) && !PAUSED && !LIFE_ONLY && (tower || !busy) && !walking && !reviveHolding() && !S.dead && !S.town && S.status === 'ingame' && key && !meta?.duel && !meta?.practice && !meta?.dmg && g?.net && g.upkeepSend && g.upkeepGet && Array.isArray(me) && me.every(Number.isFinite);
     if (dodgeSession && dodgeSession.key !== key) finishDodge(g, false);
     if (!eligible) { finishDodge(g, false); return; }
     const serverNow = dodgeServerNow(g);
     dodgeTelegraphs = dodgeTelegraphs.filter(t => t.key === key && t.h[7] > serverNow);
-    const hs = [...(g.wbStore?.getState?.().hazards || []), ...dodgeTelegraphs.map(t => t.h)].filter(h => dodgeGeometry.valid(h, serverNow));
+    const hs = [...(g.wbStore?.getState?.().hazards || []), ...dodgeTelegraphs.map(t => t.h), ...(tower ? towerHazards(g, meta, serverNow) : [])].filter(h => dodgeGeometry.valid(h, serverNow));
     if (!hs.length) { finishDodge(g); return; }
     // 世界王打固定百分比生命：只被一個紅圈蓋到照打，同一時段被兩個以上蓋到才移動；閃的時候盡量留在打得到王的距離（使用者 2026-12-06）。
     const inWb = meta?.worldBoss !== undefined, allow = inWb ? 1 : 0;
     let target = null, reach = Infinity;
     if (inWb) { try { const b = liveBosses(me)[0]; if (b) { target = [b[2], b[3]]; reach = dodgeReach(); } } catch {} }
     const danger = dodgeGeometry.unsafe(hs, me, allow), far = !!target && cheb(me, target) > reach;
-    if (!dodgeSession && (!danger || st.auto?.mode !== 'auto')) return; // 玩家手動／停止時不搶走角色。
+    if (!dodgeSession && (!danger || (!tower && st.auto?.mode !== 'auto'))) return; // 玩家手動／停止時不搶走角色（塔裡一律閃，含開打前自動戰鬥還沒開的時候）。
     let session = dodgeSession;
     if (!session) {
       session = dodgeSession = {key, characterId:st.character?.id, nextAt:0, rejected:new Set(), until:0, last:me.slice(), progressAt:now, followOn:!!g.autoFollowStore?.getState?.().on};
@@ -5267,7 +5342,7 @@
       session.moving = false;
       return; // 預警結束前暫時原地攻擊，避免自動追怪走回重疊的紅框。
     }
-    if (st.auto?.mode === 'locked') { finishDodge(g, false); return; }
+    if (st.auto?.mode === 'locked' && !tower) { finishDodge(g, false); return; }
     if (session.moving) {
       if (me[0] !== session.last[0] || me[1] !== session.last[1]) { session.last = me.slice(); session.progressAt = now; }
       const arrived = Math.max(Math.abs(me[0]-session.dest[0]),Math.abs(me[1]-session.dest[1])) < 0.5;

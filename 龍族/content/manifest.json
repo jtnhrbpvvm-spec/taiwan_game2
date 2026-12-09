@@ -1,5 +1,5 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "c617f720efba07368efb8f3dbeebd9d77087b892dac8c5fc1b78e904d1865f47",
-      "size": 101854
+      "sha256": "a5951c49d512a7f8c415652d14b5404fc8e7997efe8fb6292b64eaf2bb989ae2",
+      "size": 102607
     },
     {
       "path": "dismantle-preload.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "596d5483bf21e4c6ad7b9ed05eef383ecb533a7269c56c75a249c4b41f746283",
-      "size": 341904
+      "sha256": "c81d091398842836193b63ad3a84291ca64c8d768b803ce35dc02b6a864a8e76",
+      "size": 365209
     },
     {
       "path": "game-patch.js",
@@ -104,8 +104,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "ec7a6e49cb7e5a1bd8c3c1787044df178c0c5f532c31e3a7ca726b02b9aaf512",
-      "size": 67516
+      "sha256": "1ba9df902918904c39c445cfe87632a74c8bfbd9ea232503dc4681e951cb9df1",
+      "size": 71807
     },
     {
       "path": "memory-preload.js",
@@ -414,8 +414,8 @@
     },
     {
       "path": "training-preload.js",
-      "sha256": "28bb310fcdeed1bd3dbeb03ffe6036c07e11b16a06405fa2687005d128876292",
-      "size": 3891
+      "sha256": "99b6e46768846a28cf9c53c338a67e79fcd9d89d1a70acd0d8c06344f2228d3e",
+      "size": 4122
     },
     {
       "path": "ui/accounts.html",
@@ -434,8 +434,8 @@
     },
     {
       "path": "ui/auto.js",
-      "sha256": "07abd06d5d41229aa1c74c44a1744909467fd0abbea3b2404eab44e9682587c9",
-      "size": 17108
+      "sha256": "93f0199b699b73d5a01b55e8c9046ffdfe32901e3867fb2c3abd100b54525813",
+      "size": 17241
     },
     {
       "path": "ui/chat.html",
@@ -574,8 +574,8 @@
     },
     {
       "path": "ui/solo.js",
-      "sha256": "1e7df02e4f322d593b9cfec64479f5a6a6266fbb3f1ad719e76db7f89053cee8",
-      "size": 5001
+      "sha256": "c3f9121fdf55697ba5cbadd5d0c103e2d419427259855ca857cc2c9506e42790",
+      "size": 5122
     },
     {
       "path": "ui/support-overlap.js",
@@ -589,13 +589,23 @@
     },
     {
       "path": "ui/team.js",
-      "sha256": "9dfa05eae8822d4f0c7911c35b2b09c8d97a265a4a6bafd2fb7b4265fd3ebaa3",
-      "size": 24008
+      "sha256": "168a1e0424cd4ee3fa8f3bd33450d1bb91db2b176a88500210138737f970da26",
+      "size": 24141
+    },
+    {
+      "path": "ui/tower.html",
+      "sha256": "071617b398c61cf47124df53934c4ecf75da200aa20ec94c4efd07bcd69f2cd8",
+      "size": 3088
+    },
+    {
+      "path": "ui/tower.js",
+      "sha256": "8f9db9c297657b9aca92ea42d83f8cbc5bac564201578ba21faf05ad63e99a5b",
+      "size": 8364
     },
     {
       "path": "ui/training-nav.js",
-      "sha256": "6aa5cc392b525406c2eed5c95fd5819f2e486cb92d0ab1df4a9847e6e6e8a718",
-      "size": 2215
+      "sha256": "e980ddfaca42a23e5b311c303fcfca6b647b51a14c90c546130ffb4c83934045",
+      "size": 2240
     },
     {
       "path": "ui/vpn-guide.html",

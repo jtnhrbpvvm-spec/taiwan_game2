@@ -401,7 +401,7 @@ function sendTeamStatus() {
 function openTeam(preset) { return openTraining("team", preset?.petId ?? selected, preset); }
 // 同一個視窗切換頁面，各頁仍使用原本的設定與驗證。
 let trainingWin, trainingTab = "team", trainingTarget;
-const TRAINING_TABS = new Set(["team","solo","auto","idle","guild"]);
+const TRAINING_TABS = new Set(["team","solo","tower","auto","idle","guild"]);
 function isTraining(sender) { return !!trainingWin && !trainingWin.isDestroyed() && sender === trainingWin.webContents; }
 function openTraining(tab = "team", targetId = selected, preset) {
   if(!TRAINING_TABS.has(tab))return;
@@ -461,7 +461,8 @@ function teamWipeTick(){
   for(const group of [1,2]){
     const slot=teamSlot(group),t=slot?.current;if(!t)continue;
     const ids=teamIds(t),infos=ids.map(id=>pets.get(id)?.teamInfo()).filter(i=>i&&i.status==="ingame");
-    if(ids.length<2||infos.length!==ids.length||!infos.every(i=>i.dead)){slot.wipeAt=0;continue;}
+    // 試煉之塔裡遊戲會原地復活（26 層起只能靠祭司），全倒也不拉回城
+    if(ids.length<2||infos.length!==ids.length||!infos.every(i=>i.dead)||infos.some(i=>i.tower?.in)){slot.wipeAt=0;continue;}
     if(slot.wipeAt||infos.every(i=>i.town))continue;
     slot.wipeAt=Date.now();
     for(const id of ids){const p=pets.get(id);p.log("組隊：全部倒下，立即全部回城");p.wipeRecall().catch(()=>{});}
@@ -595,6 +596,7 @@ ipcMain.handle("team:start", (e, req) => {
   const waiting = !leaderReady || members.some((m) => m.status !== "ingame" || !m.name);
   const map = (leaderReady ? L.huntMaps : teamMaps(L, memberIds)).find((m) => m.id === req.mapId);
   if (!map) return { error: "請選要去的練功地圖" };
+  if (map.vault && map.closed) return { error: map.closed };
   // 指定怪物（這張圖的怪，0＝不指定）、倒下復活後走回倒下的地方（使用者 2026-11-22 加在組隊頁）
   const mobNo = Math.max(0,Number(req.mob)||0);
   const mob = mobNo && (map.monsters || []).find((m) => m.no === mobNo);
@@ -673,6 +675,7 @@ ipcMain.handle("team:room", (e, req) => {
   const L = pets.get(slot.current.leaderId)?.teamInfo();
   const map = (L?.huntMaps || []).find((m) => m.id === (req?.mapId || slot.current.mapId));
   if (!map) return { error: "請選要去的練功地圖" };
+  if (map.vault && map.closed) return { error: map.closed };
   const mobNo = Math.max(0,Number(req?.mob ?? slot.current.mob)||0);
   const mob = mobNo && (map.monsters || []).find((m) => m.no === mobNo);
   Object.assign(slot.current, { room, dest: null, mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "" });
@@ -754,6 +757,7 @@ ipcMain.handle("solo:start",(e,req)=>{
   if(!info||info.status!=="ingame"||!info.name)return {error:"這隻桌寵尚未進入遊戲"};
   const map=info.huntMaps.find(m=>m.id===req.mapId);
   if(!map)return {error:"請選擇這隻桌寵能前往的地圖"};
+  if(map.vault&&map.closed)return {error:map.closed};
   const mobNo=Math.max(0,Number(req.mob)||0),mob=mobNo&&(map.monsters||[]).find(m=>m.no===mobNo);
   if(mobNo&&!mob)return {error:"指定怪物不在這張地圖"};
   for(const group of [1,2]){
@@ -773,6 +777,59 @@ ipcMain.handle("solo:start",(e,req)=>{
   }
   p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:req.bossFirst===true,spot:req.spot!==false,room:req.room?.kind==="private"?cleanTeamRoom(req.room,0):{kind:"public"},keepNativeTargets:Number(req.mob)===-1});
   trainingTarget=req.petId;sendTeamStatus();return {name:info.name,mapName:map.name};
+});
+// ── 試煉之塔（使用者 2026-12-09：遊戲「傳送 → 副本」）：一隻＝單人進塔；多隻＝同一個遊戲隊伍一起進（最多 4 人）。
+// 隊伍用遊戲裡現有的隊伍（通常是「組隊練功」組好的），隊長＝遊戲隊伍的隊長；細節在 game-hook.js 的 TOWER-BEGIN。
+const fromTower=e=>isTraining(e.sender)&&trainingTab==="tower";
+const TOWER_LEVELS=[60,90,120];
+ipcMain.handle("tower:get",e=>{
+  if(!fromTower(e))return null;
+  return {targetId:trainingTarget,pets:[...pets.values()].map(p=>{const i=p.teamInfo();return {accountId:i.accountId,label:i.label,name:i.name,level:i.level,classId:i.classId,status:i.status,dead:i.dead,town:i.town,mapName:i.mapName,party:i.party,tower:i.tower};})};
+});
+ipcMain.handle("tower:quota",async(e,id)=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  const p=pets.get(id);if(!p)return {error:"找不到這隻桌寵"};
+  return p.towerCall("quota");
+});
+ipcMain.handle("tower:start",async(e,req)=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  const ids=Array.isArray(req?.petIds)?[...new Set(req.petIds)].filter(id=>pets.has(id)):[];
+  const diff=Number(req?.diff),floor=Number(req?.floor)||1,until=Math.max(0,Math.min(30,Number(req?.until)||0));
+  if(!ids.length)return {error:"請勾選要進塔的桌寵"};
+  if(ids.length>4)return {error:"試煉之塔最多 4 人"};
+  if(!Number.isInteger(diff)||diff<0||diff>2)return {error:"難度不正確"};
+  const infos=ids.map(id=>pets.get(id).teamInfo());
+  const off=infos.filter(i=>i.status!=="ingame"||!i.name);if(off.length)return {error:"這幾隻還沒進遊戲："+off.map(i=>i.label).join("、")};
+  const low=infos.filter(i=>(i.level||0)<TOWER_LEVELS[diff]);if(low.length)return {error:low.map(i=>i.name).join("、")+" 等級未達 Lv "+TOWER_LEVELS[diff]};
+  const dead=infos.filter(i=>i.dead);if(dead.length)return {error:dead.map(i=>i.name).join("、")+" 倒下中，復活後再進"};
+  const busy=infos.filter(i=>i.tower?.in||i.tower?.job);if(busy.length)return {error:busy.map(i=>i.name).join("、")+" 已經在試煉之塔（或準備中）"};
+  const id=String(Date.now());
+  if(ids.length===1){
+    const r=await pets.get(ids[0]).towerCall("start",{id,role:"solo",diff,floor,until,size:1});
+    return r?.error?{error:infos[0].name+"："+r.error}:{ok:true};
+  }
+  // 組隊：全部要在同一個遊戲隊伍，隊長是遊戲隊伍的隊長
+  const party=infos[0].party,names=infos.map(i=>i.name);
+  if(!party||!infos.every(i=>i.party&&i.party.leader===party.leader&&names.every(n=>i.party.members.includes(n))))return {error:"勾選的桌寵不在同一個遊戲隊伍：先用「組隊練功」把他們組成一隊"};
+  if(party.members.length>4)return {error:"遊戲隊伍有 "+party.members.length+" 人，試煉之塔最多 4 人"};
+  const leader=infos.find(i=>i.name===party.leader);
+  if(!leader)return {error:"遊戲隊伍的隊長（"+party.leader+"）沒有勾選或不是桌寵"};
+  if(party.members.length!==ids.length)return {error:"遊戲隊伍裡還有別人（"+party.members.filter(n=>!names.includes(n)).join("、")+"），要全隊一起勾選"};
+  const started=[];
+  for(const i of infos.filter(x=>x!==leader)){
+    const r=await pets.get(i.accountId).towerCall("start",{id,role:"member",diff,floor,until,size:ids.length,leader:leader.name});
+    if(r?.error){for(const s of started)pets.get(s).towerCall("stop");return {error:i.name+"："+r.error};}
+    started.push(i.accountId);
+  }
+  const r=await pets.get(leader.accountId).towerCall("start",{id,role:"leader",diff,floor,until,size:ids.length});
+  if(r?.error){for(const s of started)pets.get(s).towerCall("stop");return {error:leader.name+"："+r.error};}
+  return {ok:true};
+});
+ipcMain.handle("tower:stop",async(e,ids)=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  const list=(Array.isArray(ids)?ids:[]).filter(id=>pets.has(id));
+  await Promise.all(list.map(id=>pets.get(id).towerCall("stop")));
+  return {ok:true};
 });
 // 舊頁面不可再把多隻桌寵一起改成相同地點。
 ipcMain.handle("team:solo",()=>({error:"請使用「自己練功」分頁，分別設定各隻桌寵"}));
