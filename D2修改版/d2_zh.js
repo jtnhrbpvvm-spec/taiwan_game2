@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261205.3';
+const D2ZH_GAME_BUILD = '20261207.1';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V77';
+const D2ZH_VERSION = 'V78';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,28 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261207.1
+"Krampus's Horns now has a level 12 Holy Freeze aura and +3 to Blizzard instead of Blizzard on kill, the Horns you already have too": "坎卜斯之角改成 12 級神聖冰凍光環和暴風雪 +3，取代擊殺時施放暴風雪，已經拿到的坎卜斯之角也一樣",
+"Bring 12 more presents from Krampus to the Christmas tree for Krampus's Mask, a helm for your mercenary with life steal and two sockets": "再從坎卜斯手中奪回 12 件禮物帶到聖誕樹，可以獲得坎卜斯面具：給傭兵戴的頭盔，有偷取生命和 2 個插槽",
+"After the Mask, bring 12 more presents to the Christmas tree for Krampus's Lash, a Frost Grump flail with a level 12 Conviction aura": "拿到面具後，再帶 12 件禮物到聖誕樹，可以獲得坎卜斯之鞭：冰霜暴躁怪用的連枷，有 12 級信念光環",
+"After the Lash, bring 12 more presents to the Christmas tree for Krampus's Hide, a Frost Grump armor that curses with Lower Resist": "拿到之鞭後，再帶 12 件禮物到聖誕樹，可以獲得坎卜斯之皮：冰霜暴躁怪穿的護甲，會施放降低抵抗詛咒",
+"Write one letter to Diablo at the Christmas tree once all 48 presents are back, and choose your gift": "48 件禮物全部奪回後，可以在聖誕樹寫一封信給迪亞布羅，自己挑選禮物",
+"A Barbarian's honest online Tools of the Trade run is no longer stopped near its end, losing its crafted item": "野蠻人正常進行的線上工欲善其事不會再在快結束時被中止、失去打造的物品",
+"A Barbarian's own Battle Command, with its War Banner and its life, now stays up when Call to Arms casts its Battle Orders": "戰爭召喚施放戰鬥體制時，野蠻人自己的戰鬥指揮（連同戰旗和生命）現在會保留",
+"Tempering at Charsi's Forge online no longer lags, shows a temper twice or loses an Undo when the server sends your save again": "線上在恰西的熔爐淬鍊不會再延遲、重複顯示同一次淬鍊，伺服器重送存檔時也不會再弄丟復原",
+"Big numbers read right at deep Terror tiers, as 4.16T damage a second rather than 4164931m, with your computer's decimal and thousands marks": "深層恐懼層的大數字現在會正確顯示，例如每秒 4.16T 傷害而不是 4164931m，並使用你電腦設定的小數點和千位符號",
+"At Charsi's Forge, a runeword's line its base adds to, like Phoenix's Enhanced Damage on a Paladin shield, now lights and shows its tempers": "在恰西的熔爐，底材會加到的符文之語能力行（例如聖騎士盾牌上鳳凰的增強傷害）現在會亮起並顯示淬鍊次數",
+"Crushing Blow's hover and the wiki now say it takes less past Terror tier 266, the deeper the tier, as it always has there": "壓碎性打擊的說明和百科現在會寫出：超過恐懼第 266 層後，層數越深削減越少（實際上一直都是這樣）",
+"The Faster Cast Rate hover no longer tells a weapon build that its speed past the cap does nothing, as weapon skills have their own cap": "快速施法率的說明不會再告訴武器流派超過上限的部分沒有效果，因為武器技能有自己的上限",
+"Your hero no longer stays stuck for hours, unable to temper or start a run, when the server loses one of its own calls": "伺服器自己的某次請求遺失時，英雄不會再卡住好幾個小時、無法淬鍊或開始新的一局",
+"Your Paladin's Blessed Hammer, Holy Bolt and Fist of the Heavens grow with items' +% Magic and Lightning Skill Damage, as casters' spells do": "聖騎士的祝福之鎚、聖光彈和天堂之拳現在會像法術系一樣，吃物品的 +% 魔法和閃電技能傷害",
+"Your Sorceress's Cold Mastery and Lightning Mastery multiply your cold and lightning skills, as Enchant does your fire": "女巫的支配冰冷和支配閃電現在會像附魔對火焰一樣，以乘算強化冰寒和閃電技能",
+"Your Sorceress's Chain Lightning jumps once more for every 5 levels items add to it, as Diablo II's does": "女巫的連鎖閃電和《暗黑破壞神 II》一樣，物品每加 5 級就多跳一次",
+"Lower Resist from a mercenary's gear now curses every monster near the one he hits, as in Diablo II": "傭兵裝備的降低抵抗現在會和《暗黑破壞神 II》一樣，詛咒被他打中的怪物附近所有怪物",
+"A crafted item's Attack Rating and Enhanced Damage line shows its damage number, not just \"Enhanced Maximum Damage\"": "打造物品的攻擊準確率與增強傷害能力行現在會顯示傷害數值，不只是「增強最大傷害」",
+"When your inventory is full, the message for your crafted item says which stash tab it went to": "物品欄滿了的時候，打造物品的提示會說明它放進了儲物箱哪一頁",
+"Your Paladin's Concentration multiplies your hammers and Fist of the Heavens, 8% more a level, as the Sorceress's masteries do": "聖騎士的專注現在會像女巫的支配一樣，以乘算強化祝福之鎚和天堂之拳，每級多 8%",
+"A Stone of Jordan your hero sells with the Terror tiers open is spent, and Charsi's Buy Back page no longer offers it": "開啟恐懼層後賣掉的喬丹之石會被消耗，恰西的回購頁面不會再出現它",
 // 20261205.3
 "You now see a countdown on every screen when online play is about to update": "線上遊戲即將更新時，現在每個畫面都會顯示倒數計時",
 "With all ten shards of the Shattered Light, Tyrael now waits after Baal in a Terror tier too": "集齊破碎之光全部十塊碎片後，恐懼層中打倒巴爾後泰瑞爾也會在那裡等你",
@@ -3905,6 +3927,9 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V78', date: '2026-12-09', game: '遊戲 20261207.1', items: [
+'翻譯遊戲 20261207.1 新增的文字：坎卜斯面具／之鞭／之皮、寫信給迪亞布羅、武器技能速度與快速施法率說明、聖騎士專注、女巫支配冰冷與支配閃電、連鎖閃電，以及這次的更新紀錄',
+'支援遊戲新的大數字縮寫（k／M／B／T）'] },
 { ver: 'V77', date: '2026-12-07', game: '遊戲 20261205.3', items: [
 '翻譯遊戲 20261205.3 新增的文字：線上更新倒數計時，以及這次的更新紀錄'] },
 { ver: 'V76', date: '2026-12-05', game: '遊戲 20261205.2', items: [
@@ -4571,6 +4596,57 @@ text: {
 "Aura, level #": "靈氣，等級 {0}",
 "Charges, level #": "充能，等級 {0}",
 "Chance to cast, level #": "機率施放，等級 {0}",
+// 遊戲 20261207.1：坎卜斯面具／之鞭／之皮、寫信給迪亞布羅、武器技能速度、聖騎士專注、女巫支配
+"+#% attack damage. Your hammers and Fist of the Heavens deal #% more.": "攻擊傷害 +{0}%。你的鎚子和天堂之拳傷害提高 {1}%。",
+"# bolts jump between up to # monsters for # damage each, # more every # levels items add.": "{0} 道閃電在最多 {1} 隻怪物之間跳躍，每次造成 {2} 傷害；物品每加 {4} 級多跳 {3} 隻。",
+"+#% cold damage, then #% more. Lowers enemy cold resistance #%, a fifth of that if immune.": "冰寒傷害 +{0}%，再提高 {1}%。敵人冰寒抗性降低 {2}%，免疫的怪物降低五分之一。",
+"+#% lightning damage, then #% more. Lowers enemy lightning resistance #%, a fifth of that if immune.": "閃電傷害 +{0}%，再提高 {1}%。敵人閃電抗性降低 {2}%，免疫的怪物降低五分之一。",
+"Krampus's Mask": "坎卜斯面具",
+"Krampus's Lash": "坎卜斯之鞭",
+"Krampus's Hide": "坎卜斯之皮",
+"Krampus still holds the Rogues' presents. Fell him in your runs for twelve more, for Krampus's Mask.": "坎卜斯手上還有羅格們的禮物。在冒險中打倒他再奪回十二件，就能換坎卜斯面具。",
+"Krampus still holds the Rogues' presents. Fell him in your runs for twelve more, for Krampus's Lash.": "坎卜斯手上還有羅格們的禮物。在冒險中打倒他再奪回十二件，就能換坎卜斯之鞭。",
+"Krampus still holds the Rogues' presents. Fell him in your runs for twelve more, for Krampus's Hide.": "坎卜斯手上還有羅格們的禮物。在冒險中打倒他再奪回十二件，就能換坎卜斯之皮。",
+"Bring the twelve more presents to the Christmas tree for Krampus's Mask.": "把再奪回的十二件禮物帶到聖誕樹，換取坎卜斯面具。",
+"Bring the twelve more presents to the Christmas tree for Krampus's Lash.": "把再奪回的十二件禮物帶到聖誕樹，換取坎卜斯之鞭。",
+"Bring the twelve more presents to the Christmas tree for Krampus's Hide.": "把再奪回的十二件禮物帶到聖誕樹，換取坎卜斯之皮。",
+"More presents taken back: # of #": "再奪回的禮物：{0}/{1}",
+"Krampus still holds presents: # of # more taken back, for Krampus's Mask.": "坎卜斯手上還有禮物：已為坎卜斯面具再奪回 {0}/{1} 件。",
+"Krampus still holds presents: # of # more taken back, for Krampus's Lash.": "坎卜斯手上還有禮物：已為坎卜斯之鞭再奪回 {0}/{1} 件。",
+"Krampus still holds presents: # of # more taken back, for Krampus's Hide.": "坎卜斯手上還有禮物：已為坎卜斯之皮再奪回 {0}/{1} 件。",
+"Krampus still holds more presents. Take them back for his Lash!": "坎卜斯手上還有更多禮物。奪回它們來換他的鞭子！",
+"Krampus still holds more presents. Take them back for his Hide!": "坎卜斯手上還有更多禮物。奪回它們來換他的毛皮！",
+"Every stolen present is back with the Rogues!": "被偷的禮物全都回到羅格們手上了！",
+"Less past Terror tier #, the deeper the less: the life a tier adds its monsters shrinks the share": "超過恐懼第 {0} 層後效果遞減，層數越深越少：每層給怪物增加的生命會讓這個比例縮小",
+"Every skill but a weapon skill recharges in * of its time": "除了武器技能，每個技能的冷卻時間變為 {0}",
+"Weapon skills swing at a speed and cap of their own: gear's Increased Attack Speed counts whole there, its Faster Cast Rate not": "武器技能有自己的速度和上限：裝備的提高攻擊速度全部計入，快速施法率不計入",
+"+#% of it is past your cap: no faster for skills but weapon skills, whose own speed goes on": "其中 +{0}% 超過上限：除了武器技能，其他技能不會再變快；武器技能照自己的速度繼續加快",
+"Weapon skills take it whole, at a speed and cap of their own": "武器技能全額獲得，照自己的速度和上限計算",
+"Tempered */*": "已淬鍊 {0}/{1}",
+"Tempered *": "已淬鍊 {0}",
+"Open today's present": "打開今天的禮物",
+"Write to Diablo": "寫信給迪亞布羅",
+"Dear Diablo,": "親愛的迪亞布羅：",
+"I took back every present your servant stole.": "我奪回了你的手下偷走的每一件禮物。",
+"This Christmas, I wish for...": "這個聖誕節，我想要……",
+"For Charsi's Forge": "用於恰西的熔爐",
+"A unique ring": "一枚獨特戒指",
+"A Grand Charm skiller": "一個技能大型護符",
+"Of a skill tree you pick": "技能系由你挑選",
+"The three Pandemonium keys": "三把混沌鑰匙",
+"Terror, Hate and Destruction": "恐懼、憎恨與毀滅",
+"15 Festering and 15 Charged Essences": "潰爛的毀滅精華和充能的憎恨精華各 15 個",
+"For Tools of the Trade": "用於工欲善其事",
+"A sure temper": "一次必定成功的淬鍊",
+"On an item and a line you pick": "物品和能力行由你挑選",
+"Click again to sign and burn the letter. You can write only one.": "再點擊一次就會簽名並燒掉這封信。只能寫一封。",
+"Tap again to sign and burn the letter. You can write only one.": "再點一下就會簽名並燒掉這封信。只能寫一封。",
+"Pick an item to temper": "選擇要淬鍊的物品",
+"Pick the line": "選擇能力行",
+"Nothing you wear can be tempered": "身上沒有可以淬鍊的裝備",
+"You took back what my servant stole. Take this, and remember who gave it.": "你奪回了我手下偷走的東西。收下這個，記住是誰給你的。",
+"Diablo has answered your letter.": "迪亞布羅回信了。",
+"99 Burning Essences of Terror": "99 個燃燒的恐懼精華",
 "Krampus": "坎卜斯",
 "Krampus has come for you!": "坎卜斯找上你了！",
 "A stolen present! (#/#)": "被偷的禮物！（{0}/{1}）",
@@ -7523,7 +7599,7 @@ const iyaNames = {
 const d2zhKnown = new Set([...Object.keys(labels), ...[...names, ...extraNames, ...vocabulary].map(e => e[0])].map(s => s.toLowerCase()));
 for (const [en, zh] of Object.entries(D2ZH_EXTRA.labels)) if (!d2zhKnown.has(en.toLowerCase())) labels[en] = zh;
 const d2zhPatterns = D2ZH_EXTRA.patterns.map(([en, zh]) => [new RegExp('^' + en.split(/(\{#?\})/).map(part =>
-part === '{}' ? '(.+?)' : part === '{#}' ? '([-+]?\\d[\\d.,]*)' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$', 'i'), zh]);
+part === '{}' ? '(.+?)' : part === '{#}' ? '([-+]?\\d[\\d.,]*(?:[kMBT](?![A-Za-z]))?)' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$', 'i'), zh]);
 window.__d2zhKnown = s => lookup.has(String(s).toLowerCase());
 // 技能名稱放在句子裡時不要帶「（魔法）」這類元素標記（例如「+3 骨矛（限死靈法師）」「牙每級 +7%」）
 function d2zhPlain(value) {
@@ -7570,7 +7646,7 @@ for (const [english, chinese] of Object.entries(D2ZH_FIX.text)) {
 if (!/[#*]/.test(english)) { fixExact.set(fixNorm(english), chinese); continue; }
 const parts = english.split(/([#*])/);
 fixWild.push({
-re: new RegExp('^' + parts.map(p => p === '*' ? '(.*?)' : p === '#' ? '([-+]?\\d[\\d.,]*)'
+re: new RegExp('^' + parts.map(p => p === '*' ? '(.*?)' : p === '#' ? '([-+]?\\d[\\d.,]*(?:[kMBT](?![A-Za-z]))?)'
 : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')).join('') + '$', 'is'),
 kinds: parts.filter(p => p === '#' || p === '*'),
 fixed: english.replace(/[#*\s]/g, '').length,
@@ -7613,7 +7689,8 @@ const whole = s => { const t = translate(s); return /[㐀-鿿]/u.test(t) && !/[A
 const pieces = text.split(', '), done = pieces.map(p => d2zhFix(p, depth + 1) ?? whole(p));
 if (done.every(p => p !== null)) return done.join('、');
 }
-const lead = /^([-+]?\d[\d.,]*%?)\s+(.+)$/s.exec(text);
+// 遊戲 20261207.1 起大數字縮寫成 1.5k／4.16T（formatter 的 k M B T）
+const lead = /^([-+]?\d[\d.,]*(?:[kMBT](?![A-Za-z]))?%?)\s+(.+)$/s.exec(text);
 if (lead) { const rest = d2zhFix(lead[2], depth + 1); if (rest !== null) return lead[1] + ' ' + rest; }
 return null;
 }
