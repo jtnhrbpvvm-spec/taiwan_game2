@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>VPN 設定教學</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px 22px 40px; background: #0d0b08; color: #e9e4d8; font: 15px/1.75 "Microsoft JhengHei", sans-serif; }
+      h1 { margin: 0 0 6px; font-size: 21px; color: #f2bb4f; }
+      h2 { margin: 26px 0 6px; font-size: 17px; color: #f2bb4f; }
+      .box { margin: 12px 0; padding: 10px 14px; border-radius: 10px; background: #17130e; border: 1px solid #3a2f20; }
+      .warn { border-color: #6b4a1c; background: #1f170b; }
+      .warn b { color: #ffb46a; }
+      img { display: block; width: 100%; max-width: 860px; margin: 8px 0 4px; border-radius: 8px; border: 1px solid #3a2f20; }
+      .cap { font-size: 12px; color: #98a2b6; }
+      code { padding: 0 4px; border-radius: 4px; background: #2a2218; color: #ffd98a; }
+      ol, ul { padding-left: 22px; margin: 6px 0; }
+      a { color: #7fc4ff; }
+      table { border-collapse: collapse; margin: 6px 0; }
+      td, th { border: 1px solid #3a2f20; padding: 4px 10px; text-align: left; }
+      th { background: #17130e; color: #c9b58a; }
+    </style>
+  </head>
+  <body>
+    <h1>多開用 VPN 設定教學（以 Surfshark 為例）</h1>
+    <div class="box">
+      遊戲規定<b>同一個網路位址（IP）只能一個帳號在線</b>，第二個帳號登入會看到「這個網路位址已有帳號在線」。<br />
+      桌寵可以讓<b>每個帳號各走一個不同的 VPN 出口</b>：只影響那隻桌寵的遊戲和登入用 Chrome，電腦的其他程式、其他桌寵照常用家裡的網路。
+    </div>
+    <table>
+      <tr><th>帳號</th><th>要怎麼設</th></tr>
+      <tr><td>第 1 隻</td><td>不用設，用家裡原本的網路</td></tr>
+      <tr><td>第 2 隻</td><td>VPN 位置 A（例如 日本・東京）</td></tr>
+      <tr><td>第 3 隻</td><td>VPN 位置 B（例如 新加坡），<b>不能跟第 2 隻同一個位置</b></td></tr>
+    </table>
+    <div class="box warn">
+      <b>注意：</b>VPN 是你自己訂閱的服務，費用、使用條款請自行確認。熱門位置（例如香港）的 IP 是很多人共用的，可能剛好有其他玩家用同一個 IP 在玩，登入被擋時換一個國家／城市就好。<br />
+      走 VPN 的帳號延遲會比較高（實測東京約 0.8 秒），掛機打怪沒問題，但閃避紅圈會稍微慢一點。
+    </div>
+
+    <h2>需要準備</h2>
+    <ul>
+      <li>一個支援 <b>WireGuard 手動設定</b>的 VPN 帳號（本教學用 Surfshark；其他能下載 WireGuard <code>.conf</code> 設定檔的 VPN 也可以）。</li>
+      <li>不用另外安裝任何程式：桌寵第一次用 VPN 時，會自動從 sing-box 官方 GitHub 下載轉接程式（約 20MB，下載後會核對檢查碼）。</li>
+    </ul>
+
+    <h2>步驟 1：登入 Surfshark 帳號頁</h2>
+    用瀏覽器打開 <a href="https://my.surfshark.com/vpn/manual-setup/main/wireguard" target="_blank">my.surfshark.com（VPN → 手動設定 → WireGuard）</a>，登入你的 Surfshark 帳號。
+    <img src="vpn-guide/01-login.jpg" alt="Surfshark 登入頁" />
+
+    <h2>步驟 2：建立一組金鑰（只要做一次）</h2>
+    在「WireGuard → 登入資訊」按「<b>我沒有金鑰組</b>」。（已經有金鑰組的話跳到步驟 3）
+    <img src="vpn-guide/02-wireguard.jpg" alt="WireGuard 登入資訊頁" />
+    幫金鑰取個名字（例如 <code>raja-pet</code>），按「下一個」，再按「<b>產生新金鑰組</b>」。
+    <img src="vpn-guide/03-new-key.jpg" alt="替金鑰組命名" />
+    <div class="cap">一組金鑰就夠所有帳號用，不同帳號只要換「位置」即可。金鑰等同密碼，不要貼給別人看。</div>
+
+    <h2>步驟 3：選位置、下載設定檔</h2>
+    切到「<b>位置</b>」分頁，在搜尋框打國家名稱（例如「日本」），按該位置右邊的下載符號。
+    <img src="vpn-guide/05-location.jpg" alt="選擇位置" />
+    在跳出的視窗按「<b>下載 WireGuard 組態檔</b>」，會得到一個 <code>jp-tok.conf</code> 之類的檔案。要開第 3 隻就再選另一個國家，下載第二個檔案。
+    <img src="vpn-guide/06-download.jpg" alt="下載組態檔" />
+
+    <h2>步驟 4：在桌寵管理填入</h2>
+    <ol>
+      <li>打開「桌寵管理」，在要走 VPN 的帳號那一列按「<b>VPN／網卡</b>」，選「VPN 設定檔」。</li>
+      <li>按「選擇檔案」選剛下載的 <code>.conf</code>（或用記事本打開，把全文貼進框裡），按「<b>儲存</b>」。</li>
+      <li>按「<b>測試連線</b>」：看到「連得上：位置 jp-tok，對外 IP …」就成功了。第一次會先下載轉接程式，請等一下。</li>
+      <li>開啟（或關閉再開啟）這隻桌寵，登入用的 Chrome 和遊戲都會走這個 VPN。</li>
+    </ol>
+    <div class="cap">設好後按鈕會顯示「VPN：jp-tok」。金鑰用 Windows 內建加密存在這台電腦，畫面上不會再顯示。換電腦或換 Windows 使用者要重新設定。</div>
+
+    <h2>不用了怎麼收掉</h2>
+    <ul>
+      <li>桌寵這邊：帳號列按「VPN：…」→「移除設定」。</li>
+      <li>Surfshark 那邊：「WireGuard → 我的金鑰組」找到那組金鑰按「刪除」，之後這組金鑰和下載過的設定檔都不能再連線。</li>
+    </ul>
+    <img src="vpn-guide/04-my-keys.jpg" alt="我的金鑰組與刪除按鈕" />
+
+    <h2>常見問題</h2>
+    <ul>
+      <li><b>還是顯示「這個網路位址已有帳號在線」</b>：那個位置的 IP 有別人在用，或你另一隻也設了同一個位置。換一個國家／城市的設定檔。</li>
+      <li><b>測試連線失敗</b>：確認貼的是完整設定檔（要有 <code>[Interface]</code> 和 <code>[Peer]</code> 兩段）；金鑰在 Surfshark 被刪掉也會連不上。</li>
+      <li><b>桌寵說「VPN 沒接上」</b>：桌寵不會改用家裡的網路（會撞到第一隻的 IP），會每隔一段時間自己重試。</li>
+    </ul>
+
+    <h2 id="iface">不用 VPN：指定網卡（手機網路、第二條撥接）</h2>
+    每一張接上網路的網卡都有自己的對外 IP。桌寵可以讓某個帳號「只走某張網卡」，其他帳號照樣走家裡網路，就不會撞 IP。延遲通常比 VPN 低。
+    <div class="box warn">
+      <b>注意：</b>那張網卡要一直接著，拔掉或斷線時這隻會連不上（桌寵<b>不會</b>改走家裡網路，免得撞到第一隻的 IP），接回後會自己重試。
+      手機網路會吃行動數據，請確認是吃到飽方案。
+    </div>
+    <h3>手機 USB 分享網路</h3>
+    <ol>
+      <li>手機用 USB 線接電腦，在手機「設定 → 網路 → 熱點與網路共用」打開「<b>USB 網路共用</b>」（iPhone 是「個人熱點」，接線後選「信任」）。</li>
+      <li>打開「桌寵管理」，在那個帳號按「VPN／網卡」，選「<b>指定網卡</b>」，按「重新整理」，清單會列出每個網路的<b>對外 IP</b>，選新出現、而且沒有寫「跟家裡網路相同」的那個（手機通常叫「乙太網路 2」之類），按「儲存」。</li>
+      <li>按「<b>測試連線</b>」：會顯示這張網卡的對外 IP 和電腦預設網路的 IP，<b>兩個要不一樣</b>才算分開。</li>
+      <li>開啟（或關閉再開啟）這隻桌寵。</li>
+    </ol>
+    <h3>重要：不要讓整台電腦都改走手機</h3>
+    Windows 接上手機網路後，有時會把手機當成「預設網路」，結果第 1 隻（沒設的帳號）也走手機，兩隻又變成同一個 IP。測試連線時如果看到「跟電腦預設網路一樣」就是這個情況，照下面調整：
+    <ol>
+      <li>按 Win＋R，輸入 <code>ncpa.cpl</code> 按 Enter，打開「網路連線」。</li>
+      <li>在手機那張網卡按右鍵 →「內容」→ 選「網際網路通訊協定第 4 版 (TCP/IPv4)」→「內容」→「進階」。</li>
+      <li>取消「自動計量」，在「介面計量」填 <code>500</code>，一路按確定。數字越大越不會被當成預設網路，但桌寵指定它時仍然會走它。</li>
+    </ol>
+    <h3>第二條固網／多組 IP（例如中華電信動態 IP 可多撥）</h3>
+    <ul>
+      <li>有些固網方案可以同時撥好幾條 PPPoE、每條拿到不同 IP。在 Windows「設定 → 網路和網際網路 → 撥號 → 設定新連線 → 連線到網際網路 → 寬頻 (PPPoE)」新增一條，撥上後它會出現在桌寵的網卡清單裡。</li>
+      <li>這條撥接連線同樣要避免變成預設網路：在 <code>ncpa.cpl</code> 對它按右鍵 →「內容」→「網路功能」→ TCP/IPv4 →「內容」→「進階」，取消「<b>使用遠端網路上的預設閘道</b>」。</li>
+      <li>電腦要能直接撥號（數據機是橋接模式，或分享器有開 PPPoE 穿透）。能撥幾條、可不可以這樣用，請以你的網路業者規定為準。</li>
+    </ul>
+    <div class="cap">網卡名稱是 Windows 上顯示的名字。改過網卡名稱的話，要回桌寵管理重新選一次。</div>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.8",
+  "version": "1.1.9",
   "shell": 2,
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "game-hook.js",
-      "size": 347429,
-      "sha256": "1e958aa5f8099da1d3490bafd2a1e2a4cf6a6308a5ebf08fddd3e84a6544166f"
+      "size": 353917,
+      "sha256": "42ea63d7950c0437966b2514b14eb30615d36e6614eaf57a03335392972d98fb"
     },
     {
       "path": "game-start.js",
@@ -99,8 +99,8 @@
     },
     {
       "path": "ui/mobile-forge.js",
-      "size": 20733,
-      "sha256": "d89909c299af9b0f18637639a832c6135be4085976502f4118b52500f6bd5aca"
+      "size": 23115,
+      "sha256": "9b23426606656335fc6a9bf627a964762eca076fe60714cfa00f6f761063c535"
     },
     {
       "path": "ui/mobile.css",

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>桌寵管理</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 14px 16px 18px; background: #0d0b08; color: #e9e4d8; font: 14px/1.6 "Microsoft JhengHei", sans-serif; }
+      h1 { margin: 0 0 4px; font-size: 18px; color: #f2bb4f; }
+      h2 { margin: 0 0 6px; font-size: 15px; color: #f2bb4f; }
+      section { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #17130e; border: 1px solid #3a2f20; }
+      .hint { font-size: 12px; color: #98a2b6; }
+      .acct { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #2a2218; }
+      .acct:last-child { border-bottom: 0; }
+      .acct .who { flex: 1; min-width: 0; }
+      .acct .who small { display: block; color: #98a2b6; font-size: 12px; }
+      .acct.current .who b { color: #8fe08a; }
+      .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+      .row label { width: 64px; color: #c9b58a; white-space: nowrap; }
+      input { flex: 1; padding: 4px 8px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: inherit; }
+      button { padding: 4px 12px; border: 0; border-radius: 6px; background: #3a2f20; color: #e9e4d8; font: inherit; cursor: pointer; white-space: nowrap; }
+      button.main { background: #c9973f; color: #1b120a; font-weight: bold; }
+      button.vis { margin-left: 8px; padding: 1px 10px; font-size: 12px; }
+      button.show { background: #2f5a38; }
+      button.danger { background: #5a2420; }
+      button:disabled { opacity: .4; cursor: default; }
+      h1 small { font-size: 14px; }
+      #msg { margin-top: 8px; font-size: 13px; min-height: 1.4em; }
+      .warn { color: #ffb46a; }
+      .ok { color: #8fe08a; }
+      .pick-name { cursor: pointer; border-bottom: 1px dashed #6a5a3a; }
+      .pick-name:hover, .pick-name.open { color: #f2bb4f; }
+      .pick-name::after { content: " ▾"; font-size: 11px; color: #98a2b6; }
+      .pick-name.open::after { content: " ▴"; }
+      .slots { padding: 4px 0 10px; border-bottom: 1px solid #2a2218; }
+      .slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+      @media (max-width: 560px) { .slot-grid { grid-template-columns: repeat(2, 1fr); } }
+      .slot { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 10px; border-radius: 10px; background: #221b12; border: 1px solid #4a3c26; text-align: left; white-space: normal; }
+      .slot:hover:not(:disabled) { border-color: #c9973f; }
+      .slot .no { font-size: 11px; color: #98a2b6; }
+      .slot .nm { font-weight: bold; color: #e9e4d8; }
+      .slot .sub { font-size: 12px; color: #c9b58a; }
+      .slot.cur { border-color: #5aa860; background: #18261a; }
+      .slot.cur .no { color: #8fe08a; }
+      .slot.want { border-color: #2f86d8; background: #142335; }
+      .slot.want .no { color: #7fc4ff; }
+      .slot.empty { border-style: dashed; background: transparent; opacity: 1; }
+      .slot.empty .nm { color: #6f6a60; font-weight: normal; }
+      .slot.empty .sub { color: #5a564e; }
+      button.vpn { background: #3a3a3a; color: #9a9a9a; }
+      button.vpn.on { background: #2f86d8; color: #fff; }
+      textarea { width: 100%; box-sizing: border-box; min-height: 120px; padding: 6px 8px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: 12px/1.5 Consolas, monospace; resize: vertical; }
+      .link { background: none; padding: 0; color: #7fc4ff; text-decoration: underline; }
+      .modes { display: flex; gap: 14px; margin: 6px 0; }
+      .modes label { cursor: pointer; }
+      select { flex: 1; padding: 4px 8px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: inherit; }
+      #vpn-msg { margin-top: 8px; font-size: 13px; min-height: 1.4em; white-space: pre-line; }
+    </style>
+  <link rel="stylesheet" href="feature-help.css" />
+</head>
+  <body>
+    <h1>桌寵管理 <small id="pet-count"></small></h1>
+    <div class="hint">記住帳號密碼後，要登入時桌寵會開 Chrome 幫你把帳號密碼填好，你只要勾人機驗證、按「登入」。<br />
+      桌寵開啟數量由你自行決定；第六隻起會先提醒可能連線不穩或電腦效能不足，確認後即可繼續開啟。每隻代表一個帳號，顯示該帳號目前登入角色的娃娃。登入、裝備外觀與自動功能各自獨立，重開程式會把上次開著的桌寵全部開回來，其餘可在這裡自行開啟。<br />密碼用 Windows 內建加密存在這台電腦，換電腦或換 Windows 使用者要重新輸入。</div>
+
+    <section>
+      <h2>帳號 <small class="hint">（點帳號名稱可以選要開哪個角色）</small></h2>
+      <div id="list"></div>
+      <div id="legacy"></div>
+    </section>
+
+    <section>
+      <h2>多開用連線（VPN／手機網路） <small class="hint">（選用）</small></h2>
+      <div class="hint">遊戲規定「同一個網路位址只能一個帳號在線」，而且<b>登入和斷線重連時都會檢查</b>。想同時開好幾隻，就給第二隻起的帳號各設一條不同的連線，第一隻可以不設（用家裡原本的網路）：
+        <b>VPN</b>（每隻選不同國家／城市）或<b>指定網卡</b>（手機 USB 分享網路、第二條撥接等，每隻一張網卡）。
+        桌寵只讓這隻的遊戲和登入用 Chrome 走這條連線，不會改到整台電腦的網路。<button type="button" class="link" id="vpn-guide">看設定教學</button><br />
+        帳號旁的 <b>VPN 按鈕就是開關</b>：灰色「VPN：關」＝走家裡原本的網路，按一下變藍色（開）並帶到這裡設定；藍色再按一下就關掉，設定會留著（開著的桌寵要關掉再開才會換）。</div>
+      <div id="vpn-form" hidden>
+        <div class="row"><b id="vpn-title"></b></div>
+        <div class="modes">
+          <label><input type="radio" name="net-mode" value="vpn" id="mode-vpn" checked /> VPN 設定檔</label>
+          <label><input type="radio" name="net-mode" value="iface" id="mode-iface" /> 指定網卡（手機網路、第二條撥接）</label>
+        </div>
+        <div id="iface-box" hidden>
+          <div class="hint">先把手機用 USB 接電腦、開「USB 網路共用」（或接好第二條網路），按「重新整理」，選一個對外 IP 跟家裡網路<b>不同</b>的。手機拔掉時這隻會連不上，不會改走家裡網路。</div>
+          <div class="row"><select id="iface-sel"></select><button type="button" id="iface-refresh">重新整理</button></div>
+        </div>
+        <div id="conf-box">
+        <div class="hint">貼上 VPN 網站下載的 WireGuard 設定檔（.conf）全文，或按「選擇檔案」。金鑰會用 Windows 內建加密存在這台電腦，只給這個帳號用。</div>
+        <textarea id="vpn-conf" spellcheck="false" placeholder="[Interface]&#10;Address = …&#10;PrivateKey = …&#10;&#10;[Peer]&#10;PublicKey = …&#10;Endpoint = …:51820"></textarea>
+        <input type="file" id="vpn-file" accept=".conf,.txt" hidden />
+        </div>
+        <div class="row" style="justify-content: flex-end">
+          <button type="button" id="vpn-pick">選擇檔案</button>
+          <button type="button" id="vpn-test">測試連線</button>
+          <button type="button" id="vpn-remove" class="danger">移除設定</button>
+          <button type="button" id="vpn-close">關閉</button>
+          <button type="button" id="vpn-save" class="main">儲存</button>
+        </div>
+        <div id="vpn-msg"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="form-title" data-help-text="輸入遊戲帳號、密碼及選填顯示名稱後儲存，再從帳號清單開啟桌寵。登入的人機驗證由你自己完成；修改帳號資料後也要按儲存。">新增帳號</h2>
+      <input type="hidden" id="f-id" />
+      <div class="row"><label for="f-user">帳號</label><input id="f-user" maxlength="20" autocomplete="off" /></div>
+      <div class="row"><label for="f-pass">密碼</label><input id="f-pass" type="password" maxlength="72" autocomplete="new-password" placeholder="" /></div>
+      <div class="row"><label for="f-label">顯示名稱</label><input id="f-label" maxlength="20" placeholder="選填，例如「主帳號」" /></div>
+      <div class="row" style="justify-content: flex-end">
+        <button id="f-cancel" type="button" hidden>取消修改</button>
+        <button id="f-save" class="main" type="button">儲存</button>
+      </div>
+      <div id="msg"></div>
+    </section>
+    <script src="accounts.js"></script>
+  <script src="feature-help.js"></script>
+</body>
+</html>
