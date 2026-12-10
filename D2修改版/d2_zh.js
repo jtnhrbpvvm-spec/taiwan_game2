@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261207.1';
+const D2ZH_GAME_BUILD = '20261210.1';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V78';
+const D2ZH_VERSION = 'V79';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,30 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261210.1
+"AUTO SWAP waits at least a second after swapping back before it swaps again, so it no longer flickers between sets": "自動換武器切回後至少等一秒才會再切換，不會再在兩組武器之間來回閃爍",
+"A skill of your class from an item's \"+N\" line now counts as learned, so its modifier works and Static Field skips the 5 s wait": "物品「+N」給的本職業技能現在算是已學會，所以它的技能改造會生效，靜態立場也不用再等 5 秒",
+// 20261209.1
+"AUTO SWAP, off by default in GAME OPTIONS, swaps your hero to set II to cast its gear's lasting skills, like Battle Orders and golems": "遊戲選項新增「自動換武器」（預設關閉）：英雄會自動換到武器組 II，施放那組裝備給的持續型技能，例如戰鬥體制和石魔",
+"Your Frost Grump can hold a second one-handed axe, mace or club in his left hand, and his blows alternate between the two": "冰霜暴躁怪的左手可以再拿一把單手斧、錘或棍棒，攻擊時兩把輪流使用",
+"In the desktop app's menu, Font loads a font file of your own, and the game draws its text in it (D2's font puts it back)": "電腦版選單的「字型」可以載入你自己的字型檔，遊戲文字會改用它顯示（選 D2 字型可以改回來）",
+"An item whose tempers doubled can go to the Hellforge again once you Clean it and temper it back to its cap": "淬鍊加倍過的物品，清除後重新淬鍊到上限，就可以再進地獄熔爐",
+"Items you Cleaned after their tempers doubled can go to the Hellforge again too": "淬鍊加倍後已經清除過的物品，也可以再進地獄熔爐",
+"Items no longer say Hellforge Failed in red after a failed Hellforge, as they can try again at their cap": "地獄熔爐失敗的物品不再用紅字顯示「地獄熔爐失敗」，因為淬鍊回上限就能再試",
+"On Windows the desktop app no longer stops at the end of extracting the game files, nor loses them when that last step is cut short": "Windows 電腦版解壓縮遊戲檔案時不會再卡在最後一步，最後一步被中斷也不會再弄丟檔案",
+"Clicking the lower half of a portal at a run's end now opens it, where it went to an item lying below it": "過關時點傳送門的下半部現在會進入傳送門，以前會點到它下面的物品",
+"Clicking a portal twice at a run's end no longer walks your hero past it instead of going through": "過關時連點兩下傳送門，英雄不會再走過頭、沒進傳送門",
+"An online Hardcore hero who dies now leaves a grave in the camp's graveyard, where one who never reached the Terror tiers left none": "線上專家模式英雄死亡後，現在都會在營地墓地留下墳墓，以前沒打到恐懼層的英雄不會留下",
+"Your hero's fast online runs that bring back a lot of gold, such as a Barbarian's, are no longer refused": "線上快速通關又帶回大量金幣的紀錄（例如野蠻人）不會再被拒收",
+"The mana globe shows big numbers as the life globe does, as 20.36k rather than 20359": "法力球和生命球一樣用縮寫顯示大數字，例如 20.36k 而不是 20359",
+"Charsi's Forge no longer covers your essence count with the message over the anvil": "恰西的熔爐中，鐵砧上方的訊息不會再蓋住精華數量",
+"Rings and amulets no longer sit off-centre in their slots on your mercenary's panel and in your inventory": "傭兵面板和物品欄裡的戒指、護身符不會再偏離格子中央",
+"Text in your own font, or in the font standing in for D2's missing ones, no longer shows stray marks over letters": "使用自己的字型，或缺少 D2 字型時的替代字型，字母上方不會再出現多餘的筆畫",
+"Your Necromancer's Bone Wall and Lower Resist multiply your bone and poison spells, 20% more a level, as Skeleton Mastery does your summons": "死靈法師的骨牆和降低抵抗會像支配骷髏加強召喚物一樣，每級讓骨系和毒系法術傷害再乘上 20%",
+"A cleared Terror tier opens a red portal for each of the waypoint's offers, named by act, so Act IV and V come by portal too": "通過恐懼層後，傳送點的每個選項都會開一道標明第幾幕的紅色傳送門，第四幕和第五幕也能用傳送門前往",
+"A \"+N to a skill\" of your own class that you haven't learned now takes its damage synergies from your learned points, as in Diablo II": "裝備給的本職業「+N 技能」即使沒學過，現在也會從你已學的技能點數取得傷害協同加成，和暗黑破壞神 II 一樣",
+"In The Siege, a Faster Cast Rate boon card no longer shows its percent with a long tail of decimals": "圍城中，快速施法率的恩賜卡不會再顯示一長串小數",
+"On older Macs the desktop app now uses the graphics card, so the game no longer stutters or draws heroes washed out": "較舊的 Mac 電腦版現在會使用顯示卡，遊戲不會再卡頓，英雄也不會再顯得泛白",
 // 20261207.1
 "Krampus's Horns now has a level 12 Holy Freeze aura and +3 to Blizzard instead of Blizzard on kill, the Horns you already have too": "坎卜斯之角改成 12 級神聖冰凍光環和暴風雪 +3，取代擊殺時施放暴風雪，已經拿到的坎卜斯之角也一樣",
 "Bring 12 more presents from Krampus to the Christmas tree for Krampus's Mask, a helm for your mercenary with life steal and two sockets": "再從坎卜斯手中奪回 12 件禮物帶到聖誕樹，可以獲得坎卜斯面具：給傭兵戴的頭盔，有偷取生命和 2 個插槽",
@@ -3927,6 +3951,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V79', date: '2026-12-10', game: '遊戲 20261210.1', items: [
+'翻譯遊戲 20261209.1～20261210.1 新增的文字：自動換武器、地獄熔爐清除後可再用、死靈法師骨牆與降低抵抗的新說明，以及這次的更新紀錄'] },
 { ver: 'V78', date: '2026-12-09', game: '遊戲 20261207.1', items: [
 '翻譯遊戲 20261207.1 新增的文字：坎卜斯面具／之鞭／之皮、寫信給迪亞布羅、武器技能速度與快速施法率說明、聖騎士專注、女巫支配冰冷與支配閃電、連鎖閃電，以及這次的更新紀錄',
 '支援遊戲新的大數字縮寫（k／M／B／T）'] },
@@ -4577,6 +4603,12 @@ prefix: { Beast: '野獸', Eagle: '老鷹', Raven: '渡鴉', Viper: '蝮蛇', Gh
 suffix: { Bite: '咬', Scratch: '抓', Scalpel: '小刀', Fang: '尖牙', Gutter: '血槽', Thirst: '渴望', Razor: '剃刀', Scythe: '鐮刀', Edge: '刃', Saw: '鋸', Splitter: '劈裂者', Cleaver: '切肉刀', Sever: '斷裂者', Sunder: '撕碎者', Rend: '撕裂', Mangler: '亂砍者', Slayer: '屠殺者', Reaver: '強奪者', Spawn: '子嗣', Gnash: '咬牙', Star: '星', Blow: '重擊', Smasher: '擊碎者', Bane: '剋星', Crusher: '壓碎者', Breaker: '破壞者', Grinder: '研磨者', Crack: '破裂', Mallet: '木槌', Knell: '喪鐘', Lance: '長槍', Spike: '釘', Impaler: '刺穿者', Skewer: '串列者', Prod: '戳刺', Scourge: '鞭', Wand: '魔杖', Wrack: '摧殘', Barb: '倒鉤', Needle: '針', Dart: '鏢', Bolt: '箭矢', Quarrel: '弩箭', Fletch: '箭雨', Flight: '翔', Nock: '箭尾', Horn: '角', Stinger: '有刺者', Quill: '羽', Goad: '刺棒', Branch: '枝', Spire: '尖塔', Song: '歌', Call: '呼喚', Cry: '哭號', Spell: '法術', Chant: '吟唱', Weaver: '編織者', Gnarl: '樹瘤', Visage: '臉', Crest: '頂飾', Circlet: '飾環', Veil: '面紗', Hood: '兜帽', Mask: '面具', Brow: '額頭', Casque: '盔', Visor: '面甲', Cowl: '蒙頭斗蓬', Hide: '獸皮', Pelt: '毛皮', Carapace: '甲殼', Coat: '外衣', Wrap: '包裹', Suit: '套裝', Cloak: '斗蓬', Shroud: '壽衣', Jack: '皮甲', Mantle: '披風', Guard: '守衛', Badge: '徽章', Rock: '磐石', Aegis: '庇護', Ward: '保護', Tower: '高塔', Shield: '盾護', Wing: '翼', Mark: '標記', Emblem: '象徵', Hand: '手', Fist: '拳', Claw: '爪', Clutches: '手爪', Grip: '緊握', Grasp: '抓取', Hold: '掌握', Touch: '觸碰', Finger: '手指', Knuckle: '指節', Shank: '脛', Spur: '馬刺', Tread: '踏步', Stalker: '潛行者', Greaves: '脛甲', Blazer: '烈焰', Nails: '釘', Trample: '蹂躪', Brogues: '粗皮鞋', Track: '足跡', Slippers: '便鞋', Clasp: '扣鉤', Buckle: '釦帶', Harness: '挽具', Lock: '鎖', Fringe: '邊飾', Winding: '捲繞', Chain: '鏈條', Strap: '皮帶', Lash: '鞭笞', Cord: '繩索', Knot: '繩結', Circle: '環', Loop: '圈', Eye: '之眼', Turn: '迴旋', Spiral: '螺旋', Coil: '盤繞', Gyre: '旋迴', Band: '箍', Whorl: '螺層', Talisman: '護符', Heart: '心', Noose: '套索', Necklace: '項鍊', Collar: '項圈', Beads: '串珠', Torc: '金絲項圈', Gorget: '頸甲', Scarab: '聖甲蟲', Wood: '木', Brand: '烙印', Bludgeon: '棍棒', Cudgel: '木棒', Loom: '織布機', Harp: '豎琴', Master: '專家', Bar: '鐵棒', Hew: '劈砍', Crook: '鉤', Mar: '損毀', Shell: '甲殼', Stake: '棍子', Picket: '尖木', Pale: '尖樁', Flange: '凸緣' }
 },
 text: {
+// 遊戲 20261209.1～20261210.1：自動換武器、地獄熔爐清除後可再用、骨牆／降低抵抗新說明
+"AUTO SWAP": "自動換武器",
+"Casts set II's lasting skills": "施放武器組 II 的持續型技能",
+"Once doubled, Clean it to go again": "加倍後要先清除才能再用",
+"+#% magic damage. Teeth, Bone Spear and Bone Spirit deal #% more.": "+{0}% 魔法傷害。牙、骨矛和白骨之魂的傷害提高 {1}%。",
+"Lowers every monster's fire, cold, lightning and poison resistance by #%, up to #% (a fifth if immune). Poison spells deal #% more.": "降低所有怪物的火焰、冰寒、閃電和毒素抗性 {0}%，最多 {1}%（免疫的怪物只有五分之一）。毒素法術的傷害提高 {2}%。",
 // 遊戲 20261203.1～20261205.2：聖誕節活動（坎卜斯、被偷的禮物、聖誕樹、冰霜暴躁怪）、地獄熔爐失敗可再試、裝備來源等級、拾取好詞綴珠寶、圍城說明
 "No stun and 25% less damage, but it draws in the monsters around you, farther and longer as it rises.": "不會擊暈，傷害降低 25%，但會把你周圍的怪物吸過來，等級越高吸得越遠、越久。",
 "Monsters near her take #% more damage, marked over their heads": "她附近的怪物受到的傷害增加 {0}%，頭上會有標記",
