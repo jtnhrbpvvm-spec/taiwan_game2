@@ -4,6 +4,11 @@
 //     node tools/check-update.js --all           連以前就沒翻到的也列出來
 //     node tools/check-update.js --asar <路徑>    指定 app.asar（預設：中文化記錄的遊戲資料夾，或 C:\Program Files\D2 Survivors）
 //     node tools/check-update.js --base <版本>    指定比對基準（例如 20261105.3），預設是 tools/cache 裡比目前舊的最新一版
+//     node tools/check-update.js --latest         只問官方更新伺服器最新版號，和 d2_zh.js 的 D2ZH_GAME_BUILD 比（印 UPDATE <版號> 或 NO-UPDATE）
+//     node tools/check-update.js --download       從官方下載最新安裝檔、用 7-Zip 解出 app.asar 再檢查（雲端、沒裝遊戲的電腦用；要有 7z 指令）
+//     node tools/check-update.js --save-baseline  把這一版存成 tools/baseline.json（會上傳 GitHub，雲端沒有 cache 時當比對基準）
+// 2026-12-11 起雲端也能跑：tools/cache 沒有舊版遊戲檔時，改用 tools/baseline.json（字串表的英文句、寫死字串、
+//   電腦版 inject 的 EXPORT_PATTERNS 命中數、書籤依賴的遊戲字樣）。D2ZH_GAME_BUILD 和遊戲版號一致時會自動更新 baseline.json。
 // 2026-11-21 網頁版下架，改讀電腦版：app.asar 裡的 desktop/dist/web 就是遊戲網頁（assets/*.js、changelog.json）。
 //   assets/ko-*.js 是完整的「英文 → 韓文」字串表；技能資料（含 evolution:{passive:）用來比對書籤的進化表（EVO）。
 // 每個版本的遊戲檔存在 tools/cache/assets-<版本>/（git 忽略），下次當比對基準。重跑幾次結果都一樣，不會蓋掉基準。
@@ -18,6 +23,77 @@ const ROOT = path.join(HERE, '..');
 const CACHE = path.join(HERE, 'cache');
 const SHOW_ALL = process.argv.includes('--all');
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
+
+const BASELINE = path.join(HERE, 'baseline.json');
+const UPDATE_URL = 'https://d2survivors.lol/download/';
+const markedBuild = () => (/const D2ZH_GAME_BUILD = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'd2_zh.js'), 'utf8')) || [])[1];
+
+// 官方更新伺服器（electron-updater generic）：latest.yml 的 path 是安裝檔名，檔名裡有遊戲版號
+async function latestInfo() {
+  const res = await fetch(UPDATE_URL + 'latest.yml', { headers: { 'Cache-Control': 'no-cache' } });
+  if (!res.ok) throw new Error(`讀不到 latest.yml（HTTP ${res.status}）`);
+  const yml = await res.text();
+  const file = (/^path:\s*(\S+)/m.exec(yml) || [])[1];
+  const sha512 = (/^sha512:\s*(\S+)/m.exec(yml) || [])[1];
+  const build = file && (/-(\d{8}\.\d+)-/.exec(file) || [])[1];
+  if (!build) throw new Error('latest.yml 的格式看不懂：\n' + yml);
+  return { file, sha512, build };
+}
+
+function find7z() {
+  const { execFileSync } = require('child_process');
+  const list = ['7z', '7za', '7zz', 'C:\\Program Files\\7-Zip\\7z.exe', 'C:\\Program Files (x86)\\7-Zip\\7z.exe'];
+  for (const c of list) { try { execFileSync(c, ['i'], { stdio: 'ignore' }); return c; } catch (_) { /* 下一個 */ } }
+  throw new Error('找不到 7-Zip（Linux 請先安裝 p7zip-full 或 7zip）');
+}
+
+// 下載最新安裝檔（驗 sha512），從 NSIS 安裝檔解出 $PLUGINSDIR/app-64.7z，再解出 resources/app.asar
+async function downloadAsar() {
+  const { execFileSync } = require('child_process');
+  const crypto = require('crypto');
+  const info = await latestInfo();
+  const dir = path.join(CACHE, `download-${info.build}`);
+  const asar = path.join(dir, 'game', 'resources', 'app.asar');
+  if (fs.existsSync(asar)) return asar;
+  fs.mkdirSync(dir, { recursive: true });
+  const exe = path.join(dir, info.file);
+  if (!fs.existsSync(exe)) {
+    console.log(`下載 ${info.file} …`);
+    const res = await fetch(UPDATE_URL + encodeURIComponent(info.file));
+    if (!res.ok) throw new Error(`下載安裝檔失敗（HTTP ${res.status}）`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    const got = crypto.createHash('sha512').update(buf).digest('base64');
+    if (info.sha512 && got !== info.sha512) throw new Error('安裝檔的 sha512 和 latest.yml 不符，可能沒下載完整');
+    fs.writeFileSync(exe, buf);
+  }
+  const z = find7z();
+  execFileSync(z, ['e', exe, '$PLUGINSDIR/app-64.7z', `-o${dir}`, '-y'], { stdio: 'ignore' });
+  execFileSync(z, ['x', path.join(dir, 'app-64.7z'), `-o${path.join(dir, 'game')}`, 'resources/app.asar', '-y'], { stdio: 'ignore' });
+  if (!fs.existsSync(asar)) throw new Error('安裝檔裡找不到 resources/app.asar（打包方式可能改了）');
+  try { fs.unlinkSync(exe); fs.unlinkSync(path.join(dir, 'app-64.7z')); } catch (_) { /* 留著也沒關係 */ }
+  return asar;
+}
+
+// 電腦版 inject 用內容認的遊戲函式（EXPORT_PATTERNS）、存檔上限，以及書籤直接用到的遊戲字樣：記下命中情形，改版時和基準比
+const MARKERS = ['hellforge:{open:', 'All tempers lost', 'The temper failed', 'All tempers doubled', 'forgeTry(', "That's too long to be a save code", 'strModEnhancedDamage', 'evolution:{passive:'];
+function hooksOf(jsFiles) {
+  const src = fs.readFileSync(path.join(ROOT, 'desktop', 'd2zh-inject.cjs'), 'utf8');
+  const s = src.indexOf('const EXPORT_PATTERNS = [');
+  const pats = new Function('return ' + src.slice(s + 'const EXPORT_PATTERNS = '.length, src.indexOf('\n];', s) + 2))();
+  const exportHits = pats.map(() => 0);
+  let saveLimits = 0;
+  const markers = Object.fromEntries(MARKERS.map(m => [m, 0]));
+  for (const t of jsFiles) {
+    if (t.includes('strModEnhancedDamage')) pats.forEach((re, i) => { exportHits[i] += [...t.matchAll(re)].length; });
+    if (t.includes("That's too long to be a save code")) {
+      saveLimits += /(=`D2S`,[\w$]+=\d+,[\w$]+=)(\d+(?:\.\d+)?e\d+)(,[\w$]+=)(\d+(?:\.\d+)?e\d+)(,)/.test(t) ? 1 : 0;
+      saveLimits += /(\.length>)(\d+(?:\.\d+)?e\d+)(\)return\{error:`That's too long to be a save code\.`\})/.test(t) ? 1 : 0;
+    }
+    for (const m of MARKERS) if (t.includes(m)) markers[m]++;
+  }
+  const saveVersion = Math.max(0, ...jsFiles.flatMap(t => [...t.matchAll(/newer version \((\d+) here\)/g)].map(m => +m[1])));
+  return { exportHits, saveLimits, markers, saveVersion };
+}
 
 function findAsar() {
   const given = arg('--asar');
@@ -184,7 +260,13 @@ function checkEvolutions(keepSave, source, allText = keepSave) {
 
 async function main() {
   fs.mkdirSync(CACHE, { recursive: true });
-  const asarPath = findAsar();
+  if (process.argv.includes('--latest')) {
+    const info = await latestInfo(), marked = markedBuild();
+    console.log(`官方最新版：${info.build}；中文化對應：${marked}`);
+    console.log(info.build > marked ? `UPDATE ${info.build}` : 'NO-UPDATE');
+    return;
+  }
+  const asarPath = process.argv.includes('--download') ? await downloadAsar() : findAsar();
   const web = readWeb(asarPath);
   const changelog = JSON.parse(web.get('changelog.json') || '[]');
   const build = changelog[0] && changelog[0].build;
@@ -201,10 +283,17 @@ async function main() {
 
   // 比對基準：指定的版本，或 cache 裡比目前舊的最新一版
   const older = fs.readdirSync(CACHE).map(n => /^assets-(.+)$/.exec(n)?.[1]).filter(b => b && b < build).sort();
-  const baseBuild = arg('--base') || older.pop() || null;
-  const baseDir = baseBuild && path.join(CACHE, `assets-${baseBuild}`);
-  const baseFiles = baseDir && fs.existsSync(baseDir) ? fs.readdirSync(baseDir).map(n => [n, fs.readFileSync(path.join(baseDir, n), 'utf8')]) : null;
-  console.log(baseFiles ? `比對基準：${baseBuild}` : '比對基準：沒有（第一次檢查，只列出全部沒翻到的）');
+  const baseBuild0 = arg('--base') || older.pop() || null;
+  const baseDir = baseBuild0 && path.join(CACHE, `assets-${baseBuild0}`);
+  let baseFiles = baseDir && fs.existsSync(baseDir) ? fs.readdirSync(baseDir).map(n => [n, fs.readFileSync(path.join(baseDir, n), 'utf8')]) : null;
+  // cache 沒有舊版遊戲檔（雲端、別台電腦）：用 GitHub 上的 tools/baseline.json
+  let baseline = null;
+  try { baseline = JSON.parse(fs.readFileSync(BASELINE, 'utf8')); } catch (_) { /* 沒有 */ }
+  let baseBuild = baseBuild0;
+  if (!baseFiles && baseline && baseline.build < build && (!arg('--base') || arg('--base') === baseline.build)) baseBuild = baseline.build;
+  else if (!baseFiles) baseline = null, baseBuild = null;
+  else baseline = null;
+  console.log(baseFiles ? `比對基準：${baseBuild}` : baseline ? `比對基準：${baseBuild}（tools/baseline.json）` : '比對基準：沒有（第一次檢查，只列出全部沒翻到的）');
 
   const { translate, source } = loadTranslator();
 
@@ -233,7 +322,7 @@ async function main() {
   if (!koPath) throw new Error('找不到 ko-*.js（遊戲載入字串表的方式可能改了）');
   const ko = parseKo(web.get(koPath));
   const baseKoText = baseFiles && (baseFiles.find(([n]) => /^ko-/.test(n)) || [])[1];
-  const prev = baseKoText ? parseKo(baseKoText) : null;
+  const prev = baseKoText ? parseKo(baseKoText) : baseline ? Object.fromEntries(baseline.koKeys.map(k => [k, 1])) : null;
   const skip = new Set(changelog.flatMap(b => b.lines.map(l => l.text)));
   const rows = [];
   for (const [en, kr] of Object.entries(ko)) {
@@ -260,10 +349,10 @@ async function main() {
   }
 
   // 寫死在程式裡的新句子（不在 ko 表）
-  if (baseFiles) {
-    const jsNow = [...web].filter(([p]) => /^assets\/[^/]+\.js$/.test(p) && !/\/(ko|zh)-/.test(p)).map(([, t]) => t);
-    const jsOld = baseFiles.filter(([n]) => n.endsWith('.js') && !/^(ko|zh)-/.test(n)).map(([, t]) => t);
-    const old = literals(jsOld);
+  const jsNow = [...web].filter(([p]) => /^assets\/[^/]+\.js$/.test(p) && !/\/(ko|zh)-/.test(p)).map(([, t]) => t);
+  const jsOld = baseFiles && baseFiles.filter(([n]) => n.endsWith('.js') && !/^(ko|zh)-/.test(n)).map(([, t]) => t);
+  if (baseFiles || baseline) {
+    const old = baseFiles ? literals(jsOld) : new Set(baseline.literals);
     // 含漢字的是遊戲簡中模式才顯示的句子（網頁版下載說明等），書籤固定英文底，不用翻
     const lit = [...literals(jsNow)].filter(s => !old.has(s) && !/[一-鿿]/.test(s) && !skip.has(s) && !(s in ko) && !(s.replace(/\$\{\}/g, '*') in ko) && !(s.replace(/\$\{\}/g, '#') in ko));
     console.log(`\n== 程式裡寫死的新句子（不在字串表）：${lit.length} 句 ==`);
@@ -278,6 +367,25 @@ async function main() {
     if (!evo.missing.length && !evo.extra.length) console.log('  書籤的 EVO 表和遊戲一致');
     for (const r of evo.missing) console.log(`  遊戲有、書籤沒有：${r}`);
     for (const r of evo.extra) console.log(`  書籤有、遊戲沒有：${r}`);
+  }
+
+  // 電腦版 inject 和書籤依賴的遊戲程式：和基準比，數字變了就要到程式裡查
+  const hooks = hooksOf(jsNow);
+  const oldHooks = baseFiles ? hooksOf(jsOld) : baseline && baseline.hooks;
+  console.log('\n== 工具依賴的遊戲程式（變了要查 desktop/d2zh-inject.cjs、d2_zh.js 對應的地方）==');
+  console.log(`  EXPORT_PATTERNS 命中：${hooks.exportHits.join(' ')}${oldHooks ? `（基準 ${oldHooks.exportHits.join(' ')}）` : ''}`);
+  console.log(`  存檔上限樣式：${hooks.saveLimits}/2${oldHooks ? `（基準 ${oldHooks.saveLimits}/2）` : ''}；存檔版本：${hooks.saveVersion}${oldHooks ? `（基準 ${oldHooks.saveVersion}）` : ''}`);
+  const changedMarks = MARKERS.filter(m => !oldHooks || (hooks.markers[m] > 0) !== (oldHooks.markers[m] > 0));
+  for (const m of MARKERS) console.log(`  ${hooks.markers[m] ? '有' : '沒有'}｜${m}${oldHooks && changedMarks.includes(m) ? `（基準：${oldHooks.markers[m] ? '有' : '沒有'}）⚠` : ''}`);
+  const hookChanged = !!oldHooks && (hooks.exportHits.join() !== oldHooks.exportHits.join() || hooks.saveLimits !== oldHooks.saveLimits || hooks.saveVersion !== oldHooks.saveVersion || changedMarks.length > 0);
+  console.log(oldHooks ? (hookChanged ? '  ⚠ 和基準不同：遊戲程式結構可能改了，要到電腦版實測' : '  和基準相同') : '  （沒有基準可比）');
+
+  // 中文化已跟上這一版（D2ZH_GAME_BUILD 一致）或指定 --save-baseline：把這一版存成 baseline.json，給下一次（含雲端）當基準
+  if (process.argv.includes('--save-baseline') || markedBuild() === build) {
+    const data = { build, koKeys: Object.keys(ko), literals: [...literals(jsNow)].sort(), hooks };
+    const text = JSON.stringify(data, null, 0).replace(/^\{/, '{\n').replace(/,"(koKeys|literals|hooks)":/g, ',\n"$1":');
+    const old = fs.existsSync(BASELINE) ? fs.readFileSync(BASELINE, 'utf8') : '';
+    if (old !== text) { fs.writeFileSync(BASELINE, text); console.log(`\n已更新 tools/baseline.json（基準 ${build}）`); }
   }
 
   const report = path.join(CACHE, `report-${build}.json`);

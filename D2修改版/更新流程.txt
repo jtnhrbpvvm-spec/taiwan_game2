@@ -1,0 +1,59 @@
+# D2 Survivors 中文化：遊戲改版更新流程
+
+給每天自動檢查更新的 Claude（雲端）和在使用者電腦上的 Claude（本機）看的。回報一律用繁體中文。
+
+只改 `D2修改版/` 資料夾。`d2/` 是舊網址的轉接檔和跳轉頁，不要動。
+
+## 會用到的檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `D2修改版/d2_zh.js` | 書籤主程式。翻譯、版本號、更新說明都在這裡，每次改版都要改 |
+| `D2修改版/tools/check-update.js` | 檢查工具：查官方最新版、下載遊戲、列出還沒翻的句子、檢查工具依賴的遊戲程式 |
+| `D2修改版/tools/baseline.json` | 上一次跟上的遊戲版本的比對基準（英文句、寫死字串、程式樣式），工具會自動更新 |
+| `D2修改版/desktop/d2zh-inject.cjs` | 電腦版注入程式。只有遊戲程式結構變了才要改 |
+
+`d2_zh.js` 裡要改的位置：
+
+- `const D2ZH_GAME_BUILD = '…'`（第 13 行附近）：中文化對應的遊戲版號
+- `const D2ZH_VERSION = 'V…'`（第 71 行附近）：中文化版本，每次 +1
+- `const D2ZH_CHANGELOG = {`：遊戲更新紀錄的整句翻譯，新版加在最前面，前面加 `// 版號` 註解
+- `text: {`（在 `D2ZH_FIX` 裡）：介面句子翻譯，加在最前面。`#` 代表數字，譯文用 `{0}`、`{1}`
+- `const D2ZH_NEWS = [`：中文化更新說明，新版加在最前面。修改類功能只寫「功能優化」
+
+## 雲端（每天執行）
+
+需要：Node.js 18 以上、7-Zip（`7z` 指令，Linux 裝 `p7zip-full`）、能連 `d2survivors.lol` 和 GitHub。
+
+1. 在 `D2修改版` 資料夾執行 `node tools/check-update.js --latest`。
+   - 印出 `NO-UPDATE`：回報「沒有更新」後結束。
+   - 印出 `UPDATE 版號`：繼續。
+2. 從 `main` 開新分支 `d2-update-<版號>`（不要直接改 `main`，玩家會從 `main` 拿到新版）。
+3. 執行 `node tools/check-update.js --download > report.txt`（會下載約 140MB 的安裝檔），讀 `report.txt`。
+4. 補翻譯：
+   - 「更新紀錄」標「缺」的行 → 加到 `D2ZH_CHANGELOG` 最前面
+   - 「還沒翻到」的句子 → 加到 `D2ZH_FIX` 的 `text: {` 最前面
+   - 「新增句子目前的翻譯」不通順的也要改
+   - 「程式裡寫死的新句子」只翻畫面上會出現的，程式碼片段和除錯訊息不用翻
+   - 用語沿用 `d2_zh.js` 既有的譯名（先搜尋同一個英文詞怎麼翻），報告裡的「簡中參考」只是參考，名稱要換成書籤用語
+5. 再跑一次 `node tools/check-update.js --download > report2.txt`（已下載過不會重抓），確認缺譯文和還沒翻到都是 0。
+6. `D2ZH_GAME_BUILD` 改成新版號、`D2ZH_VERSION` +1、`D2ZH_NEWS` 最前面加一筆。
+7. 再跑一次檢查工具，它會自動更新 `tools/baseline.json`；把 `d2_zh.js` 和 `tools/baseline.json` 提交、推送到這個分支。
+8. 回報（繁體中文）：
+   - 遊戲更新了什麼（用一般玩家看得懂的話）
+   - 補了幾行更新紀錄、幾句介面翻譯
+   - 報告「工具依賴的遊戲程式」那段：EXPORT_PATTERNS 命中數、存檔上限、存檔版本、字樣有沒有變（有 ⚠ 要特別說）
+   - 分支名稱，並提醒：**還沒在電腦版實測，不要合併到 main**
+
+雲端做不到的：電腦版實測（要 Windows 開遊戲）、簡中參考譯文（只有 Windows 有）、比對新舊遊戲程式差異（需要上一版完整遊戲檔，只有本機的 `tools/cache` 有）。
+
+## 本機（使用者電腦，收到雲端通知後）
+
+1. 把雲端的分支抓下來看改動。
+2. 在 `D2修改版` 跑 `node tools/check-update.js`（本機有 `tools/cache` 的上一版遊戲檔，可以比對程式差異）。
+3. 依記憶 `d2-two-versions.md`、`d2-check-item-creator-each-update.md` 的做法到電腦版測試副本實測：
+   - 主選單、更新說明的翻譯
+   - 裝備創造：全部分類載入、獨特／套裝／符文之語都能建立、打造能力都產得出來
+   - 遊戲改到鐵砧、熔爐、存檔時，實測鐵砧必定成功開與關
+   - 遊戲程式結構變了（報告有 ⚠）要修 `desktop/d2zh-inject.cjs` 或 `d2_zh.js`
+4. 測完合併到 `main`，由使用者用 GitHub Desktop 推送。不重包 zip。
