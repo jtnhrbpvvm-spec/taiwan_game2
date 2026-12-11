@@ -1,0 +1,11 @@
+# 大型安裝檔改放 GitHub Releases 的 downloads，不要再放進倉庫（網站太大會發布逾時）
+# https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/tag/downloads
+# 用 gh release upload downloads <檔案> 上傳，或在 Releases 網頁把檔案拖進去
+desktop_pet/*.exe
+desktop_pet/*.blockmap
+黑暗大陸桌寵/*.exe
+黑暗大陸桌寵/*.blockmap
+龍族/*.exe
+龍族/*.blockmap
+龍族桌面版/安裝包/*.zip
+RO倖存者/offline/*.msix
