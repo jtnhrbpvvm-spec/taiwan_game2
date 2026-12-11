@@ -28,7 +28,8 @@
 
   // ---------- 資料 ----------
   async function getJSON(direct, local) {
-    const tries = mode === "local" ? [["local", local], ["direct", direct]] : [["direct", direct], ["local", local]];
+    // 證交所網站不允許其他網站直接讀取，所以先問本機小程式；直連留著當備用
+    const tries = mode === "direct" ? [["direct", direct], ["local", local]] : [["local", local], ["direct", direct]];
     let lastErr;
     for (const [m, url] of tries) {
       try {
@@ -67,6 +68,7 @@
     return String(s || "").toUpperCase().split(/[\s,，、;；]+/).filter(c => /^[0-9A-Z]{4,6}$/.test(c));
   }
   async function loadAll() {
+    if (window.KANPAN_DEMO) return demoData();
     const codes = parseCodes(cfg.codes);
     let idx = null, list = [];
     if (codes.length) {
@@ -86,6 +88,18 @@
     return { idx, list };
   }
 
+  // 試用頁加 ?demo=1 時用的示範資料（不是真實報價）
+  function demoData() {
+    const base = [["2330","台積電",2010,2110],["2317","鴻海",232,240],["0050","元大台灣50",86.15,91.1],["2454","聯發科",1450,1490],
+      ["2303","聯電",83.4,88.1],["2891","中信金",57,60.3],["00878","國泰永續高股息",27.5,28.45],["2409","友達",22.65,24.05],
+      ["3481","群創",30.95,33.75],["1802","台玻",59.9,64.6]];
+    const list = base.map(([code, name, last, prev]) => {
+      const l = +(last * (1 + (Math.random() - 0.5) * 0.004)).toFixed(2);
+      return { code, name, last: l, chg: l - prev, pct: (l - prev) / prev * 100 };
+    });
+    return { idx: { last: 36814.39, chg: -2065.73 }, list, demo: true };
+  }
+
   // ---------- 畫面 ----------
   const host = document.createElement("div");
   host.id = ID;
@@ -101,7 +115,10 @@
       border-right: 1px solid #333; min-width: 150px; }
     .left .t { font-size: 12px; color: #8b98a5; }
     .left .v { font-size: 16px; font-weight: bold; font-variant-numeric: tabular-nums; }
-    .rows { flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column; }
+    .rows { flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .msgbox { position: absolute; inset: 0; display: none; align-items: center; padding: 0 14px; background: rgba(12,16,22,.98);
+      color: #f5a524; font-size: 13px; line-height: 1.45; }
+    .msgbox.show { display: flex; }
     .row { overflow: hidden; white-space: nowrap; height: 26px; display: flex; align-items: center; }
     .row + .row { border-top: 1px solid #222; }
     .track { display: inline-flex; animation: scroll linear infinite; will-change: transform; }
@@ -130,7 +147,7 @@
   </style>
   <div class="bar">
     <div class="left"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span></div>
-    <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div></div>
+    <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div><div class="msgbox"></div></div>
     <div class="btns">
       <button class="b-pause" title="暫停／繼續輪播">⏸</button>
       <button class="b-pos" title="移到畫面上方／下方">⇅</button>
@@ -203,16 +220,18 @@
     $(".src").textContent = text;
   }
   function showMsg(text) {
-    tracks[0].innerHTML = `<span class="msg">${esc(text)}</span>`;
-    tracks[1].innerHTML = "";
-    tracks.forEach(t => (t.style.animation = "none"));
+    const m = $(".msgbox");
+    m.textContent = text;
+    m.classList.add("show");
+    tracks.forEach(t => { t.innerHTML = ""; t.style.animation = "none"; });
     listKey = "";
   }
 
   async function refresh() {
     try {
-      const { idx, list } = await loadAll();
+      const { idx, list, demo } = await loadAll();
       if (!listKey) tracks.forEach(t => (t.style.animation = ""));
+      $(".msgbox").classList.remove("show");
       items = list;
       if (!items.length) showMsg("目前沒有可顯示的股票，請按 ⚙ 檢查代號。");
       else render();
@@ -222,11 +241,11 @@
         v.textContent = `加權 ${fmt(idx.last, 2)} ${arrow(idx.chg)}${fmt(Math.abs(idx.chg), 2)}`;
       }
       const t = new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
-      setStatus(true, `${parseCodes(cfg.codes).length ? "自選股" : "成交量前10"}・${t}`);
+      setStatus(true, demo ? "示範資料（非真實報價）" : `${parseCodes(cfg.codes).length ? "自選股" : "成交量前10"}・${t}`);
     } catch (e) {
       setStatus(false, "抓不到報價");
       if (!items.length) {
-        showMsg("抓不到報價。請先在電腦上點兩下「看盤」資料夾裡的 start.bat，讓小程式開著再試；如果瀏覽器問要不要允許連到這台裝置上的服務，請按允許。有些網站（例如 GitHub）會擋書籤連線，換一個網站試試。");
+        showMsg("抓不到報價：請先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。Chrome 問是否允許存取這部裝置上的服務時請按「允許」。少數網站（例如 GitHub）會擋書籤，換個網站試試。");
       }
     }
   }

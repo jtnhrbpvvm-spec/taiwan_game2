@@ -12,7 +12,9 @@
 <p>這一頁打開就會直接顯示書籤工具，畫面下方會出現兩排輪播的股票。</p>
 <p>如果下方顯示「抓不到報價」，請先在電腦上點兩下「看盤」資料夾裡的 <b>start.bat</b>，保持黑色視窗開著，再重新整理這一頁。</p>
 <p><a href="安裝書籤.html">← 回到安裝說明</a></p>
+<p style="color:#888;font-size:13px">只想看樣子：在網址後面加上 <code>?demo=1</code> 會用示範資料顯示（不是真實報價）。</p>
 </main>
+<script>if (/[?&]demo=1/.test(location.search)) window.KANPAN_DEMO = true;</script>
 <script type="module" src="kanpan.js"></script>
 </body>
 </html>
