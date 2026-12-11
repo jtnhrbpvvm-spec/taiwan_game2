@@ -8,6 +8,7 @@
   if (old) { old.__kanpanStop && old.__kanpanStop(); old.remove(); return; }
 
   const LOCAL = "http://localhost:8787";
+  const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const LS = {
     get(k, d) { try { const v = localStorage.getItem("kanpan." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("kanpan." + k, JSON.stringify(v)); } catch (e) {} },
@@ -116,9 +117,22 @@
     .left .t { font-size: 12px; color: #8b98a5; }
     .left .v { font-size: 16px; font-weight: bold; font-variant-numeric: tabular-nums; }
     .rows { flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column; position: relative; }
-    .msgbox { position: absolute; inset: 0; display: none; align-items: center; padding: 0 14px; background: rgba(12,16,22,.98);
-      color: #f5a524; font-size: 13px; line-height: 1.45; }
+    .wrap { display: flex; flex-direction: column; }
+    .wrap.bottom { flex-direction: column-reverse; }
+    .msgbox { pointer-events: auto; display: none; align-items: flex-start; gap: 8px; padding: 8px 12px; background: rgba(24,32,41,.98);
+      color: #f5a524; font: 14px/1.55 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+      border-top: 1px solid #3a4654; border-bottom: 1px solid #3a4654; white-space: normal; word-break: break-word; }
     .msgbox.show { display: flex; }
+    .msgbox .mt { flex: 1 1 auto; }
+    .msgbox .mx { flex: 0 0 auto; color: #8b98a5; font-size: 13px; padding: 2px 8px; border: 1px solid #3a4654; }
+    @media (max-width: 640px) {
+      .left { min-width: 0; padding: 4px 8px; }
+      .left .t { font-size: 11px; } .left .v { font-size: 14px; }
+      .bar { font-size: 14px; }
+      .btns { padding: 0 2px; gap: 0; }
+      button { padding: 3px 4px; font-size: 14px; }
+      .panel { left: 8px; right: 8px; width: auto; }
+    }
     .row { overflow: hidden; white-space: nowrap; height: 26px; display: flex; align-items: center; }
     .row + .row { border-top: 1px solid #222; }
     .track { display: inline-flex; animation: scroll linear infinite; will-change: transform; }
@@ -145,15 +159,18 @@
     .panel .act button.pri { background: #c7a45f; color: #111; }
     .hint { font-size: 12px; color: #8b98a5; }
   </style>
+  <div class="wrap">
+  <div class="msgbox"><span class="mt"></span><button class="mx" title="收起訊息">收起</button></div>
   <div class="bar">
     <div class="left"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span></div>
-    <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div><div class="msgbox"></div></div>
+    <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div></div>
     <div class="btns">
       <button class="b-pause" title="暫停／繼續輪播">⏸</button>
       <button class="b-pos" title="移到畫面上方／下方">⇅</button>
       <button class="b-set" title="設定">⚙</button>
       <button class="b-close" title="關閉（再點一次書籤也會關閉）">✕</button>
     </div>
+  </div>
   </div>
   <div class="panel">
     <b>看盤設定</b>
@@ -172,6 +189,7 @@
   function place() {
     host.style.top = cfg.pos === "top" ? "0" : "";
     host.style.bottom = cfg.pos === "bottom" ? "0" : "";
+    $(".wrap").classList.toggle("bottom", cfg.pos === "bottom");
     const p = $(".panel");
     p.style.top = cfg.pos === "top" ? "62px" : "";
     p.style.bottom = cfg.pos === "bottom" ? "62px" : "";
@@ -221,7 +239,7 @@
   }
   function showMsg(text) {
     const m = $(".msgbox");
-    m.textContent = text;
+    $(".mt").textContent = text;
     m.classList.add("show");
     tracks.forEach(t => { t.innerHTML = ""; t.style.animation = "none"; });
     listKey = "";
@@ -245,13 +263,16 @@
     } catch (e) {
       setStatus(false, "抓不到報價");
       if (!items.length) {
-        showMsg("抓不到報價：請先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。Chrome 問是否允許存取這部裝置上的服務時請按「允許」。少數網站（例如 GitHub）會擋書籤，換個網站試試。");
+        showMsg(MOBILE
+          ? "抓不到報價：手機上沒有電腦的 start.bat 小程式可以轉接，證交所又不讓別的網站直接讀報價，所以手機目前還抓不到。電腦上可以正常使用。"
+          : "抓不到報價：請先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。Chrome 問是否允許存取這部裝置上的服務時請按「允許」。少數網站（例如 GitHub）會擋書籤，換個網站試試。");
       }
     }
   }
   function schedule() { clearInterval(timer); timer = setInterval(refresh, Math.max(5, +cfg.sec) * 1000); }
 
   // ---------- 按鈕 ----------
+  $(".mx").onclick = () => $(".msgbox").classList.remove("show");
   $(".b-close").onclick = () => { stop(); host.remove(); };
   $(".b-pause").onclick = () => { const b = $(".bar").classList.toggle("paused"); $(".b-pause").textContent = b ? "▶" : "⏸"; };
   $(".b-pos").onclick = () => { cfg.pos = cfg.pos === "top" ? "bottom" : "top"; LS.set("pos", cfg.pos); place(); };
