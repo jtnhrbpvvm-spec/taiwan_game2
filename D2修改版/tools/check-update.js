@@ -75,7 +75,7 @@ async function downloadAsar() {
 }
 
 // 電腦版 inject 用內容認的遊戲函式（EXPORT_PATTERNS）、存檔上限，以及書籤直接用到的遊戲字樣：記下命中情形，改版時和基準比
-const MARKERS = ['hellforge:{open:', 'All tempers lost', 'The temper failed', 'All tempers doubled', 'forgeTry(', "That's too long to be a save code", 'strModEnhancedDamage', 'evolution:{passive:'];
+const MARKERS = ['hellforge:{open:', 'hellforge:(()=>', 'All tempers lost', 'The temper failed', 'All tempers doubled', 'forgeTry(', "That's too long to be a save code", 'strModEnhancedDamage', 'evolution:{passive:'];
 function hooksOf(jsFiles) {
   const src = fs.readFileSync(path.join(ROOT, 'desktop', 'd2zh-inject.cjs'), 'utf8');
   const s = src.indexOf('const EXPORT_PATTERNS = [');

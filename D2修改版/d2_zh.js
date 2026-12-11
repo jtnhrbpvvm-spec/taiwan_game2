@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261210.1';
+const D2ZH_GAME_BUILD = '20261211.1';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V79';
+const D2ZH_VERSION = 'V80';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,28 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261211.1
+"Spells cast many times a second, such as Static Field from an item's line, no longer wash the screen white in a big fight": "每秒施放很多次的法術（例如物品能力給的靜態立場）在大混戰時不會再讓整個畫面泛白",
+"Cloak of Shadows' Shroud now darkens the ground about your hero instead of smearing it with bright squares": "魔影斗篷的黑幕現在會讓英雄周圍的地面變暗，不會再出現一塊塊亮色方格",
+"Glacial Spike bursts in ice where it hits, instead of showing a pale blue disc": "冰尖柱命中處會爆出冰晶，不再只顯示一個淡藍色圓盤",
+"The character screen's Offense page no longer runs past its box with many stats, and goes on over a second page instead": "角色畫面的攻擊頁數值很多時不會再超出框外，改成接到第二頁顯示",
+"In a Terror run, the Amazon's Dodge, Avoid and Evade now show the 82.5% and 87.5% they reach there, not 65% and 75%": "恐懼層裡，亞馬遜的閃避、躲避和迴避現在會顯示實際可達的 82.5% 和 87.5%，不再顯示 65% 和 75%",
+"Your collection now counts an ethereal runeword as better than a plain one with the same stats, and swaps it in": "收藏現在會把無形的符文之語算得比同數值的一般版本更好，並換成無形的那件",
+"The Hellforge's hover says it doubles each line's tempers, not the stat, and shows how each tempered line would read once doubled": "地獄熔爐的提示會說明它加倍的是每一行的淬鍊次數而不是數值，並列出每條淬鍊過的能力加倍後的樣子",
+"The damage meter names each golem by its own kind, so a Fire Golem's damage no longer reads as Clay Golem": "傷害統計會照石魔的種類顯示名稱，火焰石魔的傷害不會再寫成黏土石魔",
+"The \"+gold\" over the inventory's gold box no longer plays again and again over itself when you open the stash or talk to someone": "打開儲物箱或和 NPC 對話時，物品欄金幣欄上方的「+金幣」不會再重複疊著播放",
+"Choosing an online name now says which rule a refused name breaks, its length or a digit or space in it, where every refusal read the same": "設定線上名字時，被拒絕的名字現在會說明違反哪一條規則（長度，或含有數字或空格），以前每次拒絕的訊息都一樣",
+"With a controller, an item put down in the inventory or the stash lands on the cell you aimed at, no longer one cell off": "用手把在物品欄或儲物箱放下物品時，會放在你瞄準的那一格，不會再偏一格",
+"Idle summons now spread out and stand still around your hero, instead of crowding in and walking in place when there are many": "閒置的召喚物現在會散開、站在英雄周圍不動，數量多時不會再擠成一團原地踏步",
+"Ethereal items you sold are drawn see-through in a vendor's Buy Back, as everywhere else": "賣掉的無形物品在商人的回購頁面也會顯示成半透明，和其他地方一樣",
+"In online runs, summons raised by another class's skill on your gear no longer turn invisible once that gear comes off": "線上遊戲中，用裝備上其他職業技能召喚出來的召喚物，在卸下那件裝備後不會再變成隱形",
+"With a controller, the right trigger opens and closes the Charms window on the character screen": "用手把時，在角色畫面按右扳機可以開關護符視窗",
+"A gem shrine touched after The Smith falls in Tools of the Trade no longer drops a jewel you can't pick up": "工欲善其事中，鐵匠倒下後才碰的寶石神殿不會再掉出撿不起來的珠寶",
+"Switching windows no longer pauses the desktop app's run, or leaves it frozen, after the app was minimized in full screen": "電腦版在全螢幕下縮小後，切換視窗不會再讓遊戲暫停或畫面卡住",
+"Tools of the Trade's pick now works with a controller, whose stick moves between the cards and whose buttons pick, reroll and raise": "工欲善其事的選擇畫面現在可以用手把操作：搖桿在卡片間移動，按鍵可以選擇、重抽和提升",
+"In Tools of the Trade the crafted item's box no longer covers the damage per second list at the top right": "工欲善其事中，打造物品的說明框不會再蓋住右上角的每秒傷害列表",
+"A skill of your class from an item's \"+N\" line now lights up in the skill tree in the camp too, not only during a run": "物品「+N」給的本職業技能現在在營地的技能樹裡也會亮起，不再只有在局內才會",
+"An honest online win is no longer refused when your hero's stat points were placed in the camp right after it": "線上正當通關後立刻在營地分配屬性點數，紀錄不會再被拒收",
 // 20261210.1
 "AUTO SWAP waits at least a second after swapping back before it swaps again, so it no longer flickers between sets": "自動換武器切回後至少等一秒才會再切換，不會再在兩組武器之間來回閃爍",
 "A skill of your class from an item's \"+N\" line now counts as learned, so its modifier works and Static Field skips the 5 s wait": "物品「+N」給的本職業技能現在算是已學會，所以它的技能改造會生效，靜態立場也不用再等 5 秒",
@@ -3091,7 +3113,8 @@ runewordStats: find((s, f) => f.length === 4 && /\.runewords\?\.\[/.test(s) && /
 size: find(s => /\.size\?\?\[1,1\]/.test(s)),
 baseInfo: find(s => /itype:\w+\.itype/.test(s) && s.includes('bothHands')),
 isType: find((s, f) => f.length === 2 && s.includes('.equiv')),
-anvilLines: find(s => s.includes('hellforge:{open:')),   // 鐵砧畫面的行列表（裝備修改的指定強化用，找不到不影響裝備創造）
+// 20261211.1 起 hellforge 改成 (()=>{…})() 的寫法，新舊兩種都認
+anvilLines: find(s => s.includes('hellforge:{open:') || (s.includes('hellforge:(()=>') && s.includes('temper:{open:'))),   // 鐵砧畫面的行列表（裝備修改的指定強化用，找不到不影響裝備創造）
 makers: fns.filter(([f, s]) => f.length === 3 && /\.roll=\[\d,/.test(s)).map(([f]) => f),   // 20261103 起 roll 版本從 1 變 2
 cats: exportsAll.find(v => Array.isArray(v) && v[0] && Array.isArray(v[0].uniques) && v[0].label),
 make: {},
@@ -3951,6 +3974,9 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V80', date: '2026-12-11', game: '遊戲 20261211.1', items: [
+'翻譯遊戲 20261211.1 新增的文字：線上名字被拒的原因、地獄熔爐的加倍說明，以及這次的更新紀錄',
+'功能優化'] },
 { ver: 'V79', date: '2026-12-10', game: '遊戲 20261210.1', items: [
 '翻譯遊戲 20261209.1～20261210.1 新增的文字：自動換武器、地獄熔爐清除後可再用、死靈法師骨牆與降低抵抗的新說明，以及這次的更新紀錄'] },
 { ver: 'V78', date: '2026-12-09', game: '遊戲 20261207.1', items: [
@@ -4603,6 +4629,11 @@ prefix: { Beast: '野獸', Eagle: '老鷹', Raven: '渡鴉', Viper: '蝮蛇', Gh
 suffix: { Bite: '咬', Scratch: '抓', Scalpel: '小刀', Fang: '尖牙', Gutter: '血槽', Thirst: '渴望', Razor: '剃刀', Scythe: '鐮刀', Edge: '刃', Saw: '鋸', Splitter: '劈裂者', Cleaver: '切肉刀', Sever: '斷裂者', Sunder: '撕碎者', Rend: '撕裂', Mangler: '亂砍者', Slayer: '屠殺者', Reaver: '強奪者', Spawn: '子嗣', Gnash: '咬牙', Star: '星', Blow: '重擊', Smasher: '擊碎者', Bane: '剋星', Crusher: '壓碎者', Breaker: '破壞者', Grinder: '研磨者', Crack: '破裂', Mallet: '木槌', Knell: '喪鐘', Lance: '長槍', Spike: '釘', Impaler: '刺穿者', Skewer: '串列者', Prod: '戳刺', Scourge: '鞭', Wand: '魔杖', Wrack: '摧殘', Barb: '倒鉤', Needle: '針', Dart: '鏢', Bolt: '箭矢', Quarrel: '弩箭', Fletch: '箭雨', Flight: '翔', Nock: '箭尾', Horn: '角', Stinger: '有刺者', Quill: '羽', Goad: '刺棒', Branch: '枝', Spire: '尖塔', Song: '歌', Call: '呼喚', Cry: '哭號', Spell: '法術', Chant: '吟唱', Weaver: '編織者', Gnarl: '樹瘤', Visage: '臉', Crest: '頂飾', Circlet: '飾環', Veil: '面紗', Hood: '兜帽', Mask: '面具', Brow: '額頭', Casque: '盔', Visor: '面甲', Cowl: '蒙頭斗蓬', Hide: '獸皮', Pelt: '毛皮', Carapace: '甲殼', Coat: '外衣', Wrap: '包裹', Suit: '套裝', Cloak: '斗蓬', Shroud: '壽衣', Jack: '皮甲', Mantle: '披風', Guard: '守衛', Badge: '徽章', Rock: '磐石', Aegis: '庇護', Ward: '保護', Tower: '高塔', Shield: '盾護', Wing: '翼', Mark: '標記', Emblem: '象徵', Hand: '手', Fist: '拳', Claw: '爪', Clutches: '手爪', Grip: '緊握', Grasp: '抓取', Hold: '掌握', Touch: '觸碰', Finger: '手指', Knuckle: '指節', Shank: '脛', Spur: '馬刺', Tread: '踏步', Stalker: '潛行者', Greaves: '脛甲', Blazer: '烈焰', Nails: '釘', Trample: '蹂躪', Brogues: '粗皮鞋', Track: '足跡', Slippers: '便鞋', Clasp: '扣鉤', Buckle: '釦帶', Harness: '挽具', Lock: '鎖', Fringe: '邊飾', Winding: '捲繞', Chain: '鏈條', Strap: '皮帶', Lash: '鞭笞', Cord: '繩索', Knot: '繩結', Circle: '環', Loop: '圈', Eye: '之眼', Turn: '迴旋', Spiral: '螺旋', Coil: '盤繞', Gyre: '旋迴', Band: '箍', Whorl: '螺層', Talisman: '護符', Heart: '心', Noose: '套索', Necklace: '項鍊', Collar: '項圈', Beads: '串珠', Torc: '金絲項圈', Gorget: '頸甲', Scarab: '聖甲蟲', Wood: '木', Brand: '烙印', Bludgeon: '棍棒', Cudgel: '木棒', Loom: '織布機', Harp: '豎琴', Master: '專家', Bar: '鐵棒', Hew: '劈砍', Crook: '鉤', Mar: '損毀', Shell: '甲殼', Stake: '棍子', Picket: '尖木', Pale: '尖樁', Flange: '凸緣' }
 },
 text: {
+// 遊戲 20261211.1：線上名字被拒的原因、地獄熔爐加倍說明
+"That name can't be used: it's 2 to 15 letters.": "這個名字不能使用：要 2 到 15 個字母。",
+"That name can't be used: letters only, with one - or _ inside at most.": "這個名字不能使用：只能用字母，中間最多只能有一個 - 或 _。",
+"#%: double every temper, not the stat": "{0}%：所有淬鍊次數加倍（不是數值加倍）",
+"Doubled, it would read:": "加倍後會變成：",
 // 遊戲 20261209.1～20261210.1：自動換武器、地獄熔爐清除後可再用、骨牆／降低抵抗新說明
 "AUTO SWAP": "自動換武器",
 "Casts set II's lasting skills": "施放武器組 II 的持續型技能",
