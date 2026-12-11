@@ -95,6 +95,13 @@
             <button class="act danger" data-action="stop">結束桌寵</button>
           </div>
         </div>
+        <!-- 遊戲視窗大小。舊版 App 不認得這個設定，那時候這張卡片不顯示 -->
+        <div class="card" id="game-window" hidden>
+          <h2>遊戲視窗</h2>
+          <div class="row"><span>大小 <b id="game-size-value"></b><small>100% 是蓋滿螢幕；調小後拖上方的標題列可以搬位置</small><input id="game-size" type="range" min="40" max="100" step="5" /></span></div>
+          <label class="row"><span>等比例縮放<small>整個遊戲畫面跟著縮小，看得到全部</small></span><input type="radio" name="gameMode" value="scale" /></label>
+          <label class="row"><span>只縮小畫面<small>遊戲裡的東西維持原本大小，只看得到一部分；按住畫面不放（震一下）再拖，可以移動看得到的範圍</small></span><input type="radio" name="gameMode" value="pan" /></label>
+        </div>
         <div class="card">
           <h2>桌寵</h2>
           <label class="row"><span>顯示桌寵<small>關掉只是把桌寵藏起來，遊戲照常掛機</small></span><input type="checkbox" data-key="showPet" /></label>
@@ -231,6 +238,12 @@
         $("normal-show").hidden = !("normalExp" in settings);
         $("size").value = settings.sizePercent;
         $("size-value").textContent = settings.sizePercent + "%";
+        $("game-window").hidden = !("gameSize" in settings);
+        if ("gameSize" in settings) {
+          $("game-size").value = settings.gameSize;
+          $("game-size-value").textContent = settings.gameSize + "%";
+          for (const r of document.querySelectorAll('input[name="gameMode"]')) r.checked = r.value === settings.gameMode;
+        }
         $("permission").hidden = status.overlay;
         $("start").hidden = status.running;
         $("status").textContent = status.running ? status.status : status.overlay ? "桌寵沒有在執行" : "還沒有權限";
@@ -252,6 +265,10 @@
         $("size-value").textContent = $("size").value + "%";
         Android.set("sizePercent", $("size").value);
       });
+      // 遊戲視窗大小放開才存（拖的過程一直改會讓遊戲視窗跟著一直重排）
+      $("game-size").addEventListener("input", () => ($("game-size-value").textContent = $("game-size").value + "%"));
+      $("game-size").addEventListener("change", () => Android.set("gameSize", $("game-size").value));
+      for (const r of document.querySelectorAll('input[name="gameMode"]')) r.addEventListener("change", () => r.checked && Android.set("gameMode", r.value));
       document.addEventListener("click", (e) => {
         const action = e.target.dataset && e.target.dataset.action;
         if (!action) return;

@@ -1,5 +1,5 @@
 {
-  "version": "0.3.9",
+  "version": "0.3.10",
   "shell": 1,
   "files": [
     {
@@ -9,8 +9,8 @@
     },
     {
       "path": "panel/index.html",
-      "sha256": "62e9bb2b3313389c031599ae4df42ae342f6673c82ad1e8e1476361d380de859",
-      "size": 25594
+      "sha256": "41af2d8990f84a918a7f61ed43628324169fd46664135679cd15c194e2b4fb0c",
+      "size": 27308
     }
   ]
 }
