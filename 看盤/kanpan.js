@@ -17,6 +17,7 @@
   // 專屬書籤可以帶自選股：javascript:(window.KANPAN={codes:'2330,2317'},import(...))
   const preset = (window.KANPAN && window.KANPAN.codes) || "";
   const presetWorker = (window.KANPAN && window.KANPAN.worker) || "";
+  const presetKey = (window.KANPAN && window.KANPAN.key) || "";
   try { delete window.KANPAN; } catch (e) {}
   let cfg = {
     codes: preset ? String(preset) : LS.get("codes", ""),
@@ -24,8 +25,11 @@
     pos: LS.get("pos", "bottom"),
     speed: LS.get("speed", 50),
     worker: cleanWorker(presetWorker) || LS.get("worker", ""),
+    key: cleanKey(presetKey) || LS.get("key", ""),
   };
   if (cleanWorker(presetWorker)) LS.set("worker", cfg.worker);
+  if (cleanKey(presetKey)) LS.set("key", cfg.key);
+  let keyBad = false;       // 轉接站回 401（通行碼不對或沒填）
   let mode = null;          // "worker" | "local" | "direct"
   let timer = null, top20 = null, top20At = 0;
   let items = [];           // 目前顯示的股票資料
@@ -39,6 +43,11 @@
     if (!/^https?:\/\//i.test(v)) v = "https://" + v;
     try { const u = new URL(v); return u.protocol === "https:" ? u.origin : ""; } catch (e) { return ""; }
   }
+  // 通行碼只留英數字和 - _ . ~，前後空白去掉
+  function cleanKey(v) {
+    v = String(v || "").trim();
+    return /^[A-Za-z0-9._~-]{1,64}$/.test(v) ? v : "";
+  }
   async function getJSON(direct, path) {
     // 證交所網站不允許其他網站直接讀取：先問 Worker 轉接站，再問本機小程式，直連留著當最後備用
     const all = [];
@@ -49,7 +58,10 @@
     let lastErr;
     for (const [m, url] of tries) {
       try {
-        const r = await fetch(url, { cache: "no-store", credentials: "omit" });
+        const opt = { cache: "no-store", credentials: "omit" };
+        if (m === "worker" && cfg.key) opt.headers = { "X-Kanpan-Key": cfg.key };
+        const r = await fetch(url, opt);
+        if (m === "worker") keyBad = r.status === 401;
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
         mode = m;
@@ -197,6 +209,8 @@
     <select class="f-sec"><option value="5">5 秒</option><option value="10">10 秒</option><option value="30">30 秒</option></select>
     <label>報價轉接站 Worker 網址（手機用；留空＝只用電腦的 start.bat）</label>
     <input class="f-worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label>通行碼（轉接站有設才要填，沒有就留空）</label>
+    <input class="f-key" placeholder="轉接站主人給你的通行碼" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label>輪播速度</label>
     <select class="f-speed"><option value="30">慢</option><option value="50">中</option><option value="80">快</option></select>
     <div class="hint" style="margin-top:8px">設定會記在目前這個網站；換到別的網站要重新設定一次。</div>
@@ -282,6 +296,13 @@
       const src = mode === "worker" ? "雲端" : mode === "local" ? "本機" : "";
       setStatus(true, demo ? "示範資料（非真實報價）" : `${parseCodes(cfg.codes).length ? "自選股" : "成交量前10"}・${src ? src + "・" : ""}${t}`);
     } catch (e) {
+      if (keyBad) {
+        setStatus(false, cfg.key ? "通行碼不對" : "需要通行碼");
+        showMsg(cfg.key
+          ? "抓不到報價：通行碼不對，轉接站拒絕了這組通行碼。請按 ⚙ 確認「通行碼」有沒有打錯（大小寫要一樣），或向轉接站主人確認這組碼還能不能用。"
+          : "抓不到報價：這個轉接站需要通行碼。請按 ⚙ 在「通行碼」欄填入轉接站主人給你的通行碼，再按儲存。");
+        return;
+      }
       setStatus(false, "抓不到報價");
       if (!items.length) {
         showMsg(cfg.worker
@@ -304,6 +325,7 @@
   $(".b-set").onclick = () => {
     $(".f-codes").value = cfg.codes || ""; $(".f-sec").value = String(cfg.sec); $(".f-speed").value = String(cfg.speed);
     $(".f-worker").value = cfg.worker || "";
+    $(".f-key").value = cfg.key || "";
     $(".panel").classList.toggle("show");
   };
   $(".b-cancel").onclick = () => $(".panel").classList.remove("show");
@@ -311,6 +333,7 @@
     cfg.codes = parseCodes($(".f-codes").value).join(", ");
     cfg.sec = +$(".f-sec").value; cfg.speed = +$(".f-speed").value;
     cfg.worker = cleanWorker($(".f-worker").value); mode = null;
+    cfg.key = cleanKey($(".f-key").value); LS.set("key", cfg.key); keyBad = false;
     LS.set("codes", cfg.codes); LS.set("sec", cfg.sec); LS.set("speed", cfg.speed); LS.set("worker", cfg.worker);
     $(".panel").classList.remove("show");
     listKey = ""; items = [];

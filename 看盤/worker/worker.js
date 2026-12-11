@@ -3,6 +3,10 @@
 //   GET /api/twse?ex_ch=tse_t00.tw|tse_2330.tw   -> 證交所 mis 即時報價（上市＋上櫃）
 //   GET /api/top20                               -> 證交所 成交量前 20 名
 //   GET /api/taifex?market=0|1&cid=TXF|MXF|TMF   -> 期交所 期貨報價
+//
+// 通行碼（選用）：在 Cloudflare 設一個名為 KANPAN_KEYS 的密鑰（Secret），內容是通行碼，
+// 多組用逗號分開，例如 abc123,def456。設了以後，請求要帶 X-Kanpan-Key 標頭且碼正確才會回報價，
+// 否則回 401。沒設 KANPAN_KEYS 就不檢查，任何人都能用。
 const TWSE = "https://mis.twse.com.tw";
 const TWSE_WWW = "https://www.twse.com.tw";
 const TAIFEX = "https://mis.taifex.com.tw";
@@ -13,7 +17,7 @@ const CID_RE = /^[A-Z]{2,4}$/;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "*",
+  "Access-Control-Allow-Headers": "X-Kanpan-Key, Content-Type",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -45,6 +49,27 @@ async function warmTwse() {
   return twseCookie;
 }
 
+// 從 KANPAN_KEYS 讀出通行碼清單（逗號分隔，前後空白去掉）
+function keyList(env) {
+  return String((env && env.KANPAN_KEYS) || "").split(",").map(s => s.trim()).filter(Boolean);
+}
+// 逐字比對時不提早結束，避免從回應時間猜出通行碼
+function sameKey(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+function keyOk(req, env) {
+  const keys = keyList(env);
+  if (!keys.length) return true;
+  const got = (req.headers.get("X-Kanpan-Key") || "").trim();
+  if (!got) return false;
+  let ok = false;
+  for (const k of keys) if (sameKey(got, k)) ok = true;
+  return ok;
+}
+
 async function pass(r) {
   const text = await r.text();
   if (!r.ok) return fail(502, `上游回應 HTTP ${r.status}：${text.slice(0, 200)}`);
@@ -52,11 +77,14 @@ async function pass(r) {
 }
 
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (req.method !== "GET") return fail(405, "method not allowed");
     const u = new URL(req.url);
     const q = u.searchParams;
+    if (u.pathname.startsWith("/api/") && !keyOk(req, env)) {
+      return fail(401, req.headers.get("X-Kanpan-Key") ? "通行碼不對" : "這個轉接站需要通行碼");
+    }
     try {
       if (u.pathname === "/api/twse") {
         const exch = q.get("ex_ch") || "";

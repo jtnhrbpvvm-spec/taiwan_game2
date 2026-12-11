@@ -42,10 +42,12 @@
 </ol>
 
 <h2 id="custom-sec">做自己的專屬書籤（選用）</h2>
-<p>填好下面兩欄（都可以留空），產生的書籤就會帶著這些設定，換到任何網站都不用重新設定：</p>
+<p>填好下面幾欄（都可以留空），產生的書籤就會帶著這些設定，換到任何網站都不用重新設定：</p>
 <p>自選股代號（留空＝成交量前 10）<br><input id="codes" placeholder="例如：2330, 2317, 0050"></p>
 <p>Worker 轉接站網址（手機要用就必填）<br><input id="worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
 <p id="werr" style="color:#f5a524;display:none">Worker 網址要是 https 開頭的完整網址。</p>
+<p>通行碼（選填；轉接站有設通行碼才要填）<br><input id="key" placeholder="轉接站主人給你的通行碼" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
+<p id="kerr" style="color:#f5a524;display:none">通行碼只能用英文字母、數字和 - _ . ~，最多 64 個字。</p>
 <p><a class="bm" id="custom" href="javascript:import(&#x27;https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now())" onclick="return false" title="拖到書籤列">台股輪播（成交量前10）</a></p>
 <p>電腦：把上面的金色按鈕拖到書籤列。<br>手機：按「複製書籤網址」，再照下面的手機步驟貼進書籤。</p>
 <p><button id="copy" type="button" style="font:inherit;padding:6px 14px;background:#c7a45f;color:#111;border:0;border-radius:5px">複製書籤網址</button> <span id="copied" style="color:#26c281;display:none">已複製</span></p>
@@ -72,7 +74,7 @@
   <li>第一次在某個網站使用時，Chrome 可能會問「要允許這個網站存取這部裝置上的其他應用程式和服務嗎？」，請按<b>允許</b>，書籤才能向你電腦上的小程式拿報價。</li>
   <li>少數安全設定很嚴的網站（例如 GitHub）會擋書籤，換一個網站使用即可。</li>
   <li>⚙ 裡的設定會記在當下那個網站，換網站要重新設定一次；想每個網站都一樣，用上面「做自己的專屬書籤」。</li>
-  <li>專屬書籤裡的 Worker 網址只存在你自己的書籤裡，不會上傳到任何地方。</li>
+  <li>專屬書籤裡的 Worker 網址和通行碼只存在你自己的書籤裡，不會上傳到任何地方。書籤裡有通行碼時，不要把書籤網址貼給別人。</li>
   <li>成交量前 10 名是用證交所公布的上市成交量前 20 名，再依當下成交量排出前 10 名；不含上櫃股票。</li>
   <li>資料來自證交所公開報價，大約每 5 秒更新，僅供個人參考，請勿轉傳或公開散布。</li>
 </ul>
@@ -82,6 +84,13 @@
   var base = "https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=";
   var inp = document.getElementById("codes"), wk = document.getElementById("worker"), a = document.getElementById("custom");
   var code = document.getElementById("code"), werr = document.getElementById("werr");
+  var key = document.getElementById("key"), kerr = document.getElementById("kerr");
+  // 通行碼只允許英數字和 - _ . ~，才能安全放進書籤網址
+  function cleanKey(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    return /^[A-Za-z0-9._~-]{1,64}$/.test(v) ? v : null;
+  }
   // Worker 網址只留 https://主機名稱，而且只允許網址安全字元，避免破壞書籤程式
   function cleanWorker(v) {
     v = String(v || "").trim();
@@ -93,9 +102,12 @@
     var codes = inp.value.toUpperCase().split(/[\s,，、;；]+/).filter(function (c) { return /^[0-9A-Z]{4,6}$/.test(c); });
     var w = cleanWorker(wk.value);
     werr.style.display = w === null ? "" : "none";
+    var k = cleanKey(key.value);
+    kerr.style.display = k === null ? "" : "none";
     var parts = [];
     if (codes.length) parts.push("codes:%27" + codes.join(",") + "%27");
     if (w) parts.push("worker:%27" + w + "%27");
+    if (k) parts.push("key:%27" + k + "%27");
     a.href = parts.length
       ? "javascript:(window.KANPAN={" + parts.join(",") + "},import(%27" + base + "%27+Date.now()))"
       : "javascript:import(%27" + base + "%27+Date.now())";
@@ -103,7 +115,9 @@
     code.value = a.getAttribute("href");
   }
   try { var qw = new URLSearchParams(location.search).get("worker"); if (qw && cleanWorker(qw)) wk.value = cleanWorker(qw); } catch (e) {}
-  inp.addEventListener("input", update); wk.addEventListener("input", update);
+  // 從架設教學頁過來時，通行碼放在 sessionStorage（不放進網址）
+  try { var sk = sessionStorage.getItem("kanpan.setupKey"); if (sk && cleanKey(sk)) key.value = sk; sessionStorage.removeItem("kanpan.setupKey"); } catch (e) {}
+  inp.addEventListener("input", update); wk.addEventListener("input", update); key.addEventListener("input", update);
   document.getElementById("copy").addEventListener("click", function () {
     var done = function () { var c = document.getElementById("copied"); c.style.display = ""; setTimeout(function () { c.style.display = "none"; }, 2000); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.value).then(done, function () { code.select(); document.execCommand("copy"); done(); });

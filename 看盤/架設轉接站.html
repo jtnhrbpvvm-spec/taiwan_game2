@@ -68,16 +68,30 @@
 </div>
 
 <div class="step">
+<h2><span class="num">3+</span>設定通行碼（選用）</h2>
+<p>想讓轉接站只給自己和朋友用，可以設通行碼；不設也可以直接跳到第 4 步，任何知道網址的人都能用。</p>
+<ol>
+  <li>在這個 Worker 的頁面按「<b>設定</b>」（Settings），找到「<b>變數和密碼</b>」（Variables and Secrets），按「<b>新增</b>」（Add）。</li>
+  <li>類型選「<b>密碼</b>」（Secret），名稱填 <code>KANPAN_KEYS</code>，值填你的通行碼，按「<b>部署</b>」（Deploy）。</li>
+  <li>想給每個朋友各一組，就用逗號分開，例如 <code>mine2026,amy-7788,bob-4321</code>。只能用英文字母、數字和 <code>- _ . ~</code>。</li>
+  <li>之後要停掉某一組，就編輯這個值，把那一組刪掉再部署；整個刪掉 <code>KANPAN_KEYS</code> 就變回不用通行碼。</li>
+</ol>
+<p class="muted">通行碼放在 Cloudflare 的密碼欄位裡，不要寫進程式碼。設了通行碼後，書籤沒帶對的碼會顯示「通行碼不對」。</p>
+</div>
+
+<div class="step">
 <h2><span class="num">4</span>測試轉接站</h2>
 <p>在 Cloudflare 的 Worker 頁面上，可以看到像 <code>https://kanpan-quote.你的名稱.workers.dev</code> 這樣的網址。複製後貼在這裡：</p>
 <p><input id="worker" placeholder="https://kanpan-quote.xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
+<p>通行碼（選用，有設才要填）：</p>
+<p><input id="key" placeholder="沒設通行碼就留空" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
 <p><button class="btn" id="test" type="button">測試</button></p>
 <p id="result"></p>
 </div>
 
 <div class="step">
 <h2><span class="num">5</span>做成你的書籤</h2>
-<p>測試成功後，按下面的按鈕。安裝書籤頁會自動帶入你的轉接站網址，照那一頁的手機步驟做成書籤就完成了。</p>
+<p>測試成功後，按下面的按鈕。安裝書籤頁會自動帶入你的轉接站網址和通行碼，照那一頁的手機步驟做成書籤就完成了。</p>
 <p><a class="btn ghost" id="next" href="安裝書籤.html#custom-sec">下一步：做我的書籤</a></p>
 <p class="muted">轉接站網址只會存在你自己的書籤和瀏覽器裡，不會上傳到任何地方。網址不要公開貼出去，以免別人用掉你的免費次數；真的被濫用，可以在 Cloudflare 刪掉 Worker 再重建一個。</p>
 </div>
@@ -87,6 +101,17 @@
 <script>
 (function () {
   var code = document.getElementById("code"), wk = document.getElementById("worker"), res = document.getElementById("result");
+  var key = document.getElementById("key");
+  function cleanKey(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    return /^[A-Za-z0-9._~-]{1,64}$/.test(v) ? v : null;
+  }
+  // 通行碼用 sessionStorage 交給安裝書籤頁，不放進網址
+  function keepKey() {
+    try { var k = cleanKey(key.value); if (k) sessionStorage.setItem("kanpan.setupKey", k); else sessionStorage.removeItem("kanpan.setupKey"); } catch (e) {}
+  }
+  document.getElementById("next").addEventListener("click", keepKey);
   var RAW = "https://github.com/jtnhrbpvvm-spec/taiwan_game2/blob/main/%E7%9C%8B%E7%9B%A4/worker/worker.js";
   fetch("worker/worker.js?v=" + Date.now(), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw Error(r.status); return r.text(); })
@@ -112,10 +137,15 @@
     var w = cleanWorker(wk.value);
     if (!w) { say("請貼上 https 開頭的完整轉接站網址。", "warn"); return; }
     wk.value = w;
+    var k = cleanKey(key.value);
+    if (k === null) { say("通行碼只能用英文字母、數字和 - _ . ~，最多 64 個字。", "warn"); return; }
     say("測試中…");
-    fetch(w + "/api/twse?ex_ch=" + encodeURIComponent("tse_t00.tw|tse_2330.tw") + "&_=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, t: t }; }); })
+    var opt = { cache: "no-store" };
+    if (k) opt.headers = { "X-Kanpan-Key": k };
+    fetch(w + "/api/twse?ex_ch=" + encodeURIComponent("tse_t00.tw|tse_2330.tw") + "&_=" + Date.now(), opt)
+      .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, t: t, s: r.status }; }); })
       .then(function (x) {
+        if (x.s === 401) { var ae = Error(k ? "通行碼不對，請確認和 Cloudflare 裡 KANPAN_KEYS 的其中一組完全一樣（大小寫也要一樣）。" : "這個轉接站有設通行碼，請在上面「通行碼」欄填入通行碼再測試。"); ae.auth = true; throw ae; }
         var j; try { j = JSON.parse(x.t); } catch (e) { j = null; }
         if (!x.ok || !j) throw Error((j && j.error) || "回應不是報價資料");
         if (j.error) throw Error(j.error);
@@ -126,6 +156,7 @@
         document.getElementById("next").href = "安裝書籤.html?worker=" + encodeURIComponent(w) + "#custom-sec";
       })
       .catch(function (e) {
+        if (e && e.auth) { say("沒有拿到報價：" + e.message, "warn"); return; }
         say("沒有拿到報價：" + (e && e.message || e) + "。請確認第 3 步有把程式全部換掉並按了部署，網址也貼對了。如果訊息提到上游回應錯誤，可能是證交所暫時擋了 Cloudflare，請稍後再試。", "warn");
       });
   });
