@@ -121,7 +121,7 @@ while ($listener.IsListening) {
         }
         elseif ($path -eq '/api/twse') {
             $exch = [string]$qs['ex_ch']
-            if ($exch -cnotmatch '^[a-z0-9_.|]{1,800}$') { Send-Error $ctx 400 'bad ex_ch' }
+            if ($exch -cnotmatch '^[A-Za-z0-9_.|]{1,800}$') { Send-Error $ctx 400 'bad ex_ch' }
             else { Send-Bytes $ctx 200 (Get-Twse $exch) 'application/json; charset=utf-8' }
         }
         elseif ($path -eq '/api/top20') {

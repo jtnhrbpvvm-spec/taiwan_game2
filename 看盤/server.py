@@ -29,7 +29,7 @@ _jar = http.cookiejar.CookieJar()
 _opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_jar))
 _twse_warmed = False
 
-EX_CH_RE = re.compile(r"^[a-z0-9_.|]{1,800}$")
+EX_CH_RE = re.compile(r"^[A-Za-z0-9_.|]{1,800}$")
 CID_RE = re.compile(r"^[A-Z]{2,4}$")
 
 

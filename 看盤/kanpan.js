@@ -1,6 +1,7 @@
 // 台股輪播看盤書籤（兩排跑馬燈）
 // 用法：書籤網址 javascript:import('https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v='+Date.now())
 // 再點一次書籤會關閉。自選股可在 ⚙ 設定；沒設定時顯示上市成交量前 10 名。
+// 報價來源：先用 ⚙ 裡貼上的 Worker 轉接站（手機也能用），抓不到再退回電腦上的 start.bat 小程式。
 (function () {
   "use strict";
   const ID = "kanpan-ticker-host";
@@ -15,22 +16,36 @@
   };
   // 專屬書籤可以帶自選股：javascript:(window.KANPAN={codes:'2330,2317'},import(...))
   const preset = (window.KANPAN && window.KANPAN.codes) || "";
+  const presetWorker = (window.KANPAN && window.KANPAN.worker) || "";
   try { delete window.KANPAN; } catch (e) {}
   let cfg = {
     codes: preset ? String(preset) : LS.get("codes", ""),
     sec: LS.get("sec", 5),
     pos: LS.get("pos", "bottom"),
     speed: LS.get("speed", 50),
+    worker: cleanWorker(presetWorker) || LS.get("worker", ""),
   };
-  let mode = null;          // "direct" | "local"
+  if (cleanWorker(presetWorker)) LS.set("worker", cfg.worker);
+  let mode = null;          // "worker" | "local" | "direct"
   let timer = null, top20 = null, top20At = 0;
   let items = [];           // 目前顯示的股票資料
   let listKey = "";
 
   // ---------- 資料 ----------
-  async function getJSON(direct, local) {
-    // 證交所網站不允許其他網站直接讀取，所以先問本機小程式；直連留著當備用
-    const tries = mode === "direct" ? [["direct", direct], ["local", local]] : [["local", local], ["direct", direct]];
+  // Worker 網址只接受 https，存成 https://主機名稱（去掉後面的路徑和斜線）
+  function cleanWorker(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try { const u = new URL(v); return u.protocol === "https:" ? u.origin : ""; } catch (e) { return ""; }
+  }
+  async function getJSON(direct, path) {
+    // 證交所網站不允許其他網站直接讀取：先問 Worker 轉接站，再問本機小程式，直連留著當最後備用
+    const all = [];
+    if (cfg.worker) all.push(["worker", cfg.worker + path]);
+    all.push(["local", LOCAL + path], ["direct", direct]);
+    const i = all.findIndex(t => t[0] === mode);
+    const tries = i > 0 ? [all[i], ...all.filter((_, k) => k !== i)] : all;
     let lastErr;
     for (const [m, url] of tries) {
       try {
@@ -47,11 +62,11 @@
   function mis(exch) {
     const q = "ex_ch=" + encodeURIComponent(exch);
     return getJSON(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?${q}&json=1&delay=0&_=${Date.now()}`,
-                   `${LOCAL}/api/twse?${q}`);
+                   `/api/twse?${q}`);
   }
   async function getTop20() {
     if (top20 && Date.now() - top20At < 30 * 60 * 1000) return top20;
-    const j = await getJSON("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX20?response=json", `${LOCAL}/api/top20`);
+    const j = await getJSON("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX20?response=json", "/api/top20");
     top20 = (j.data || []).map(r => String(r[1]).trim()).filter(Boolean);
     top20At = Date.now();
     return top20;
@@ -178,6 +193,8 @@
     <input class="f-codes" placeholder="例如：2330, 2317, 0050">
     <label>更新頻率</label>
     <select class="f-sec"><option value="5">5 秒</option><option value="10">10 秒</option><option value="30">30 秒</option></select>
+    <label>報價轉接站 Worker 網址（手機用；留空＝只用電腦的 start.bat）</label>
+    <input class="f-worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label>輪播速度</label>
     <select class="f-speed"><option value="30">慢</option><option value="50">中</option><option value="80">快</option></select>
     <div class="hint" style="margin-top:8px">設定會記在目前這個網站；換到別的網站要重新設定一次。</div>
@@ -259,13 +276,18 @@
         v.textContent = `加權 ${fmt(idx.last, 2)} ${arrow(idx.chg)}${fmt(Math.abs(idx.chg), 2)}`;
       }
       const t = new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
-      setStatus(true, demo ? "示範資料（非真實報價）" : `${parseCodes(cfg.codes).length ? "自選股" : "成交量前10"}・${t}`);
+      const src = mode === "worker" ? "雲端" : mode === "local" ? "本機" : "";
+      setStatus(true, demo ? "示範資料（非真實報價）" : `${parseCodes(cfg.codes).length ? "自選股" : "成交量前10"}・${src ? src + "・" : ""}${t}`);
     } catch (e) {
       setStatus(false, "抓不到報價");
       if (!items.length) {
-        showMsg(MOBILE
-          ? "抓不到報價：手機上沒有電腦的 start.bat 小程式可以轉接，證交所又不讓別的網站直接讀報價，所以手機目前還抓不到。電腦上可以正常使用。"
-          : "抓不到報價：請先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。Chrome 問是否允許存取這部裝置上的服務時請按「允許」。少數網站（例如 GitHub）會擋書籤，換個網站試試。");
+        showMsg(cfg.worker
+          ? (MOBILE
+            ? "抓不到報價：Worker 轉接站沒有回應。請按 ⚙ 確認 Worker 網址貼得正確，或稍後再試。少數網站會擋書籤，換個網站試試。"
+            : "抓不到報價：Worker 轉接站沒有回應，本機 start.bat 也沒開。請按 ⚙ 確認 Worker 網址，或點兩下「看盤」資料夾裡的 start.bat。少數網站（例如 GitHub）會擋書籤，換個網站試試。")
+          : (MOBILE
+            ? "抓不到報價：手機要先按 ⚙，在「報價轉接站 Worker 網址」貼上你的 Worker 網址再按儲存。設定記在目前這個網站，換網站要重貼一次。"
+            : "抓不到報價：請按 ⚙ 貼上 Worker 網址，或點兩下「看盤」資料夾裡的 start.bat 並保持黑色視窗開著（Chrome 問是否允許存取這部裝置上的服務時請按「允許」）。少數網站（例如 GitHub）會擋書籤，換個網站試試。"));
       }
     }
   }
@@ -278,13 +300,15 @@
   $(".b-pos").onclick = () => { cfg.pos = cfg.pos === "top" ? "bottom" : "top"; LS.set("pos", cfg.pos); place(); };
   $(".b-set").onclick = () => {
     $(".f-codes").value = cfg.codes || ""; $(".f-sec").value = String(cfg.sec); $(".f-speed").value = String(cfg.speed);
+    $(".f-worker").value = cfg.worker || "";
     $(".panel").classList.toggle("show");
   };
   $(".b-cancel").onclick = () => $(".panel").classList.remove("show");
   $(".b-save").onclick = () => {
     cfg.codes = parseCodes($(".f-codes").value).join(", ");
     cfg.sec = +$(".f-sec").value; cfg.speed = +$(".f-speed").value;
-    LS.set("codes", cfg.codes); LS.set("sec", cfg.sec); LS.set("speed", cfg.speed);
+    cfg.worker = cleanWorker($(".f-worker").value); mode = null;
+    LS.set("codes", cfg.codes); LS.set("sec", cfg.sec); LS.set("speed", cfg.speed); LS.set("worker", cfg.worker);
     $(".panel").classList.remove("show");
     listKey = ""; items = [];
     schedule(); refresh();
