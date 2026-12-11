@@ -22,8 +22,12 @@
 <h1>台股輪播書籤</h1>
 <div>在任何網頁的下方顯示兩排輪播的股票名稱、價格和漲跌，預設是上市成交量前 10 名。</div>
 
-<h2>第一步：開啟小程式</h2>
-<p>證交所的報價不能直接從別的網站抓，所以要先在電腦上開一個小程式幫忙轉接：</p>
+<h2>第一步：準備報價轉接</h2>
+<p>證交所的報價不能直接從別的網站抓，需要轉接。有兩種做法，擇一即可：</p>
+<ul>
+  <li><b>雲端轉接站（手機、電腦都能用）：</b>在下面「做自己的專屬書籤」貼上你的 Cloudflare Worker 網址，做成專屬書籤。</li>
+  <li><b>電腦小程式：</b>只能在電腦上用，步驟如下。</li>
+</ul>
 <ol>
   <li>下載這個「看盤」資料夾（或之前給你的「台股即時看盤」壓縮檔），點兩下裡面的 <b>start.bat</b>。</li>
   <li>會跳出黑色視窗和看盤網頁，看盤時黑色視窗要保持開著。</li>
@@ -37,10 +41,22 @@
   <li>或是：Chrome 設定 → 匯入書籤和設定 → 選「書籤 HTML 檔案」→ 選同一個資料夾裡的 <code>書籤匯入檔.html</code>。</li>
 </ol>
 
-<h2>想直接放自己的股票（選用）</h2>
-<p>輸入代號後，把下面產生的按鈕拖到書籤列，這個書籤就會預設顯示你的股票：</p>
-<p><input id="codes" placeholder="例如：2330, 2317, 0050"> </p>
+<h2>做自己的專屬書籤（選用）</h2>
+<p>填好下面兩欄（都可以留空），產生的書籤就會帶著這些設定，換到任何網站都不用重新設定：</p>
+<p>自選股代號（留空＝成交量前 10）<br><input id="codes" placeholder="例如：2330, 2317, 0050"></p>
+<p>Worker 轉接站網址（手機要用就必填）<br><input id="worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
+<p id="werr" style="color:#f5a524;display:none">Worker 網址要是 https 開頭的完整網址。</p>
 <p><a class="bm" id="custom" href="javascript:import(&#x27;https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now())" onclick="return false" title="拖到書籤列">台股輪播（成交量前10）</a></p>
+<p>電腦：把上面的金色按鈕拖到書籤列。<br>手機：按「複製書籤網址」，再照下面的手機步驟貼進書籤。</p>
+<p><button id="copy" type="button" style="font:inherit;padding:6px 14px;background:#c7a45f;color:#111;border:0;border-radius:5px">複製書籤網址</button> <span id="copied" style="color:#26c281;display:none">已複製</span></p>
+<p><textarea id="code" readonly rows="3" style="width:100%;box-sizing:border-box;font:13px monospace;background:#000;color:#ccc;border:1px solid #555;border-radius:5px"></textarea></p>
+<h2>手機（iPhone）安裝</h2>
+<ol>
+  <li>先在上面填好 Worker 網址，按「複製書籤網址」。</li>
+  <li>用 Chrome 或 Safari 隨便打開一個網頁，把它加入書籤，名稱改成「台股輪播」。</li>
+  <li>到書籤裡編輯這個書籤，把網址整個刪掉，貼上剛剛複製的內容，儲存。</li>
+  <li>要看盤時：Chrome 在網址列打「台股輪播」，點出現的書籤；Safari 從書籤清單點它。</li>
+</ol>
 
 <h2>使用</h2>
 <ol>
@@ -55,7 +71,8 @@
 <ul>
   <li>第一次在某個網站使用時，Chrome 可能會問「要允許這個網站存取這部裝置上的其他應用程式和服務嗎？」，請按<b>允許</b>，書籤才能向你電腦上的小程式拿報價。</li>
   <li>少數安全設定很嚴的網站（例如 GitHub）會擋書籤，換一個網站使用即可。</li>
-  <li>⚙ 裡的設定會記在當下那個網站，換網站要重新設定一次；想每個網站都一樣，用上面「放自己的股票」做一個專屬書籤。</li>
+  <li>⚙ 裡的設定會記在當下那個網站，換網站要重新設定一次；想每個網站都一樣，用上面「做自己的專屬書籤」。</li>
+  <li>專屬書籤裡的 Worker 網址只存在你自己的書籤裡，不會上傳到任何地方。</li>
   <li>成交量前 10 名是用證交所公布的上市成交量前 20 名，再依當下成交量排出前 10 名；不含上櫃股票。</li>
   <li>資料來自證交所公開報價，大約每 5 秒更新，僅供個人參考，請勿轉傳或公開散布。</li>
 </ul>
@@ -63,13 +80,35 @@
 <script>
 (function () {
   var base = "https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=";
-  var inp = document.getElementById("codes"), a = document.getElementById("custom");
-  inp.addEventListener("input", function () {
+  var inp = document.getElementById("codes"), wk = document.getElementById("worker"), a = document.getElementById("custom");
+  var code = document.getElementById("code"), werr = document.getElementById("werr");
+  // Worker 網址只留 https://主機名稱，而且只允許網址安全字元，避免破壞書籤程式
+  function cleanWorker(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try { var u = new URL(v); if (u.protocol !== "https:") return null; return /^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(u.origin) ? u.origin : null; } catch (e) { return null; }
+  }
+  function update() {
     var codes = inp.value.toUpperCase().split(/[\s,，、;；]+/).filter(function (c) { return /^[0-9A-Z]{4,6}$/.test(c); });
-    if (!codes.length) { a.href = "javascript:import(&#x27;https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now())".replace(/&#x27;/g, "'"); a.textContent = "台股輪播（成交量前10）"; return; }
-    a.href = "javascript:(window.KANPAN={codes:%27" + codes.join(",") + "%27},import(%27" + base + "%27+Date.now()))";
-    a.textContent = "台股輪播（" + codes.slice(0, 3).join("、") + (codes.length > 3 ? "…" : "") + "）";
+    var w = cleanWorker(wk.value);
+    werr.style.display = w === null ? "" : "none";
+    var parts = [];
+    if (codes.length) parts.push("codes:%27" + codes.join(",") + "%27");
+    if (w) parts.push("worker:%27" + w + "%27");
+    a.href = parts.length
+      ? "javascript:(window.KANPAN={" + parts.join(",") + "},import(%27" + base + "%27+Date.now()))"
+      : "javascript:import(%27" + base + "%27+Date.now())";
+    a.textContent = "台股輪播（" + (codes.length ? codes.slice(0, 3).join("、") + (codes.length > 3 ? "…" : "") : "成交量前10") + (w ? "・雲端" : "") + "）";
+    code.value = a.getAttribute("href");
+  }
+  inp.addEventListener("input", update); wk.addEventListener("input", update);
+  document.getElementById("copy").addEventListener("click", function () {
+    var done = function () { var c = document.getElementById("copied"); c.style.display = ""; setTimeout(function () { c.style.display = "none"; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.value).then(done, function () { code.select(); document.execCommand("copy"); done(); });
+    else { code.select(); document.execCommand("copy"); done(); }
   });
+  update();
 })();
 </script>
 </body>
