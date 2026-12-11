@@ -15,6 +15,6 @@
 <p style="color:#888;font-size:13px">只想看樣子：在網址後面加上 <code>?demo=1</code> 會用示範資料顯示（不是真實報價）。</p>
 </main>
 <script>if (/[?&]demo=1/.test(location.search)) window.KANPAN_DEMO = true;</script>
-<script type="module" src="kanpan.js"></script>
+<script>import("./kanpan.js?v=" + Date.now());</script>
 </body>
 </html>
