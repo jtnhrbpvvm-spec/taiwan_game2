@@ -1,8 +1,8 @@
 version: 1.5.0
 files:
-  - url: dark-continent-pet-setup-1.5.0.exe
+  - url: https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/dark-continent-pet-setup-1.5.0.exe
     sha512: IhKngYslWFMcj8P4OV0yJjUX1EmJ1re3+ZlaXDm5mXMua00Q4LP1zXy0C4QyLZ3XahcLN/MsumacabzHZ5/K6g==
     size: 82476454
-path: dark-continent-pet-setup-1.5.0.exe
+path: https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/dark-continent-pet-setup-1.5.0.exe
 sha512: IhKngYslWFMcj8P4OV0yJjUX1EmJ1re3+ZlaXDm5mXMua00Q4LP1zXy0C4QyLZ3XahcLN/MsumacabzHZ5/K6g==
 releaseDate: '2026-10-31T13:31:55.921Z'

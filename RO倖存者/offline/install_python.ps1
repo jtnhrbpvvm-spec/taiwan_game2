@@ -8,7 +8,7 @@ $ProgressPreference = 'SilentlyContinue'
 $Name   = 'python-manager-26.4.msix'
 $Sha256 = '002CFE4F4B63E322E9C8170CEA4D7D97E3E2D18246887325F969BB75F482F4DC'
 $Urls   = @(
-    ('https://jtnhrbpvvm-spec.github.io/taiwan_game2/' + [uri]::EscapeDataString('RO倖存者') + '/offline/' + $Name),
+    ('https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/' + $Name),
     ('https://www.python.org/ftp/python/pymanager/' + $Name)
 )
 $Apps    = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
