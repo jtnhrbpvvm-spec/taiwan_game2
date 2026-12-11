@@ -1,6 +1,0 @@
-node_modules/
-dist/win-unpacked/
-dist/builder-*.yml
-dist/builder-*.yaml
-dist/*.exe
-dist/*.blockmap

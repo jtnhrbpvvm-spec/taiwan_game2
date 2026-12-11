@@ -9,3 +9,7 @@ desktop_pet/*.blockmap
 龍族/*.blockmap
 龍族桌面版/安裝包/*.zip
 RO倖存者/offline/*.msix
+
+# 黑暗大陸桌寵的原始碼和打包工具已搬到桌面，這裡只放給玩家的檔案
+黑暗大陸桌寵/dist/
+黑暗大陸桌寵/node_modules/
