@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股即時看盤</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #182029; --panel2: #1f2933; --line: #2c3845;
+    --text: #e6edf3; --muted: #8b98a5; --up: #ff4d4f; --down: #26c281; --flat: #c9d1d9;
+    --accent: #f5a524; --live: #ffb020;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+           padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 20px; margin: 0; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 18px; }
+  .sessions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--panel2);
+          color: var(--muted); border: 1px solid var(--line); }
+  .pill.on { color: #111; background: var(--live); border-color: var(--live); font-weight: bold; }
+  .controls { margin-left: auto; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+  select, input, button { font: inherit; background: var(--panel2); color: var(--text);
+          border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  main { padding: 16px 20px; max-width: 1280px; margin: 0 auto; }
+  h2 { font-size: 16px; color: var(--muted); margin: 18px 0 10px; font-weight: normal; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; position: relative; }
+  .card.live { border-color: var(--live); box-shadow: 0 0 0 1px var(--live) inset; }
+  .card .title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card .name { font-size: 15px; }
+  .card .tag { font-size: 12px; color: var(--muted); }
+  .card.live .tag { color: var(--live); }
+  .price { font-size: 34px; font-weight: bold; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .chg { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--flat); }
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; margin-top: 10px;
+          font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .meta b { color: var(--text); font-weight: normal; }
+  .time { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .stale { color: var(--accent); }
+  canvas.spark { width: 100%; height: 46px; display: block; margin-top: 8px; }
+  .flash-up { animation: fu 0.8s; } .flash-down { animation: fd 0.8s; }
+  @keyframes fu { from { background: rgba(255,77,79,.35); } to { background: transparent; } }
+  @keyframes fd { from { background: rgba(38,194,129,.35); } to { background: transparent; } }
+  .tabs { display: inline-flex; gap: 6px; margin-left: 8px; }
+  .tabs button.sel { border-color: var(--accent); color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; overflow: hidden; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { color: var(--muted); font-weight: normal; background: var(--panel2); }
+  td:first-child, th:first-child, td:nth-child(2), th:nth-child(2) { text-align: left; }
+  td.x { text-align: center; width: 40px; }
+  td.x button { padding: 0 8px; color: var(--muted); }
+  .addbar { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  #status { position: fixed; right: 12px; bottom: 10px; font-size: 12px; color: var(--muted);
+            background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+  #status.err { color: var(--accent); border-color: var(--accent); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 18px; line-height: 1.7; }
+  #setupWarn { display: none; background: #3a2a10; border: 1px solid var(--accent); color: #ffd99a;
+               padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>台股即時看盤</h1>
+  <div class="clock" id="clock">--</div>
+  <div class="sessions">
+    <span class="pill" id="pillStock">證券 09:00–13:30</span>
+    <span class="pill" id="pillDay">期貨日盤 08:45–13:45</span>
+    <span class="pill" id="pillNight">期貨夜盤 15:00–05:00</span>
+  </div>
+  <div class="controls">
+    更新頻率
+    <select id="interval">
+      <option value="5">5 秒</option>
+      <option value="10">10 秒</option>
+      <option value="30">30 秒</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <div id="setupWarn">
+    抓不到報價：這個網頁要透過你電腦上的小程式取得報價。請點兩下「看盤」資料夾裡的
+    start.bat（Windows），保持黑色視窗開著，它會自動幫你開好網頁。
+  </div>
+
+  <h2>大盤指數</h2>
+  <div class="grid" id="indexGrid"></div>
+
+  <h2>期貨近月
+    <span class="tabs" id="futTabs">
+      <button data-cid="TXF" class="sel">台指期</button>
+      <button data-cid="MXF">小台指</button>
+      <button data-cid="TMF">微台指</button>
+    </span>
+  </h2>
+  <div class="grid" id="futGrid"></div>
+
+  <h2>自選股</h2>
+  <div class="addbar">
+    <input id="addCode" placeholder="輸入股票代號，例如 2330" size="22">
+    <button id="addBtn">加入</button>
+  </div>
+  <table>
+    <thead><tr><th>代號</th><th>名稱</th><th>成交</th><th>漲跌</th><th>幅度</th><th>開盤</th><th>最高</th><th>最低</th><th>成交量(張)</th><th>時間</th><th></th></tr></thead>
+    <tbody id="watchBody"></tbody>
+  </table>
+
+  <div class="note">
+    資料來源：臺灣證券交易所「基本市況報導」、臺灣期貨交易所「行情資訊網」的公開報價，網站本身約每 5 秒更新一次，不是券商的逐筆即時報價。<br>
+    市場開收盤依時間判斷，遇到國定假日休市時，以報價上的時間為準。紅色代表上漲、綠色代表下跌。<br>
+    小走勢圖只記錄你打開網頁之後收到的報價。本資料僅供個人參考，請勿轉傳或公開散布。
+  </div>
+</main>
+<div id="status">準備中…</div>
+
+<script>
+"use strict";
+
+// ---------- 工具 ----------
+const TZ = "Asia/Taipei";
+function taipeiParts(d) {
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour12: false, weekday: "short",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const o = {};
+  for (const p of f.formatToParts(d)) o[p.type] = p.value;
+  const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[o.weekday];
+  return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second, wd };
+}
+function num(v) {
+  if (v === undefined || v === null) return NaN;
+  const n = parseFloat(String(v).replace(/,/g, ""));
+  return Number.isFinite(n) ? n : NaN;
+}
+function fmt(n, dp) {
+  if (!Number.isFinite(n)) return "--";
+  return n.toLocaleString("zh-TW", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+}
+function dirClass(c) { return !Number.isFinite(c) || c === 0 ? "flat" : (c > 0 ? "up" : "down"); }
+function arrow(c) { return !Number.isFinite(c) || c === 0 ? "" : (c > 0 ? "▲" : "▼"); }
+function hhmmss(t) { // "174759" or "17:47:59"
+  if (!t) return "";
+  const s = String(t).replace(/:/g, "").padStart(6, "0");
+  return s.slice(0, 2) + ":" + s.slice(2, 4) + ":" + s.slice(4, 6);
+}
+
+// ---------- 交易時段（台北時間） ----------
+function sessionState(now) {
+  const p = taipeiParts(now || new Date());
+  const m = p.h * 60 + p.mi;
+  const weekday = p.wd >= 1 && p.wd <= 5;
+  const stock = weekday && m >= 9 * 60 && m <= 13 * 60 + 30;
+  const day = weekday && m >= 8 * 60 + 45 && m <= 13 * 60 + 45;
+  // 夜盤：週一到週五 15:00 開始，到隔天 05:00（週六凌晨屬於週五夜盤）
+  const night = (weekday && m >= 15 * 60) || (p.wd >= 2 && p.wd <= 6 && m < 5 * 60);
+  return { stock, day, night, p };
+}
+
+// ---------- 期貨合約挑選 ----------
+const MONTH_CODES = "ABCDEFGHIJKL";
+function parseFutSymbol(id, cid) {
+  // 例：TXFL6-F（日盤）、TXFA7-M（夜盤）
+  const re = new RegExp("^" + cid + "([A-L])(\\d)-(F|M)$");
+  const m = re.exec(String(id || ""));
+  if (!m) return null;
+  return { month: MONTH_CODES.indexOf(m[1]) + 1, yearDigit: +m[2], suffix: m[3] };
+}
+function monthOrder(info, nowYear) {
+  const cy = nowYear % 10;
+  const yOff = (info.yearDigit - cy + 10) % 10;
+  return yOff * 12 + info.month;
+}
+// 從 QuoteList 中挑出近月與次月（只取一般月份合約，排除價差單）
+function pickContracts(list, cid, nowYear) {
+  const rows = [];
+  for (const r of list || []) {
+    const info = parseFutSymbol(r.SymbolID, cid);
+    if (info) rows.push({ r, info, ord: monthOrder(info, nowYear) });
+  }
+  rows.sort((a, b) => a.ord - b.ord);
+  return rows.map(x => x.r);
+}
+function futQuote(r) {
+  const last = num(r.CLastPrice);
+  const ref = num(r.CRefPrice);
+  let chg = num(r.CDiff);
+  if (!Number.isFinite(chg) && Number.isFinite(last) && Number.isFinite(ref)) chg = last - ref;
+  let pct = num(r.CDiffRate);
+  if (!Number.isFinite(pct) && Number.isFinite(chg) && ref) pct = chg / ref * 100;
+  const label = String(r.SymbolID || "").split("-")[0];
+  const mm = /([A-L])\d-[FM]$/.exec(String(r.SymbolID || ""));
+  const monthText = mm ? (MONTH_CODES.indexOf(mm[1]) + 1) + "月" : label;
+  return {
+    name: r.DispCName || r.DispEName || label, label, monthText,
+    last, chg, pct, ref,
+    open: num(r.COpenPrice), high: num(r.CHighPrice), low: num(r.CLowPrice),
+    vol: num(r.CTotalVolume), oi: num(r.OpenInterest),
+    bid: num(r.CBestBidPrice), ask: num(r.CBestAskPrice),
+    date: r.CDate || "", time: hhmmss(r.CTime),
+  };
+}
+
+// ---------- 證交所報價 ----------
+function stockQuote(r) {
+  let last = num(r.z), approx = false;
+  if (!Number.isFinite(last)) last = num(r.pz);
+  if (!Number.isFinite(last)) {
+    const b = num(String(r.b || "").split("_")[0]);
+    if (Number.isFinite(b) && b > 0) { last = b; approx = true; }
+  }
+  const prev = num(r.y);
+  const chg = Number.isFinite(last) && Number.isFinite(prev) ? last - prev : NaN;
+  const pct = Number.isFinite(chg) && prev ? chg / prev * 100 : NaN;
+  return {
+    code: r.c, ex: r.ex, name: r.n, last, approx, prev, chg, pct,
+    open: num(r.o), high: num(r.h), low: num(r.l), vol: num(r.v),
+    date: r.d || "", time: r.t || "",
+  };
+}
+
+// 讓 Node 測試用（瀏覽器中不影響）
+if (typeof module !== "undefined") {
+  module.exports = { sessionState, parseFutSymbol, pickContracts, futQuote, stockQuote, monthOrder };
+}
+
+// ---------- 以下為畫面 ----------
+if (typeof document !== "undefined") (function () {
+  const $ = s => document.querySelector(s);
+  const history = {};          // key -> [price,...]
+  const lastShown = {};        // key -> price
+  const lastChangeAt = {};     // key -> {val, at}
+  let futCid = localStorage.getItem("futCid") || "TXF";
+  let watch = JSON.parse(localStorage.getItem("watchlist") || "null") || ["2330", "2317", "2454", "0050"];
+  let timer = null;
+  let errors = [];
+
+
+
+  function pushHist(key, v) {
+    if (!Number.isFinite(v)) return;
+    const h = history[key] || (history[key] = []);
+    if (h.length === 0 || h[h.length - 1] !== v) h.push(v);
+    if (h.length > 720) h.shift();
+  }
+  function drawSpark(canvas, data, ref) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+    if (!data || data.length < 2) {
+      ctx.fillStyle = "#56616d"; ctx.font = "12px sans-serif";
+      ctx.fillText("收到更多報價後會畫出走勢", 4, h / 2 + 4);
+      return;
+    }
+    let lo = Math.min(...data), hi = Math.max(...data);
+    if (Number.isFinite(ref)) { lo = Math.min(lo, ref); hi = Math.max(hi, ref); }
+    if (hi === lo) { hi += 1; lo -= 1; }
+    const y = v => h - 3 - (v - lo) / (hi - lo) * (h - 6);
+    if (Number.isFinite(ref)) {
+      ctx.strokeStyle = "#3a4654"; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(0, y(ref)); ctx.lineTo(w, y(ref)); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const lastV = data[data.length - 1];
+    ctx.strokeStyle = !Number.isFinite(ref) || lastV === ref ? "#c9d1d9" : (lastV > ref ? "#ff4d4f" : "#26c281");
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = i / (data.length - 1) * w;
+      i ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v));
+    });
+    ctx.stroke();
+  }
+
+  function card(key, opts) {
+    // opts: title, tag, live, q(last,chg,pct,open,high,low,vol,time), dp, extra, ref, volLabel, staleNote
+    const { q } = opts;
+    let el = document.getElementById("card-" + key);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "card"; el.id = "card-" + key;
+      el.innerHTML = '<div class="title"><span class="name"></span><span class="tag"></span></div>' +
+        '<div class="price"></div><div class="chg"></div><div class="meta"></div>' +
+        '<canvas class="spark"></canvas><div class="time"></div>';
+      opts.parent.appendChild(el);
+    }
+    el.classList.toggle("live", !!opts.live);
+    el.querySelector(".name").textContent = opts.title;
+    el.querySelector(".tag").textContent = opts.tag || "";
+    const c = dirClass(q.chg);
+    const pr = el.querySelector(".price");
+    pr.textContent = fmt(q.last, opts.dp);
+    pr.className = "price " + c;
+    const prev = lastShown[key];
+    if (Number.isFinite(prev) && Number.isFinite(q.last) && prev !== q.last) {
+      el.classList.remove("flash-up", "flash-down"); void el.offsetWidth;
+      el.classList.add(q.last > prev ? "flash-up" : "flash-down");
+    }
+    lastShown[key] = q.last;
+    const ch = el.querySelector(".chg");
+    ch.className = "chg " + c;
+    ch.textContent = Number.isFinite(q.chg)
+      ? `${arrow(q.chg)} ${fmt(Math.abs(q.chg), opts.dp)}　(${q.chg > 0 ? "+" : q.chg < 0 ? "-" : ""}${fmt(Math.abs(q.pct), 2)}%)`
+      : "--";
+    const m = [
+      ["開", fmt(q.open, opts.dp)], ["高", fmt(q.high, opts.dp)], ["低", fmt(q.low, opts.dp)],
+    ];
+    if (opts.volLabel) m.push([opts.volLabel, fmt(q.vol, 0)]);
+    for (const e of opts.extra || []) m.push(e);
+    el.querySelector(".meta").innerHTML = m.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
+    pushHist(key, q.last);
+    drawSpark(el.querySelector("canvas"), history[key], opts.ref);
+    const t = el.querySelector(".time");
+    t.innerHTML = "報價時間 " + (q.time || "--") + (opts.staleNote ? ` <span class="stale">${opts.staleNote}</span>` : "");
+  }
+
+  // 盤中超過 2 分鐘報價沒變，就提醒
+  function staleNote(key, time, live) {
+    const now = Date.now();
+    const rec = lastChangeAt[key];
+    if (!rec || rec.val !== time) { lastChangeAt[key] = { val: time, at: now }; return ""; }
+    if (live && now - rec.at > 120000) return "（報價超過 2 分鐘沒有更新）";
+    return "";
+  }
+
+  // 從小程式開啟時用相對網址；從 GitHub 網頁或直接開檔時改連本機小程式
+  const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "" : "http://localhost:8787";
+  async function getJSON(url) {
+    const res = await fetch(API + url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }
+
+  async function loadIndexes(ss) {
+    const j = await getJSON("/api/twse?ex_ch=" + encodeURIComponent("tse_t00.tw|otc_o00.tw"));
+    const arr = j.msgArray || [];
+    const map = {};
+    for (const r of arr) map[r.c] = stockQuote(r);
+    const grid = $("#indexGrid");
+    for (const [code, title] of [["t00", "加權指數"], ["o00", "櫃買指數"]]) {
+      const q = map[code];
+      if (!q) continue;
+      card("idx-" + code, {
+        parent: grid, title, tag: ss.stock ? "盤中" : "收盤／未開盤", live: ss.stock, q, dp: 2, ref: q.prev,
+        extra: [["昨收", fmt(q.prev, 2)]],
+        staleNote: staleNote("idx-" + code, q.time, ss.stock),
+      });
+    }
+  }
+
+  async function loadFutures(ss) {
+    const nowYear = ss.p.y;
+    const grid = $("#futGrid");
+    const names = { TXF: "台指期", MXF: "小台指", TMF: "微台指" };
+    const [dayJ, nightJ] = await Promise.all([
+      getJSON(`/api/taifex?market=0&cid=${futCid}`),
+      getJSON(`/api/taifex?market=1&cid=${futCid}`),
+    ]);
+    for (const [kind, j, live, label] of [["day", dayJ, ss.day, "日盤"], ["night", nightJ, ss.night, "夜盤"]]) {
+      if (!j || j.RtCode !== "0") throw new Error("期交所回應異常：" + (j && j.RtMsg || "無資料"));
+      const rows = pickContracts(j.RtData && j.RtData.QuoteList, futCid, nowYear);
+      const key = `fut-${futCid}-${kind}`;
+      if (!rows.length) {
+        const el = document.getElementById("card-" + key);
+        if (el) el.querySelector(".time").textContent = "目前沒有這個時段的報價";
+        continue;
+      }
+      const q = futQuote(rows[0]);
+      const next = rows[1] ? futQuote(rows[1]) : null;
+      const extra = [["參考價", fmt(q.ref, 0)], ["未平倉", fmt(q.oi, 0)]];
+      if (next) extra.push(["次月(" + next.monthText + ")", fmt(next.last, 0)]);
+      card(key, {
+        parent: grid,
+        title: `${names[futCid]} ${label}（近月 ${q.monthText}）`,
+        tag: live ? "交易中" : (kind === "night" ? "夜盤收盤／未開盤" : "日盤收盤／未開盤"),
+        live, q, dp: 0, ref: q.ref, volLabel: "量", extra,
+        staleNote: staleNote(key, q.time, live),
+      });
+    }
+  }
+
+  async function loadWatch() {
+    const body = $("#watchBody");
+    if (!watch.length) { body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#8b98a5">還沒有自選股</td></tr>'; return; }
+    const ch = watch.map(c => `tse_${c}.tw|otc_${c}.tw`).join("|");
+    const j = await getJSON("/api/twse?ex_ch=" + encodeURIComponent(ch));
+    const map = {};
+    for (const r of j.msgArray || []) map[r.c] = stockQuote(r);
+    body.innerHTML = watch.map(code => {
+      const q = map[code];
+      if (!q) return `<tr><td>${code}</td><td colspan="9" style="text-align:left;color:#8b98a5">查不到這個代號</td><td class="x"><button data-del="${code}">×</button></td></tr>`;
+      const c = dirClass(q.chg);
+      const sign = q.chg > 0 ? "+" : q.chg < 0 ? "-" : "";
+      return `<tr>
+        <td>${q.code}</td><td>${q.name}</td>
+        <td class="${c}">${fmt(q.last, 2)}${q.approx ? '<span style="color:#8b98a5;font-size:11px"> 委買</span>' : ""}</td>
+        <td class="${c}">${arrow(q.chg)} ${fmt(Math.abs(q.chg), 2)}</td>
+        <td class="${c}">${Number.isFinite(q.pct) ? sign + fmt(Math.abs(q.pct), 2) + "%" : "--"}</td>
+        <td>${fmt(q.open, 2)}</td><td>${fmt(q.high, 2)}</td><td>${fmt(q.low, 2)}</td>
+        <td>${fmt(q.vol, 0)}</td><td>${q.time}</td>
+        <td class="x"><button data-del="${code}">×</button></td></tr>`;
+    }).join("");
+  }
+
+  function setStatus(msg, err) {
+    const s = $("#status");
+    s.textContent = msg; s.className = err ? "err" : "";
+  }
+
+  function updateClock() {
+    const ss = sessionState();
+    const p = ss.p;
+    const wd = "日一二三四五六"[p.wd];
+    $("#clock").textContent = `${p.y}/${String(p.mo).padStart(2, "0")}/${String(p.d).padStart(2, "0")}（${wd}） ` +
+      `${String(p.h).padStart(2, "0")}:${String(p.mi).padStart(2, "0")}:${String(p.s).padStart(2, "0")}`;
+    $("#pillStock").classList.toggle("on", ss.stock);
+    $("#pillDay").classList.toggle("on", ss.day);
+    $("#pillNight").classList.toggle("on", ss.night);
+    return ss;
+  }
+
+  async function refresh() {
+    const ss = updateClock();
+    errors = [];
+    const jobs = [
+      loadIndexes(ss).catch(e => errors.push("大盤：" + e.message)),
+      loadFutures(ss).catch(e => errors.push("期貨：" + e.message)),
+      loadWatch().catch(e => errors.push("自選股：" + e.message)),
+    ];
+    await Promise.all(jobs);
+    const t = taipeiParts(new Date());
+    const stamp = `${String(t.h).padStart(2, "0")}:${String(t.mi).padStart(2, "0")}:${String(t.s).padStart(2, "0")}`;
+    $("#setupWarn").style.display = API && errors.length === 3 ? "block" : "none";
+    if (errors.length) setStatus(`${stamp} 部分資料沒抓到：${errors.join("；")}（會自動重試）`, true);
+    else setStatus(`${stamp} 已更新`, false);
+  }
+
+  function schedule() {
+    if (timer) clearInterval(timer);
+    const sec = +$("#interval").value;
+    localStorage.setItem("interval", sec);
+    timer = setInterval(refresh, sec * 1000);
+  }
+
+  // ---- 事件 ----
+  $("#interval").value = localStorage.getItem("interval") || "5";
+  $("#interval").addEventListener("change", schedule);
+  document.querySelectorAll("#futTabs button").forEach(b => {
+    b.classList.toggle("sel", b.dataset.cid === futCid);
+    b.addEventListener("click", () => {
+      futCid = b.dataset.cid;
+      localStorage.setItem("futCid", futCid);
+      document.querySelectorAll("#futTabs button").forEach(x => x.classList.toggle("sel", x === b));
+      $("#futGrid").innerHTML = "";
+      refresh();
+    });
+  });
+  function addCode() {
+    const v = $("#addCode").value.trim().toUpperCase();
+    if (!/^[0-9A-Z]{4,6}$/.test(v)) { setStatus("股票代號格式不對，請輸入像 2330 或 00878 這樣的代號", true); return; }
+    if (!watch.includes(v)) { watch.push(v); localStorage.setItem("watchlist", JSON.stringify(watch)); }
+    $("#addCode").value = "";
+    refresh();
+  }
+  $("#addBtn").addEventListener("click", addCode);
+  $("#addCode").addEventListener("keydown", e => { if (e.key === "Enter") addCode(); });
+  $("#watchBody").addEventListener("click", e => {
+    const code = e.target.getAttribute && e.target.getAttribute("data-del");
+    if (!code) return;
+    watch = watch.filter(c => c !== code);
+    localStorage.setItem("watchlist", JSON.stringify(watch));
+    loadWatch().catch(() => {});
+  });
+
+  setInterval(updateClock, 1000);
+  updateClock();
+  refresh(); schedule();
+})();
+</script>
+</body>
+</html>

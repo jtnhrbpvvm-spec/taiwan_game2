@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股輪播書籤</title>
+<style>
+  body { margin: 0; background: #0d0b08; color: #ddd; font: 15px/1.7 system-ui, "Microsoft JhengHei", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { color: #c7a45f; font-size: 24px; margin: 0 0 4px; }
+  h2 { color: #c7a45f; font-size: 18px; margin: 28px 0 8px; }
+  a { color: #c7a45f; }
+  .bm { display: inline-block; padding: 10px 18px; background: #2a2010; color: #f3e3b0; border: 1px solid #8f743e;
+    border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 17px; cursor: grab; }
+  code, kbd { background: #000; padding: 1px 5px; border-radius: 3px; }
+  input { font: inherit; padding: 5px 8px; background: #000; color: #eee; border: 1px solid #555; border-radius: 5px; width: 260px; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>台股輪播書籤</h1>
+<div>在任何網頁的下方顯示兩排輪播的股票名稱、價格和漲跌，預設是上市成交量前 10 名。</div>
+
+<h2>第一步：開啟小程式</h2>
+<p>證交所的報價不能直接從別的網站抓，所以要先在電腦上開一個小程式幫忙轉接：</p>
+<ol>
+  <li>下載這個「看盤」資料夾（或之前給你的「台股即時看盤」壓縮檔），點兩下裡面的 <b>start.bat</b>。</li>
+  <li>會跳出黑色視窗和看盤網頁，看盤時黑色視窗要保持開著。</li>
+</ol>
+
+<h2>第二步：安裝書籤</h2>
+<p><a class="bm" href="javascript:import(&#x27;https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now())" onclick="return false" title="拖到書籤列">台股輪播</a></p>
+<ol>
+  <li>按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> 打開書籤列。</li>
+  <li>把上面的金色按鈕<b>拖曳</b>到書籤列上（直接點按鈕不會有作用）。</li>
+  <li>或是：Chrome 設定 → 匯入書籤和設定 → 選「書籤 HTML 檔案」→ 選同一個資料夾裡的 <code>書籤匯入檔.html</code>。</li>
+</ol>
+
+<h2>想直接放自己的股票（選用）</h2>
+<p>輸入代號後，把下面產生的按鈕拖到書籤列，這個書籤就會預設顯示你的股票：</p>
+<p><input id="codes" placeholder="例如：2330, 2317, 0050"> </p>
+<p><a class="bm" id="custom" href="javascript:import(&#x27;https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now())" onclick="return false" title="拖到書籤列">台股輪播（成交量前10）</a></p>
+
+<h2>使用</h2>
+<ol>
+  <li>在任何網頁點書籤，畫面下方就會出現兩排輪播；再點一次書籤會關閉。</li>
+  <li>右邊的按鈕：⏸ 暫停／繼續、⇅ 移到畫面上方或下方、⚙ 設定自選股和更新頻率、✕ 關閉。</li>
+  <li>滑鼠移到輪播上會暫停，方便看清楚。</li>
+  <li>重新整理網頁之後要再點一次書籤。</li>
+  <li>可以先打開 <a href="試用.html">試用頁</a> 看看效果。</li>
+</ol>
+
+<h2>注意</h2>
+<ul>
+  <li>第一次在某個網站使用時，Chrome 可能會問「要允許這個網站存取這部裝置上的其他應用程式和服務嗎？」，請按<b>允許</b>，書籤才能向你電腦上的小程式拿報價。</li>
+  <li>少數安全設定很嚴的網站（例如 GitHub）會擋書籤，換一個網站使用即可。</li>
+  <li>⚙ 裡的設定會記在當下那個網站，換網站要重新設定一次；想每個網站都一樣，用上面「放自己的股票」做一個專屬書籤。</li>
+  <li>成交量前 10 名是用證交所公布的上市成交量前 20 名，再依當下成交量排出前 10 名；不含上櫃股票。</li>
+  <li>資料來自證交所公開報價，大約每 5 秒更新，僅供個人參考，請勿轉傳或公開散布。</li>
+</ul>
+</main>
+<script>
+(function () {
+  var base = "https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=";
+  var inp = document.getElementById("codes"), a = document.getElementById("custom");
+  inp.addEventListener("input", function () {
+    var codes = inp.value.toUpperCase().split(/[\s,，、;；]+/).filter(function (c) { return /^[0-9A-Z]{4,6}$/.test(c); });
+    if (!codes.length) { a.href = "javascript:import(&#x27;https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now())".replace(/&#x27;/g, "'"); a.textContent = "台股輪播（成交量前10）"; return; }
+    a.href = "javascript:(window.KANPAN={codes:%27" + codes.join(",") + "%27},import(%27" + base + "%27+Date.now()))";
+    a.textContent = "台股輪播（" + codes.slice(0, 3).join("、") + (codes.length > 3 ? "…" : "") + "）";
+  });
+})();
+</script>
+</body>
+</html>
