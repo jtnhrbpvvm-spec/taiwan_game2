@@ -1,5 +1,5 @@
 {
-  "version": "1.4.11",
+  "version": "1.4.12",
   "shell": 1,
   "files": [
     {
@@ -29,8 +29,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "5415ac8070a206f17dd3c569ce1da7522de1e74df0b83bde4dc5d6c4851a79dd",
-      "size": 57962
+      "sha256": "8627340d0fa030f6c82090ee98ed8b4632d93fd76ff6c92b4396aabd97c9e408",
+      "size": 66277
     },
     {
       "path": "mall.js",
@@ -53,6 +53,11 @@
       "size": 24793
     },
     {
+      "path": "petcare.js",
+      "sha256": "b401d31fea28ffa4359b65bb0b962b9e5d77c58a23020feb0e463bc34cfa764d",
+      "size": 16809
+    },
+    {
       "path": "picker-preload.js",
       "sha256": "d7a6e1d55b66c7def32397b9044d4810516885eae68088536de3338dddfe72e4",
       "size": 514
@@ -64,8 +69,8 @@
     },
     {
       "path": "ui/help.html",
-      "sha256": "0f36f7e5f163fd13d2582e08c3e07bbf032587bf2f2093ee54443526eefbcc6d",
-      "size": 5297
+      "sha256": "cfadfb1e9944ec202ae1a9ec4dfdb7c548e9644b77263faf613f3a5e6cb5972a",
+      "size": 6156
     },
     {
       "path": "ui/income.html",

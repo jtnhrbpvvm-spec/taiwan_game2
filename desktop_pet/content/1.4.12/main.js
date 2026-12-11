@@ -11,6 +11,7 @@ const petShell = global.petShell;
 const mall = require("./mall");
 const income = require("./income");
 const gm = require("./gm");
+const { iwPetCareTick } = require("./petcare");
 const { assetRequest } = require("./game-data");
 let gameDataVersions = {};
 
@@ -82,10 +83,14 @@ let settings = { petCount: 1, petModels: [], petColors: [], helpSeen: false, mal
   petTalk: { day: "", said: [] },
   // 桌寵喊「摸我」的那一天（一天只喊一次）
   petCall: "",
+  // 遊戲視窗：畫面縮放比例、上次的位置大小（null＝預設 440×820 置中）
+  gameZoom: 1, gameBounds: null,
   // 專注模式下桌寵頭上還要飄哪些字。預設全關，專注模式就是完全安靜
   focusShow: { damage: false, exp: false, loot: false },
   // 一般模式下桌寵頭上要飄哪些字。預設跟以前一樣：傷害不飄（幾秒一筆太吵），其他都飄
-  normalShow: { damage: false, exp: true, loot: true } };
+  normalShow: { damage: false, exp: true, loot: true },
+  // 寵物自動照顧（petcare.js）。預設全關，玩家自己打開
+  petCare: { evolve: false, evolveMode: "", evolveBag: false, switch: false, switchOrder: "", switchTier: "", switchStored: false, autoBuy: false, warnEmpty: false } };
 let mallFormulaOk = true; // 黑店匯率公式跟遊戲畫面對不上時變 false，之後不再提醒
 let lastMallKey; // 上一次講過黑店提醒的那個小時
 let lastGmKey; // 上一次講過的線上GM提醒（快出現／出現中，各只講一次）
@@ -95,7 +100,12 @@ function loadSettings() {
   try {
     const saved = JSON.parse(fs.readFileSync(settingsFile(), "utf8"));
     settings = { ...settings, ...saved, focusShow: { ...settings.focusShow, ...saved.focusShow },
-      normalShow: { ...settings.normalShow, ...saved.normalShow } };
+      normalShow: { ...settings.normalShow, ...saved.normalShow }, petCare: { ...settings.petCare, ...saved.petCare } };
+    // 2026-11-27：寵物照顧的選項改成預設不選，存過的也重設一次（只做一次），玩家要自己看過再選
+    if (settings.petCare.pickReset !== 1) {
+      settings.petCare = { ...settings.petCare, evolveMode: "", switchOrder: "", switchTier: "", pickReset: 1 };
+      saveSettings();
+    }
     // 1.4.3 以前只有一隻，外觀記在 petModel
     if (!Array.isArray(settings.petModels)) settings.petModels = [];
     if (saved.petModel && !saved.petModels) settings.petModels = [saved.petModel];
@@ -126,19 +136,84 @@ app.on("second-instance", () => {
 
 // ── 遊戲視窗 ──────────────────────────────────────────────
 
+// 遊戲畫面縮放：Ctrl＋滾輪、Ctrl＋加減號、Ctrl＋0 還原，右鍵選單也有。比例記在設定裡，重開還在
+const GAME_ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+const clampZoom = (z) => Math.min(GAME_ZOOMS.at(-1), Math.max(GAME_ZOOMS[0], Number(z) || 1));
+
+function setGameZoom(z) {
+  settings.gameZoom = Math.round(clampZoom(z) * 100) / 100;
+  gameWin?.webContents.setZoomFactor(settings.gameZoom);
+  saveSettings();
+}
+
+/** 往大（+1）或往小（-1）跳一格 */
+function stepGameZoom(dir) {
+  const cur = settings.gameZoom;
+  const next = dir > 0 ? GAME_ZOOMS.find((z) => z > cur + 0.001) : [...GAME_ZOOMS].reverse().find((z) => z < cur - 0.001);
+  if (next) setGameZoom(next);
+}
+
+/** 上次記住的位置還在某個螢幕裡面才用（拔掉第二螢幕後不會開到看不見的地方） */
+function savedGameBounds() {
+  const b = settings.gameBounds;
+  if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) return {};
+  const onScreen = screen.getAllDisplays().some(({ workArea: a }) =>
+    b.x + 80 > a.x && b.x + 80 < a.x + a.width && b.y + 20 > a.y && b.y + 20 < a.y + a.height);
+  return onScreen ? { x: b.x, y: b.y, width: b.width, height: b.height } : { width: b.width, height: b.height };
+}
+
 function createGameWindow() {
+  settings.gameZoom = clampZoom(settings.gameZoom);
   gameWin = new BrowserWindow({
     width: 440,
     height: 820,
+    ...savedGameBounds(),
+    minWidth: 280,
+    minHeight: 360,
+    resizable: true,
+    maximizable: true,
     show: false,
     title: "放置希望",
     autoHideMenuBar: true,
     webPreferences: {
       backgroundThrottling: false,
+      zoomFactor: settings.gameZoom,
       preload: path.join(__dirname, "game-preload.js"),
     },
   });
   gameWin.webContents.setAudioMuted(true);
+  // 每次載入頁面都套一次（換頁時 Chromium 可能把比例重設）
+  gameWin.webContents.on("did-finish-load", () => gameWin.webContents.setZoomFactor(settings.gameZoom));
+  // Ctrl＋滾輪
+  // 滾一格有時會連發兩次 zoom-changed，0.12 秒內的當成同一格
+  let lastWheelZoom = 0;
+  gameWin.webContents.on("zoom-changed", (_e, dir) => {
+    if (Date.now() - lastWheelZoom < 120) return;
+    lastWheelZoom = Date.now();
+    stepGameZoom(dir === "in" ? 1 : -1);
+  });
+  // Ctrl＋加減號、Ctrl＋0
+  gameWin.webContents.on("before-input-event", (e, input) => {
+    if (input.type !== "keyDown" || !(input.control || input.meta) || input.alt) return;
+    const k = input.key;
+    if (k === "=" || k === "+" || k === "Add") stepGameZoom(1);
+    else if (k === "-" || k === "_" || k === "Subtract") stepGameZoom(-1);
+    else if (k === "0" && !input.shift) setGameZoom(1);
+    else return;
+    e.preventDefault();
+  });
+  // 記住視窗位置大小（拖完停 0.5 秒才寫檔；最大化時記的是還原後的大小）
+  let boundsTimer;
+  const rememberBounds = () => {
+    clearTimeout(boundsTimer);
+    boundsTimer = setTimeout(() => {
+      if (!gameWin || gameWin.isDestroyed() || gameWin.isMinimized()) return;
+      settings.gameBounds = gameWin.isMaximized() ? gameWin.getNormalBounds() : gameWin.getBounds();
+      saveSettings();
+    }, 500);
+  };
+  gameWin.on("resize", rememberBounds);
+  gameWin.on("move", rememberBounds);
   // 關視窗＝藏起來，遊戲繼續跑；真的要關從桌寵右鍵或系統匣「結束」
   gameWin.on("close", (e) => {
     if (quitting) return;
@@ -481,6 +556,77 @@ const LOAD_BOOKMARK_TOOL = `(() => {
   });
   return true;
 })()`;
+
+// ── 寵物自動照顧 ──────────────────────────────────────────
+// 規則和書籤工具的「🐾 寵物照顧」同一份（petcare.js），每次讀狀態時順便在遊戲裡跑一次，做了什麼就讓桌寵講出來。
+// 桌寵這邊有開的話會在遊戲頁面留 window.__iwPetCareOwner，書籤工具看到就不自己跑，避免兩邊各換各的寵物。
+
+const petCareOn = () => !!(settings.petCare.evolve || settings.petCare.switch || settings.petCare.warnEmpty);
+
+const petCareScript = () => `(() => {
+  ${FIND_SESSION}
+  const session = findSession();
+  if (!session) return null;
+  window.__iwPetCareOwner = Date.now();
+  if (window.__iwPetCareSession !== session) { window.__iwPetCareSession = session; window.__iwPetCareState = {}; }
+  try {
+    // 進化路線（分支／最終目標）選項太多放不進右鍵選單，在遊戲視窗書籤工具的「🐾 寵物照顧」設定，存在遊戲頁的 localStorage
+    let route = {};
+    try {
+      const s = JSON.parse(localStorage.getItem("iw-petcare-v1") || "{}") || {};
+      for (const k of ["routeMode", "branch", "goals", "offRoute"]) if (s[k] !== undefined) route[k] = s[k];
+    } catch (e) { route = {}; }
+    return (${iwPetCareTick.toString()})(session, { ...route, ...${JSON.stringify(settings.petCare)} }, window.__iwPetCareState);
+  } catch (e) { console.error("寵物自動照顧失敗", e); return null; }
+})()`;
+
+async function petCareTick() {
+  if (!petCareOn()) return;
+  const done = await inGame(petCareScript());
+  if (Array.isArray(done)) for (const d of done) say(d.text);
+}
+
+function setPetCare(key, value) {
+  settings.petCare = { ...settings.petCare, [key]: value };
+  saveSettings();
+  petCareTick();
+}
+
+function petCareMenu() {
+  const c = settings.petCare;
+  const check = (key, label) => ({ label, type: "checkbox", checked: !!c[key], click: (item) => setPetCare(key, item.checked) });
+  const radio = (key, value, label) => ({ label, type: "radio", checked: c[key] === value, click: () => setPetCare(key, value) });
+  return {
+    label: "寵物自動照顧 V1",
+    submenu: [
+      check("evolve", "養滿自動進化"),
+      { label: "進化條件", submenu: [
+        radio("evolveMode", "safe", "成功率 100% 才進化"),
+        radio("evolveMode", "noloss", "失敗不會倒退的也進化（1～3 階寵物）"),
+        radio("evolveMode", "any", "不管成功率都進化（4 階以上失敗會倒退）"),
+      ] },
+      check("evolveBag", "背包裡其他養滿的寵物也一起進化"),
+      check("autoBuy", "進化材料不夠時自動到商店買（要在村莊）"),
+      { type: "separator" },
+      check("switch", "自動更換出戰（養滿就換下一隻，有開自動進化會先試進化）"),
+      { label: "換哪一隻", submenu: [
+        radio("switchOrder", "fast", "最快養滿的先"),
+        radio("switchOrder", "order", "照寵物欄順序"),
+      ] },
+      { label: "換哪一階", submenu: [
+        radio("switchTier", "any", "不限"),
+        radio("switchTier", "same", "只換跟出戰中同一階的"),
+      ] },
+      { type: "separator" },
+      { label: "進化路線／最終目標、倉庫存取…（在遊戲視窗設定；換寵物要用倉庫的，打開遊戲寵物欄「含倉庫」）", click: () => {
+        showGame(true);
+        inGame(`(() => { const b = document.getElementById("iw-petcare-fab"); if (b) b.click(); return !!b; })()`);
+      } },
+      { type: "separator" },
+      check("warnEmpty", "便當盒空了提醒我"),
+    ],
+  };
+}
 
 // ── 目前地圖資訊 ──────────────────────────────────────────
 // 跟書籤工具的「📊 掉落查詢」是同一個功能：讀角色目前的等級、是不是鐵匠系、〔乞討〕等級、所在地圖、正在打的怪，
@@ -874,6 +1020,22 @@ function buildMenu(petIndex = 0) {
   const many = settings.petCount > 1;
   return Menu.buildFromTemplate([
     { label: gameWin.isVisible() ? "隱藏遊戲視窗" : "顯示遊戲視窗", accelerator: TOGGLE_KEY, click: toggleGame },
+    {
+      label: `遊戲畫面縮放（${Math.round(settings.gameZoom * 100)}%）`,
+      submenu: [
+        { label: "放大", accelerator: "Control+=", registerAccelerator: false, click: () => stepGameZoom(1) },
+        { label: "縮小", accelerator: "Control+-", registerAccelerator: false, click: () => stepGameZoom(-1) },
+        { label: "還原 100%", accelerator: "Control+0", registerAccelerator: false, click: () => setGameZoom(1) },
+        { type: "separator" },
+        ...GAME_ZOOMS.map((z) => ({ label: `${Math.round(z * 100)}%`, type: "radio", checked: Math.abs(settings.gameZoom - z) < 0.001, click: () => setGameZoom(z) })),
+        { type: "separator" },
+        { label: "視窗大小還原預設", click: () => {
+          if (gameWin.isMaximized()) gameWin.unmaximize();
+          gameWin.setSize(440, 820);
+          gameWin.center();
+        } },
+      ],
+    },
     { type: "separator" },
     {
       label: "專注模式",
@@ -917,6 +1079,7 @@ function buildMenu(petIndex = 0) {
     },
     incomeMenu(),
     { label: "目前地圖資訊…", click: openMapInfo },
+    petCareMenu(),
     { type: "separator" },
     {
       label: "書籤工具（鑲嵌石試算、自動洗…）",
@@ -1178,6 +1341,7 @@ async function pollState() {
   }
   lastRaw = s;
   if (settings.bookmarkTool) inGame(LOAD_BOOKMARK_TOOL);
+  petCareTick();
   if (s.mallRate) checkMallFormula(s.mallRate);
   if (s.income) {
     income.record(s.id, s.income);
@@ -1243,7 +1407,7 @@ app.whenReady().then(async () => {
   petShell.updates.start({ notify: (text) => petWin?.webContents.send("pet:notice", text), say, ask });
   // 走到這裡代表視窗都開好、遊戲也載入了：告訴外殼這份內容是能跑的（新下載的內容靠這個通過試用）
   petShell.markHealthy();
-  if (SELFTEST) require("./selftest").run({ gameWin, petWin, showGame, inGame, READ_STATE, getState: () => lastState, diffEvents, openPicker, getPicker: () => pickerWin, openHelp, getHelp: () => helpWin, say, ask, income, openIncome, getIncomeWin: () => incomeWin, buildMenu, openSaves, getSavesWin: () => savesWin, openMapInfo, getMapInfoWin: () => mapInfoWin, READ_MAP_QUERY, saves: { stageImport, makeTransferCode, fetchTransferCode, readSave }, FIND_SESSION, setPetCount, setStay, petted, petCall, settings: () => settings, quit: () => app.quit() });
+  if (SELFTEST) require("./selftest").run({ gameWin, petWin, showGame, inGame, READ_STATE, getState: () => lastState, diffEvents, openPicker, getPicker: () => pickerWin, openHelp, getHelp: () => helpWin, say, ask, income, openIncome, getIncomeWin: () => incomeWin, buildMenu, openSaves, getSavesWin: () => savesWin, openMapInfo, getMapInfoWin: () => mapInfoWin, READ_MAP_QUERY, saves: { stageImport, makeTransferCode, fetchTransferCode, readSave }, FIND_SESSION, setPetCount, setStay, petted, petCall, settings: () => settings, petCareScript, setPetCare, quit: () => app.quit() });
 });
 
 app.on("before-quit", () => {
