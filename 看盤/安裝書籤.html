@@ -25,7 +25,7 @@
 <h2>第一步：準備報價轉接</h2>
 <p>證交所的報價不能直接從別的網站抓，需要轉接。有兩種做法，擇一即可：</p>
 <ul>
-  <li><b>雲端轉接站（手機、電腦都能用）：</b>在下面「做自己的專屬書籤」貼上你的 Cloudflare Worker 網址，做成專屬書籤。</li>
+  <li><b>雲端轉接站（手機、電腦都能用）：</b>還沒有的話，照 <a href="架設轉接站.html">架設轉接站教學</a> 用手機約 5 分鐘做好，再到下面「做自己的專屬書籤」貼上網址。</li>
   <li><b>電腦小程式：</b>只能在電腦上用，步驟如下。</li>
 </ul>
 <ol>
@@ -41,7 +41,7 @@
   <li>或是：Chrome 設定 → 匯入書籤和設定 → 選「書籤 HTML 檔案」→ 選同一個資料夾裡的 <code>書籤匯入檔.html</code>。</li>
 </ol>
 
-<h2>做自己的專屬書籤（選用）</h2>
+<h2 id="custom-sec">做自己的專屬書籤（選用）</h2>
 <p>填好下面兩欄（都可以留空），產生的書籤就會帶著這些設定，換到任何網站都不用重新設定：</p>
 <p>自選股代號（留空＝成交量前 10）<br><input id="codes" placeholder="例如：2330, 2317, 0050"></p>
 <p>Worker 轉接站網址（手機要用就必填）<br><input id="worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
@@ -102,6 +102,7 @@
     a.textContent = "台股輪播（" + (codes.length ? codes.slice(0, 3).join("、") + (codes.length > 3 ? "…" : "") : "成交量前10") + (w ? "・雲端" : "") + "）";
     code.value = a.getAttribute("href");
   }
+  try { var qw = new URLSearchParams(location.search).get("worker"); if (qw && cleanWorker(qw)) wk.value = cleanWorker(qw); } catch (e) {}
   inp.addEventListener("input", update); wk.addEventListener("input", update);
   document.getElementById("copy").addEventListener("click", function () {
     var done = function () { var c = document.getElementById("copied"); c.style.display = ""; setTimeout(function () { c.style.display = "none"; }, 2000); };

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>架設自己的報價轉接站</title>
+<style>
+  body { margin: 0; background: #0d0b08; color: #ddd; font: 16px/1.75 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 22px 16px 56px; }
+  h1 { color: #c7a45f; font-size: 24px; margin: 0 0 6px; }
+  h2 { color: #c7a45f; font-size: 19px; margin: 30px 0 8px; }
+  a { color: #c7a45f; }
+  .step { background: #17130d; border: 1px solid #3a3020; border-radius: 10px; padding: 4px 16px 12px; margin: 16px 0; }
+  .num { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%;
+    background: #c7a45f; color: #111; font-weight: bold; margin-right: 8px; }
+  .btn { display: inline-block; padding: 9px 18px; background: #c7a45f; color: #111; border: 0; border-radius: 6px;
+    font: inherit; font-weight: bold; text-decoration: none; cursor: pointer; }
+  .btn.ghost { background: #2a2010; color: #f3e3b0; border: 1px solid #8f743e; }
+  .warn { color: #f5a524; }
+  .ok { color: #26c281; }
+  .muted { color: #9a9a9a; font-size: 14px; }
+  code, kbd { background: #000; padding: 1px 5px; border-radius: 3px; }
+  input { box-sizing: border-box; width: 100%; font: inherit; padding: 8px 10px; background: #000; color: #eee; border: 1px solid #555; border-radius: 6px; }
+  textarea { box-sizing: border-box; width: 100%; height: 140px; font: 12px/1.4 monospace; background: #000; color: #bbb; border: 1px solid #555; border-radius: 6px; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>架設自己的報價轉接站</h1>
+<p>證交所不讓其他網站直接讀報價，所以手機上的台股輪播書籤需要一個「轉接站」。轉接站用 Cloudflare 的免費 Worker 架設，照著下面做大約 5 分鐘，手機就能完成。</p>
+<ul class="muted">
+  <li>完全免費，免費方案每天 10 萬次請求，一個人整天看盤大約用 3 千多次。</li>
+  <li>不用安裝任何東西，也不需要 GitHub。</li>
+  <li>轉接站只會轉接證交所、期交所的公開報價，不能拿來做別的事。</li>
+</ul>
+
+<div class="step">
+<h2><span class="num">1</span>註冊或登入 Cloudflare</h2>
+<p><a class="btn" href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">打開 Cloudflare 註冊頁</a></p>
+<ul>
+  <li>已經有帳號就直接登入。</li>
+  <li>註冊時選免費方案（Free）即可。Cloudflare 的使用條款請自己看過再同意。</li>
+</ul>
+</div>
+
+<div class="step">
+<h2><span class="num">2</span>建立一個 Worker</h2>
+<ol>
+  <li>登入後，在左邊選單找「<b>Workers 和 Pages</b>」（英文介面是 <b>Workers &amp; Pages</b>，有些畫面叫 <b>Compute (Workers)</b>）。手機要先點左上角的選單圖示。</li>
+  <li>按「<b>建立</b>」（Create），選「<b>從 Hello World 開始</b>」（Start with Hello World!）。</li>
+  <li>名稱改成 <code>kanpan-quote</code>（也可以自己取），按「<b>部署</b>」（Deploy）。</li>
+  <li>第一次使用時，Cloudflare 會請你取一個 <code>workers.dev</code> 子網域名稱。<span class="warn">這個名稱會出現在轉接站網址裡，建議不要用真實姓名或信箱。</span></li>
+</ol>
+<p class="muted">Cloudflare 偶爾會改版，按鈕名稱可能略有不同，找意思相近的就可以。</p>
+</div>
+
+<div class="step">
+<h2><span class="num">3</span>貼上轉接站程式</h2>
+<ol>
+  <li>部署完成後，按「<b>編輯程式碼</b>」（Edit code）。</li>
+  <li>按下面的「複製程式」。</li>
+  <li>回到 Cloudflare 的程式編輯畫面，把裡面原本的程式<b>全部刪掉</b>，貼上剛剛複製的內容。</li>
+  <li>按右上角的「<b>部署</b>」（Deploy）。</li>
+</ol>
+<p><button class="btn" id="copyCode" type="button">複製程式</button> <span id="copyState"></span></p>
+<textarea id="code" readonly>程式載入中…</textarea>
+</div>
+
+<div class="step">
+<h2><span class="num">4</span>測試轉接站</h2>
+<p>在 Cloudflare 的 Worker 頁面上，可以看到像 <code>https://kanpan-quote.你的名稱.workers.dev</code> 這樣的網址。複製後貼在這裡：</p>
+<p><input id="worker" placeholder="https://kanpan-quote.xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
+<p><button class="btn" id="test" type="button">測試</button></p>
+<p id="result"></p>
+</div>
+
+<div class="step">
+<h2><span class="num">5</span>做成你的書籤</h2>
+<p>測試成功後，按下面的按鈕。安裝書籤頁會自動帶入你的轉接站網址，照那一頁的手機步驟做成書籤就完成了。</p>
+<p><a class="btn ghost" id="next" href="安裝書籤.html#custom-sec">下一步：做我的書籤</a></p>
+<p class="muted">轉接站網址只會存在你自己的書籤和瀏覽器裡，不會上傳到任何地方。網址不要公開貼出去，以免別人用掉你的免費次數；真的被濫用，可以在 Cloudflare 刪掉 Worker 再重建一個。</p>
+</div>
+
+<p><a href="安裝書籤.html">← 回到安裝說明</a></p>
+</main>
+<script>
+(function () {
+  var code = document.getElementById("code"), wk = document.getElementById("worker"), res = document.getElementById("result");
+  var RAW = "https://github.com/jtnhrbpvvm-spec/taiwan_game2/blob/main/%E7%9C%8B%E7%9B%A4/worker/worker.js";
+  fetch("worker/worker.js?v=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw Error(r.status); return r.text(); })
+    .then(function (t) { code.value = t; })
+    .catch(function () { code.value = "程式載入失敗，請到這裡複製：\n" + RAW; });
+
+  document.getElementById("copyCode").addEventListener("click", function () {
+    var st = document.getElementById("copyState");
+    var done = function () { st.textContent = "已複製"; st.className = "ok"; setTimeout(function () { st.textContent = ""; }, 2500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.value).then(done, function () { code.select(); document.execCommand("copy"); done(); });
+    else { code.select(); document.execCommand("copy"); done(); }
+  });
+
+  function cleanWorker(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try { var u = new URL(v); if (u.protocol !== "https:") return null; return /^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(u.origin) ? u.origin : null; } catch (e) { return null; }
+  }
+  function say(text, cls) { res.textContent = text; res.className = cls || ""; }
+
+  document.getElementById("test").addEventListener("click", function () {
+    var w = cleanWorker(wk.value);
+    if (!w) { say("請貼上 https 開頭的完整轉接站網址。", "warn"); return; }
+    wk.value = w;
+    say("測試中…");
+    fetch(w + "/api/twse?ex_ch=" + encodeURIComponent("tse_t00.tw|tse_2330.tw") + "&_=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, t: t }; }); })
+      .then(function (x) {
+        var j; try { j = JSON.parse(x.t); } catch (e) { j = null; }
+        if (!x.ok || !j) throw Error((j && j.error) || "回應不是報價資料");
+        if (j.error) throw Error(j.error);
+        var arr = j.msgArray || [];
+        var idx = arr.find(function (s) { return s.c === "t00"; }), tsmc = arr.find(function (s) { return s.c === "2330"; });
+        var p = function (s) { if (!s) return "--"; var v = s.z && s.z !== "-" ? s.z : (s.pz || s.y); return v || "--"; };
+        say("成功！加權指數 " + p(idx) + "，台積電 " + p(tsmc) + "。可以進行第 5 步了。", "ok");
+        document.getElementById("next").href = "安裝書籤.html?worker=" + encodeURIComponent(w) + "#custom-sec";
+      })
+      .catch(function (e) {
+        say("沒有拿到報價：" + (e && e.message || e) + "。請確認第 3 步有把程式全部換掉並按了部署，網址也貼對了。如果訊息提到上游回應錯誤，可能是證交所暫時擋了 Cloudflare，請稍後再試。", "warn");
+      });
+  });
+
+  wk.addEventListener("input", function () {
+    var w = cleanWorker(wk.value);
+    document.getElementById("next").href = w ? "安裝書籤.html?worker=" + encodeURIComponent(w) + "#custom-sec" : "安裝書籤.html#custom-sec";
+  });
+})();
+</script>
+</body>
+</html>

@@ -139,6 +139,8 @@
       border-top: 1px solid #3a4654; border-bottom: 1px solid #3a4654; white-space: normal; word-break: break-word; }
     .msgbox.show { display: flex; }
     .msgbox .mt { flex: 1 1 auto; }
+    .msgbox .ml { flex: 0 0 auto; color: #c7a45f; font-size: 13px; text-decoration: underline; display: none; }
+    .msgbox .ml.show { display: inline; }
     .msgbox .mx { flex: 0 0 auto; color: #8b98a5; font-size: 13px; padding: 2px 8px; border: 1px solid #3a4654; }
     @media (max-width: 640px) {
       .left { min-width: 0; padding: 4px 8px; }
@@ -175,7 +177,7 @@
     .hint { font-size: 12px; color: #8b98a5; }
   </style>
   <div class="wrap">
-  <div class="msgbox"><span class="mt"></span><button class="mx" title="收起訊息">收起</button></div>
+  <div class="msgbox"><span class="mt"></span><a class="ml" target="_blank" rel="noopener" href="https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/%E6%9E%B6%E8%A8%AD%E8%BD%89%E6%8E%A5%E7%AB%99.html">架設自己的轉接站 →</a><button class="mx" title="收起訊息">收起</button></div>
   <div class="bar">
     <div class="left"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span></div>
     <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div></div>
@@ -254,9 +256,10 @@
     $(".dot").className = "dot " + (ok ? "ok" : "err");
     $(".src").textContent = text;
   }
-  function showMsg(text) {
+  function showMsg(text, setupLink) {
     const m = $(".msgbox");
     $(".mt").textContent = text;
+    $(".ml").classList.toggle("show", !!setupLink);
     m.classList.add("show");
     tracks.forEach(t => { t.innerHTML = ""; t.style.animation = "none"; });
     listKey = "";
@@ -286,8 +289,8 @@
             ? "抓不到報價：Worker 轉接站沒有回應。請按 ⚙ 確認 Worker 網址貼得正確，或稍後再試。少數網站會擋書籤，換個網站試試。"
             : "抓不到報價：Worker 轉接站沒有回應，本機 start.bat 也沒開。請按 ⚙ 確認 Worker 網址，或點兩下「看盤」資料夾裡的 start.bat。少數網站（例如 GitHub）會擋書籤，換個網站試試。")
           : (MOBILE
-            ? "抓不到報價：手機要先按 ⚙，在「報價轉接站 Worker 網址」貼上你的 Worker 網址再按儲存。設定記在目前這個網站，換網站要重貼一次。"
-            : "抓不到報價：請按 ⚙ 貼上 Worker 網址，或點兩下「看盤」資料夾裡的 start.bat 並保持黑色視窗開著（Chrome 問是否允許存取這部裝置上的服務時請按「允許」）。少數網站（例如 GitHub）會擋書籤，換個網站試試。"));
+            ? "抓不到報價：手機需要一個報價轉接站。已經有的話，按 ⚙ 貼上轉接站網址再儲存；還沒有的話，按右邊連結照教學架一個（免費，約 5 分鐘）。"
+            : "抓不到報價：請按 ⚙ 貼上轉接站網址，或點兩下「看盤」資料夾裡的 start.bat 並保持黑色視窗開著（Chrome 問是否允許存取這部裝置上的服務時請按「允許」）。還沒有轉接站的話，按右邊連結照教學架一個。少數網站（例如 GitHub）會擋書籤，換個網站試試。"), !cfg.worker);
       }
     }
   }
