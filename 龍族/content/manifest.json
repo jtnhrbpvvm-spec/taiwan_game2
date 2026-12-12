@@ -1,5 +1,5 @@
 {
-  "version": "1.1.9",
+  "version": "1.1.10",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "codex-data.js",
-      "sha256": "f7f3cca010e0a599df1a17b42878a63a9da453ce47dd308bfa972f9b027492e6",
-      "size": 655287
+      "sha256": "0e5677b1f960b15de77c778e27cfe5ee65666900530ba70b17ba45b679f37381",
+      "size": 679391
     },
     {
       "path": "codex-preload.js",
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "a5951c49d512a7f8c415652d14b5404fc8e7997efe8fb6292b64eaf2bb989ae2",
-      "size": 102607
+      "sha256": "77476f31bc5c5016251efcc8ddcbd0de4ad47a98118b63a59b17c4f97f1ba98f",
+      "size": 102634
     },
     {
       "path": "dismantle-preload.js",
@@ -54,18 +54,18 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "034563787368a065cce240fefb98dbe103325219bfb499d9e446512ace933d3e",
-      "size": 371697
+      "sha256": "010eb3e2d822f8bb7e8d300af45e338f54b4acd7d892965f52a345509e965998",
+      "size": 371866
     },
     {
       "path": "game-patch.js",
-      "sha256": "34e1d85ec465794054d1dd1eca8b359997c0bac96b0a1965a1b17ec102e15da1",
-      "size": 28338
+      "sha256": "855d6f8fb6fd02d0df1ab542cb174981e877c70ca7cc080e2c27edf4c8ba74f0",
+      "size": 29068
     },
     {
       "path": "game-preload.js",
-      "sha256": "631c739d678a7187cc3468cf5eb46071c962d1ee2372ae431a40dc2d2a6360d0",
-      "size": 11012
+      "sha256": "231fcdc5e80755f2ff5cbe6565706f7ef1bddd360528f37204fbcbf9fe48197b",
+      "size": 11025
     },
     {
       "path": "guild-auto.js",
@@ -449,8 +449,8 @@
     },
     {
       "path": "ui/codex-special.js",
-      "sha256": "b6430de02c7daa2679c662d7319d4fb17bb50bb4db69620d3da4f5bebb4641bc",
-      "size": 1406
+      "sha256": "f1538eca2faa5ba5f50a6478f2d1f60053c9fa6b75edc67253dca68d394135e2",
+      "size": 1724
     },
     {
       "path": "ui/codex.html",
@@ -469,8 +469,8 @@
     },
     {
       "path": "ui/dismantle.js",
-      "sha256": "8df6fd59b0e2aa8ce95b12193a0b308066f74df9fc31aa94ca4a7e3309590211",
-      "size": 9594
+      "sha256": "bc78e00009049aec80e08ab0d85ea8f0a31ae6b1d683af4c8e2a95dce1dbdfe4",
+      "size": 9564
     },
     {
       "path": "ui/feature-help.css",
@@ -509,13 +509,13 @@
     },
     {
       "path": "ui/idle.html",
-      "sha256": "487500fb62da2d77c6ecf77eee28688489f4d5d30ac17bd0c973aa508c8654b3",
-      "size": 19407
+      "sha256": "f41037b81f20f93b28ab45938d33bcc9418c8b196339484190285acfc93237de",
+      "size": 19576
     },
     {
       "path": "ui/idle.js",
-      "sha256": "586b42f909f10ca0899cc54ee531557c5e0fa6978b804ab0b87aee69fba26997",
-      "size": 30570
+      "sha256": "751904710ab02427bd303e642b5c0605527070793d00dffa8310563dfbf741db",
+      "size": 30919
     },
     {
       "path": "ui/inv.html",

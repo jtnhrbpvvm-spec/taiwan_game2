@@ -1,5 +1,5 @@
 {
-  "version": "1.1.9",
+  "version": "1.1.10",
   "shell": 2,
   "files": [
     {
@@ -9,13 +9,13 @@
     },
     {
       "path": "codex-data.js",
-      "size": 655287,
-      "sha256": "f7f3cca010e0a599df1a17b42878a63a9da453ce47dd308bfa972f9b027492e6"
+      "size": 679391,
+      "sha256": "0e5677b1f960b15de77c778e27cfe5ee65666900530ba70b17ba45b679f37381"
     },
     {
       "path": "game-hook.js",
-      "size": 353917,
-      "sha256": "42ea63d7950c0437966b2514b14eb30615d36e6614eaf57a03335392972d98fb"
+      "size": 354086,
+      "sha256": "cc61df28144cca35b62771cfe8db88650579c0fc8c090f466b10e1ba62326124"
     },
     {
       "path": "game-start.js",
@@ -34,8 +34,8 @@
     },
     {
       "path": "patch-finders.json",
-      "size": 21539,
-      "sha256": "f05d4d794c769d19fe4962194d571ed3c6371a7362a7079b1cce278f8ca49be2"
+      "size": 22447,
+      "sha256": "68f8fb0b0c0cf3e397cab9f53d4e6a58601d3fc412c339838c73085423549e8c"
     },
     {
       "path": "potion-supply.js",
@@ -89,13 +89,13 @@
     },
     {
       "path": "ui/idle.html",
-      "size": 19357,
-      "sha256": "dbac875541f334e6fa05c5413cd0d1be597b233b31abf4e9654b0ce35ce7e902"
+      "size": 19526,
+      "sha256": "5a36d702812ea80d8684984e6f6b82b22526ddd34e13bba89c36e993ee4190c3"
     },
     {
       "path": "ui/idle.js",
-      "size": 30570,
-      "sha256": "586b42f909f10ca0899cc54ee531557c5e0fa6978b804ab0b87aee69fba26997"
+      "size": 30919,
+      "sha256": "751904710ab02427bd303e642b5c0605527070793d00dffa8310563dfbf741db"
     },
     {
       "path": "ui/mobile-forge.js",
