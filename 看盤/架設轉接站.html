@@ -32,8 +32,9 @@
 <ul class="muted">
   <li>完全免費，免費方案每天 10 萬次請求，一個人整天看盤大約用 3 千多次。</li>
   <li>不用安裝任何東西，也不需要 GitHub。</li>
-  <li>轉接站只會轉接證交所、期交所的公開報價，不能拿來做別的事。</li>
+  <li>轉接站只會轉接證交所、期交所的報價（或你自己的富果行情），不能拿來做別的事。</li>
 </ul>
+<p class="muted">證交所有時會擋 Cloudflare 的連線。遇到這種情況，可以照下面「3++」改用富果行情，或改用 iPhone 的 <a href="scriptable/">Scriptable 小工具</a>（不需要轉接站）。</p>
 
 <div class="step">
 <h2><span class="num">1</span>註冊或登入 Cloudflare</h2>
@@ -77,6 +78,17 @@
   <li>之後要停掉某一組，就編輯這個值，把那一組刪掉再部署；整個刪掉 <code>KANPAN_KEYS</code> 就變回不用通行碼。</li>
 </ol>
 <p class="muted">通行碼放在 Cloudflare 的密碼欄位裡，不要寫進程式碼。設了通行碼後，書籤沒帶對的碼會顯示「通行碼不對」。</p>
+</div>
+
+<div class="step" id="fugle">
+<h2><span class="num">3++</span>證交所擋住時：改用富果行情（選用）</h2>
+<p>第 4 步測試時如果出現「上游回應 HTTP 403」之類的錯誤，代表證交所擋了 Cloudflare。可以改向富果（Fugle）的行情 API 抓上市櫃報價，書籤不用改。</p>
+<ol>
+  <li>到 <a href="https://developer.fugle.tw/" target="_blank" rel="noopener">富果開發者網站</a> 登入或註冊富果帳號，在「金鑰申請」的行情 API 區新增一組 API 金鑰。免費的「基本用戶」方案就夠用。富果的行情使用規範請自己看過再同意。</li>
+  <li>回到這個 Worker 的「<b>設定</b>」→「<b>變數和密碼</b>」→「<b>新增</b>」，類型選「<b>密碼</b>」（Secret），名稱填 <code>FUGLE_API_KEY</code>，值貼上富果的金鑰，按「<b>部署</b>」。</li>
+  <li>確認第 3 步貼的是最新版程式（2026-12-13 以後），舊版不認得富果金鑰。</li>
+</ol>
+<p class="muted">金鑰只放在 Cloudflare 的密碼欄位，不要寫進程式碼或書籤。免費方案每分鐘 60 次、每檔股票算一次，所以書籤會自動放慢：看 10 檔大約 14 秒更新一次。免費方案沒有成交量排行，證交所又擋住時，沒設自選股會改顯示 10 檔熱門股。富果的報價只能自己用，設了富果金鑰後就不要把轉接站給別人用。期貨報價還是向期交所抓。</p>
 </div>
 
 <div class="step">
@@ -152,12 +164,12 @@
         var arr = j.msgArray || [];
         var idx = arr.find(function (s) { return s.c === "t00"; }), tsmc = arr.find(function (s) { return s.c === "2330"; });
         var p = function (s) { if (!s) return "--"; var v = s.z && s.z !== "-" ? s.z : (s.pz || s.y); return v || "--"; };
-        say("成功！加權指數 " + p(idx) + "，台積電 " + p(tsmc) + "。可以進行第 5 步了。", "ok");
+        say("成功！" + (j.src === "fugle" ? "（富果行情）" : "") + "加權指數 " + p(idx) + "，台積電 " + p(tsmc) + "。可以進行第 5 步了。", "ok");
         document.getElementById("next").href = "安裝書籤.html?worker=" + encodeURIComponent(w) + "#custom-sec";
       })
       .catch(function (e) {
         if (e && e.auth) { say("沒有拿到報價：" + e.message, "warn"); return; }
-        say("沒有拿到報價：" + (e && e.message || e) + "。請確認第 3 步有把程式全部換掉並按了部署，網址也貼對了。如果訊息提到上游回應錯誤，可能是證交所暫時擋了 Cloudflare，請稍後再試。", "warn");
+        say("沒有拿到報價：" + (e && e.message || e) + "。請確認第 3 步有把程式全部換掉並按了部署，網址也貼對了。如果訊息提到上游回應錯誤，通常是證交所擋了 Cloudflare，可以照上面「3++」改用富果行情。如果訊息提到富果金鑰，請確認 FUGLE_API_KEY 貼的是富果行情 API 的金鑰。", "warn");
       });
   });
 

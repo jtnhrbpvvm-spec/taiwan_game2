@@ -30,6 +30,10 @@
   if (cleanWorker(presetWorker)) LS.set("worker", cfg.worker);
   if (cleanKey(presetKey)) LS.set("key", cfg.key);
   let keyBad = false;       // 轉接站回 401（通行碼不對或沒填）
+  let workerErr = "";       // 轉接站回的錯誤說明（例如富果金鑰無效）
+  let src = "";             // "fugle"：轉接站改用富果行情
+  let minSec = 0;           // 富果免費方案有次數上限，轉接站會告訴書籤最快幾秒更新一次
+  let hot = false;          // 抓不到成交量排行時，改用內建熱門股
   let mode = null;          // "worker" | "local" | "direct"
   let timer = null, top20 = null, top20At = 0;
   let items = [];           // 目前顯示的股票資料
@@ -61,10 +65,15 @@
         const opt = { cache: "no-store", credentials: "omit" };
         if (m === "worker" && cfg.key) opt.headers = { "X-Kanpan-Key": cfg.key };
         const r = await fetch(url, opt);
-        if (m === "worker") keyBad = r.status === 401;
+        if (m === "worker") {
+          keyBad = r.status === 401;
+          workerErr = "";
+          if (!r.ok) { try { workerErr = String((await r.json()).error || "").slice(0, 120); } catch (e) {} }
+        }
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
         mode = m;
+        if (j && j.msgArray) { src = j.src === "fugle" ? "fugle" : ""; setMinSec(+j.minSec || 0); }
         return j;
       } catch (e) { lastErr = e; }
     }
@@ -76,8 +85,12 @@
     return getJSON(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?${q}&json=1&delay=0&_=${Date.now()}`,
                    `/api/twse?${q}`);
   }
+  // 富果免費方案沒有成交量排行，證交所又擋轉接站時，改用這些熱門股
+  const HOT = ["2330", "2317", "2454", "2303", "2603", "2409", "3481", "2891", "2882", "0050"];
+  let top20Fail = 0;
   async function getTop20() {
     if (top20 && Date.now() - top20At < 30 * 60 * 1000) return top20;
+    if (top20Fail && Date.now() - top20Fail < 10 * 60 * 1000) throw new Error("排行暫時抓不到");
     const j = await getJSON("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX20?response=json", "/api/top20");
     top20 = (j.data || []).map(r => String(r[1]).trim()).filter(Boolean);
     top20At = Date.now();
@@ -105,7 +118,8 @@
       for (const r of j.msgArray || []) { if (r.c === "t00") idx = quote(r); else map[r.c] = quote(r); }
       list = codes.map(c => map[c] || { code: c, name: c, last: NaN, chg: NaN, pct: NaN, missing: true });
     } else {
-      const t = await getTop20();
+      let t;
+      try { t = await getTop20(); hot = false; top20Fail = 0; } catch (e) { if (keyBad) throw e; t = HOT; hot = true; top20Fail = Date.now(); }
       const j = await mis(["tse_t00.tw", ...t.map(c => `tse_${c}.tw`)].join("|"));
       const map = {};
       for (const r of j.msgArray || []) { if (r.c === "t00") idx = quote(r); else map[r.c] = quote(r); }
@@ -293,8 +307,9 @@
         v.textContent = `加權 ${fmt(idx.last, 2)} ${arrow(idx.chg)}${fmt(Math.abs(idx.chg), 2)}`;
       }
       const t = new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
-      const src = mode === "worker" ? "雲端" : mode === "local" ? "本機" : "";
-      setStatus(true, demo ? "示範資料（非真實報價）" : `${parseCodes(cfg.codes).length ? "自選股" : "成交量前10"}・${src ? src + "・" : ""}${t}`);
+      const via = mode === "worker" ? (src === "fugle" ? "富果" : "雲端") : mode === "local" ? "本機" : "";
+      const what = parseCodes(cfg.codes).length ? "自選股" : hot ? "熱門股" : "成交量前10";
+      setStatus(true, demo ? "示範資料（非真實報價）" : `${what}・${via ? via + "・" : ""}${t}`);
     } catch (e) {
       if (keyBad) {
         setStatus(false, cfg.key ? "通行碼不對" : "需要通行碼");
@@ -304,7 +319,9 @@
         return;
       }
       setStatus(false, "抓不到報價");
-      if (!items.length) {
+      if (!items.length && workerErr && mode === null && cfg.worker) {
+        showMsg("抓不到報價：轉接站回報「" + workerErr + "」。" + (/富果/.test(workerErr) ? "請確認在 Cloudflare 設定的 FUGLE_API_KEY 是富果行情 API 的金鑰，而且沒有過期。" : "請稍後再試。"));
+      } else if (!items.length) {
         showMsg(cfg.worker
           ? (MOBILE
             ? "抓不到報價：Worker 轉接站沒有回應。請按 ⚙ 確認 Worker 網址貼得正確，或稍後再試。少數網站會擋書籤，換個網站試試。"
@@ -315,7 +332,16 @@
       }
     }
   }
-  function schedule() { clearInterval(timer); timer = setInterval(refresh, Math.max(5, +cfg.sec) * 1000); }
+  function every() { return Math.max(5, +cfg.sec || 5, minSec); }
+  function schedule() { clearInterval(timer); timer = setInterval(refresh, every() * 1000); }
+  // 轉接站說要放慢時，重排更新時間
+  function setMinSec(v) {
+    v = Math.min(120, Math.max(0, v || 0));
+    if (v === minSec) return;
+    const before = every();
+    minSec = v;
+    if (timer && every() !== before) schedule();
+  }
 
   // ---------- 按鈕 ----------
   $(".mx").onclick = () => $(".msgbox").classList.remove("show");

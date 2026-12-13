@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone 台股小工具（Scriptable）</title>
+<style>
+  body { margin: 0; background: #0d0b08; color: #ddd; font: 16px/1.75 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 22px 16px 56px; }
+  h1 { color: #c7a45f; font-size: 24px; margin: 0 0 6px; }
+  h2 { color: #c7a45f; font-size: 19px; margin: 30px 0 8px; }
+  a { color: #c7a45f; }
+  .step { background: #17130d; border: 1px solid #3a3020; border-radius: 10px; padding: 4px 16px 12px; margin: 16px 0; }
+  .num { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%;
+    background: #c7a45f; color: #111; font-weight: bold; margin-right: 8px; }
+  .btn { display: inline-block; padding: 9px 18px; background: #c7a45f; color: #111; border: 0; border-radius: 6px;
+    font: inherit; font-weight: bold; text-decoration: none; cursor: pointer; }
+  .btn.ghost { background: #2a2010; color: #f3e3b0; border: 1px solid #8f743e; }
+  .warn { color: #f5a524; }
+  .ok { color: #26c281; }
+  .muted { color: #9a9a9a; font-size: 14px; }
+  code, kbd { background: #000; padding: 1px 5px; border-radius: 3px; }
+  input { box-sizing: border-box; width: 100%; font: inherit; padding: 8px 10px; background: #000; color: #eee; border: 1px solid #555; border-radius: 6px; }
+  textarea { box-sizing: border-box; width: 100%; height: 140px; font: 12px/1.4 monospace; background: #000; color: #bbb; border: 1px solid #555; border-radius: 6px; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>iPhone 台股小工具（Scriptable）</h1>
+<p>用免費的 Scriptable App 在 iPhone 主畫面放一個台股小工具，顯示加權指數、台指期近月和你的自選股。報價直接從你手機的網路向證交所、期交所抓，<b>不需要轉接站</b>，也不需要電腦開著。</p>
+<ul class="muted">
+  <li>自選股只存在這支 iPhone 裡，不會上傳到任何地方。</li>
+  <li>主畫面小工具多久更新一次由 iOS 決定，通常是幾分鐘到十幾分鐘一次，不是逐秒跳動。要看最新價，點一下小工具打開 App 就會重抓。</li>
+  <li>沒有設自選股時，顯示上市成交量前 10 名。</li>
+</ul>
+
+<div class="step">
+<h2><span class="num">1</span>安裝 Scriptable</h2>
+<p>在 App Store 搜尋「<b>Scriptable</b>」，安裝這個免費 App。</p>
+</div>
+
+<div class="step">
+<h2><span class="num">2</span>貼上程式</h2>
+<ol>
+  <li>按下面的「複製程式」。</li>
+  <li>打開 Scriptable，按右上角的「<b>+</b>」新增一個腳本，把複製的內容貼進去。</li>
+  <li>點最上面的標題，改名成 <code>台股看盤</code>，再按左上角的「Done」。</li>
+</ol>
+<p><button class="btn" id="copyCode" type="button">複製程式</button> <span id="copyState"></span></p>
+<textarea id="code" readonly>程式載入中…</textarea>
+</div>
+
+<div class="step">
+<h2><span class="num">3</span>試跑和設定自選股</h2>
+<ol>
+  <li>在 Scriptable 裡點一下「台股看盤」。</li>
+  <li>選「<b>設定自選股</b>」，輸入代號（例如 <code>2330,2317,0050</code>），按儲存。留空就是成交量前 10 名。</li>
+  <li>再點一次「台股看盤」，選「<b>看報價</b>」，看到加權指數和你的股票就成功了。</li>
+</ol>
+<p class="muted">第一次連線時，iPhone 可能會問是否允許 Scriptable 使用網路，請按允許。</p>
+</div>
+
+<div class="step">
+<h2><span class="num">4</span>放到主畫面</h2>
+<ol>
+  <li>回到主畫面，長按空白處，按左上角的「<b>編輯</b>」或「<b>+</b>」，選「<b>加入小工具</b>」。</li>
+  <li>找到 <b>Scriptable</b>，選中型（兩欄 8 檔）或大型（兩欄 24 檔），小型只放得下 3 檔。按「加入小工具」。</li>
+  <li>長按剛放好的小工具，選「<b>編輯小工具</b>」，Script 選「<b>台股看盤</b>」。</li>
+  <li>想讓不同小工具顯示不同股票，可以在「Parameter」填代號，例如 <code>2603,2609,2615</code>；填了就不用 App 裡的自選股。</li>
+</ol>
+</div>
+
+<div class="step">
+<h2><span class="num">?</span>顯示「抓不到報價」時</h2>
+<ul>
+  <li>先確認手機有網路，再打開 App 選「看報價」重抓一次。</li>
+  <li>網路不通時，小工具會先顯示上一次抓到的報價，底下標「舊資料」。</li>
+  <li>證交所偶爾會短暫限制太頻繁的連線，過幾分鐘再看通常就好了。</li>
+</ul>
+</div>
+
+<p><a href="../安裝書籤.html">← 回到看盤書籤安裝說明</a></p>
+</main>
+<script>
+(function () {
+  var ta = document.getElementById("code"), state = document.getElementById("copyState");
+  var FILE = "%E5%8F%B0%E8%82%A1%E7%9C%8B%E7%9B%A4.js";
+  var BLOB = "https://github.com/jtnhrbpvvm-spec/taiwan_game2/blob/main/%E7%9C%8B%E7%9B%A4/scriptable/" + FILE;
+  fetch(FILE + "?v=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw Error(r.status); return r.text(); })
+    .then(function (t) { ta.value = t; })
+    .catch(function () {
+      ta.value = "";
+      state.innerHTML = '程式載入失敗，請改到 <a href="' + BLOB + '" target="_blank" rel="noopener">GitHub 上的程式</a> 複製。';
+      state.className = "warn";
+    });
+  document.getElementById("copyCode").addEventListener("click", function () {
+    if (!ta.value) return;
+    var done = function () { state.textContent = "已複製，回到 Scriptable 貼上。"; state.className = "ok"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(done, function () { ta.select(); document.execCommand("copy"); done(); });
+    } else { ta.select(); document.execCommand("copy"); done(); }
+  });
+})();
+</script>
+</body>
+</html>
