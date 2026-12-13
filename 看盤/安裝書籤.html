@@ -25,7 +25,7 @@
 <h2>第一步：準備報價轉接</h2>
 <p>證交所的報價不能直接從別的網站抓，需要轉接。有兩種做法，擇一即可：</p>
 <ul>
-  <li><b>雲端轉接站（手機、電腦都能用）：</b>還沒有的話，照 <a href="架設轉接站.html">架設轉接站教學</a> 用手機約 5 分鐘做好，再到下面「做自己的專屬書籤」貼上網址。</li>
+  <li><b>雲端轉接站（手機、電腦都能用）：</b>書籤已內建轉接站，在 ⚙ 填入通行碼就能用。沒有通行碼的話，照 <a href="架設轉接站.html">架設轉接站教學</a> 用手機約 5 分鐘做一個自己的，再到下面「做自己的專屬書籤」貼上網址。</li>
   <li><b>iPhone 主畫面小工具：</b>不想架轉接站的話，可以用 <a href="scriptable/">Scriptable 小工具</a>，報價直接從手機抓。</li>
   <li><b>電腦小程式：</b>只能在電腦上用，步驟如下。</li>
 </ul>
@@ -45,9 +45,9 @@
 <h2 id="custom-sec">做自己的專屬書籤（選用）</h2>
 <p>填好下面幾欄（都可以留空），產生的書籤就會帶著這些設定，換到任何網站都不用重新設定：</p>
 <p>自選股代號（留空＝成交量前 10）<br><input id="codes" placeholder="例如：2330, 2317, 0050"></p>
-<p>Worker 轉接站網址（手機要用就必填）<br><input id="worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
+<p>自己架的 Worker 轉接站網址（選填；留空就用內建的轉接站，要有通行碼）<br><input id="worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
 <p id="werr" style="color:#f5a524;display:none">Worker 網址要是 https 開頭的完整網址。</p>
-<p>通行碼（選填；轉接站有設通行碼才要填）<br><input id="key" placeholder="轉接站主人給你的通行碼" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
+<p>通行碼（填了就會帶在書籤裡，不用每個網站再輸入）<br><input id="key" type="password" placeholder="轉接站主人給你的通行碼" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
 <p id="kerr" style="color:#f5a524;display:none">通行碼只能用英文字母、數字和 - _ . ~，最多 64 個字。</p>
 <p><a class="bm" id="custom" href="javascript:import(&#x27;https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now())" onclick="return false" title="拖到書籤列">台股輪播（成交量前10）</a></p>
 <p>電腦：把上面的金色按鈕拖到書籤列。<br>手機：按「複製書籤網址」，再照下面的手機步驟貼進書籤。</p>
@@ -55,7 +55,7 @@
 <p><textarea id="code" readonly rows="3" style="width:100%;box-sizing:border-box;font:13px monospace;background:#000;color:#ccc;border:1px solid #555;border-radius:5px"></textarea></p>
 <h2>手機（iPhone）安裝</h2>
 <ol>
-  <li>先在上面填好 Worker 網址，按「複製書籤網址」。</li>
+  <li>先在上面填好通行碼（用自己架的轉接站就連網址一起填），按「複製書籤網址」。</li>
   <li>用 Chrome 或 Safari 隨便打開一個網頁，把它加入書籤，名稱改成「台股輪播」。</li>
   <li>到書籤裡編輯這個書籤，把網址整個刪掉，貼上剛剛複製的內容，儲存。</li>
   <li>要看盤時：Chrome 在網址列打「台股輪播」，點出現的書籤；Safari 從書籤清單點它。</li>

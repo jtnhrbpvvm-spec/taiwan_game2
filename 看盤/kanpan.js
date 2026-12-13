@@ -1,7 +1,8 @@
 // 台股輪播看盤書籤（兩排跑馬燈）
 // 用法：書籤網址 javascript:import('https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v='+Date.now())
+// 點輪播的股票或左邊的加權指數會跳出 K 線圖（要有設富果金鑰的轉接站）。
 // 再點一次書籤會關閉。自選股可在 ⚙ 設定；沒設定時顯示上市成交量前 10 名。
-// 報價來源：先用 ⚙ 裡貼上的 Worker 轉接站（手機也能用），抓不到再退回電腦上的 start.bat 小程式。
+// 報價來源在 ⚙ 二選一：用網址（內建的轉接站，手機電腦都能用）或用電腦程式（start.bat）。專屬書籤可以帶自己的轉接站網址。
 (function () {
   "use strict";
   const ID = "kanpan-ticker-host";
@@ -9,6 +10,7 @@
   if (old) { old.__kanpanStop && old.__kanpanStop(); old.remove(); return; }
 
   const LOCAL = "http://localhost:8787";
+  const WORKER = "https://kanpan-quote.s8gh6n2fyj.workers.dev";   // 內建的轉接站，要有通行碼才能用；設定畫面不顯示
   const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const LS = {
     get(k, d) { try { const v = localStorage.getItem("kanpan." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -24,7 +26,8 @@
     sec: LS.get("sec", 5),
     pos: LS.get("pos", "bottom"),
     speed: LS.get("speed", 50),
-    worker: cleanWorker(presetWorker) || LS.get("worker", ""),
+    worker: cleanWorker(presetWorker) || cleanWorker(LS.get("worker", "")) || WORKER,
+    use: !MOBILE && LS.get("use", "web") === "local" ? "local" : "web",
     key: cleanKey(presetKey) || LS.get("key", ""),
   };
   if (cleanWorker(presetWorker)) LS.set("worker", cfg.worker);
@@ -53,10 +56,9 @@
     return /^[A-Za-z0-9._~-]{1,64}$/.test(v) ? v : "";
   }
   async function getJSON(direct, path) {
-    // 證交所網站不允許其他網站直接讀取：先問 Worker 轉接站，再問本機小程式，直連留著當最後備用
+    // 證交所網站不允許其他網站直接讀取：問轉接站或本機小程式（看設定勾哪個），直連留著當最後備用
     const all = [];
-    if (cfg.worker) all.push(["worker", cfg.worker + path]);
-    all.push(["local", LOCAL + path], ["direct", direct]);
+    all.push(cfg.use === "web" ? ["worker", cfg.worker + path] : ["local", LOCAL + path], ["direct", direct]);
     const i = all.findIndex(t => t[0] === mode);
     const tries = i > 0 ? [all[i], ...all.filter((_, k) => k !== i)] : all;
     let lastErr;
@@ -103,7 +105,9 @@
     if (!Number.isFinite(last)) { const b = num(String(r.b || "").split("_")[0]); if (b > 0) last = b; }
     const prev = num(r.y);
     const chg = last - prev;
-    return { code: r.c, name: r.n, last, chg, pct: prev ? chg / prev * 100 : NaN, vol: num(r.v) };
+    // 提醒只看真的成交價，不看委買價
+    const deal = Number.isFinite(num(r.z)) ? num(r.z) : num(r.pz);
+    return { code: r.c, name: r.n, last, deal, chg, pct: prev ? chg / prev * 100 : NaN, vol: num(r.v) };
   }
   function parseCodes(s) {
     return String(s || "").toUpperCase().split(/[\s,，、;；]+/).filter(c => /^[0-9A-Z]{4,6}$/.test(c));
@@ -137,7 +141,7 @@
       ["3481","群創",30.95,33.75],["1802","台玻",59.9,64.6]];
     const list = base.map(([code, name, last, prev]) => {
       const l = +(last * (1 + (Math.random() - 0.5) * 0.004)).toFixed(2);
-      return { code, name, last: l, chg: l - prev, pct: (l - prev) / prev * 100 };
+      return { code, name, last: l, deal: l, chg: l - prev, pct: (l - prev) / prev * 100 };
     });
     return { idx: { last: 36814.39, chg: -2065.73 }, list, demo: true };
   }
@@ -172,8 +176,8 @@
       .left { min-width: 0; padding: 4px 8px; }
       .left .t { font-size: 11px; } .left .v { font-size: 14px; }
       .bar { font-size: 14px; }
-      .btns { padding: 0 2px; gap: 0; }
-      button { padding: 3px 4px; font-size: 14px; }
+      .bar .btns { padding: 0 2px; gap: 0; display: grid; grid-template-rows: 1fr 1fr; grid-auto-flow: column; justify-items: center; }
+      .bar .btns button { padding: 3px 4px; font-size: 14px; }
       .panel { left: 8px; right: 8px; width: auto; }
     }
     .row { overflow: hidden; white-space: nowrap; height: 26px; display: flex; align-items: center; }
@@ -201,13 +205,87 @@
     .panel .act button { background: #26303b; color: #e6edf3; padding: 4px 12px; }
     .panel .act button.pri { background: #c7a45f; color: #111; }
     .hint { font-size: 12px; color: #8b98a5; }
+    .use { display: flex; gap: 20px; }
+    .panel .use label { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; padding: 4px 0; color: #e6edf3; font-size: 14px; cursor: pointer; }
+    .panel .use input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: #c7a45f; cursor: pointer; }
+    .panel .use label:has(:disabled) { color: #66727e; cursor: default; }
+    .f-key { -webkit-text-security: disc; }
+    .pick { pointer-events: auto; position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.6); font: 15px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; color: #e6edf3; }
+    .pick.show { display: flex; }
+    .pick .box { box-sizing: border-box; display: flex; flex-direction: column; width: min(520px, calc(100vw - 16px));
+      height: min(640px, calc(100vh - 24px)); height: min(640px, calc(100dvh - 24px)); background: #182029;
+      border: 1px solid #3a4654; border-radius: 10px; overflow: hidden; }
+    .pick .hd { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #2c3744; }
+    .pick .hd b { flex: 1 1 auto; } .pick .hd button { padding: 6px 10px; } .pick .back { color: #c7a45f; }
+    .pick .q { box-sizing: border-box; margin: 10px 12px 0; padding: 8px 10px; background: #0f1419; color: #e6edf3;
+      border: 1px solid #3a4654; border-radius: 6px; font: inherit; font-size: 16px; }
+    .pick .ls { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px; display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; align-content: start; grid-auto-rows: max-content; color-scheme: dark; }
+    .pick .ls button { box-sizing: border-box; min-height: 44px; line-height: 1.35; padding: 6px 10px; background: #26303b; color: #e6edf3;
+      border: 1px solid transparent; border-radius: 6px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .pick .ls button:hover { border-color: #c7a45f; }
+    .pick .ls button .nm { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; } .pick .ls small { color: #8b98a5; font-size: 12px; }
+    .pick .ls button.on { background: #3a3220; border-color: #c7a45f; } .pick .ls button.on::after { content: "✓"; color: #c7a45f; }
+    .pick .ls .none { grid-column: 1 / -1; color: #8b98a5; }
+    .pick .ft { border-top: 1px solid #2c3744; padding: 8px 12px; display: flex; align-items: flex-end; gap: 10px; }
+    .pick .sel { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 92px; overflow-y: auto; font-size: 13px; color: #8b98a5; }
+    .pick .sel button { background: #26303b; color: #e6edf3; font-size: 13px; padding: 4px 8px; }
+    .pick .sel .warn { color: #f5a524; flex: 1 0 100%; }
+    .pick .done { flex: 0 0 auto; background: #c7a45f; color: #111; padding: 8px 16px; }
+    .pick button:focus-visible, .kw button:focus-visible, .kw canvas:focus-visible { outline: 2px solid #c7a45f; outline-offset: -2px; }
+    .left, .it[data-c] { cursor: pointer; }
+    .ring { flex: 1 1 auto; min-width: 0; display: none; align-items: center; gap: 12px; min-height: 53px; padding: 0 12px; color: #fff; }
+    .ring .rt { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 12px;
+      cursor: pointer; font-variant-numeric: tabular-nums; }
+    .ring .rt b { font-size: 20px; } .ring .rt span { font-size: 15px; }
+    .ring button { flex: 0 0 auto; background: #fff; color: #111; padding: 6px 14px; font-size: 15px; }
+    .ring button:hover { background: #e6edf3; color: #111; }
+    .bar.ringing .left, .bar.ringing .rows { display: none; }
+    .bar.ringing .ring { display: flex; }
+    .wrap.ringing { position: relative; z-index: 5; }
+    .ring.hi { background: #c81e1e; animation: fhi 1s steps(1) infinite; } .ring.lo { background: #0b7a43; animation: flo 1s steps(1) infinite; }
+    @keyframes fhi { 0% { background: #c81e1e; } 50% { background: #5c0c0c; } }
+    @keyframes flo { 0% { background: #0b7a43; } 50% { background: #053d21; } }
+    @media (prefers-reduced-motion: reduce) { .ring.hi, .ring.lo { animation: none; } }
+    .b-bell.on { color: #c7a45f; }
+    .al .two { display: flex; gap: 10px; } .al .two > div { flex: 1 1 0; min-width: 0; }
+    .al .err { color: #f5a524; font-size: 13px; margin-top: 8px; } .al .err:empty { display: none; }
+    .al .lst { margin-top: 10px; border-top: 1px solid #2c3744; max-height: 180px; overflow-y: auto; }
+    .al .lst > div { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #25303b; }
+    .al .lst .w { flex: 1 1 auto; min-width: 0; line-height: 1.45; cursor: pointer; } .al .lst small { color: #8b98a5; font-size: 12px; display: block; }
+    .al .lst button { background: #26303b; color: #e6edf3; font-size: 13px; padding: 4px 8px; }
+    .al .empty { padding: 8px 0; color: #8b98a5; font-size: 13px; }
+    .it:hover .n, .left:hover .t { text-decoration: underline; }
+    .kw { pointer-events: auto; position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.6); font: 14px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; color: #e6edf3; }
+    .kw.show { display: flex; }
+    .kw .box { box-sizing: border-box; display: flex; flex-direction: column; width: min(960px, calc(100vw - 16px));
+      height: min(600px, calc(100vh - 24px)); height: min(600px, calc(100dvh - 24px)); background: #182029;
+      border: 1px solid #3a4654; border-radius: 10px; overflow: hidden; }
+    .kw .hd { display: flex; align-items: center; gap: 10px; padding: 8px 12px 4px; }
+    .kw .kt { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-variant-numeric: tabular-nums; }
+    .kw .kt b { font-size: 17px; } .kw .kt small { color: #8b98a5; font-size: 13px; } .kw .kt .pr { font-size: 17px; font-weight: bold; }
+    .kw .hd button { padding: 6px 10px; }
+    .kw .tabs { display: flex; gap: 6px; padding: 4px 12px; }
+    .kw .tabs button { background: #26303b; color: #e6edf3; padding: 5px 12px; font-size: 14px; border: 1px solid transparent; }
+    .kw .tabs button.on { border-color: #c7a45f; color: #f0d9a8; } .kw .tabs .z { margin-left: auto; } .kw .tabs .z ~ .z { margin-left: 0; }
+    .kw .rd, .kw .ma { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 2px 12px; font-size: 13px; color: #b4bec9; font-variant-numeric: tabular-nums; min-height: 20px; }
+    .kw .ma i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+    .kw .cv { position: relative; flex: 1 1 auto; min-height: 0; margin: 4px 0 0; }
+    .kw canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; outline: none; }
+    .kw .km { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #f5a524; pointer-events: none; }
+    .kw .km.show { display: flex; }
+    .kw .kf { padding: 4px 12px 8px; font-size: 12px; color: #8b98a5; }
   </style>
   <div class="wrap">
   <div class="msgbox"><span class="mt"></span><a class="ml" target="_blank" rel="noopener" href="https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/%E6%9E%B6%E8%A8%AD%E8%BD%89%E6%8E%A5%E7%AB%99.html">架設自己的轉接站 →</a><button class="mx" title="收起訊息">收起</button></div>
   <div class="bar">
-    <div class="left"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span></div>
+    <div class="left" title="看加權指數 K 線圖"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span></div>
     <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div></div>
+    <div class="ring" role="alert"><div class="rt" title="看 K 線圖"></div><button class="ack">知道了</button></div>
     <div class="btns">
+      <button class="b-bell" title="到價提醒">🔔</button>
       <button class="b-pause" title="暫停／繼續輪播">⏸</button>
       <button class="b-pos" title="移到畫面上方／下方">⇅</button>
       <button class="b-set" title="設定">⚙</button>
@@ -217,19 +295,46 @@
   </div>
   <div class="panel">
     <b>看盤設定</b>
-    <label>自選股代號（用逗號或空白分開，留空＝上市成交量前 10 名）</label>
-    <input class="f-codes" placeholder="例如：2330, 2317, 0050">
+    <label>自選股代號（點一下欄位可依類型挑選；留空＝上市成交量前 10 名）</label>
+    <input class="f-codes" placeholder="點這裡挑選，例如：2330, 2317, 0050" autocomplete="off">
     <label>更新頻率</label>
     <select class="f-sec"><option value="5">5 秒</option><option value="10">10 秒</option><option value="30">30 秒</option></select>
-    <label>報價轉接站 Worker 網址（手機用；留空＝只用電腦的 start.bat）</label>
-    <input class="f-worker" placeholder="https://xxxx.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <label>通行碼（轉接站有設才要填，沒有就留空）</label>
-    <input class="f-key" placeholder="轉接站主人給你的通行碼" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label>報價來源（勾一個）</label>
+    <div class="use"><label><input type="checkbox" class="u-web"> 用網址</label><label><input type="checkbox" class="u-local"> 用電腦程式</label></div>
+    <div class="hint u-hint"></div>
+    <div class="f-keybox"><label>通行碼</label>
+    <input class="f-key" placeholder="請輸入通行碼" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <label>輪播速度</label>
     <select class="f-speed"><option value="30">慢</option><option value="50">中</option><option value="80">快</option></select>
     <div class="hint" style="margin-top:8px">設定會記在目前這個網站；換到別的網站要重新設定一次。</div>
     <div class="act"><button class="b-cancel">取消</button><button class="pri b-save">儲存</button></div>
-  </div>`;
+  </div>
+  <div class="panel al">
+    <b>到價提醒</b>
+    <label>自選股</label>
+    <select class="a-code"></select>
+    <div class="hint a-now"></div>
+    <div class="two"><div><label>上限（漲到就提醒）</label><input class="a-hi" inputmode="decimal" autocomplete="off" placeholder="不設就留空"></div>
+      <div><label>下限（跌到就提醒）</label><input class="a-lo" inputmode="decimal" autocomplete="off" placeholder="不設就留空"></div></div>
+    <div class="err"></div>
+    <div class="act"><button class="a-close">關閉</button><button class="pri a-save">儲存提醒</button></div>
+    <div class="lst"></div>
+    <div class="hint" style="margin-top:8px">要開著這個網頁和輪播才會提醒。提醒只記在目前這個網站。</div>
+  </div>
+  <div class="pick" role="dialog" aria-label="挑選自選股"><div class="box">
+    <div class="hd"><button class="back">← 類型</button><b class="ti"></b><button class="px" title="關閉">✕</button></div>
+    <input class="q" placeholder="搜尋代號或名稱" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="ls"></div>
+    <div class="ft"><div class="sel"></div><button class="done">完成</button></div>
+  </div></div>
+  <div class="kw" role="dialog" aria-label="K 線圖"><div class="box">
+    <div class="hd"><div class="kt"></div><button class="kx" title="關閉">✕</button></div>
+    <div class="tabs"><button data-tf="5">當日</button><button data-tf="D">日</button><button data-tf="W">週</button><button data-tf="M">月</button>
+      <button class="z" data-z="0.7" title="放大">＋</button><button class="z" data-z="1.43" title="縮小">－</button></div>
+    <div class="rd"></div><div class="ma"></div>
+    <div class="cv"><canvas tabindex="0" aria-label="K 線圖，左右鍵可移動查看每一根"></canvas><div class="km"></div></div>
+    <div class="kf"></div>
+  </div></div>`;
   const $ = s => root.querySelector(s);
   const tracks = [...root.querySelectorAll(".track")];
 
@@ -237,9 +342,10 @@
     host.style.top = cfg.pos === "top" ? "0" : "";
     host.style.bottom = cfg.pos === "bottom" ? "0" : "";
     $(".wrap").classList.toggle("bottom", cfg.pos === "bottom");
-    const p = $(".panel");
-    p.style.top = cfg.pos === "top" ? "62px" : "";
-    p.style.bottom = cfg.pos === "bottom" ? "62px" : "";
+    root.querySelectorAll(".panel").forEach(p => {
+      p.style.top = cfg.pos === "top" ? "62px" : "";
+      p.style.bottom = cfg.pos === "bottom" ? "62px" : "";
+    });
   }
   const fmt = (n, dp) => Number.isFinite(n) ? n.toLocaleString("zh-TW", { minimumFractionDigits: dp, maximumFractionDigits: dp }) : "--";
   const cls = c => !Number.isFinite(c) || c === 0 ? "flat" : c > 0 ? "up" : "down";
@@ -299,6 +405,7 @@
       if (!listKey) tracks.forEach(t => (t.style.animation = ""));
       $(".msgbox").classList.remove("show");
       items = list;
+      checkAlerts();
       if (!items.length) showMsg("目前沒有可顯示的股票，請按 ⚙ 檢查代號。");
       else render();
       if (idx) {
@@ -315,20 +422,16 @@
         setStatus(false, cfg.key ? "通行碼不對" : "需要通行碼");
         showMsg(cfg.key
           ? "抓不到報價：通行碼不對，轉接站拒絕了這組通行碼。請按 ⚙ 確認「通行碼」有沒有打錯（大小寫要一樣），或向轉接站主人確認這組碼還能不能用。"
-          : "抓不到報價：這個轉接站需要通行碼。請按 ⚙ 在「通行碼」欄填入轉接站主人給你的通行碼，再按儲存。");
+          : "抓不到報價：這個轉接站需要通行碼。請按 ⚙ 在「通行碼」欄填入通行碼，再按儲存。", !cfg.key);
         return;
       }
       setStatus(false, "抓不到報價");
-      if (!items.length && workerErr && mode === null && cfg.worker) {
+      if (!items.length && workerErr && mode === null && cfg.use === "web") {
         showMsg("抓不到報價：轉接站回報「" + workerErr + "」。" + (/富果/.test(workerErr) ? "請確認在 Cloudflare 設定的 FUGLE_API_KEY 是富果行情 API 的金鑰，而且沒有過期。" : "請稍後再試。"));
       } else if (!items.length) {
-        showMsg(cfg.worker
-          ? (MOBILE
-            ? "抓不到報價：Worker 轉接站沒有回應。請按 ⚙ 確認 Worker 網址貼得正確，或稍後再試。少數網站會擋書籤，換個網站試試。"
-            : "抓不到報價：Worker 轉接站沒有回應，本機 start.bat 也沒開。請按 ⚙ 確認 Worker 網址，或點兩下「看盤」資料夾裡的 start.bat。少數網站（例如 GitHub）會擋書籤，換個網站試試。")
-          : (MOBILE
-            ? "抓不到報價：手機需要一個報價轉接站。已經有的話，按 ⚙ 貼上轉接站網址再儲存；還沒有的話，按右邊連結照教學架一個（免費，約 5 分鐘）。"
-            : "抓不到報價：請按 ⚙ 貼上轉接站網址，或點兩下「看盤」資料夾裡的 start.bat 並保持黑色視窗開著（Chrome 問是否允許存取這部裝置上的服務時請按「允許」）。還沒有轉接站的話，按右邊連結照教學架一個。少數網站（例如 GitHub）會擋書籤，換個網站試試。"), !cfg.worker);
+        showMsg(cfg.use === "web"
+          ? "抓不到報價：轉接站沒有回應，請稍後再試。少數網站（例如 GitHub）會擋書籤，換個網站試試。" + (MOBILE ? "" : "也可以按 ⚙ 改勾「用電腦程式」。")
+          : "抓不到報價：請點兩下「看盤」資料夾裡的 start.bat 並保持黑色視窗開著（Chrome 問是否允許存取這部裝置上的服務時請按「允許」），或按 ⚙ 改勾「用網址」。");
       }
     }
   }
@@ -344,13 +447,26 @@
   }
 
   // ---------- 按鈕 ----------
+  // 兩個來源只能勾一個
+  function setUse(u) {
+    $(".u-web").checked = u === "web"; $(".u-local").checked = u === "local";
+    $(".u-local").disabled = MOBILE;
+    $(".f-keybox").style.display = u === "web" ? "" : "none";
+    $(".u-hint").textContent = u === "local" ? "要先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。K 線圖還是用網址抓。" : MOBILE ? "手機不能用電腦程式。" : "";
+  }
+  $(".u-web").onchange = () => setUse("web");
+  $(".u-local").onchange = () => setUse("local");
+  // 用遮蔽樣式而不是密碼欄，瀏覽器才不會在別人的網站問要不要存密碼；不支援的瀏覽器才改用密碼欄
+  if (!(window.CSS && CSS.supports("-webkit-text-security", "disc"))) $(".f-key").type = "password";
   $(".mx").onclick = () => $(".msgbox").classList.remove("show");
   $(".b-close").onclick = () => { stop(); host.remove(); };
   $(".b-pause").onclick = () => { const b = $(".bar").classList.toggle("paused"); $(".b-pause").textContent = b ? "▶" : "⏸"; };
   $(".b-pos").onclick = () => { cfg.pos = cfg.pos === "top" ? "bottom" : "top"; LS.set("pos", cfg.pos); place(); };
   $(".b-set").onclick = () => {
+    $(".al").classList.remove("show");
+    noList = false;
     $(".f-codes").value = cfg.codes || ""; $(".f-sec").value = String(cfg.sec); $(".f-speed").value = String(cfg.speed);
-    $(".f-worker").value = cfg.worker || "";
+    setUse(cfg.use);
     $(".f-key").value = cfg.key || "";
     $(".panel").classList.toggle("show");
   };
@@ -358,17 +474,445 @@
   $(".b-save").onclick = () => {
     cfg.codes = parseCodes($(".f-codes").value).join(", ");
     cfg.sec = +$(".f-sec").value; cfg.speed = +$(".f-speed").value;
-    cfg.worker = cleanWorker($(".f-worker").value); mode = null;
+    cfg.use = $(".u-local").checked ? "local" : "web"; LS.set("use", cfg.use); mode = null; workerErr = "";
     cfg.key = cleanKey($(".f-key").value); LS.set("key", cfg.key); keyBad = false;
-    LS.set("codes", cfg.codes); LS.set("sec", cfg.sec); LS.set("speed", cfg.speed); LS.set("worker", cfg.worker);
+    LS.set("codes", cfg.codes); LS.set("sec", cfg.sec); LS.set("speed", cfg.speed);
     $(".panel").classList.remove("show");
     listKey = ""; items = [];
     schedule(); refresh();
   };
+  // ---------- 依類型挑選自選股 ----------
+  const MAX_PICK = 24;      // 轉接站一次最多查 25 檔（含加權指數）
+  let stocks = null;        // [{ name: 類型, list: [{ code, name, otc }] }]
+  let names = {};           // 代號 -> 名稱
+  let cat = null;           // 目前點進去的類型，null＝類型清單
+  let noList = false;       // 清單讀不到，改成直接打字
+  let full = false;         // 剛剛因為超過上限而沒加進去
+  async function loadStocks() {
+    if (stocks) return;
+    // 清單和 kanpan.js 放在同一個資料夾；網址帶日期，每天最多重抓一次
+    const m = await import(new URL("stocks.js?d=" + new Date().toISOString().slice(0, 10), import.meta.url).href);
+    stocks = m.cats.map(([name, s]) => ({ name, list: s.split("|").map(x => {
+      const otc = x.endsWith(" 櫃"), i = x.indexOf(" ");
+      return { code: x.slice(0, i), name: x.slice(i + 1, otc ? -2 : undefined), otc };
+    }) }));
+    for (const c of stocks) for (const s of c.list) names[s.code] = s.name;
+  }
+  const picked = () => [...new Set(parseCodes($(".f-codes").value))];
+  function drawSel() {
+    const p = picked();
+    $(".sel").innerHTML = (full || p.length > MAX_PICK ? `<span class="warn">最多選 ${MAX_PICK} 檔，請先移除幾檔。</span>` : "")
+      + (p.length ? `<span>已選 ${p.length} 檔（點一下移除）</span>` + p.map(c => `<button data-c="${esc(c)}">${esc(names[c] || c)} ✕</button>`).join("") : "<span>還沒選股票</span>");
+    root.querySelectorAll(".ls button[data-c]").forEach(b => {
+      const on = p.includes(b.dataset.c);
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    });
+  }
+  function drawList() {
+    const q = $(".q").value.trim().toUpperCase(), ls = $(".ls");
+    $(".back").style.display = cat || q ? "" : "none";
+    $(".ti").textContent = q ? "搜尋結果" : cat ? cat.name : "選擇股票類型";
+    ls.scrollTop = 0;
+    if (!stocks) return;
+    if (!cat && !q) {
+      ls.innerHTML = stocks.map((c, i) => `<button data-i="${i}"><span class="nm">${esc(c.name)}</span><small>${c.list.length}</small></button>`).join("");
+    } else {
+      // 搜尋時找全部類型，代號開頭符合的排前面
+      const all = q ? stocks.flatMap(c => c.list).filter(s => s.code.includes(q) || s.name.toUpperCase().includes(q))
+        .sort((a, b) => b.code.startsWith(q) - a.code.startsWith(q)) : cat.list;
+      ls.innerHTML = all.slice(0, 300).map(s => `<button data-c="${esc(s.code)}"><span class="nm">${esc(s.name)}<br><small>${esc(s.code)}${s.otc ? "・上櫃" : ""}</small></span></button>`).join("")
+        || '<div class="none">找不到符合的股票</div>';
+    }
+    drawSel();
+  }
+  function toggle(code) {
+    let p = picked();
+    full = false;
+    if (p.includes(code)) p = p.filter(c => c !== code);
+    else if (p.length >= MAX_PICK) full = true;
+    else p.push(code);
+    $(".f-codes").value = p.join(", ");
+    drawSel();
+  }
+  async function openPick() {
+    cat = null; full = false; $(".q").value = "";
+    $(".f-codes").blur();
+    $(".pick").classList.add("show");
+    if (!stocks) $(".ls").innerHTML = '<div class="none">讀取股票清單中…</div>';
+    drawList(); drawSel();
+    try { await loadStocks(); drawList(); }
+    catch (e) { noList = true; $(".ls").innerHTML = '<div class="none">股票清單讀不到，請關掉這個視窗，直接在欄位輸入代號。</div>'; }
+  }
+  function closePick() {
+    $(".pick").classList.remove("show");
+    if (!MOBILE || noList) $(".f-codes").focus();   // 電腦可以接著直接打字；手機不跳出鍵盤
+  }
+  $(".f-codes").onclick = () => { if (!noList) openPick(); };
+  $(".q").oninput = drawList;
+  $(".back").onclick = () => { if ($(".q").value) $(".q").value = ""; else cat = null; drawList(); };
+  $(".px").onclick = $(".done").onclick = closePick;
+  $(".pick").onclick = e => { if (e.target === $(".pick")) closePick(); };
+  $(".q").onkeydown = $(".pick").onkeydown = e => { if (e.key === "Escape") closePick(); };
+  $(".ls").onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.i) { cat = stocks[+b.dataset.i]; drawList(); } else toggle(b.dataset.c);
+  };
+  $(".sel").onclick = e => { const b = e.target.closest("button"); if (b) toggle(b.dataset.c); };
+
+  // ---------- 到價提醒 ----------
+  // [{ code, name, hi, lo, hiDone, loDone }]，Done＝已經提醒過，要按「重新啟用」才會再提醒
+  let alerts = LS.get("alerts", []);
+  if (!Array.isArray(alerts)) alerts = [];
+  let ring = [];            // 正在響的提醒 [{ code, side }]
+  const priceOf = code => items.find(q => q.code === code && !q.missing);
+  const pf = v => fmt(v, v >= 1000 && v % 1 === 0 ? 0 : 2);
+  function saveAlerts() {
+    LS.set("alerts", alerts);
+    $(".b-bell").classList.toggle("on", alerts.some(a => (a.hi && !a.hiDone) || (a.lo && !a.loDone)));
+  }
+  function checkAlerts() {
+    // 8:30～9:00 是試撮，價格不算數
+    const [h, m] = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour12: false }).split(":").map(Number);
+    const trial = h === 8 && m >= 30 && !window.KANPAN_DEMO;
+    for (const a of alerts) {
+      const q = priceOf(a.code);
+      if (!q) continue;
+      a.name = q.name;
+      if (trial || !(q.deal > 0)) continue;
+      const add = side => { if (!ring.some(r => r.code === a.code && r.side === side)) ring.push({ code: a.code, side }); };
+      if (a.hi && !a.hiDone && q.deal >= a.hi) add("hi");
+      if (a.lo && !a.loDone && q.deal <= a.lo) add("lo");
+    }
+    drawRing(); drawNow();
+  }
+  function drawRing() {
+    ring = ring.filter(r => alerts.some(a => a.code === r.code && a[r.side]));
+    const r = ring[0], was = $(".bar").classList.contains("ringing");
+    $(".bar").classList.toggle("ringing", !!r);
+    $(".wrap").classList.toggle("ringing", !!r);
+    if (!r) { if (was) setSpeed(); return; }
+    const a = alerts.find(x => x.code === r.code), q = priceOf(r.code), up = r.side === "hi";
+    const cn = "ring " + r.side;
+    if ($(".ring").className !== cn) $(".ring").className = cn;
+    const html = `<b>${esc(a.name)} ${esc(a.code)}</b>` + (q ? `<b>${fmt(q.last, dpOf(q.last))}</b><span>${arrow(q.chg)}${fmt(Math.abs(q.chg), dpOf(q.last))}（${fmt(Math.abs(q.pct), 2)}%）</span>` : "")
+      + `<span>${up ? "▲ 到上限" : "▼ 到下限"} ${pf(a[r.side])}</span>` + (ring.length > 1 ? `<span>還有 ${ring.length - 1} 則</span>` : "");
+    if ($(".rt").innerHTML !== html) $(".rt").innerHTML = html;
+  }
+  function drawNow() {
+    if (!$(".al").classList.contains("show")) return;
+    const q = priceOf($(".a-code").value);
+    $(".a-now").textContent = q && Number.isFinite(q.last) ? `現在 ${fmt(q.last, dpOf(q.last))}` : "";
+  }
+  function fillAlert() {
+    const a = alerts.find(x => x.code === $(".a-code").value);
+    $(".a-hi").value = (a && a.hi) || ""; $(".a-lo").value = (a && a.lo) || "";
+    $(".al .err").textContent = "";
+    drawNow();
+  }
+  function drawAlerts() {
+    const codes = parseCodes(cfg.codes);
+    $(".al .lst").innerHTML = alerts.map(a => {
+      const part = (v, done, t) => v ? `${t} ${pf(v)}${done ? "（已提醒）" : ""}` : "";
+      return `<div data-c="${esc(a.code)}"><span class="w">${esc(a.name)} ${esc(a.code)}<small>${[part(a.hi, a.hiDone, "上限"), part(a.lo, a.loDone, "下限")].filter(Boolean).join("・")}`
+        + `${codes.includes(a.code) ? "" : "<br>已不在自選股，不會提醒"}</small></span>${a.hiDone || a.loDone ? '<button data-a="re">重新啟用</button>' : ""}<button data-a="del">刪除</button></div>`;
+    }).join("") || '<div class="empty">還沒有設定提醒</div>';
+  }
+  function openAlerts(pick) {
+    const codes = [...new Set(parseCodes(cfg.codes))], sel = $(".a-code"), keep = pick || sel.value;
+    sel.innerHTML = codes.map(c => {
+      const q = priceOf(c), a = alerts.find(x => x.code === c), n = (q && q.name) || names[c] || (a && a.name) || "";
+      return `<option value="${esc(c)}">${esc(c)}${n ? " " + esc(n) : ""}</option>`;
+    }).join("") || '<option value="">還沒有自選股</option>';
+    if (codes.includes(keep)) sel.value = keep;
+    $(".panel").classList.remove("show");
+    $(".al").classList.add("show");
+    fillAlert(); drawAlerts();
+    $(".a-save").style.display = codes.length ? "" : "none";
+    if (!codes.length) $(".al .err").textContent = "請先按 ⚙ 選好自選股並儲存，再回來設定提醒。";
+  }
+  $(".b-bell").onclick = () => $(".al").classList.contains("show") ? $(".al").classList.remove("show") : openAlerts();
+  $(".a-close").onclick = () => $(".al").classList.remove("show");
+  $(".a-code").onchange = fillAlert;
+  $(".a-save").onclick = () => {
+    const code = $(".a-code").value, err = t => { $(".al .err").textContent = t; };
+    const read = s => { const t = $(s).value.trim().replace(/,/g, ""); return t === "" ? 0 : /^\d+(\.\d+)?$/.test(t) && +t > 0 ? +t : NaN; };
+    const hi = read(".a-hi"), lo = read(".a-lo"), q = priceOf(code), now = q ? q.last : NaN;
+    if (!code) return;
+    if (Number.isNaN(hi) || Number.isNaN(lo)) return err("價格請填大於 0 的數字。");
+    if (!hi && !lo) return err("上限和下限至少填一個。要取消提醒請按下面的「刪除」。");
+    if (hi && lo && hi <= lo) return err("上限要比下限高。");
+    if (hi && now >= hi) return err(`現在已經是 ${pf(now)}，上限要填比現價高的價格。`);
+    if (lo && now <= lo) return err(`現在已經是 ${pf(now)}，下限要填比現價低的價格。`);
+    const a = { code, name: (q && q.name) || names[code] || code, hi, lo };
+    const i = alerts.findIndex(x => x.code === code);
+    if (i >= 0) alerts[i] = a; else alerts.push(a);
+    ring = ring.filter(r => r.code !== code);
+    err(""); saveAlerts(); drawAlerts(); drawRing();
+  };
+  $(".al .lst").onclick = e => {
+    const row = e.target.closest("[data-c]"), b = e.target.closest("button");
+    if (!row) return;
+    const code = row.dataset.c;
+    if (!b) { if (parseCodes(cfg.codes).includes(code)) { $(".a-code").value = code; fillAlert(); } return; }
+    if (b.dataset.a === "del") { alerts = alerts.filter(a => a.code !== code); fillAlert(); }
+    else { const a = alerts.find(x => x.code === code); delete a.hiDone; delete a.loDone; }
+    saveAlerts(); drawAlerts(); checkAlerts();
+  };
+  $(".ack").onclick = () => {
+    const r = ring.shift(), a = r && alerts.find(x => x.code === r.code);
+    if (a) a[r.side + "Done"] = true;
+    saveAlerts(); drawRing();
+    if ($(".al").classList.contains("show")) drawAlerts();
+  };
+  $(".rt").onclick = () => { const r = ring[0], a = r && alerts.find(x => x.code === r.code); if (a) openK(a.code, a.name); };
+  saveAlerts();
+
+  // ---------- K 線圖 ----------
+  const UP = "#ff4d4f", DOWN = "#26c281", FLAT = "#c9d1d9";
+  const MAS = [[5, "#00a5c8"], [20, "#c98500"], [60, "#8f5be8"]];   // 在深色底、色覺差異下都分得開的三色
+  const TF_NAME = { 5: "5 分", D: "日", W: "週", M: "月" };
+  const cv = $(".kw canvas"), ctx = cv.getContext("2d");
+  let k = null;             // { code, name, tf, rows, unit, ma, n: 顯示幾根, end: 最右邊的位置, sel: 指到哪一根 }
+  let kTimer = null, kSeq = 0;
+
+  async function fetchK(code, tf) {
+    if (window.KANPAN_DEMO) return demoK(code, tf);
+    const opt = { cache: "no-store", credentials: "omit" };
+    if (cfg.key) opt.headers = { "X-Kanpan-Key": cfg.key };
+    let r, j = null;
+    try { r = await fetch(`${cfg.worker}/api/kline?code=${encodeURIComponent(code)}&tf=${tf}`, opt); }
+    catch (e) { throw new Error("連不上轉接站，請稍後再試。"); }
+    try { j = await r.json(); } catch (e) {}
+    if (r.ok && j && Array.isArray(j.rows) && j.rows.length) return j;
+    const err = String((j && j.error) || "");
+    throw new Error(err === "not found" ? "轉接站是舊版，還沒有 K 線功能。請到「架設轉接站」頁複製最新程式，貼到 Cloudflare 重新部署。"
+      : err ? err.slice(0, 120) : "K 線資料抓不到，請稍後再試。");
+  }
+  // ?demo=1 用的假 K 線（不是真實報價）
+  function demoK(code, tf) {
+    let seed = [...code + tf].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const n = { 5: 54, D: 245, W: 156, M: 72 }[tf], step = { 5: 0.002, D: 0.016, W: 0.035, M: 0.06 }[tf], rows = [];
+    let p = code === "t00" ? 30000 : 100;
+    for (let i = 0; i < n; i++) {
+      const o = p * (1 + (rnd() - 0.5) * step * 0.5), c = o * (1 + (rnd() - 0.48) * step * 2);
+      const d = new Date(Date.UTC(2026, 11, 11) - (n - 1 - i) * 86400000 * { 5: 0, D: 1.45, W: 7, M: 30.44 }[tf]).toISOString().slice(0, 10);
+      const m = 540 + i * 5;
+      rows.push([tf === "5" ? `${d}T${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00.000+08:00` : d,
+        o, Math.max(o, c) * (1 + rnd() * step * 0.5), Math.min(o, c) * (1 - rnd() * step * 0.5), c, 1000 + rnd() * 9000]);
+      p = c;
+    }
+    return { code, tf, unit: "張", rows };
+  }
+  function average(rows, n) {
+    let sum = 0;
+    return rows.map((r, i) => { sum += r[4]; if (i >= n) sum -= rows[i - n][4]; return i >= n - 1 ? sum / n : NaN; });
+  }
+  function kMsg(t) { $(".km").textContent = t || ""; $(".km").classList.toggle("show", !!t); }
+  function openK(code, name) {
+    k = { code, name, tf: LS.get("ktf", "D"), rows: [], ma: [], n: 0, end: 0, sel: -1 };
+    if (!TF_NAME[k.tf]) k.tf = "D";
+    root.querySelectorAll(".panel").forEach(p => p.classList.remove("show"));
+    $(".kw").classList.add("show");
+    cv.focus({ preventScroll: true });
+    loadK(true);
+    clearInterval(kTimer);
+    kTimer = setInterval(() => { if (!document.hidden) loadK(false); }, 60000);
+  }
+  function closeK() { $(".kw").classList.remove("show"); clearInterval(kTimer); kSeq++; k = null; }
+  async function loadK(reset) {
+    const me = ++kSeq;
+    if (reset) { k.rows = []; k.ma = []; k.sel = -1; kMsg("讀取 K 線中…"); drawK(); }
+    root.querySelectorAll(".tabs [data-tf]").forEach(b => b.classList.toggle("on", b.dataset.tf === k.tf));
+    try {
+      const j = await fetchK(k.code, k.tf);
+      if (me !== kSeq) return;
+      const atEnd = k.end >= k.rows.length;
+      k.rows = j.rows; k.unit = j.unit || "張";
+      k.ma = MAS.map(([n]) => average(k.rows, n));
+      if (reset) k.n = Math.min(k.rows.length, cv.clientWidth < 600 ? 60 : 110);
+      if (reset || atEnd) k.end = k.rows.length;
+      kMsg(""); drawK();
+    } catch (e) { if (me === kSeq && (reset || !k.rows.length)) kMsg(e.message); }
+  }
+  // 頁首、讀數列：沒指到任何一根時顯示最新一根
+  function drawHead() {
+    const R = k.rows, i = k.sel >= 0 && k.sel < R.length ? k.sel : R.length - 1, r = R[i];
+    const isIdx = k.code === "t00", f = v => fmt(v, isIdx ? 2 : dpOf(v));
+    let head = `<b>${esc(k.name)}</b>${isIdx ? "" : `<small>${esc(k.code)}</small>`}`;
+    $(".rd").innerHTML = $(".ma").innerHTML = $(".kf").textContent = "";
+    if (r) {
+      const diff = j => j > 0 ? R[j][4] - R[j - 1][4] : NaN;
+      const tag = j => { const d = diff(j); return Number.isFinite(d) ? `${arrow(d)}${f(Math.abs(d))}（${fmt(Math.abs(d) / R[j - 1][4] * 100, 2)}%）` : ""; };
+      const L = R.length - 1;
+      // 當日圖的漲跌要和昨收比，這裡沒有昨收，所以只顯示價格
+      const c = k.tf === "5" ? "flat" : cls(diff(L));
+      head += `<span class="pr ${c}">${f(R[L][4])}</span>` + (k.tf === "D" ? `<span class="${c}">${tag(L)}</span>` : "");
+      const when = k.tf === "5" ? r[0].slice(5, 10).replace("-", "/") + " " + r[0].slice(11, 16) : r[0].replace(/-/g, "/").slice(0, k.tf === "M" ? 7 : 10);
+      const vol = Number.isFinite(r[5]) && r[5] !== null ? fmt(r[5], k.unit === "張" ? 0 : 1) + (isIdx && k.unit === "張" ? " 千股" : " " + k.unit) : "--";
+      $(".rd").innerHTML = `<span>${when}</span><span>開 ${f(r[1])}</span><span>高 ${f(r[2])}</span><span>低 ${f(r[3])}</span><span>收 ${f(r[4])}</span>`
+        + `<span class="${cls(diff(i))}">${tag(i)}</span><span>量 ${vol}</span>`;
+      $(".ma").innerHTML = MAS.map(([n, col], m) => `<span><i style="background:${col}"></i>均 ${n}：${f(k.ma[m][i])}</span>`).join("");
+      $(".kf").textContent = (window.KANPAN_DEMO ? "示範資料（非真實報價）。" : "富果行情，股價未還原權息。") + (MOBILE ? "點一下看單根，左右拖曳、兩指縮放。" : "移動滑鼠看單根，拖曳平移、滾輪縮放。");
+    }
+    $(".kt").innerHTML = head;
+  }
+  const AX = 58, BOT = 20;  // 右邊價格軸寬、下面日期軸高
+  function drawK() {
+    if (!k) return;
+    drawHead();
+    const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const R = k.rows;
+    if (!R.length || W < 120 || H < 100) return;
+    k.n = Math.max(Math.min(15, R.length), Math.min(R.length, k.n));
+    k.end = Math.max(k.n, Math.min(R.length, k.end));
+    const start = k.end - k.n, i0 = Math.max(0, Math.floor(start)), i1 = Math.min(R.length, Math.ceil(k.end));
+    const pw = W - AX, bw = pw / k.n, x = i => (i - start + 0.5) * bw;
+    const plotH = H - BOT, volH = Math.round(plotH * 0.2), top = 16, priceB = plotH - volH - 14;
+    let hi = -Infinity, lo = Infinity, vm = 0, hiI = i0, loI = i0;
+    for (let i = i0; i < i1; i++) {
+      if (R[i][2] > hi) { hi = R[i][2]; hiI = i; }
+      if (R[i][3] < lo) { lo = R[i][3]; loI = i; }
+      vm = Math.max(vm, R[i][5] || 0);
+    }
+    const pad = (hi - lo) * 0.04 || hi * 0.01 || 1, y1 = hi + pad, y0 = lo - pad;
+    const y = v => top + (y1 - v) / (y1 - y0) * (priceB - top);
+    ctx.font = '12px "Microsoft JhengHei","PingFang TC",system-ui,sans-serif';
+    ctx.textBaseline = "middle"; ctx.lineWidth = 1;
+    // 價格格線
+    const rough = (y1 - y0) / Math.max(2, Math.floor((priceB - top) / 50)), mag = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 5, 10].map(m => m * mag).find(v => v >= rough), dp = Math.max(0, Math.min(2, -Math.floor(Math.log10(step) + 1e-9)));
+    ctx.textAlign = "left";
+    for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
+      const py = Math.round(y(v)) + 0.5;
+      ctx.strokeStyle = "#25303b"; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(pw, py); ctx.stroke();
+      ctx.fillStyle = "#8b98a5"; ctx.fillText(fmt(v, dp), pw + 6, py);
+    }
+    // 日期軸：換月／換季／換年／換小時才標
+    const mark = { 5: d => d.slice(11, 13) + ":00", D: d => d.slice(0, 7).replace("-", "/"), W: d => d.slice(0, 4) + "/" + String(Math.floor((+d.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, "0"), M: d => d.slice(0, 4) }[k.tf];
+    ctx.textAlign = "center";
+    let lastX = -99;
+    for (let i = Math.max(1, i0); i < i1; i++) {
+      if (mark(R[i][0]) === mark(R[i - 1][0])) continue;
+      const px = x(i);
+      if (px - lastX < 62 || px < 26 || px > pw - 26) continue;
+      lastX = px;
+      ctx.strokeStyle = "#25303b"; ctx.beginPath(); ctx.moveTo(Math.round(px) + 0.5, top); ctx.lineTo(Math.round(px) + 0.5, plotH); ctx.stroke();
+      ctx.fillStyle = "#8b98a5"; ctx.fillText(mark(R[i][0]), px, plotH + BOT / 2);
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, pw, plotH); ctx.clip();
+    // K 棒與量
+    const body = Math.max(1, Math.min(14, bw - Math.min(2, bw * 0.3)));
+    for (let i = i0; i < i1; i++) {
+      const [, o, h, l, c, v] = R[i], px = x(i), col = c > o ? UP : c < o ? DOWN : FLAT;
+      ctx.fillStyle = col;
+      ctx.fillRect(px - 0.5, y(h), 1, Math.max(1, y(l) - y(h)));
+      ctx.fillRect(px - body / 2, Math.min(y(o), y(c)), body, Math.max(1, Math.abs(y(o) - y(c))));
+      if (v && vm) { const vh = v / vm * volH; ctx.globalAlpha = 0.65; ctx.fillRect(px - body / 2, plotH - vh, body, vh); ctx.globalAlpha = 1; }
+    }
+    // 均線
+    ctx.lineWidth = 2; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.rect(0, 0, pw, priceB + 4); ctx.clip();
+    k.ma.forEach((a, m) => {
+      ctx.strokeStyle = MAS[m][1]; ctx.beginPath();
+      let on = false;
+      for (let i = Math.max(0, i0 - 1); i < Math.min(R.length, i1 + 1); i++) if (Number.isFinite(a[i])) { on ? ctx.lineTo(x(i), y(a[i])) : ctx.moveTo(x(i), y(a[i])); on = true; }
+      ctx.stroke();
+    });
+    ctx.restore();
+    // 畫面內最高、最低價
+    ctx.lineWidth = 1; ctx.fillStyle = "#e6edf3";
+    const isIdx = k.code === "t00", f = v => fmt(v, isIdx ? 2 : dpOf(v));
+    const lab = (i, v, dy) => { const right = x(i) > pw / 2; ctx.textAlign = right ? "right" : "left"; ctx.fillText(right ? f(v) + " →" : "← " + f(v), x(i) + (right ? -3 : 3), y(v) + dy); };
+    lab(hiI, hi, -4); lab(loI, lo, 6);
+    const tagY = (py, text, bg, fg) => { ctx.fillStyle = bg; ctx.fillRect(pw, py - 9, AX, 18); ctx.fillStyle = fg; ctx.textAlign = "left"; ctx.fillText(text, pw + 6, py); };
+    // 最新價
+    const last = R[R.length - 1][4];
+    if (last <= y1 && last >= y0) {
+      const py = Math.round(y(last)) + 0.5;
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = "#c7a45f"; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(pw, py); ctx.stroke(); ctx.setLineDash([]);
+      tagY(py, fmt(last, isIdx ? 0 : dpOf(last)), "#c7a45f", "#111");
+    }
+    // 十字線
+    if (k.sel >= i0 && k.sel < i1) {
+      const px = Math.round(x(k.sel)) + 0.5, cl = R[k.sel][4], py = Math.round(y(cl)) + 0.5;
+      ctx.strokeStyle = "#8b98a5"; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, plotH); ctx.moveTo(0, py); ctx.lineTo(pw, py); ctx.stroke();
+      tagY(py, fmt(cl, isIdx ? 0 : dpOf(cl)), "#3a4654", "#e6edf3");
+    }
+  }
+  const barAt = px => Math.max(0, Math.min(k.rows.length - 1, Math.floor(k.end - k.n + px / (cv.clientWidth - AX) * k.n)));
+  // 以畫面上某個位置為中心縮放
+  function zoomK(f, frac) {
+    if (!k || !k.rows.length) return;
+    const at = k.end - k.n + frac * k.n, n = Math.max(Math.min(15, k.rows.length), Math.min(k.rows.length, k.n * f));
+    k.n = n; k.end = at + (1 - frac) * n;
+    drawK();
+  }
+  const pts = new Map();    // 按著的手指／滑鼠
+  let moved = 0, pinch = 0;
+  const posX = e => e.clientX - cv.getBoundingClientRect().left;
+  const spread = () => { const [a, b] = [...pts.values()]; return Math.max(10, Math.abs(a - b)); };
+  cv.onpointerdown = e => {
+    if (!k) return;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    pts.set(e.pointerId, posX(e)); if (pts.size === 1) moved = 0; if (pts.size === 2) { pinch = spread(); moved = 99; }
+  };
+  cv.onpointermove = e => {
+    if (!k || !k.rows.length) return;
+    const px = posX(e);
+    if (!pts.has(e.pointerId)) { if (e.pointerType === "mouse") { k.sel = barAt(px); drawK(); } return; }
+    const dx = px - pts.get(e.pointerId);
+    pts.set(e.pointerId, px);
+    if (pts.size === 2) { const s = spread(), mid = [...pts.values()].reduce((a, b) => a + b) / 2; zoomK(pinch / s, Math.max(0, Math.min(1, mid / (cv.clientWidth - AX)))); pinch = s; return; }
+    moved += Math.abs(dx);
+    if (moved < 6) return;
+    k.sel = -1; k.end -= dx / (cv.clientWidth - AX) * k.n;
+    drawK();
+  };
+  cv.onpointerup = cv.onpointercancel = e => {
+    const had = pts.delete(e.pointerId);
+    if (had && k && k.rows.length && e.type === "pointerup" && moved < 6) { k.sel = barAt(posX(e)); drawK(); }
+  };
+  cv.onpointerleave = e => { if (k && e.pointerType === "mouse" && !pts.size) { k.sel = -1; drawK(); } };
+  cv.addEventListener("wheel", e => { e.preventDefault(); zoomK(e.deltaY > 0 ? 1.15 : 0.87, Math.max(0, Math.min(1, posX(e) / (cv.clientWidth - AX)))); }, { passive: false });
+  $(".kw").onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === "Escape") return closeK();
+    const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!d || !k || !k.rows.length) return;
+    e.preventDefault();
+    k.sel = Math.max(0, Math.min(k.rows.length - 1, (k.sel < 0 ? Math.ceil(k.end) - 1 : k.sel + d)));
+    if (k.sel < k.end - k.n) k.end = k.sel + k.n; else if (k.sel >= k.end) k.end = k.sel + 1;
+    drawK();
+  };
+  $(".kw .tabs").onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.z) return zoomK(+b.dataset.z, 1);
+    k.tf = b.dataset.tf; LS.set("ktf", k.tf); loadK(true);
+  };
+  $(".kx").onclick = closeK;
+  $(".kw").onclick = e => { if (e.target === $(".kw")) closeK(); };
+  const onResize = () => drawK();
+  window.addEventListener("resize", onResize);
+  // 跑馬燈會移動，放開時可能已經滑到隔壁，所以以按下時那檔為準
+  let downIt = null;
+  $(".rows").onpointerdown = e => { downIt = e.target.closest(".it"); };
+  $(".rows").onclick = e => {
+    const el = downIt || e.target.closest(".it"), q = el && items.find(v => v.code === el.dataset.c);
+    downIt = null;
+    if (q && !q.missing) openK(q.code, q.name);
+  };
+  $(".left").onclick = () => openK("t00", "加權指數");
+
   // 輸入框的按鍵不要被網頁本身的快捷鍵接走
   root.querySelectorAll("input,select").forEach(el => ["keydown", "keyup", "keypress"].forEach(ev => el.addEventListener(ev, e => e.stopPropagation())));
 
-  function stop() { clearInterval(timer); }
+  function stop() { clearInterval(timer); clearInterval(kTimer); window.removeEventListener("resize", onResize); }
   host.__kanpanStop = stop;
   document.documentElement.appendChild(host);
   place();
