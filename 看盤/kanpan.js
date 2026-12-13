@@ -1,4 +1,4 @@
-// 台股輪播看盤書籤（兩排跑馬燈）
+// 台股輪播看盤書籤（電腦兩排跑馬燈，手機單排翻頁）
 // 用法：書籤網址 javascript:import('https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v='+Date.now())
 // 點輪播的股票或左邊的加權指數會跳出 K 線圖（要有設富果金鑰的轉接站）。
 // 再點一次書籤會關閉。自選股可在 ⚙ 設定；沒設定時顯示上市成交量前 10 名。
@@ -26,6 +26,7 @@
     sec: LS.get("sec", 5),
     pos: LS.get("pos", "bottom"),
     speed: LS.get("speed", 50),
+    stay: Math.min(10, Math.max(5, +LS.get("stay", 5) || 5)),   // 手機翻頁：每頁停幾秒
     worker: cleanWorker(presetWorker) || cleanWorker(LS.get("worker", "")) || WORKER,
     fut: LS.get("fut", false) === true,      // 用網址時，另外用電腦程式抓台指期
     use: !MOBILE && LS.get("use", "web") === "local" ? "local" : "web",
@@ -279,6 +280,7 @@
       .bar .btns { padding: 0 2px; gap: 0; display: grid; grid-template-rows: 1fr 1fr; grid-auto-flow: column; justify-items: center; }
       .bar .btns button { padding: 3px 4px; font-size: 14px; }
       .panel { left: 8px; right: 8px; width: auto; }
+      .kw .box .tabs { gap: 5px; } .kw .box .tabs button { padding: 5px 9px; }
     }
     .row { overflow: hidden; white-space: nowrap; height: 26px; display: flex; align-items: center; }
     .row + .row { border-top: 1px solid #222; }
@@ -333,11 +335,9 @@
     .pick .sel button { background: #26303b; color: #e6edf3; font-size: 13px; padding: 4px 8px; }
     .pick .sel .warn { color: #f5a524; flex: 1 0 100%; }
     .pick .done { flex: 0 0 auto; background: #c7a45f; color: #111; padding: 8px 16px; }
-    .pick button:focus-visible, .kw button:focus-visible, .kw canvas:focus-visible { outline: 2px solid #c7a45f; outline-offset: -2px; }
+    .pick button:focus-visible, .kw button:focus-visible { outline: 2px solid #c7a45f; outline-offset: -2px; }
     .left, .it[data-c] { cursor: pointer; }
-    .left .ln { display: flex; align-items: center; gap: 8px; }
-    .left .b-night { padding: 1px 7px; font-size: 12px; line-height: 1.25; color: #f0d9a8; border: 1px solid #6b5a38; border-radius: 4px; }
-    .dlg { pointer-events: auto; position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px;
+    .dlg { pointer-events: auto; position: fixed; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; padding: 16px;
       background: rgba(0,0,0,.6); font: 16px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; color: #e6edf3; }
     .dlg.show { display: flex; }
     .dlg .box { box-sizing: border-box; width: min(340px, 100%); padding: 18px 20px 16px; background: #182029; border: 1px solid #3a4654; border-radius: 10px; }
@@ -352,6 +352,20 @@
     .ring .rt b { font-size: 20px; } .ring .rt span { font-size: 15px; }
     .ring button { flex: 0 0 auto; background: #fff; color: #111; padding: 6px 14px; font-size: 15px; }
     .ring button:hover { background: #e6edf3; color: #111; }
+    /* 手機：只有一排，停幾秒後往上翻到下一頁 */
+    .bar.flip .rows { perspective: 500px; min-height: 42px; touch-action: none; }
+    .bar.flip .row { display: none; }
+    .pg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-around; gap: 10px; padding: 0 10px;
+      white-space: nowrap; backface-visibility: hidden; }
+    /* 直拿手機寬度不夠：名稱在上、價格在下，名稱才不會被切掉 */
+    .pg .it { padding: 0; min-width: 0; max-width: 100%; display: grid; grid-template-columns: auto auto; justify-content: center; column-gap: 6px; line-height: 1.35; font-size: 14px; }
+    .pg .it .n { grid-column: 1 / -1; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+    .pg.in-up { animation: pgin .5s ease-out; } .pg.out-up { animation: pgout .5s ease-in forwards; }
+    .pg.in-down { animation: pgout .5s ease-out reverse; } .pg.out-down { animation: pgin .5s ease-in reverse forwards; }
+    @keyframes pgin { from { transform: translateY(100%) rotateX(-85deg); opacity: .2; } to { transform: none; opacity: 1; } }
+    @keyframes pgout { from { transform: none; opacity: 1; } to { transform: translateY(-100%) rotateX(85deg); opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { .pg { animation: none !important; } .pg.out-up, .pg.out-down { display: none; } }
+    .bar.flip .left { min-width: 0; padding: 2px 8px; }
     .bar.ringing .left, .bar.ringing .rows { display: none; }
     .bar.ringing .ring { display: flex; }
     .wrap.ringing { position: relative; z-index: 5; }
@@ -379,7 +393,7 @@
     .kw .kt b { font-size: 17px; } .kw .kt small { color: #8b98a5; font-size: 13px; } .kw .kt .pr { font-size: 17px; font-weight: bold; }
     .kw .hd button { padding: 6px 10px; }
     .kw .tabs { display: flex; gap: 6px; padding: 4px 12px; }
-    .kw .tabs button { background: #26303b; color: #e6edf3; padding: 5px 12px; font-size: 14px; border: 1px solid transparent; }
+    .kw .tabs button { white-space: nowrap; background: #26303b; color: #e6edf3; padding: 5px 12px; font-size: 14px; border: 1px solid transparent; }
     .kw .tabs button.on { border-color: #c7a45f; color: #f0d9a8; } .kw .tabs .z { margin-left: auto; } .kw .tabs .z ~ .z { margin-left: 0; }
     .kw .rd, .kw .ma { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 2px 12px; font-size: 13px; color: #b4bec9; font-variant-numeric: tabular-nums; min-height: 20px; }
     .kw .ma i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
@@ -392,7 +406,7 @@
   <div class="wrap">
   <div class="msgbox"><span class="mt"></span><a class="ml" target="_blank" rel="noopener" href="https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/%E6%9E%B6%E8%A8%AD%E8%BD%89%E6%8E%A5%E7%AB%99.html">架設自己的轉接站 →</a><button class="mx" title="收起訊息">收起</button></div>
   <div class="bar">
-    <div class="left" title="點加權或台指期看 K 線圖"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span><span class="ln"><span class="v fut" style="display:none">台指 --</span><button class="b-night" title="到雅虎股市看台指期夜盤">夜盤 ↗</button></span></div>
+    <div class="left" title="點加權或台指期看 K 線圖"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span><span class="v fut" style="display:none">台指 --</span></div>
     <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div></div>
     <div class="ring" role="alert"><div class="rt" title="看 K 線圖"></div><button class="ack">知道了</button></div>
     <div class="btns">
@@ -416,8 +430,10 @@
     <div class="use f-futbox"><label><input type="checkbox" class="f-fut"> 加看台指期日夜盤（要開 start.bat）</label></div>
     <div class="f-keybox"><label>通行碼</label>
     <input class="f-key" placeholder="請輸入通行碼" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-    <label>輪播速度</label>
-    <select class="f-speed"><option value="30">慢</option><option value="50">中</option><option value="80">快</option></select>
+    <div class="f-speedbox"><label>輪播速度</label>
+    <select class="f-speed"><option value="30">慢</option><option value="50">中</option><option value="80">快</option></select></div>
+    <div class="f-staybox"><label>每頁停留（往上翻到下一頁）</label>
+    <select class="f-stay">${[5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">${n} 秒</option>`).join("")}</select></div>
     <div class="hint" style="margin-top:8px">設定會記在目前這個網站；換到別的網站要重新設定一次。</div>
     <div class="act"><button class="b-cancel">取消</button><button class="pri b-save">儲存</button></div>
   </div>
@@ -445,7 +461,7 @@
   </div></div>
   <div class="kw" role="dialog" aria-label="K 線圖"><div class="box">
     <div class="hd"><div class="kt"></div><button class="kx" title="關閉">✕</button></div>
-    <div class="tabs"><button data-tf="N">夜盤</button><button data-tf="F">日盤</button><button data-tf="5">當日</button><button data-tf="D">日</button><button data-tf="W">週</button><button data-tf="M">月</button>
+    <div class="tabs"><button data-tf="N">夜盤</button><button data-tf="F">日盤</button><button data-tf="5">當日</button><button data-tf="D">日</button><button data-tf="W">週</button><button data-tf="M">月</button><button class="b-night" title="到雅虎股市看台指期夜盤">夜盤 ↗</button>
       <button class="z" data-z="0.7" title="放大">＋</button><button class="z" data-z="1.43" title="縮小">－</button></div>
     <div class="rd"></div><div class="ma"></div>
     <div class="cv"><canvas tabindex="0" aria-label="K 線圖，左右鍵可移動查看每一根"></canvas><div class="km"></div></div>
@@ -481,8 +497,52 @@
     d.className = "d " + c;
     d.textContent = Number.isFinite(q.chg) ? `${arrow(q.chg)}${fmt(Math.abs(q.chg), dp)} ${q.chg > 0 ? "+" : q.chg < 0 ? "-" : ""}${fmt(Math.abs(q.pct), 2)}%` : "";
   }
+  // ---------- 手機單排翻頁 ----------
+  const FLIP = MOBILE;
+  let pages = [], pageAt = 0, flipTimer = null;
+  function pageHTML(i) { return (pages[i] || []).map(itemHTML).join(""); }
+  function fillAll() {
+    const byCode = {};
+    for (const q of items) byCode[q.code] = q;
+    root.querySelectorAll(".it").forEach(el => { const q = byCode[el.dataset.c]; if (q) fill(el, q); });
+  }
+  // 依寬度決定一頁放幾檔：直拿手機通常一檔，橫拿會多幾檔
+  function paginate() {
+    const per = Math.max(1, Math.floor(($(".rows").clientWidth - 10) / 200)), keep = pages[pageAt] && pages[pageAt][0].code;
+    pages = [];
+    for (let i = 0; i < items.length; i += per) pages.push(items.slice(i, i + per));
+    pageAt = Math.max(0, pages.findIndex(p => p.some(q => q.code === keep)));
+    root.querySelectorAll(".pg").forEach(el => el.remove());
+    if (!pages.length) return;
+    const el = document.createElement("div");
+    el.className = "pg"; el.innerHTML = pageHTML(pageAt);
+    $(".rows").appendChild(el);
+    fillAll(); startFlip();
+  }
+  function flipTo(step) {
+    if (pages.length < 2) return;
+    pageAt = (pageAt + step + pages.length) % pages.length;
+    const dir = step > 0 ? "up" : "down";
+    root.querySelectorAll(".pg").forEach(old => {
+      if (/out-/.test(old.className)) return old.remove();   // 連續滑動時，上一張還沒翻完就直接拿掉
+      old.className = "pg out-" + dir;
+      setTimeout(() => old.remove(), 480);
+    });
+    const el = document.createElement("div");
+    el.className = "pg in-" + dir; el.innerHTML = pageHTML(pageAt);
+    $(".rows").appendChild(el);
+    fillAll();
+  }
+  function startFlip() {
+    clearInterval(flipTimer);
+    flipTimer = setInterval(() => { if (!document.hidden && !$(".bar").classList.contains("paused")) flipTo(1); }, cfg.stay * 1000);
+  }
   function render() {
     const key = items.map(q => q.code).join(",");
+    if (FLIP) {
+      if (key !== listKey) { listKey = key; paginate(); } else fillAll();
+      return;
+    }
     const halves = [items.filter((_, i) => i % 2 === 0), items.filter((_, i) => i % 2 === 1)];
     if (key !== listKey) {
       listKey = key;
@@ -492,9 +552,7 @@
       });
       requestAnimationFrame(setSpeed);
     }
-    const byCode = {};
-    for (const q of items) byCode[q.code] = q;
-    root.querySelectorAll(".it").forEach(el => { const q = byCode[el.dataset.c]; if (q) fill(el, q); });
+    fillAll();
   }
   function setSpeed() {
     tracks.forEach(t => {
@@ -512,6 +570,7 @@
     $(".ml").classList.toggle("show", !!setupLink);
     m.classList.add("show");
     tracks.forEach(t => { t.innerHTML = ""; t.style.animation = "none"; });
+    root.querySelectorAll(".pg").forEach(el => el.remove()); pages = [];
     listKey = "";
   }
 
@@ -527,12 +586,14 @@
       if (idx) {
         const v = $(".idx");
         v.className = "v idx " + cls(idx.chg);
-        v.textContent = `加權 ${fmt(idx.last, 2)} ${arrow(idx.chg)}${fmt(Math.abs(idx.chg), 2)}`;
+        const dp = FLIP ? 0 : 2;       // 手機空間小，不顯示小數
+        v.textContent = `${FLIP ? "" : "加權 "}${fmt(idx.last, dp)} ${arrow(idx.chg)}${fmt(Math.abs(idx.chg), dp)}`;
       }
       const t = new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
       const via = mode === "worker" ? (src === "fugle" ? "富果" : "雲端") : mode === "local" ? "本機" : "";
       const what = parseCodes(cfg.codes).length ? "自選股" : hot ? "熱門股" : "成交量前10";
-      setStatus(true, demo ? "示範資料（非真實報價）" : `${what}・${via ? via + "・" : ""}${t}`);
+      if (FLIP) setStatus(true, "加權 " + (demo ? "示範" : t));
+      else setStatus(true, demo ? "示範資料（非真實報價）" : `${what}・${via ? via + "・" : ""}${t}`);
     } catch (e) {
       if (keyBad) {
         setStatus(false, cfg.key ? "通行碼不對" : "需要通行碼");
@@ -562,6 +623,10 @@
     if (timer && every() !== before) schedule();
   }
 
+  $(".bar").classList.toggle("flip", FLIP);
+  $(".f-speedbox").style.display = FLIP ? "none" : "";
+  $(".f-staybox").style.display = FLIP ? "" : "none";
+
   // ---------- 按鈕 ----------
   // 兩個來源只能勾一個
   function setUse(u) {
@@ -569,7 +634,7 @@
     $(".u-local").disabled = MOBILE;
     $(".f-keybox").style.display = u === "web" ? "" : "none";
     $(".f-futbox").style.display = u === "web" && !MOBILE ? "" : "none";
-    $(".u-hint").textContent = u === "local" ? "要先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。股票 K 線圖還是用網址抓。" : MOBILE ? "手機不能用電腦程式。看夜盤請按左邊的「夜盤」。" : "";
+    $(".u-hint").textContent = u === "local" ? "要先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。股票 K 線圖還是用網址抓。" : MOBILE ? "手機不能用電腦程式。看夜盤請點「加權」，再按「夜盤」。" : "";
   }
   $(".u-web").onchange = () => setUse("web");
   $(".u-local").onchange = () => setUse("local");
@@ -583,6 +648,7 @@
     $(".al").classList.remove("show");
     noList = false;
     $(".f-codes").value = cfg.codes || ""; $(".f-sec").value = String(cfg.sec); $(".f-speed").value = String(cfg.speed);
+    $(".f-stay").value = String(cfg.stay);
     setUse(cfg.use); $(".f-fut").checked = cfg.fut;
     $(".f-key").value = cfg.key || "";
     $(".panel").classList.toggle("show");
@@ -591,6 +657,7 @@
   $(".b-save").onclick = () => {
     cfg.codes = parseCodes($(".f-codes").value).join(", ");
     cfg.sec = +$(".f-sec").value; cfg.speed = +$(".f-speed").value;
+    cfg.stay = +$(".f-stay").value; LS.set("stay", cfg.stay);
     cfg.use = $(".u-local").checked ? "local" : "web"; LS.set("use", cfg.use); cfg.fut = $(".f-fut").checked; LS.set("fut", cfg.fut); mode = null; workerErr = "";
     cfg.key = cleanKey($(".f-key").value); LS.set("key", cfg.key); keyBad = false;
     LS.set("codes", cfg.codes); LS.set("sec", cfg.sec); LS.set("speed", cfg.speed);
@@ -705,7 +772,7 @@
     const r = ring[0], was = $(".bar").classList.contains("ringing");
     $(".bar").classList.toggle("ringing", !!r);
     $(".wrap").classList.toggle("ringing", !!r);
-    if (!r) { if (was) setSpeed(); return; }
+    if (!r) { if (was) { if (FLIP) paginate(); else setSpeed(); } return; }
     const a = alerts.find(x => x.code === r.code), q = priceOf(r.code), up = r.side === "hi";
     const cn = "ring " + r.side;
     if ($(".ring").className !== cn) $(".ring").className = cn;
@@ -859,6 +926,7 @@
     if (!TF_NAME[k.tf]) k.tf = "D";
     if (code === "TXF") k.tf = futSession().night ? "N" : "F";
     root.querySelectorAll(".tabs [data-tf]").forEach(b => { b.style.display = /[NF]/.test(b.dataset.tf) === (code === "TXF") ? "" : "none"; });
+    $(".b-night").style.display = code === "t00" ? "" : "none";
     root.querySelectorAll(".panel").forEach(p => p.classList.remove("show"));
     $(".kw").classList.add("show");
     cv.focus({ preventScroll: true });
@@ -1045,12 +1113,21 @@
   };
   $(".kx").onclick = closeK;
   $(".kw").onclick = e => { if (e.target === $(".kw")) closeK(); };
-  const onResize = () => drawK();
+  let pageW = innerWidth;
+  // 手機捲動時網址列伸縮也會觸發 resize，只有寬度變了（轉橫、轉直）才重新分頁
+  const onResize = () => { drawK(); if (FLIP && pages.length && innerWidth !== pageW) paginate(); pageW = innerWidth; };
   window.addEventListener("resize", onResize);
   // 跑馬燈會移動，放開時可能已經滑到隔壁，所以以按下時那檔為準
-  let downIt = null;
-  $(".rows").onpointerdown = e => { downIt = e.target.closest(".it"); };
+  let downIt = null, downY = 0, swiped = false;
+  $(".rows").onpointerdown = e => { downIt = e.target.closest(".it"); downY = e.clientY; swiped = false; };
+  // 手機可以自己往上、往下滑來翻頁
+  $(".rows").onpointerup = e => {
+    const dy = e.clientY - downY;
+    if (!FLIP || Math.abs(dy) < 18) return;
+    swiped = true; flipTo(dy < 0 ? 1 : -1); startFlip();
+  };
   $(".rows").onclick = e => {
+    if (swiped) { swiped = false; downIt = null; return; }
     const el = downIt || e.target.closest(".it"), q = el && items.find(v => v.code === el.dataset.c);
     downIt = null;
     if (q && !q.missing) openK(q.code, q.name);
@@ -1065,7 +1142,7 @@
   // 輸入框的按鍵不要被網頁本身的快捷鍵接走
   root.querySelectorAll("input,select").forEach(el => ["keydown", "keyup", "keypress"].forEach(ev => el.addEventListener(ev, e => e.stopPropagation())));
 
-  function stop() { clearInterval(timer); clearInterval(futTimer); clearInterval(kTimer); window.removeEventListener("resize", onResize); }
+  function stop() { clearInterval(timer); clearInterval(futTimer); clearInterval(flipTimer); clearInterval(kTimer); window.removeEventListener("resize", onResize); }
   host.__kanpanStop = stop;
   document.documentElement.appendChild(host);
   place();
