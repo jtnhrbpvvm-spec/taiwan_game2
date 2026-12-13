@@ -27,6 +27,7 @@
     pos: LS.get("pos", "bottom"),
     speed: LS.get("speed", 50),
     worker: cleanWorker(presetWorker) || cleanWorker(LS.get("worker", "")) || WORKER,
+    fut: LS.get("fut", false) === true,      // 用網址時，另外用電腦程式抓台指期
     use: !MOBILE && LS.get("use", "web") === "local" ? "local" : "web",
     key: cleanKey(presetKey) || LS.get("key", ""),
   };
@@ -41,6 +42,11 @@
   let timer = null, top20 = null, top20At = 0;
   let items = [];           // 目前顯示的股票資料
   let listKey = "";
+
+  let alerts = LS.get("alerts", []);   // 到價提醒，格式見下面「到價提醒」
+  if (!Array.isArray(alerts)) alerts = [];
+  let names = {};           // 代號 -> 名稱
+  const MAX_PICK = 24;      // 轉接站一次最多查 25 檔（含加權指數）
 
   // ---------- 資料 ----------
   // Worker 網址只接受 https，存成 https://主機名稱（去掉後面的路徑和斜線）
@@ -75,7 +81,7 @@
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
         mode = m;
-        if (j && j.msgArray) { src = j.src === "fugle" ? "fugle" : ""; setMinSec(+j.minSec || 0); }
+        if (j && j.msgArray) src = j.src === "fugle" ? "fugle" : "";
         return j;
       } catch (e) { lastErr = e; }
     }
@@ -87,6 +93,16 @@
     return getJSON(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?${q}&json=1&delay=0&_=${Date.now()}`,
                    `/api/twse?${q}`);
   }
+  // 期貨、單檔報價用：失敗不影響主畫面的狀態
+  async function getAux(path, web = cfg.use === "web") {
+    const opt = { cache: "no-store", credentials: "omit" };
+    if (web && cfg.key) opt.headers = { "X-Kanpan-Key": cfg.key };
+    const r = await fetch((web ? cfg.worker : LOCAL) + path, opt);
+    let j = null;
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j) throw new Error(String((j && j.error) || "HTTP " + r.status).slice(0, 120));
+    return j;
+  }
   // 富果免費方案沒有成交量排行，證交所又擋轉接站時，改用這些熱門股
   const HOT = ["2330", "2317", "2454", "2303", "2603", "2409", "3481", "2891", "2882", "0050"];
   let top20Fail = 0;
@@ -95,6 +111,7 @@
     if (top20Fail && Date.now() - top20Fail < 10 * 60 * 1000) throw new Error("排行暫時抓不到");
     const j = await getJSON("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX20?response=json", "/api/top20");
     top20 = (j.data || []).map(r => String(r[1]).trim()).filter(Boolean);
+    for (const r of j.data || []) names[String(r[1]).trim()] = String(r[2] || "").trim();
     top20At = Date.now();
     return top20;
   }
@@ -112,21 +129,34 @@
   function parseCodes(s) {
     return String(s || "").toUpperCase().split(/[\s,，、;；]+/).filter(c => /^[0-9A-Z]{4,6}$/.test(c));
   }
+  const px = {};            // 代號 -> 最新報價（含沒顯示在跑馬燈、只為了提醒而抓的）
+  const isStock = c => c !== "t00" && c !== "TXF";
+  // 有設提醒但不在跑馬燈清單的股票也要一起抓；一次最多 24 檔
+  function watchExtra(codes) {
+    return alerts.filter(a => isStock(a.code) && ((a.hi && !a.hiDone) || (a.lo && !a.loDone)) && !codes.includes(a.code))
+      .map(a => a.code).slice(0, Math.max(0, MAX_PICK - codes.length));
+  }
+  async function quotes(codes) {
+    const j = await mis(["tse_t00.tw", ...codes.map(c => `tse_${c}.tw|otc_${c}.tw`)].join("|"));
+    setMinSec(+j.minSec || 0);
+    const map = {};
+    for (const r of j.msgArray || []) map[r.c] = px[r.c] = quote(r);
+    return map;
+  }
   async function loadAll() {
-    if (window.KANPAN_DEMO) return demoData();
+    if (window.KANPAN_DEMO) { const d = demoData(); for (const q of d.list) px[q.code] = q; px.t00 = d.idx; return d; }
     const codes = parseCodes(cfg.codes);
     let idx = null, list = [];
     if (codes.length) {
-      const j = await mis(["tse_t00.tw", ...codes.map(c => `tse_${c}.tw|otc_${c}.tw`)].join("|"));
-      const map = {};
-      for (const r of j.msgArray || []) { if (r.c === "t00") idx = quote(r); else map[r.c] = quote(r); }
+      const map = await quotes([...codes, ...watchExtra(codes)]);
+      idx = map.t00 || null;
       list = codes.map(c => map[c] || { code: c, name: c, last: NaN, chg: NaN, pct: NaN, missing: true });
     } else {
       let t;
       try { t = await getTop20(); hot = false; top20Fail = 0; } catch (e) { if (keyBad) throw e; t = HOT; hot = true; top20Fail = Date.now(); }
-      const j = await mis(["tse_t00.tw", ...t.map(c => `tse_${c}.tw`)].join("|"));
-      const map = {};
-      for (const r of j.msgArray || []) { if (r.c === "t00") idx = quote(r); else map[r.c] = quote(r); }
+      const ex = watchExtra([]);      // 提醒優先，排行放後面
+      const map = await quotes([...new Set([...ex, ...t])].slice(0, MAX_PICK));
+      idx = map.t00 || null;
       list = t.map((c, i) => map[c] ? Object.assign(map[c], { rank: i }) : null).filter(Boolean);
       list.sort((a, b) => (Number.isFinite(b.vol) ? b.vol : -1) - (Number.isFinite(a.vol) ? a.vol : -1) || a.rank - b.rank);
       list = list.slice(0, 10);
@@ -143,7 +173,77 @@
       const l = +(last * (1 + (Math.random() - 0.5) * 0.004)).toFixed(2);
       return { code, name, last: l, deal: l, chg: l - prev, pct: (l - prev) / prev * 100 };
     });
-    return { idx: { last: 36814.39, chg: -2065.73 }, list, demo: true };
+    return { idx: { code: "t00", name: "加權指數", last: 36814.39, deal: 36814.39, chg: -2065.73, pct: -5.31 }, list, demo: true };
+  }
+
+  // ---------- 台指期（日盤 08:45～13:45、夜盤 15:00～隔天 05:00） ----------
+  // 期交所行情網站不接受 Cloudflare 的連線，所以期貨只能靠電腦上的 start.bat 抓，手機不能用
+  const futOn = () => !!window.KANPAN_DEMO || (!MOBILE && (cfg.use === "local" || cfg.fut));
+  let fut = null;           // { sym: 近月合約（例如 TXFL6）, night }
+  let futAt = 0, futBusy = false;
+  function taipeiNow() {
+    const d = new Date(Date.now() + 8 * 3600000);
+    return { wd: d.getUTCDay(), m: d.getUTCHours() * 60 + d.getUTCMinutes(), y: d.getUTCFullYear() };
+  }
+  function futSession() {
+    const { wd, m } = taipeiNow(), week = wd >= 1 && wd <= 5;
+    const day = week && m >= 525 && m < 900;    // 08:45 起看日盤，15:00 起看夜盤
+    return { night: !day, open: (week && ((m >= 525 && m <= 826) || m >= 900)) || (wd >= 2 && wd <= 6 && m <= 301) };
+  }
+  // 近月合約：TXF + 月份 A～L + 年尾數 + -F（日盤）或 -M（夜盤）
+  function nearMonth(list) {
+    const y = taipeiNow().y % 10;
+    return (list || []).map(r => ({ r, m: /^TXF([A-L])(\d)-[FM]$/.exec(r.SymbolID || "") })).filter(x => x.m)
+      .map(x => ({ r: x.r, o: (+x.m[2] - y + 10) % 10 * 12 + x.m[1].charCodeAt(0) })).sort((a, b) => a.o - b.o).map(x => x.r)[0];
+  }
+  async function loadFut(force) {
+    const s = futSession(), on = futOn();
+    $(".fut").style.display = on ? "" : "none";
+    if (!on) { fut = null; delete px.TXF; return; }
+    // 收盤後一分鐘看一次就好
+    if (futBusy || (!force && fut && fut.night === s.night && !s.open && Date.now() - futAt < 60000)) return;
+    futBusy = true;
+    try {
+      let last, ref, sym;
+      if (window.KANPAN_DEMO) { sym = "TXFL6"; ref = 36522; last = Math.round(37301 + (Math.random() - 0.5) * 60); }
+      else {
+        const j = await getAux(`/api/taifex?market=${s.night ? 1 : 0}&cid=TXF`, false), r = nearMonth(j.RtData && j.RtData.QuoteList);
+        if (!r) throw new Error("沒有報價");
+        sym = r.SymbolID.split("-")[0]; last = num(r.CLastPrice); ref = num(r.CRefPrice);
+      }
+      const chg = last - ref;
+      fut = { sym, night: s.night };
+      futAt = Date.now();
+      px.TXF = { code: "TXF", name: s.night ? "台指夜盤" : "台指日盤", last, deal: last, chg, pct: ref ? chg / ref * 100 : NaN };
+      const v = $(".fut");
+      v.className = "v fut " + cls(chg);
+      v.textContent = `${s.night ? "台指夜" : "台指日"} ${fmt(last, 0)} ${arrow(chg)}${fmt(Math.abs(chg), 0)}`;
+      checkAlerts();
+    } catch (e) {
+      // 超過一分鐘都抓不到才清掉，避免舊價格被當成現價
+      if (Date.now() - futAt > 60000) { $(".fut").className = "v fut flat"; $(".fut").textContent = (s.night ? "台指夜" : "台指日") + " --"; delete px.TXF; }
+    } finally { futBusy = false; }
+  }
+  // 期貨 K 線：把期交所的 1 分線併成 5 分
+  async function fetchFutK(tf) {
+    if (window.KANPAN_DEMO) return Object.assign(demoK("TXF", "5"), { unit: "口", ref: 36522 });
+    if (!fut) await loadFut(true);
+    if (!fut) throw new Error("期貨資料抓不到。請確認 start.bat 的黑色視窗開著，再試一次。");
+    const j = await getAux(`/api/futchart?sym=${fut.sym}-${tf === "N" ? "M" : "F"}`, false).catch(e => {
+      throw new Error(e.message === "not found" ? "電腦程式是舊版，請用最新的「看盤」資料夾，關掉黑色視窗再重新點 start.bat。" : "期貨資料抓不到：" + e.message);
+    });
+    const d = j.RtData || {}, start = tf === "N" ? 900 : 525, len = tf === "N" ? 840 : 300, bars = [];
+    const date = String((d.Quote && d.Quote.CDate) || "").replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3");
+    for (const [t, o, h, l, c, v] of d.Ticks || []) {
+      // 時間是那一分鐘的結束點；最後一筆可能寫成 046000
+      const off = Math.min(len, Math.max(1, (+t.slice(0, 2) * 60 + +t.slice(2, 4) - start + 1440) % 1440)), b = Math.floor((off - 1) / 5);
+      const at = (start + b * 5) % 1440, last = bars[bars.length - 1], hi = num(h), lo = num(l), cl = num(c), op = num(o), vol = num(v) || 0;
+      if (![op, hi, lo, cl].every(Number.isFinite)) continue;
+      if (last && last.b === b) { last.r[2] = Math.max(last.r[2], hi); last.r[3] = Math.min(last.r[3], lo); last.r[4] = cl; last.r[5] += vol; }
+      else bars.push({ b, r: [`${date}T${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00`, op, hi, lo, cl, vol] });
+    }
+    if (!bars.length) throw new Error(tf === "N" ? "夜盤還沒有成交資料" : "日盤還沒有成交資料");
+    return { code: "TXF", tf, unit: "口", ref: num(d.Quote && d.Quote.CRefPrice), rows: bars.map(x => x.r) };
   }
 
   // ---------- 畫面 ----------
@@ -157,10 +257,10 @@
     .bar { pointer-events: auto; display: flex; align-items: stretch; background: rgba(12,16,22,.94); color: #e6edf3;
       font: 15px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; border-top: 1px solid #333;
       border-bottom: 1px solid #333; box-shadow: 0 0 12px rgba(0,0,0,.5); user-select: none; }
-    .left { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 4px 12px;
-      border-right: 1px solid #333; min-width: 150px; }
+    .left { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 2px 12px;
+      border-right: 1px solid #333; min-width: 150px; white-space: nowrap; }
     .left .t { font-size: 12px; color: #8b98a5; }
-    .left .v { font-size: 16px; font-weight: bold; font-variant-numeric: tabular-nums; }
+    .left .v { font-size: 14px; font-weight: bold; font-variant-numeric: tabular-nums; }
     .rows { flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column; position: relative; }
     .wrap { display: flex; flex-direction: column; }
     .wrap.bottom { flex-direction: column-reverse; }
@@ -173,8 +273,8 @@
     .msgbox .ml.show { display: inline; }
     .msgbox .mx { flex: 0 0 auto; color: #8b98a5; font-size: 13px; padding: 2px 8px; border: 1px solid #3a4654; }
     @media (max-width: 640px) {
-      .left { min-width: 0; padding: 4px 8px; }
-      .left .t { font-size: 11px; } .left .v { font-size: 14px; }
+      .bar .left { min-width: 0; padding: 2px 8px; }
+      .bar .left .t { font-size: 11px; } .bar .left .v { font-size: 13px; }
       .bar { font-size: 14px; }
       .bar .btns { padding: 0 2px; gap: 0; display: grid; grid-template-rows: 1fr 1fr; grid-auto-flow: column; justify-items: center; }
       .bar .btns button { padding: 3px 4px; font-size: 14px; }
@@ -235,6 +335,17 @@
     .pick .done { flex: 0 0 auto; background: #c7a45f; color: #111; padding: 8px 16px; }
     .pick button:focus-visible, .kw button:focus-visible, .kw canvas:focus-visible { outline: 2px solid #c7a45f; outline-offset: -2px; }
     .left, .it[data-c] { cursor: pointer; }
+    .left .ln { display: flex; align-items: center; gap: 8px; }
+    .left .b-night { padding: 1px 7px; font-size: 12px; line-height: 1.25; color: #f0d9a8; border: 1px solid #6b5a38; border-radius: 4px; }
+    .dlg { pointer-events: auto; position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px;
+      background: rgba(0,0,0,.6); font: 16px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; color: #e6edf3; }
+    .dlg.show { display: flex; }
+    .dlg .box { box-sizing: border-box; width: min(340px, 100%); padding: 18px 20px 16px; background: #182029; border: 1px solid #3a4654; border-radius: 10px; }
+    .dlg small { color: #8b98a5; font-size: 13px; }
+    .dlg .act { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .dlg .act > * { padding: 7px 18px; border-radius: 5px; font-size: 15px; text-decoration: none; cursor: pointer; }
+    .dlg .n-no { background: #26303b; color: #e6edf3; } .dlg .n-go { background: #c7a45f; color: #111; }
+    .dlg .act > :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .ring { flex: 1 1 auto; min-width: 0; display: none; align-items: center; gap: 12px; min-height: 53px; padding: 0 12px; color: #fff; }
     .ring .rt { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 12px;
       cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -256,7 +367,7 @@
     .al .lst .w { flex: 1 1 auto; min-width: 0; line-height: 1.45; cursor: pointer; } .al .lst small { color: #8b98a5; font-size: 12px; display: block; }
     .al .lst button { background: #26303b; color: #e6edf3; font-size: 13px; padding: 4px 8px; }
     .al .empty { padding: 8px 0; color: #8b98a5; font-size: 13px; }
-    .it:hover .n, .left:hover .t { text-decoration: underline; }
+    .it:hover .n, .left .v:hover { text-decoration: underline; }
     .kw { pointer-events: auto; position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
       background: rgba(0,0,0,.6); font: 14px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; color: #e6edf3; }
     .kw.show { display: flex; }
@@ -281,7 +392,7 @@
   <div class="wrap">
   <div class="msgbox"><span class="mt"></span><a class="ml" target="_blank" rel="noopener" href="https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/%E6%9E%B6%E8%A8%AD%E8%BD%89%E6%8E%A5%E7%AB%99.html">架設自己的轉接站 →</a><button class="mx" title="收起訊息">收起</button></div>
   <div class="bar">
-    <div class="left" title="看加權指數 K 線圖"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span></div>
+    <div class="left" title="點加權或台指期看 K 線圖"><span class="t"><span class="dot"></span><span class="src">連線中…</span></span><span class="v idx">加權 --</span><span class="ln"><span class="v fut" style="display:none">台指 --</span><button class="b-night" title="到雅虎股市看台指期夜盤">夜盤 ↗</button></span></div>
     <div class="rows"><div class="row"><div class="track"></div></div><div class="row"><div class="track"></div></div></div>
     <div class="ring" role="alert"><div class="rt" title="看 K 線圖"></div><button class="ack">知道了</button></div>
     <div class="btns">
@@ -302,6 +413,7 @@
     <label>報價來源（勾一個）</label>
     <div class="use"><label><input type="checkbox" class="u-web"> 用網址</label><label><input type="checkbox" class="u-local"> 用電腦程式</label></div>
     <div class="hint u-hint"></div>
+    <div class="use f-futbox"><label><input type="checkbox" class="f-fut"> 加看台指期日夜盤（要開 start.bat）</label></div>
     <div class="f-keybox"><label>通行碼</label>
     <input class="f-key" placeholder="請輸入通行碼" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <label>輪播速度</label>
@@ -311,7 +423,7 @@
   </div>
   <div class="panel al">
     <b>到價提醒</b>
-    <label>自選股</label>
+    <label>股票</label>
     <select class="a-code"></select>
     <div class="hint a-now"></div>
     <div class="two"><div><label>上限（漲到就提醒）</label><input class="a-hi" inputmode="decimal" autocomplete="off" placeholder="不設就留空"></div>
@@ -327,9 +439,13 @@
     <div class="ls"></div>
     <div class="ft"><div class="sel"></div><button class="done">完成</button></div>
   </div></div>
+  <div class="dlg" role="alertdialog" aria-label="看夜盤"><div class="box">
+    <div>即將連結到雅虎股票觀看夜盤</div><small>會開新分頁，這個網頁和輪播會留著。</small>
+    <div class="act"><button class="n-no">取消</button><a class="n-go" target="_blank" rel="noopener noreferrer" href="https://tw.stock.yahoo.com/future/WTX%26">前往</a></div>
+  </div></div>
   <div class="kw" role="dialog" aria-label="K 線圖"><div class="box">
     <div class="hd"><div class="kt"></div><button class="kx" title="關閉">✕</button></div>
-    <div class="tabs"><button data-tf="5">當日</button><button data-tf="D">日</button><button data-tf="W">週</button><button data-tf="M">月</button>
+    <div class="tabs"><button data-tf="N">夜盤</button><button data-tf="F">日盤</button><button data-tf="5">當日</button><button data-tf="D">日</button><button data-tf="W">週</button><button data-tf="M">月</button>
       <button class="z" data-z="0.7" title="放大">＋</button><button class="z" data-z="1.43" title="縮小">－</button></div>
     <div class="rd"></div><div class="ma"></div>
     <div class="cv"><canvas tabindex="0" aria-label="K 線圖，左右鍵可移動查看每一根"></canvas><div class="km"></div></div>
@@ -452,7 +568,8 @@
     $(".u-web").checked = u === "web"; $(".u-local").checked = u === "local";
     $(".u-local").disabled = MOBILE;
     $(".f-keybox").style.display = u === "web" ? "" : "none";
-    $(".u-hint").textContent = u === "local" ? "要先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。K 線圖還是用網址抓。" : MOBILE ? "手機不能用電腦程式。" : "";
+    $(".f-futbox").style.display = u === "web" && !MOBILE ? "" : "none";
+    $(".u-hint").textContent = u === "local" ? "要先點兩下「看盤」資料夾裡的 start.bat，並保持黑色視窗開著。股票 K 線圖還是用網址抓。" : MOBILE ? "手機不能用電腦程式。看夜盤請按左邊的「夜盤」。" : "";
   }
   $(".u-web").onchange = () => setUse("web");
   $(".u-local").onchange = () => setUse("local");
@@ -466,7 +583,7 @@
     $(".al").classList.remove("show");
     noList = false;
     $(".f-codes").value = cfg.codes || ""; $(".f-sec").value = String(cfg.sec); $(".f-speed").value = String(cfg.speed);
-    setUse(cfg.use);
+    setUse(cfg.use); $(".f-fut").checked = cfg.fut;
     $(".f-key").value = cfg.key || "";
     $(".panel").classList.toggle("show");
   };
@@ -474,17 +591,15 @@
   $(".b-save").onclick = () => {
     cfg.codes = parseCodes($(".f-codes").value).join(", ");
     cfg.sec = +$(".f-sec").value; cfg.speed = +$(".f-speed").value;
-    cfg.use = $(".u-local").checked ? "local" : "web"; LS.set("use", cfg.use); mode = null; workerErr = "";
+    cfg.use = $(".u-local").checked ? "local" : "web"; LS.set("use", cfg.use); cfg.fut = $(".f-fut").checked; LS.set("fut", cfg.fut); mode = null; workerErr = "";
     cfg.key = cleanKey($(".f-key").value); LS.set("key", cfg.key); keyBad = false;
     LS.set("codes", cfg.codes); LS.set("sec", cfg.sec); LS.set("speed", cfg.speed);
     $(".panel").classList.remove("show");
     listKey = ""; items = [];
-    schedule(); refresh();
+    schedule(); refresh(); futAt = 0; loadFut(true);
   };
   // ---------- 依類型挑選自選股 ----------
-  const MAX_PICK = 24;      // 轉接站一次最多查 25 檔（含加權指數）
   let stocks = null;        // [{ name: 類型, list: [{ code, name, otc }] }]
-  let names = {};           // 代號 -> 名稱
   let cat = null;           // 目前點進去的類型，null＝類型清單
   let noList = false;       // 清單讀不到，改成直接打字
   let full = false;         // 剛剛因為超過上限而沒加進去
@@ -562,10 +677,9 @@
 
   // ---------- 到價提醒 ----------
   // [{ code, name, hi, lo, hiDone, loDone }]，Done＝已經提醒過，要按「重新啟用」才會再提醒
-  let alerts = LS.get("alerts", []);
-  if (!Array.isArray(alerts)) alerts = [];
   let ring = [];            // 正在響的提醒 [{ code, side }]
-  const priceOf = code => items.find(q => q.code === code && !q.missing);
+  const priceOf = code => px[code];
+  const codeTag = code => isStock(code) ? " " + code : "";
   const pf = v => fmt(v, v >= 1000 && v % 1 === 0 ? 0 : 2);
   function saveAlerts() {
     LS.set("alerts", alerts);
@@ -578,8 +692,8 @@
     for (const a of alerts) {
       const q = priceOf(a.code);
       if (!q) continue;
-      a.name = q.name;
-      if (trial || !(q.deal > 0)) continue;
+      if (isStock(a.code)) a.name = q.name;
+      if ((trial && a.code !== "TXF") || !(q.deal > 0)) continue;
       const add = side => { if (!ring.some(r => r.code === a.code && r.side === side)) ring.push({ code: a.code, side }); };
       if (a.hi && !a.hiDone && q.deal >= a.hi) add("hi");
       if (a.lo && !a.loDone && q.deal <= a.lo) add("lo");
@@ -595,7 +709,7 @@
     const a = alerts.find(x => x.code === r.code), q = priceOf(r.code), up = r.side === "hi";
     const cn = "ring " + r.side;
     if ($(".ring").className !== cn) $(".ring").className = cn;
-    const html = `<b>${esc(a.name)} ${esc(a.code)}</b>` + (q ? `<b>${fmt(q.last, dpOf(q.last))}</b><span>${arrow(q.chg)}${fmt(Math.abs(q.chg), dpOf(q.last))}（${fmt(Math.abs(q.pct), 2)}%）</span>` : "")
+    const html = `<b>${esc(a.name + codeTag(a.code))}</b>` + (q ? `<b>${fmt(q.last, dpOf(q.last))}</b><span>${arrow(q.chg)}${fmt(Math.abs(q.chg), dpOf(q.last))}（${fmt(Math.abs(q.pct), 2)}%）</span>` : "")
       + `<span>${up ? "▲ 到上限" : "▼ 到下限"} ${pf(a[r.side])}</span>` + (ring.length > 1 ? `<span>還有 ${ring.length - 1} 則</span>` : "");
     if ($(".rt").innerHTML !== html) $(".rt").innerHTML = html;
   }
@@ -611,29 +725,57 @@
     drawNow();
   }
   function drawAlerts() {
-    const codes = parseCodes(cfg.codes);
+    const extra = watchExtra(parseCodes(cfg.codes)), codes = parseCodes(cfg.codes);
+    const off = a => isStock(a.code) && !codes.includes(a.code) && !extra.includes(a.code) && ((a.hi && !a.hiDone) || (a.lo && !a.loDone));
     $(".al .lst").innerHTML = alerts.map(a => {
       const part = (v, done, t) => v ? `${t} ${pf(v)}${done ? "（已提醒）" : ""}` : "";
-      return `<div data-c="${esc(a.code)}"><span class="w">${esc(a.name)} ${esc(a.code)}<small>${[part(a.hi, a.hiDone, "上限"), part(a.lo, a.loDone, "下限")].filter(Boolean).join("・")}`
-        + `${codes.includes(a.code) ? "" : "<br>已不在自選股，不會提醒"}</small></span>${a.hiDone || a.loDone ? '<button data-a="re">重新啟用</button>' : ""}<button data-a="del">刪除</button></div>`;
+      return `<div data-c="${esc(a.code)}"><span class="w">${esc(a.name + codeTag(a.code))}<small>${[part(a.hi, a.hiDone, "上限"), part(a.lo, a.loDone, "下限")].filter(Boolean).join("・")}`
+        + `${a.code === "TXF" && !futOn() ? "<br>沒有開台指期，不會提醒" : off(a) ? `<br>一次最多抓 ${MAX_PICK} 檔，這檔排不進去，請減少自選股` : ""}</small></span>${a.hiDone || a.loDone ? '<button data-a="re">重新啟用</button>' : ""}<button data-a="del">刪除</button></div>`;
     }).join("") || '<div class="empty">還沒有設定提醒</div>';
   }
-  function openAlerts(pick) {
-    const codes = [...new Set(parseCodes(cfg.codes))], sel = $(".a-code"), keep = pick || sel.value;
-    sel.innerHTML = codes.map(c => {
+  let hotList = [];         // 有設自選股時，另外列出的成交量前 10 名
+  function fillOptions(keep) {
+    const mine = [...new Set(parseCodes(cfg.codes))];
+    const top = (mine.length ? hotList : items.filter(q => !q.missing).map(q => q.code)).filter(c => !mine.includes(c));
+    // 設過提醒、但現在不在上面任何一組的，也要能選到
+    const rest = alerts.map(a => a.code).filter(c => isStock(c) && !mine.includes(c) && !top.includes(c));
+    const opt = c => {
       const q = priceOf(c), a = alerts.find(x => x.code === c), n = (q && q.name) || names[c] || (a && a.name) || "";
       return `<option value="${esc(c)}">${esc(c)}${n ? " " + esc(n) : ""}</option>`;
-    }).join("") || '<option value="">還沒有自選股</option>';
-    if (codes.includes(keep)) sel.value = keep;
+    };
+    const group = (t, list) => list.length ? `<optgroup label="${t}">${list.map(opt).join("")}</optgroup>` : "";
+    const sel = $(".a-code");
+    sel.innerHTML = group("自選股", mine) + group(hot ? "熱門股" : "成交量前 10 名", top) + group("其他已設提醒", rest)
+      + '<optgroup label="大盤"><option value="t00">加權指數</option>' + (futOn() ? '<option value="TXF">台指期（日盤、夜盤）</option>' : "") + '</optgroup>';
+    if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  }
+  async function openAlerts() {
     $(".panel").classList.remove("show");
     $(".al").classList.add("show");
-    fillAlert(); drawAlerts();
-    $(".a-save").style.display = codes.length ? "" : "none";
-    if (!codes.length) $(".al .err").textContent = "請先按 ⚙ 選好自選股並儲存，再回來設定提醒。";
+    fillOptions($(".a-code").value); fillAlert(); drawAlerts();
+    if (!parseCodes(cfg.codes).length || hotList.length) return;
+    // 排行抓不到就用內建熱門股；使用者已經在填了就不要動到輸入內容
+    let list, fallback = false;
+    if (window.KANPAN_DEMO) list = HOT;
+    else try { list = (await getTop20()).slice(0, 10); } catch (e) { list = HOT; fallback = true; }
+    try { await loadStocks(); } catch (e) {}
+    hotList = list; hot = fallback;
+    fillOptions($(".a-code").value);
+  }
+  // 選到還沒有報價的股票時，先抓一次現價
+  async function pickAlert() {
+    fillAlert();
+    const code = $(".a-code").value;
+    if (px[code] || !isStock(code) || window.KANPAN_DEMO) return;
+    try {
+      const j = await getAux("/api/twse?ex_ch=" + encodeURIComponent(`tse_${code}.tw|otc_${code}.tw`));
+      for (const r of j.msgArray || []) if (r.c === code) px[code] = quote(r);
+      drawNow();
+    } catch (e) {}
   }
   $(".b-bell").onclick = () => $(".al").classList.contains("show") ? $(".al").classList.remove("show") : openAlerts();
   $(".a-close").onclick = () => $(".al").classList.remove("show");
-  $(".a-code").onchange = fillAlert;
+  $(".a-code").onchange = pickAlert;
   $(".a-save").onclick = () => {
     const code = $(".a-code").value, err = t => { $(".al .err").textContent = t; };
     const read = s => { const t = $(s).value.trim().replace(/,/g, ""); return t === "" ? 0 : /^\d+(\.\d+)?$/.test(t) && +t > 0 ? +t : NaN; };
@@ -644,7 +786,7 @@
     if (hi && lo && hi <= lo) return err("上限要比下限高。");
     if (hi && now >= hi) return err(`現在已經是 ${pf(now)}，上限要填比現價高的價格。`);
     if (lo && now <= lo) return err(`現在已經是 ${pf(now)}，下限要填比現價低的價格。`);
-    const a = { code, name: (q && q.name) || names[code] || code, hi, lo };
+    const a = { code, name: code === "t00" ? "加權指數" : code === "TXF" ? "台指期" : (q && q.name) || names[code] || code, hi, lo };
     const i = alerts.findIndex(x => x.code === code);
     if (i >= 0) alerts[i] = a; else alerts.push(a);
     ring = ring.filter(r => r.code !== code);
@@ -654,7 +796,7 @@
     const row = e.target.closest("[data-c]"), b = e.target.closest("button");
     if (!row) return;
     const code = row.dataset.c;
-    if (!b) { if (parseCodes(cfg.codes).includes(code)) { $(".a-code").value = code; fillAlert(); } return; }
+    if (!b) { fillOptions(code); pickAlert(); return; }
     if (b.dataset.a === "del") { alerts = alerts.filter(a => a.code !== code); fillAlert(); }
     else { const a = alerts.find(x => x.code === code); delete a.hiDone; delete a.loDone; }
     saveAlerts(); drawAlerts(); checkAlerts();
@@ -676,7 +818,9 @@
   let k = null;             // { code, name, tf, rows, unit, ma, n: 顯示幾根, end: 最右邊的位置, sel: 指到哪一根 }
   let kTimer = null, kSeq = 0;
 
+  const intraday = tf => tf === "5" || tf === "N" || tf === "F";
   async function fetchK(code, tf) {
+    if (code === "TXF") return fetchFutK(tf);
     if (window.KANPAN_DEMO) return demoK(code, tf);
     const opt = { cache: "no-store", credentials: "omit" };
     if (cfg.key) opt.headers = { "X-Kanpan-Key": cfg.key };
@@ -694,7 +838,7 @@
     let seed = [...code + tf].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const n = { 5: 54, D: 245, W: 156, M: 72 }[tf], step = { 5: 0.002, D: 0.016, W: 0.035, M: 0.06 }[tf], rows = [];
-    let p = code === "t00" ? 30000 : 100;
+    let p = code === "t00" ? 30000 : code === "TXF" ? 37000 : 100;
     for (let i = 0; i < n; i++) {
       const o = p * (1 + (rnd() - 0.5) * step * 0.5), c = o * (1 + (rnd() - 0.48) * step * 2);
       const d = new Date(Date.UTC(2026, 11, 11) - (n - 1 - i) * 86400000 * { 5: 0, D: 1.45, W: 7, M: 30.44 }[tf]).toISOString().slice(0, 10);
@@ -713,6 +857,8 @@
   function openK(code, name) {
     k = { code, name, tf: LS.get("ktf", "D"), rows: [], ma: [], n: 0, end: 0, sel: -1 };
     if (!TF_NAME[k.tf]) k.tf = "D";
+    if (code === "TXF") k.tf = futSession().night ? "N" : "F";
+    root.querySelectorAll(".tabs [data-tf]").forEach(b => { b.style.display = /[NF]/.test(b.dataset.tf) === (code === "TXF") ? "" : "none"; });
     root.querySelectorAll(".panel").forEach(p => p.classList.remove("show"));
     $(".kw").classList.add("show");
     cv.focus({ preventScroll: true });
@@ -729,7 +875,7 @@
       const j = await fetchK(k.code, k.tf);
       if (me !== kSeq) return;
       const atEnd = k.end >= k.rows.length;
-      k.rows = j.rows; k.unit = j.unit || "張";
+      k.rows = j.rows; k.unit = j.unit || "張"; k.ref = j.ref;
       k.ma = MAS.map(([n]) => average(k.rows, n));
       if (reset) k.n = Math.min(k.rows.length, cv.clientWidth < 600 ? 60 : 110);
       if (reset || atEnd) k.end = k.rows.length;
@@ -739,22 +885,23 @@
   // 頁首、讀數列：沒指到任何一根時顯示最新一根
   function drawHead() {
     const R = k.rows, i = k.sel >= 0 && k.sel < R.length ? k.sel : R.length - 1, r = R[i];
-    const isIdx = k.code === "t00", f = v => fmt(v, isIdx ? 2 : dpOf(v));
-    let head = `<b>${esc(k.name)}</b>${isIdx ? "" : `<small>${esc(k.code)}</small>`}`;
+    const isIdx = k.code === "t00", isFut = k.code === "TXF", f = v => fmt(v, isFut ? 0 : isIdx ? 2 : dpOf(v));
+    let head = `<b>${esc(k.name)}</b>${isIdx ? "" : isFut ? `<small>${fut ? "近月 " + esc(fut.sym) : ""}</small>` : `<small>${esc(k.code)}</small>`}`;
     $(".rd").innerHTML = $(".ma").innerHTML = $(".kf").textContent = "";
     if (r) {
       const diff = j => j > 0 ? R[j][4] - R[j - 1][4] : NaN;
       const tag = j => { const d = diff(j); return Number.isFinite(d) ? `${arrow(d)}${f(Math.abs(d))}（${fmt(Math.abs(d) / R[j - 1][4] * 100, 2)}%）` : ""; };
       const L = R.length - 1;
       // 當日圖的漲跌要和昨收比，這裡沒有昨收，所以只顯示價格
-      const c = k.tf === "5" ? "flat" : cls(diff(L));
-      head += `<span class="pr ${c}">${f(R[L][4])}</span>` + (k.tf === "D" ? `<span class="${c}">${tag(L)}</span>` : "");
-      const when = k.tf === "5" ? r[0].slice(5, 10).replace("-", "/") + " " + r[0].slice(11, 16) : r[0].replace(/-/g, "/").slice(0, k.tf === "M" ? 7 : 10);
-      const vol = Number.isFinite(r[5]) && r[5] !== null ? fmt(r[5], k.unit === "張" ? 0 : 1) + (isIdx && k.unit === "張" ? " 千股" : " " + k.unit) : "--";
+      const dr = isFut && Number.isFinite(k.ref) ? R[L][4] - k.ref : NaN;
+      const c = isFut ? cls(dr) : k.tf === "5" ? "flat" : cls(diff(L));
+      head += `<span class="pr ${c}">${f(R[L][4])}</span>` + (k.tf === "D" ? `<span class="${c}">${tag(L)}</span>` : Number.isFinite(dr) ? `<span class="${c}">${arrow(dr)}${f(Math.abs(dr))}（${fmt(Math.abs(dr) / k.ref * 100, 2)}%）</span>` : "");
+      const when = isFut ? r[0].slice(11, 16) : k.tf === "5" ? r[0].slice(5, 10).replace("-", "/") + " " + r[0].slice(11, 16) : r[0].replace(/-/g, "/").slice(0, k.tf === "M" ? 7 : 10);
+      const vol = Number.isFinite(r[5]) && r[5] !== null ? fmt(r[5], k.unit === "億元" ? 1 : 0) + (isIdx && k.unit === "張" ? " 千股" : " " + k.unit) : "--";
       $(".rd").innerHTML = `<span>${when}</span><span>開 ${f(r[1])}</span><span>高 ${f(r[2])}</span><span>低 ${f(r[3])}</span><span>收 ${f(r[4])}</span>`
         + `<span class="${cls(diff(i))}">${tag(i)}</span><span>量 ${vol}</span>`;
       $(".ma").innerHTML = MAS.map(([n, col], m) => `<span><i style="background:${col}"></i>均 ${n}：${f(k.ma[m][i])}</span>`).join("");
-      $(".kf").textContent = (window.KANPAN_DEMO ? "示範資料（非真實報價）。" : "富果行情，股價未還原權息。") + (MOBILE ? "點一下看單根，左右拖曳、兩指縮放。" : "移動滑鼠看單根，拖曳平移、滾輪縮放。");
+      $(".kf").textContent = (window.KANPAN_DEMO ? "示範資料（非真實報價）。" : isFut ? "期交所行情，5 分 K。" : "富果行情，股價未還原權息。") + (MOBILE ? "點一下看單根，左右拖曳、兩指縮放。" : "移動滑鼠看單根，拖曳平移、滾輪縮放。");
     }
     $(".kt").innerHTML = head;
   }
@@ -793,7 +940,8 @@
       ctx.fillStyle = "#8b98a5"; ctx.fillText(fmt(v, dp), pw + 6, py);
     }
     // 日期軸：換月／換季／換年／換小時才標
-    const mark = { 5: d => d.slice(11, 13) + ":00", D: d => d.slice(0, 7).replace("-", "/"), W: d => d.slice(0, 4) + "/" + String(Math.floor((+d.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, "0"), M: d => d.slice(0, 4) }[k.tf];
+    const hour = d => d.slice(11, 13) + ":00";
+    const mark = { 5: hour, N: hour, F: hour, D: d => d.slice(0, 7).replace("-", "/"), W: d => d.slice(0, 4) + "/" + String(Math.floor((+d.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, "0"), M: d => d.slice(0, 4) }[k.tf];
     ctx.textAlign = "center";
     let lastX = -99;
     for (let i = Math.max(1, i0); i < i1; i++) {
@@ -826,7 +974,7 @@
     ctx.restore();
     // 畫面內最高、最低價
     ctx.lineWidth = 1; ctx.fillStyle = "#e6edf3";
-    const isIdx = k.code === "t00", f = v => fmt(v, isIdx ? 2 : dpOf(v));
+    const isIdx = k.code === "t00" || k.code === "TXF", f = v => fmt(v, k.code === "TXF" ? 0 : isIdx ? 2 : dpOf(v));
     const lab = (i, v, dy) => { const right = x(i) > pw / 2; ctx.textAlign = right ? "right" : "left"; ctx.fillText(right ? f(v) + " →" : "← " + f(v), x(i) + (right ? -3 : 3), y(v) + dy); };
     lab(hiI, hi, -4); lab(loI, lo, 6);
     const tagY = (py, text, bg, fg) => { ctx.fillStyle = bg; ctx.fillRect(pw, py - 9, AX, 18); ctx.fillStyle = fg; ctx.textAlign = "left"; ctx.fillText(text, pw + 6, py); };
@@ -893,7 +1041,7 @@
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.z) return zoomK(+b.dataset.z, 1);
-    k.tf = b.dataset.tf; LS.set("ktf", k.tf); loadK(true);
+    k.tf = b.dataset.tf; if (k.code !== "TXF") LS.set("ktf", k.tf); loadK(true);
   };
   $(".kx").onclick = closeK;
   $(".kw").onclick = e => { if (e.target === $(".kw")) closeK(); };
@@ -907,16 +1055,23 @@
     downIt = null;
     if (q && !q.missing) openK(q.code, q.name);
   };
-  $(".left").onclick = () => openK("t00", "加權指數");
+  const closeDlg = () => $(".dlg").classList.remove("show");
+  $(".b-night").onclick = e => { e.stopPropagation(); $(".dlg").classList.add("show"); $(".n-go").focus({ preventScroll: true }); };
+  $(".n-no").onclick = $(".n-go").onclick = closeDlg;
+  $(".dlg").onclick = e => { if (e.target === $(".dlg")) closeDlg(); };
+  $(".dlg").onkeydown = e => { e.stopPropagation(); if (e.key === "Escape") closeDlg(); };
+  $(".left").onclick = e => e.target.closest(".fut") ? openK("TXF", "台指期") : openK("t00", "加權指數");
 
   // 輸入框的按鍵不要被網頁本身的快捷鍵接走
   root.querySelectorAll("input,select").forEach(el => ["keydown", "keyup", "keypress"].forEach(ev => el.addEventListener(ev, e => e.stopPropagation())));
 
-  function stop() { clearInterval(timer); clearInterval(kTimer); window.removeEventListener("resize", onResize); }
+  function stop() { clearInterval(timer); clearInterval(futTimer); clearInterval(kTimer); window.removeEventListener("resize", onResize); }
   host.__kanpanStop = stop;
   document.documentElement.appendChild(host);
   place();
   showMsg("讀取報價中…");
   refresh();
   schedule();
+  loadFut();
+  const futTimer = setInterval(loadFut, 5000);
 })();

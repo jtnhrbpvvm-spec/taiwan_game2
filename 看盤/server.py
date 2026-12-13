@@ -11,6 +11,7 @@ import http.cookiejar
 import json
 import os
 import re
+import ssl
 import sys
 import time
 import urllib.parse
@@ -26,7 +27,10 @@ TWSE_WWW = os.environ.get("TWSE_WWW", "https://www.twse.com.tw")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 
 _jar = http.cookiejar.CookieJar()
-_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_jar))
+# 證交所憑證少一個欄位，Python 3.13 以後的嚴格檢查會擋；只關嚴格檢查，憑證照樣驗證
+_ctx = ssl.create_default_context()
+_ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
+_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_jar), urllib.request.HTTPSHandler(context=_ctx))
 _twse_warmed = False
 
 EX_CH_RE = re.compile(r"^[A-Za-z0-9_.|]{1,800}$")
@@ -63,6 +67,11 @@ def top20():
 def taifex(market, cid):
     body = json.dumps({"MarketType": market, "SymbolType": "F", "KindID": "1", "CID": cid}).encode("utf-8")
     return upstream(TAIFEX_BASE + "/futures/api/getQuoteList", data=body, referer=TAIFEX_BASE + "/futures/")
+
+
+def futchart(sym):
+    body = json.dumps({"SymbolID": sym}).encode("utf-8")
+    return upstream(TAIFEX_BASE + "/futures/api/getChartData1M", data=body, referer=TAIFEX_BASE + "/futures/")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -114,6 +123,11 @@ class Handler(BaseHTTPRequestHandler):
                 if market not in ("0", "1") or not CID_RE.match(cid):
                     return self.err(400, "bad params")
                 self.send(200, taifex(market, cid), "application/json; charset=utf-8")
+            elif u.path == "/api/futchart":
+                sym = (qs.get("sym") or [""])[0]
+                if not re.match(r"^[A-Z]{3}[A-L][0-9]-[FM]\Z", sym):
+                    return self.err(400, "bad sym")
+                self.send(200, futchart(sym), "application/json; charset=utf-8")
             else:
                 self.err(404, "not found")
         except Exception as e:

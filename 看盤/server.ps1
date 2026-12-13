@@ -63,6 +63,11 @@ function Get-Taifex([string]$Market, [string]$Cid) {
     return ,(Invoke-Upstream -Url "$TaifexBase/futures/api/getQuoteList" -Body $bytes -Referer "$TaifexBase/futures/")
 }
 
+function Get-FutChart([string]$Sym) {
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"SymbolID":"' + $Sym + '"}')
+    return ,(Invoke-Upstream -Url "$TaifexBase/futures/api/getChartData1M" -Body $bytes -Referer "$TaifexBase/futures/")
+}
+
 function Send-Bytes($Ctx, [int]$Code, [byte[]]$Bytes, [string]$Type) {
     $r = $Ctx.Response
     $r.StatusCode = $Code
@@ -132,6 +137,11 @@ while ($listener.IsListening) {
             $cid = [string]$qs['cid']; if (-not $cid) { $cid = 'TXF' }
             if ($market -cnotmatch '^[01]$' -or $cid -cnotmatch '^[A-Z]{2,4}$') { Send-Error $ctx 400 'bad params' }
             else { Send-Bytes $ctx 200 (Get-Taifex $market $cid) 'application/json; charset=utf-8' }
+        }
+        elseif ($path -eq '/api/futchart') {
+            $sym = [string]$qs['sym']
+            if ($sym -cnotmatch '^[A-Z]{3}[A-L][0-9]-[FM]\z') { Send-Error $ctx 400 'bad sym' }
+            else { Send-Bytes $ctx 200 (Get-FutChart $sym) 'application/json; charset=utf-8' }
         }
         else { Send-Error $ctx 404 'not found' }
     }
