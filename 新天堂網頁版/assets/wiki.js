@@ -252,7 +252,7 @@ function cardDetail(n){
  let html=`<div class="dhead"><div class="ic">${icon(c.icon,true)}</div><div><h2>${esc(c.n)}</h2><div class="small"><span class="g-${c.g}">${c.g}</span>${c.lv?' · 變身等級 '+c.lv:''}</div></div></div>`;
  html+=section('能力',`<ul class="fx">${[...c.fx,...c.pb].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
  html+=kv([['可攻擊',c.atk?'可以':'不行'],['可施法',c.cast?'可以':'不行']]);
- const r=W.cardRates[c.g];html+=`<p class="small muted">取得：鑽石百貨公司「造型一番賞」免費抽。${r?`${c.g}卡合計機率 ${r.rate}%（${r.count} 張平分）。`:''}</p>`;
+ const r=W.cardRates[c.g];html+=`<p class="small muted">取得：鑽石百貨公司「造型一番賞」（單抽 300 鑽，十連 2,800 鑽，可用抽獎卷折抵）。${r?`${c.g}卡合計機率 ${r.rate}%（${r.count} 張平分）。`:''}</p>`;
  return html;
 }
 function dollDetail(id){
@@ -260,7 +260,7 @@ function dollDetail(id){
  let html=`<div class="dhead"><div class="ic">${icon(d.img,true)}</div><div><h2>${esc(d.name)}</h2><div class="small"><span class="g-${d.tier}">${d.tier}</span>${d.stage>1?' · 第 '+d.stage+' 階':''}</div></div></div>`;
  html+=section('能力',`<ul class="fx">${d.fx.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>無</li>'}</ul>`);
  html+=kv([['召喚時間',Math.round(d.time/60)+' 分鐘'],d.mats.length&&['召喚消耗',d.mats.map(m=>`<a href="#items:${m.id}">${esc(items.get(m.id)?.name||m.id)}</a> ×${m.n}`).join('、')]]);
- const how=[];if(d.gacha)how.push(`魔法娃娃扭蛋機（${d.gacha}，目前免費）`);if(d.prev)how.push(`由 <a href="#dolls:${d.prev}">${esc(dolls.get(d.prev)?.name)}</a> 進化`);
+ const how=[];if(d.gacha)how.push(`魔法娃娃扭蛋機（${d.gacha}，單抽 300 鑽，十連 2,800 鑽，可用抽獎卷折抵，十連無保底）`);if(d.prev)how.push(`由 <a href="#dolls:${d.prev}">${esc(dolls.get(d.prev)?.name)}</a> 進化`);
  html+=section('取得方式',`<p>${how.join('；')||'—'}</p>`);
  if(d.next)html+=section('下一階',chips([chip('dolls:'+d.next,dolls.get(d.next)?.name||d.next,'',dolls.get(d.next)?.img)]));
  return html;
@@ -269,7 +269,7 @@ function wuhunDetail(id){
  const w=W.wuhun.find(x=>x.id===+id);if(!w)return null;
  let html=`<h2>${esc(w.name)}</h2><div class="small"><span class="t-${w.tier}">${w.tier}</span></div>`;
  html+=section('能力（裝備時）',`<ul class="fx">${w.fx.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
- const how=[];if(w.gacha)how.push('武魂扭蛋機（目前免費）');if(w.craft)how.push('製作：武魂結晶 ×1000');
+ const how=[];if(w.gacha)how.push('武魂扭蛋機（單抽 300 鑽，十連 2,800 鑽，可用抽獎卷折抵，十連無保底）');if(w.craft)how.push('製作：武魂結晶 ×1000');
  html+=section('取得方式',`<p>${how.join('；')}</p>`);
  return html;
 }

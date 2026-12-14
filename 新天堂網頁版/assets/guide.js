@@ -8,6 +8,9 @@ const XP=W.rates.RateXp||1;
 const itemLink=(id,n)=>{const i=items.get(id);return i?`<a href="wiki.html#items:${id}">${esc(i.name)}</a>${n>1?' ×'+num(n):''}`:'#'+id;};
 const table=(head,rows)=>`<div class="tbl-wrap"><table><thead><tr>${head.map(h=>`<th${/^[#＃]|數|費|等級|經驗|HP|重生/.test(h)?' class="num"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 const GEN={
+ checkIn(){
+  return table(['天數','簽到獎勵'],W.checkIn.map(({id,count},i)=>`<tr><td class="num">${i+1}</td><td>${itemLink(id,count)}</td></tr>`));
+ },
  // 職業
  classes(){
   const pics={騎士:'knight',法師:'mage',王族:'royal',妖精:'elf',黑妖:'darkelf',龍騎士:'dragonknight',幻術師:'illusionist',戰士:'warrior',油傘女:'oilparasol'};

@@ -87,13 +87,26 @@ for(const m of monsters.values()){const merged=new Map();for(const p of m.places
 const sources=new Map(); // itemId -> {drop:[], shop:[], craft:[], box:[], quest:[], starter:[], gacha:[], other:[]}
 const src=id=>{if(!sources.has(id))sources.set(id,{drop:[],mapdrop:[],shop:[],craft:[],box:[],quest:[],starter:[],other:[]});return sources.get(id);};
 const obtain=new Set();
-const give=(id,kind,info)=>{if(!available(id))return false;src(id)[kind].push(info);const fresh=!obtain.has(id);obtain.add(id);return fresh;};
+const give=(id,kind,info)=>{if(!available(id)&&!(id===49138&&kind==='other'&&info.text.startsWith('每日')&&byId.has(id)))return false;src(id)[kind].push(info);const fresh=!obtain.has(id);obtain.add(id);return fresh;};
 
 // 怪物掉落
+// 裝備只採用實際出生點在遊戲掉落查詢中可取得的結果。
+const progression=R('PlayerProgression');
+const mobGear=new Set(),mapGear=new Set();
+for(const spawn of [...spawns,...QUESTS.flatMap(q=>q.spawns||[])]){
+  if(!monsters.has(spawn.npcId)||spawn.resident||spawn.ally||spawn.bot||spawn.count<=0)continue;
+  for(const d of progression.dropInfo({spawn})){
+    if(!(d.max>0))continue;
+    mobGear.add(spawn.npcId+':'+d.id);
+    if(d.source==='region')mapGear.add(spawn.mapId+':'+d.id);
+  }
+}
+const gear=id=>['weapon','armor'].includes(byId.get(id)?.kind);
 const pct=c=>c/10000; // 百萬分率 → %
 for(const m of monsters.values()){
   m.drops=[];
   for(const d of drops[m.id]||[]){
+    if(gear(d.id)&&!mobGear.has(m.id+':'+d.id))continue;
     if(blocked(d.id)||!available(d.id)||!(d.chance>0)||!(d.max>0)||!(rates.RateDropItems>0)&&d.id!==40308)continue;
     const coin=d.id===40308;
     // player-progression.js：遺忘之島(1700)不掉封印裝備；舊傲慢之塔奇美拉之皮平日固定 5%
@@ -130,6 +143,7 @@ const globalIds=new Set(rows('怪物掉落全圖設置').map(r=>r['道具']));
 const extraOf=spawn=>{try{return DB.extraDrops({spawn})||[]}catch{return []}};
 for(const map of spawnMaps){
   for(const d of extraOf({mapId:map,npcId:-1,npc:{name:''}})){
+    if(gear(d.id)&&!mapGear.has(map+':'+d.id))continue;
     if(globalIds.has(d.id)||blocked(d.id)||!available(d.id)||!(d.chance>0)||!(d.max>0))continue;
     const p=pct(Math.min(1000000,d.chance*(d.fixedRate?1:rates.RateDropItems)));
     if((mapDrops[map]??=[]).some(x=>x.id===d.id))continue;
@@ -143,7 +157,8 @@ for(const m of monsters.values()){
   const p0=m.places[0];if(!p0)continue;
   const normal=new Set((mapDrops[p0.map]||[]).map(d=>d.id));
   for(const d of extraOf({mapId:p0.map,npcId:m.id,boss:true,npc:{name:m.name}})){
-    if(globalIds.has(d.id)||normal.has(d.id)||blocked(d.id)||!available(d.id)||!(d.chance>0)||m.drops.some(x=>x.id===d.id))continue;
+    if(gear(d.id)&&!mobGear.has(m.id+':'+d.id))continue;
+    if(globalIds.has(d.id)||normal.has(d.id)||blocked(d.id)||!available(d.id)||!(d.chance>0)||!(d.max>0)||m.drops.some(x=>x.id===d.id))continue;
     const p=pct(Math.min(1000000,d.chance*(d.fixedRate?1:rates.RateDropItems)));
     m.drops.push({id:d.id,min:d.min,max:d.max,p});give(d.id,'drop',{mob:m.id,p});
   }
@@ -164,7 +179,7 @@ for(const [npc,list] of Object.entries(dialogs.shops)){
   const id=+npc;if(id===70089||!residents.has(id)||!list.length)continue;
   const cur=dialogs.actions[npc]?.currency||40308;if(cur!==40308)continue;
   const r=residents.get(id),items=[];
-  for(const [item,,price,pack,,enchant] of list){if(!byId.has(item)||removed.has(item))continue;
+  for(const [item,,price,pack,,enchant] of list){if(!available(item)||(gear(item)&&!(price>0)))continue;
     items.push({id:item,price,pack:pack||1,enchant:enchant||0});give(item,'shop',{npc:id,price,pack:pack||1});}
   if(items.length)shops.push({npc:id,name:r.name,places:r.places,items});
 }
@@ -172,20 +187,30 @@ for(const [npc,list] of Object.entries(dialogs.shops)){
 // 等級任務
 const quests=QUESTS.map(q=>{
   for(const [id] of q.reward||[])give(id,'quest',{quest:q.id});
-  for(const t of q.targets||[])if(t.item)give(t.item,'quest',{quest:q.id,target:true});
+  for(const t of q.targets||[])if(t.item&&t.drop>0)give(t.item,'quest',{quest:q.id,target:true});
   return {id:q.id,name:q.name,roles:q.roles,level:q.level,choice:!!q.choice,note:q.note||'',
     targets:(q.targets||[]).map(t=>({mobs:t.mobs||[],item:t.item,count:t.count||1,p:t.drop?pct(t.drop):null})),
     reward:(q.reward||[]).map(([id,n])=>({id,n})),spawns:(q.spawns||[]).map(s=>({npc:s.npcId,map:s.mapId,count:s.count}))};
 });
 
 // 每日任務獎勵箱
-for(const id of [990101,49138,44104,990102])give(id,'other',{text:'每日任務'});
+for(const id of [990101,49138,44104,990102,990105])give(id,'other',{text:'每日任務'});
 
 // 鑽石商店（diamond-shop-data.js）與傭兵團點數商店（mercenary-data.js）
 for(const p of R('typeof DIAMOND_SHOP_PRODUCTS!=="undefined"?DIAMOND_SHOP_PRODUCTS:[]'))give(p.itemId,'other',{text:'鑽石商店（'+p.cost+' 鑽石'+(p.count>1?'，'+p.count+' 個':'')+'）'});
 for(const p of R('typeof MERCENARY_RULES!=="undefined"?MERCENARY_RULES.shop||[]:[]')){const id=+String(p.key).split(':')[1];give(id,'other',{text:'傭兵團點數商店（'+p.cost+' 點'+(p.count>1?'，'+p.count+' 個':'')+'）'});}
 
-// 扭蛋（目前免費）
+// 每日簽到依遊戲中的順序列出，不執行介面程式。
+const checkSource=fs.readFileSync(path.join(GAME,'data/daily-check-in.js'),'utf8');
+const aliases=new Map([...checkSource.matchAll(/(\w+)=(\d+)\b/g)].map(m=>[m[1],Number(m[2])]));
+const checkIn=Array.from(checkSource.match(/const rewards\s*=\s*\[([\s\S]*?)\];/)[1].matchAll(/\[(\w+),\s*(\d+)\]/g),([,key,count],i)=>{
+  const id=aliases.get(key)??Number(key);
+  if(!byId.has(id)||(blocked(id)&&id!==49138))throw Error('無法辨識簽到獎勵 '+key);
+  give(id,'other',{text:'每日簽到第 '+(i+1)+' 天 ×'+Number(count).toLocaleString('zh-TW')});
+  return {id,count:Number(count)};
+});
+if(checkIn.length!==30)throw Error('請確認每日簽到天數');
+// 扭蛋
 for(const t of DOLL_GACHA.tiers)if(t.rate>0)for(const id of t.ids)give(id,'other',{text:'魔法娃娃扭蛋機（'+t.tier+'）'});
 for(const t of WUHUN_GACHA.tiers)if(t.rate>0)for(const id of t.ids)give(id,'other',{text:'武魂扭蛋機（'+t.tier+'）'});
 
@@ -314,7 +339,7 @@ for(const d of dollList)if(d.img)icons.add(d.img);
 let copied=0,missing=0;
 for(const rel of icons){
   const from=path.join(GAME,decodeURIComponent(rel)),to=path.join(SITE,'img',decodeURIComponent(rel).replace(/^assets\//,''));
-  if(!fs.existsSync(from)){missing++;continue;}
+  if(!fs.existsSync(from)){if(!fs.existsSync(to))missing++;continue;}
   if(!fs.existsSync(to)||fs.statSync(to).size!==fs.statSync(from).size){fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);copied++;}
 }
 const fixIcon=p=>p?'img/'+decodeURIComponent(p.split('?')[0]).replace(/^assets\//,''):'';
@@ -333,7 +358,7 @@ if(typeof updateVersion!=='string')throw new Error('entry-updates.json 的 versi
 
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
 const WIKI={
-  built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,updateVersion,rates,
+  built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,updateVersion,rates,checkIn,
   classes:Object.fromEntries(Object.entries(classes).map(([k,c])=>[k,{base:c.base,points:c.points,hp:c.hp,intro:c.intro,gender:c.gender}])),starterNoShield,
   starterKit,expTable,
   items,monsters:monsterList,maps:Object.values(maps).sort((a,b)=>a.id-b.id),globalDrops,npcs,shops,
@@ -341,6 +366,31 @@ const WIKI={
   wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports
 };
 // 公開資料中的每個道具參照都必須有正常取得來源；檢查失敗時保留上次資料。
+// 從玩家能取得的獎勵向外推導，避免未開放的材料或循環配方讓裝備曝光。
+const reachable=new Set();
+for(const m of monsterList)for(const d of m.drops)if(d.p>0&&d.max>0&&(!gear(d.id)||mobGear.has(m.id+':'+d.id)))reachable.add(d.id);
+for(const m of Object.values(maps))for(const d of m.drops)if(d.p>0&&d.max>0&&(!gear(d.id)||mapGear.has(m.id+':'+d.id)))reachable.add(d.id);
+for(const d of globalDrops)if(!gear(d.id)||[...spawnMaps].some(map=>mapGear.has(map+':'+d.id)))reachable.add(d.id);
+for(const shop of shops)for(const i of shop.items)if(i.price>0)reachable.add(i.id);
+for(const list of Object.values(starterKit))for(const [id,n] of list)if(n>0)reachable.add(id);
+for(const q of quests){
+  for(const r of q.reward)if(r.n>0)reachable.add(r.id);
+  for(const t of q.targets)if(t.item&&t.p>0&&t.mobs.some(id=>monsters.has(id)))reachable.add(t.item);
+}
+for(const i of items)if(!gear(i.id)&&i.src.other?.length)reachable.add(i.id);
+let previousSize;
+do{
+  previousSize=reachable.size;
+  for(const i of items)if(i.src.box?.some(([box,p])=>p>0&&reachable.has(box)))reachable.add(i.id);
+  for(const r of okRecipes)if(r.rate>0&&r.mats.every(m=>reachable.has(m.id))){
+    reachable.add(r.out);
+    if(r.bonus)reachable.add(r.bonus.id);
+    if(r.residue)reachable.add(r.residue.id);
+  }
+}while(previousSize!==reachable.size);
+for(const i of items)if(gear(i.id)&&(!reachable.has(i.id)||removed.has(i.id)))
+  throw Error('裝備未確認正常取得來源，停止更新');
+for(const reward of checkIn)if(!obtain.has(reward.id)||gear(reward.id))throw Error('請先確認簽到獎勵');
 const visibleIds=new Set(items.map(i=>i.id));
 const checkItem=id=>{if(id!=null&&!visibleIds.has(id))throw new Error('道具取得來源尚未確認，停止更新（ID '+id+'）');};
 for(const m of monsterList)for(const d of m.drops)checkItem(d.id);
