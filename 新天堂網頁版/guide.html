@@ -7,9 +7,11 @@
 <title>攻略｜新天堂網頁版</title>
 <meta name="description" content="新天堂網頁版攻略：創角、新手背包、操作、輔助掛機、練功路線、技能、等級任務、變身卡、魔法娃娃、武魂、BOSS 與賺錢。">
 <link rel="stylesheet" href="assets/site.css">
-<script src="data/wiki-data.js?v=20261214b" defer></script>
-<script src="assets/guide.js?v=20261214b" defer></script>
+<script src="data/wiki-data.js?v=20261215a" defer></script>
+<script src="assets/guide.js?v=20261215a" defer></script>
 <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classList.add('loaded');},true);</script>
 </head>
 <body>
 <a class="skip" href="#start">直接閱讀攻略</a>
@@ -47,7 +49,14 @@
   <article class="article">
     <p class="small muted">資料更新：<span data-built></span><span data-source-version></span>．本攻略只介紹遊戲裡目前開放、拿得到的內容。</p>
 
-    <h2 id="news">這奇怪的天堂（v20261214b）</h2>
+    <h2 id="news">這奇怪的天堂（v20261215a）</h2>
+    <div class="grid2">
+      <div class="box"><h4>地圖寵物：打怪拿項圈</h4><p>41 種怪物（名字旁有 🥚）每隻 0.05% 掉「寵物項圈」，資質隨機 1～100。雙擊項圈登記到寵物欄，就能召喚出來幫忙打怪。<a href="wiki.html#items?q=寵物項圈">查哪些怪會掉</a></p></div>
+      <div class="box"><h4>寵物會成長</h4><p>寵物每協助擊殺一隻怪得 1 點經驗，最高 50 級，升級加最大 HP、普攻與命中；資質越高成長越多。用同種、資質更高的項圈可以提升資質，等級與經驗保留。</p></div>
+      <div class="box"><h4>倒地冷卻 10 分鐘</h4><p>寵物倒地後要等 10 分鐘才能再召喚，同帳號共用、重登也會繼續倒數；等級、經驗與資質不會掉。舊項圈與先前登記的寵物資質從 50 起算。</p></div>
+      <div class="box"><h4>商城寵物扭蛋</h4><p>鑽石百貨公司的寵物扭蛋每次 500 鑽石，8 種商城寵物各 12.5%，資質 50～100。需要連上伺服器並登入帳號。GM 發的鑽石可以從信件領取。</p></div>
+    </div>
+    <h3>v20261214b 更新</h3>
     <div class="grid2">
       <div class="box"><h4>掛滿五分鐘後，先看補給</h4><p>離線也會用掉箭矢、藥水和食物。想掛整晚，先確認自動購買設定和天幣餘額。<a href="#offline">查看下線前的準備</a></p></div>
       <div class="box"><h4>每日簽到與任務</h4><p>第 5、10 天可分別領祝福防卷和祝福武卷。每日任務也能拿到鑽石抽獎卷。<a href="#checkin">查 30 天簽到獎勵</a></p></div>
@@ -55,7 +64,7 @@
       <div class="box"><h4>同帳號換角色</h4><p>魔法娃娃、變身卡、武魂、收藏和傭兵進度共用。若顯示「使用中」，先確認其他角色是否正在使用。離線收益則按角色分開記錄。</p></div>
     </div>
     <p>「我的傭兵」可提前解散跟隨中的傭兵，立即空出招募名額，雇用費不退還。新寄來的 GM 道具可在信件中領到目前角色的背包，空間不夠可稍後再領。</p>
-    <p>登入畫面的「下載／安裝」可安裝 Windows 桌面登入器，手機也可加入主畫面。鑽石百貨公司的寵物扭蛋尚未開放。</p>
+    <p>登入畫面的「下載／安裝」可安裝 Windows 桌面登入器，手機也可加入主畫面。</p>
     <h3>v20261205d 更新</h3>
     <div class="grid2">
       <div class="box"><h4>背包單次販售</h4><p>可選數量、先看預計拿到多少天幣，再確認販售，不必開啟自動販賣。<a href="#money">看販售步驟</a></p></div>

@@ -165,3 +165,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;text-ali
 .calc .filters{margin:0}
 .calc-out{margin:8px 0 0}
 .calc-out b{color:var(--gold2)}
+
+/* 圖片晚一點出現：先排好文字，圖片載完淡入（底色當佔位） */
+main img{opacity:0;transition:opacity .25s ease}
+main img.loaded{opacity:1}
+.row .ic,.dhead .ic,.hero .art{background:#0f0c09}

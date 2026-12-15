@@ -164,6 +164,25 @@ for(const m of monsters.values()){
   }
   m.drops.sort((a,b)=>b.p-a.p);
 }
+// 依怪物決定的地區掉落（寵物項圈、油傘、屬性石、BOSS 裝備等）：用遊戲的 dropInfo 逐一出生點查
+{
+  const rr=R('killRewardData.rates'),wk=rr.weekend;rr.weekend=false;
+  for(const m of monsters.values()){
+    const seen=new Set(m.drops.map(d=>d.id));
+    for(const spawn of spawns.filter(s=>s.npcId===m.id&&s.count>0&&!s.resident)){
+      const generic=new Set((mapDrops[spawn.mapId]||[]).map(d=>d.id));
+      let list=[];try{list=progression.dropInfo({spawn})}catch{}
+      for(const d of list){
+        if(d.source!=='region'||seen.has(d.id)||generic.has(d.id)||globalIds.has(d.id))continue;
+        if(blocked(d.id)||!available(d.id)||!(d.chance>0)||!(d.max>0))continue;
+        seen.add(d.id);const p=pct(Math.min(1000000,d.chance));
+        m.drops.push({id:d.id,min:d.min,max:d.max,p});give(d.id,'drop',{mob:m.id,p});
+      }
+    }
+    m.drops.sort((a,b)=>b.p-a.p);
+  }
+  rr.weekend=wk;
+}
 // 新手背包
 const starterKit={common:[[990103,1],[40308,100000],[40013,50],[40010,1000],[40079,10],[20028,1],[20082,1],[20126,1],[20173,1],[20206,1],[20232,1],[20282,1]],
   '黑妖':[[73,1]],'王族':[[7,1]],'騎士':[[7,1]],'法師':[[7,1]],'妖精':[[175,1],[7,1],[40743,1000]],'戰士':[[147,1]],'龍騎士':[[35,1]],'幻術師':[[120,1]],'油傘女':[[980010,1],[980040,1]]};
@@ -336,18 +355,27 @@ for(const it of items)if(it.icon)icons.add(it.icon.split('?')[0]);
 for(const s of skills)if(s.icon)icons.add(s.icon.split('?')[0]);
 for(const c of cards)if(c.icon)icons.add(c.icon.split('?')[0]);
 for(const d of dollList)if(d.img)icons.add(d.img);
-let copied=0,missing=0;
-for(const rel of icons){
-  const from=path.join(GAME,decodeURIComponent(rel)),to=path.join(SITE,'img',decodeURIComponent(rel).replace(/^assets\//,''));
-  if(!fs.existsSync(from)){if(!fs.existsSync(to))missing++;continue;}
-  if(!fs.existsSync(to)||fs.statSync(to).size!==fs.statSync(from).size){fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);copied++;}
-}
-const fixIcon=p=>p?'img/'+decodeURIComponent(p.split('?')[0]).replace(/^assets\//,''):'';
-const iconExists=p=>p&&fs.existsSync(path.join(SITE,p));
-for(const it of items){it.icon=fixIcon(it.icon);if(!iconExists(it.icon))it.icon='';}
-for(const s of skills){s.icon=fixIcon(s.icon);if(!iconExists(s.icon))s.icon='';}
-for(const c of cards){c.icon=fixIcon(c.icon);if(!iconExists(c.icon))c.icon='';}
-for(const d of dollList){d.img=fixIcon(d.img);if(!iconExists(d.img))d.img='';}
+// 圖示不放進百科（避免 GitHub 容量爆掉）：直接連作者公開的 Supabase Storage（遊戲 asset-storage-sw.js 的 storageRoot），
+// 物件名稱編碼照 asset-storage-sw.js objectKey()。產生資料時逐一 HEAD 檢查，連不到的圖示留空（網頁顯示 ◆）。
+const STORAGE_ROOT='https://bzozxhkalyuijsrqkmto.supabase.co/storage/v1/object/public/tianmo-assets/';
+const objectKey=rel=>rel.split('/').map(name=>/^[A-Za-z0-9._-]+$/.test(name)&&!name.startsWith('_tmu_')?name:'_tmu_'+Buffer.from(name,'utf8').toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')).join('/');
+const remoteUrl=rel=>STORAGE_ROOT+objectKey(rel);
+const iconRel=p=>p?decodeURIComponent(p.split('?')[0]):'';
+const iconList=[...new Set([...icons].map(iconRel).filter(Boolean))];
+const checker=`const urls=JSON.parse(require('fs').readFileSync(0,'utf8'));const ok=[];let i=0;
+async function w(){while(i<urls.length){const u=urls[i++];for(let n=0;n<3;n++){try{const r=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(15000)});if(r.ok)ok.push(u);break;}catch{}}}}
+Promise.all(Array.from({length:24},w)).then(()=>process.stdout.write(JSON.stringify(ok)));`;
+let okSet=new Set();
+if(!process.env.NO_REMOTE_CHECK){
+  const out=require('node:child_process').execFileSync(process.execPath,['-e',checker],{input:JSON.stringify(iconList.map(remoteUrl)),maxBuffer:64*1024*1024});
+  okSet=new Set(JSON.parse(String(out)));
+}else okSet=new Set(iconList.map(remoteUrl));
+const missing=iconList.filter(r=>!okSet.has(remoteUrl(r))).length;
+const fixIcon=p=>{const rel=iconRel(p);return rel&&okSet.has(remoteUrl(rel))?remoteUrl(rel):'';};
+for(const it of items)it.icon=fixIcon(it.icon);
+for(const s of skills)s.icon=fixIcon(s.icon);
+for(const c of cards)c.icon=fixIcon(c.icon);
+for(const d of dollList)d.img=fixIcon(d.img);
 
 // 版本
 const ver=(fs.readFileSync(path.join(GAME,'index.html'),'utf8').match(/\?v=([\w.-]+)/)||[])[1]||'';
@@ -356,14 +384,30 @@ const updatesFile=path.join(GAME,'data','entry-updates.json');
 const updateVersion=fs.existsSync(updatesFile)?JSON.parse(fs.readFileSync(updatesFile,'utf8').replace(/^﻿/,'')).version:'';
 if(typeof updateVersion!=='string')throw new Error('entry-updates.json 的 version 格式不正確，停止更新。');
 
+// ---------- 寵物 ----------
+// 地圖寵物（monster-pet-collars.js）：打怪掉項圈；商城寵物（mythic-pets.js）：鑽石扭蛋，機率在伺服器 SQL（tools/supabase/tianmo-shop-pets.sql）
+const PetCollars=R('MonsterPetCollars'),Mythic=R('MythicPets');
+const petRule=R('({maxLevel:50,maxXp:MonsterPetCollars.maxXp,cooldownMs:MonsterPetCollars.deathCooldownMs})');
+const mapPets=[...PetCollars.byNpc.values()].filter(pet=>obtain.has(pet.id)).map(pet=>{const n=templates[pet.npcId]||{};return {id:pet.npcId,collar:pet.id,name:pet.name,base:pet.base,growth:pet.growth,attackMs:n.attack||1000,ranged:n.ranged||1};});
+let gachaRule={price:500,count:Mythic.pets.length,aptMin:50,aptMax:100,checked:false};
+try{const sql=fs.readFileSync(path.join(GAME,'tools/supabase/tianmo-shop-pets.sql'),'utf8');
+  const pick=/pet_id:=(\d+)\+floor\(public\.tm_shop_pet_random\(\)\*(\d+)\)/.exec(sql),apt=/aptitude:=(\d+)\+floor\(public\.tm_shop_pet_random\(\)\*(\d+)\)/.exec(sql),price=/balance<(\d+)/.exec(sql);
+  if(pick&&apt&&price)gachaRule={price:+price[1],count:+pick[2],aptMin:+apt[1],aptMax:+apt[1]+(+apt[2])-1,keepHigher:/greatest\(pets\.aptitude/.test(sql),checked:true};
+}catch{}
+if(!gachaRule.checked)console.warn('注意：找不到寵物扭蛋 SQL，機率沿用預設值');
+const shopPets=Mythic.pets.map(pet=>({id:pet.id,name:pet.name,base:pet.base,growth:pet.growth,attackMs:pet.npc.attack,walkMs:pet.npc.walk,ranged:pet.npc.ranged||1,
+  skill:{name:pet.npc.petSkill.name,range:pet.npc.petSkill.range,damage:pet.npc.petSkill.damage,color:pet.npc.petSkill.color}}));
+{const s=fs.readFileSync(path.join(GAME,'data/summons.js'),'utf8'),c=fs.readFileSync(path.join(GAME,'data/monster-pet-collars.js'),'utf8');
+ if(!s.includes('end:t+1200,skill')||!s.includes('petSkillReady=t+6500')||!c.includes('chance:500,fixedRate:true'))console.warn('注意：寵物技能時間或項圈掉率可能已變更，請更新 build-data.cjs 的寵物規則');}
+const pets={rule:{...petRule,gacha:gachaRule,skillCastMs:1200,skillCooldownMs:6500,critRate:15,collarRate:0.05},shop:shopPets,map:mapPets};
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
 const WIKI={
   built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,updateVersion,rates,checkIn,
-  classes:Object.fromEntries(Object.entries(classes).map(([k,c])=>[k,{base:c.base,points:c.points,hp:c.hp,intro:c.intro,gender:c.gender}])),starterNoShield,
+  classes:Object.fromEntries(Object.entries(classes).map(([k,c])=>[k,{art:remoteUrl('assets/entry/'+(c.selectionArt||c.art?.[0]||c.portraits?.[0]||'')),base:c.base,points:c.points,hp:c.hp,intro:c.intro,gender:c.gender}])),starterNoShield,
   starterKit,expTable,
   items,monsters:monsterList,maps:Object.values(maps).sort((a,b)=>a.id-b.id),globalDrops,npcs,shops,
   recipes:okRecipes.map(({ok,...r})=>r),skills,quests,cards,cardRates,dolls:dollList,dollRates:DOLL_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),
-  wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports
+  pets,wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports
 };
 // 公開資料中的每個道具參照都必須有正常取得來源；檢查失敗時保留上次資料。
 // 從玩家能取得的獎勵向外推導，避免未開放的材料或循環配方讓裝備曝光。
@@ -407,4 +451,4 @@ const json=JSON.stringify(WIKI);
 fs.writeFileSync(path.join(SITE,'data/wiki-data.js'),'// 由 tools/build-data.cjs 自動產生，請勿手改\nwindow.WIKI='+json+';\n');
 console.log(`道具 ${items.length}／${CATALOG.length}、怪物 ${monsterList.length}（BOSS ${monsterList.filter(m=>m.boss).length}）、地圖 ${Object.keys(maps).length}、商店 ${shops.length}、配方 ${okRecipes.length}／${recipes.length}、技能 ${skills.length}、任務 ${quests.length}`);
 console.log(`變身卡 ${cards.length}、娃娃 ${dollList.length}、武魂 ${wuhun.length}、附魔石 ${enchants.length}、傳送點 ${teleports.length}`);
-console.log(`圖示 ${icons.size}（新複製 ${copied}、缺檔 ${missing}）；資料 ${(json.length/1024/1024).toFixed(2)} MB；版本 ${ver}`);
+console.log(`圖示 ${icons.size}（連作者空間，連不到 ${missing}）；資料 ${(json.length/1024/1024).toFixed(2)} MB；版本 ${ver}`);

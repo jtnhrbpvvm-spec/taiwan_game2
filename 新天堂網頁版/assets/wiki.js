@@ -21,7 +21,7 @@ const npcName=id=>W.npcs[id]?.name||('NPC '+id);
 
 const TYPE={dagger:'匕首',sword:'單手劍',tohandsword:'雙手劍',claw:'鋼爪',edoryu:'雙刀',spear:'長矛',singlespear:'單手矛',staff:'魔杖',tohandstaff:'雙手魔杖',blunt:'鈍器',bow:'弓',singlebow:'單手弓',kiringku:'奇古獸',chainsword:'鎖鏈劍',parasol:'油傘',
  helm:'頭盔',cloak:'斗篷',tshirt:'內衣',armor:'盔甲',glove:'手套',boots:'長靴',shield:'盾牌',necklace:'項鍊',ring:'戒指',belt:'腰帶',guarder:'臂甲',earring:'耳環',runeword_left:'符文',talisman:'符石',talisman2:'符石',pants:'褲子',
- other:'其他',scroll:'卷軸',gem:'寶石／魔石',treasure_box:'寶箱',light:'照明',wand:'魔杖道具',potion:'藥水',food:'食物',totem:'圖騰',firecracker:'煙火',material:'材料',spellbook:'技能書',questitem:'任務道具',arrow:'箭',petitem:'寵物道具'};
+ other:'其他',scroll:'卷軸',gem:'寶石／魔石',treasure_box:'寶箱',light:'照明',wand:'魔杖道具',potion:'藥水',food:'食物',totem:'圖騰',firecracker:'煙火',material:'材料',spellbook:'技能書',questitem:'任務道具',arrow:'箭',petitem:'寵物道具',petcollar:'寵物項圈'};
 const KIND={weapon:'武器',armor:'防具',etcitem:'道具'};
 const STAT={str:'力量',dex:'敏捷',con:'體質',int:'智力',wis:'精神',cha:'魅力',hp:'HP',mp:'MP'};
 const RULE={safenchant:'安定值',m_def:'魔防',damage_reduction:'傷害減免',haste_item:'加速效果',range:'射程',hitmodifier:'命中',dmgmodifier:'額外傷害'};
@@ -30,8 +30,8 @@ const CAT={weapon:'武器',armor:'防具',acc:'飾品',rune:'符石',arrow:'箭�
 const SRC={drop:'怪物掉落',map:'地圖掉落',shop:'商店',craft:'製作',box:'寶箱',quest:'任務',starter:'新手背包',other:'其他'};
 const respawnText=r=>{if(!r)return '任務期間';const [a,b]=r;const f=s=>s>=3600?(+(s/3600).toFixed(1))+' 小時':s>=60?Math.round(s/60)+' 分':s+' 秒';return a===b?f(a):f(a)+'～'+f(b);};
 
-const icon=(src,big)=>src?`<img src="${esc(src)}" alt="" loading="lazy">`:`<span style="color:var(--dim);font-size:${big?22:16}px">◆</span>`;
-const chip=(hash,label,extra='',img='')=>`<a class="chip" href="#${hash}">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:''}${esc(label)}${extra?` <em>${esc(extra)}</em>`:''}</a>`;
+const icon=(src,big)=>src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`:`<span style="color:var(--dim);font-size:${big?22:16}px">◆</span>`;
+const chip=(hash,label,extra='',img='')=>`<a class="chip" href="#${hash}">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async">`:''}${esc(label)}${extra?` <em>${esc(extra)}</em>`:''}</a>`;
 const itemChip=(id,extra)=>{const i=items.get(id);return i?chip('items:'+id,i.name,extra,i.icon):`<span class="chip">#${id}${extra?' <em>'+esc(extra)+'</em>':''}</span>`;};
 const mobChip=(id,extra)=>{const m=mobs.get(id);return m?chip('monsters:'+id,m.name+' Lv'+m.level,extra):'';};
 const mapChip=(id,extra)=>maps.has(id)?chip('maps:'+id,mapName(id),extra):`<span class="chip">${esc(mapName(id))}${extra?' <em>'+esc(extra)+'</em>':''}</span>`;
@@ -103,6 +103,11 @@ const TABS=[
   rows:f=>W.dolls.filter(d=>(!f.tier||d.tier===f.tier)&&match(f.q,d.name+d.fx.join())),
   row:d=>[d.img,d.name,`<span class="g-${d.tier}">${d.tier}</span>${d.stage>1?' · 第 '+d.stage+' 階':''} · ${d.fx.slice(0,2).join('、')}`,'dolls:'+d.id,'',true],
   detail:dollDetail},
+ {id:'pets',name:'寵物',count:(W.pets?.shop.length||0)+(W.pets?.map.length||0),
+  filters:()=>`<select data-f="kind"><option value="">全部寵物</option><option value="shop">商城寵物（扭蛋）</option><option value="map">地圖寵物（項圈）</option></select>`,
+  rows:f=>[...(W.pets?.shop||[]).map(p=>({...p,kind:'shop'})),...(W.pets?.map||[]).map(p=>({...p,kind:'map'}))].filter(p=>(!f.kind||p.kind===f.kind)&&match(f.q,p.name)),
+  row:p=>{const s=petStats(p,50,p.kind==='shop'?100:100);return ['',p.name,(p.kind==='shop'?'商城扭蛋 · 技能 '+p.skill.name:'地圖項圈 · 打'+p.name+'掉')+' · Lv50 資質100：HP '+num(s.hp)+'／普攻 '+num(s.atk),'pets:'+p.kind+'-'+p.id,p.kind==='shop'?'🐉':'🐾'];},
+  detail:petDetail,head:petHead},
  {id:'wuhun',name:'武魂',count:W.wuhun.length,
   filters:()=>'',rows:f=>W.wuhun.filter(w=>match(f.q,w.name+w.fx.join())),
   row:w=>['',w.name,`<span class="t-${w.tier}">${w.tier}</span> · ${w.fx.join('、')}`,'wuhun:'+w.id,'👻'],
@@ -117,7 +122,7 @@ const tabById=new Map(TABS.map(t=>[t.id,t]));
 function match(q,text){if(!q)return true;q=q.trim().toLowerCase();return String(text).toLowerCase().includes(q);}
 
 // ---------- 職業 ----------
-const CLASS_ART={騎士:'img/site/class-knight.jpg',法師:'img/site/class-mage.jpg',王族:'img/site/class-royal.jpg',妖精:'img/site/class-elf.jpg',黑妖:'img/site/class-darkelf.jpg',龍騎士:'img/site/class-dragonknight.jpg',幻術師:'img/site/class-illusionist.jpg',戰士:'img/site/class-warrior.jpg',油傘女:'img/site/class-oilparasol.jpg'};
+const CLASS_ART=Object.fromEntries(Object.entries(W.classes).map(([k,c])=>[k,c.art||'']));
 const SRC_SHORT={drop:'打怪',map:'地圖掉落',shop:'商店',craft:'製作',box:'寶箱',quest:'任務',starter:'新手',other:'扭蛋／每日'};
 const srcTags=i=>Object.keys(i.src||{}).filter(k=>SRC_SHORT[k]).map(k=>SRC_SHORT[k]);
 const canUse=(i,c)=>!(i.eq||i.cls)||(i.eq||i.cls).includes(c);
@@ -146,12 +151,12 @@ function classDetail(name){
  const weapons=W.items.filter(i=>i.kind==='weapon'&&canUse(i,name));
  const armors=W.items.filter(i=>i.kind==='armor'&&canUse(i,name));
  const exclusive=armors.filter(i=>i.eq&&i.eq.length<=3);
- let html=`<div class="dhead"><div class="ic" style="width:96px;height:126px;flex-basis:96px;overflow:hidden"><img src="${CLASS_ART[name]||''}" alt="" style="max-width:none;max-height:none;width:100%;height:100%;object-fit:cover;object-position:top"></div><div><h2>${esc(name)}</h2>${c.gender===1?'<span class="tag purple">限女性</span> ':''}<p style="margin:6px 0 0">${esc(c.intro)}</p></div></div>`;
+ let html=`<div class="dhead"><div class="ic" style="width:96px;height:126px;flex-basis:96px;overflow:hidden"><img loading="lazy" decoding="async" src="${CLASS_ART[name]||''}" alt="" style="max-width:none;max-height:none;width:100%;height:100%;object-fit:cover;object-position:top"></div><div><h2>${esc(name)}</h2>${c.gender===1?'<span class="tag purple">限女性</span> ':''}<p style="margin:6px 0 0">${esc(c.intro)}</p></div></div>`;
  html+=kv([...STAT_ORDER.map(([k,l])=>[l+'（基礎）',c.base[k]]),['擲骰額外點數',c.points],['初始 HP',c.hp]]);
  html+=`<p class="small muted">建立角色時能力值是擲骰產生的，六項總和 75、單項最高 20。</p>`;
  html+=section('新手背包',chips(kit.map(([id,n])=>itemChip(id,n>1?'×'+num(n):''))));
  html+=section('等級任務',qs.length?chips(qs.map(q=>chip('quests:'+q.id,'Lv'+q.level+' '+q.name,q.reward.map(r=>items.get(r.id)?.name).filter(Boolean).join(q.choice?' 或 ':'、')))):'<p class="muted small">目前沒有這個職業的等級任務。</p>');
- html+=section('技能（'+sk.length+'）',`<div class="tbl-wrap"><table><thead><tr><th class="num">等級</th><th>技能</th><th class="num">MP</th><th>取得方式</th></tr></thead><tbody>${sk.map(s=>{const l=s.learn[name];return `<tr><td class="num">${l.lv}</td><td><a href="#skills:${s.id}">${s.icon?`<img src="${esc(s.icon)}" alt="" width="18" height="18" style="vertical-align:-4px;margin-right:4px">`:''}${esc(s.name)}</a></td><td class="num">${s.mp||0}</td><td class="small">${l.how==='auto'?'等級到自動學會':`<a href="#items:${l.book}">${esc(items.get(l.book)?.name||l.book)}</a>${l.element?'（'+esc(l.element)+'屬性）':''}<br>${howToGet(l.book)}`}</td></tr>`;}).join('')}</tbody></table></div>`);
+ html+=section('技能（'+sk.length+'）',`<div class="tbl-wrap"><table><thead><tr><th class="num">等級</th><th>技能</th><th class="num">MP</th><th>取得方式</th></tr></thead><tbody>${sk.map(s=>{const l=s.learn[name];return `<tr><td class="num">${l.lv}</td><td><a href="#skills:${s.id}">${s.icon?`<img loading="lazy" decoding="async" src="${esc(s.icon)}" alt="" width="18" height="18" style="vertical-align:-4px;margin-right:4px">`:''}${esc(s.name)}</a></td><td class="num">${s.mp||0}</td><td class="small">${l.how==='auto'?'等級到自動學會':`<a href="#items:${l.book}">${esc(items.get(l.book)?.name||l.book)}</a>${l.element?'（'+esc(l.element)+'屬性）':''}<br>${howToGet(l.book)}`}</td></tr>`;}).join('')}</tbody></table></div>`);
  html+=section('可用武器（'+weapons.length+'）',weapons.length?gearGroups(weapons):'<p class="muted small">目前沒有可取得的武器。</p>');
  html+=section('職業專屬防具（'+exclusive.length+'）',exclusive.length?gearGroups(exclusive):'<p class="muted small">沒有只限少數職業的防具。</p>');
  html+=`<p class="small">這個職業可穿的防具共 ${armors.length} 件（含所有職業共用的）。<a href="#items?kind=armor&cls=${encodeURIComponent(name)}">在道具清單查看全部 →</a>　<a href="#items?kind=weapon&cls=${encodeURIComponent(name)}">武器清單 →</a></p>`;
@@ -265,6 +270,30 @@ function dollDetail(id){
  if(d.next)html+=section('下一階',chips([chip('dolls:'+d.next,dolls.get(d.next)?.name||d.next,'',dolls.get(d.next)?.img)]));
  return html;
 }
+// ---------- 寵物（monster-pet-collars.js calculateStats）----------
+function petStats(p,level,apt){const mult=(150+apt)/200,b=i=>Math.floor(p.growth[i]*(level-1)*mult);return {hp:p.base[0]+b(0),atk:p.base[1]+b(1),hit:p.base[2]+b(2)};}
+const petLevelXp=lv=>5*lv*(lv-1);
+function petHead(){
+ const P=W.pets;if(!P)return '';const g=P.rule.gacha;
+ return `<div class="note"><b>商城寵物扭蛋：</b>鑽石百貨公司 → 寵物，每抽 ${num(g.price)} 鑽石，要登入帳號並連上伺服器。${g.count} 種寵物各 ${(+(100/g.count).toFixed(2))}%；資質 ${g.aptMin}～${g.aptMax} 平均抽（每個數值約 ${(+(100/(g.aptMax-g.aptMin+1)).toFixed(2))}%）。${g.keepHigher?'抽到已有的寵物只保留較高資質，等級與經驗不變。':''}沒有保底。<br><b>地圖寵物：</b>名字旁有 🥚 的怪物每隻 ${P.rule.collarRate}% 掉寵物項圈，資質隨機 1～100；雙擊項圈登記到寵物欄。用同種、資質更高的項圈可提升資質。<br>寵物協助擊殺一隻怪得 1 點經驗，最高 ${P.rule.maxLevel} 級（${num(P.rule.maxXp)} 經驗）；倒地後 ${P.rule.cooldownMs/60000} 分鐘不能召喚。</div>`;
+}
+function petDetail(key){
+ const [kind,id]=String(key).split('-');const list=kind==='shop'?W.pets.shop:W.pets.map;const p=list.find(x=>x.id===+id);if(!p)return null;
+ const R=W.pets.rule;
+ let html=`<h2>${esc(p.name)}</h2><div class="muted small">${kind==='shop'?'商城寵物（扭蛋）':'地圖寵物（寵物項圈）'}</div>`;
+ html+=kv([['普攻間隔',(p.attackMs/1000)+' 秒'],['攻擊距離',p.ranged>1?p.ranged+' 格':'近戰'],kind==='shop'&&['技能',esc(p.skill.name)],kind==='shop'&&['技能傷害',p.skill.damage+'（固定）'],kind==='shop'&&['技能距離',p.skill.range+' 格'],kind==='shop'&&['技能冷卻',R.skillCooldownMs/1000+' 秒（施放 '+R.skillCastMs/1000+' 秒）']]);
+ if(kind==='map')html+=`<p>取得：打倒 <a href="#monsters:${p.id}">${esc(p.name)}</a>，${R.collarRate}% 掉 <a href="#items:${p.collar}">${esc(items.get(p.collar)?.name||p.name+'寵物項圈')}</a>（資質 1～100 隨機）。</p>`;
+ else html+=`<p>取得：寵物扭蛋，每抽 ${num(R.gacha.price)} 鑽石，抽中機率 ${(+(100/R.gacha.count).toFixed(2))}%，資質 ${R.gacha.aptMin}～${R.gacha.aptMax}。</p>`;
+ const apts=kind==='shop'?[R.gacha.aptMin,Math.round((R.gacha.aptMin+R.gacha.aptMax)/2),R.gacha.aptMax]:[1,50,100];const rows=[1,10,20,30,40,50].map(lv=>{const [a,b,c]=apts.map(x=>petStats(p,lv,x));
+  return `<tr><td class="num">${lv}</td><td class="num">${num(petLevelXp(lv))}</td><td class="num">${a.hp}／${a.atk}／${a.hit}</td><td class="num">${b.hp}／${b.atk}／${b.hit}</td><td class="num">${c.hp}／${c.atk}／${c.hit}</td></tr>`;}).join('');
+ html+=section('能力（HP／普攻／命中）',`<div class="tbl-wrap"><table><thead><tr><th class="num">等級</th><th class="num">累積經驗</th>${apts.map(x=>`<th class="num">資質 ${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`);
+ html+=section('試算',`<div class="calc pet-calc" data-kind="${kind}" data-id="${p.id}"><div class="filters"><label>等級 <input type="number" data-k="lv" value="50" min="1" max="${R.maxLevel}" style="width:70px"></label><label>資質 <input type="number" data-k="apt" value="${kind==='shop'?75:50}" min="1" max="100" style="width:70px"></label></div><p class="calc-out"></p></div>`);
+ html+=section('公式',`<ul class="fx formula"><li>Lv1：HP ${p.base[0]}、普攻 ${p.base[1]}、命中 ${p.base[2]}；每級成長 HP ${p.growth[0]}、普攻 ${p.growth[1]}、命中 ${p.growth[2]}</li><li>升級加成 ＝ ⌊每級成長 ×（等級 − 1）×（150 ＋ 資質）÷ 200⌋，資質 100 的成長是資質 50 的 1.25 倍</li><li>等級 ＝ ⌊(1 ＋ √(1 ＋ 4 × 經驗 ÷ 5)) ÷ 2⌋；升到 N 級要累積 5 × N ×（N − 1）經驗</li><li>普攻傷害 ＝ 普攻數值（固定），${R.critRate}% 暴擊 × 2，再扣怪物防禦減傷</li><li>命中：擲 1～20（擲到 1 必失手），擲骰 ＋ 命中 − 3 要大於怪物防禦骰</li>${kind==='shop'?'<li>技能傷害固定 '+p.skill.damage+'，打 '+p.skill.range+' 格內目標；高等級時普攻比技能高</li>':''}</ul>`);
+ return html;
+}
+function petCalc(){const box=pane.querySelector('.pet-calc');if(!box)return;const list=box.dataset.kind==='shop'?W.pets.shop:W.pets.map,p=list.find(x=>x.id===+box.dataset.id);
+ const v=k=>Number(box.querySelector(`[data-k=${k}]`).value)||1,lv=Math.max(1,Math.min(W.pets.rule.maxLevel,v('lv'))),apt=Math.max(1,Math.min(100,v('apt'))),s=petStats(p,lv,apt);
+ box.querySelector('.calc-out').innerHTML=`Lv${lv}、資質 ${apt} → HP <b>${num(s.hp)}</b>、普攻 <b>${num(s.atk)}</b>（暴擊 ${num(s.atk*2)}）、命中 <b>${num(s.hit)}</b>`;}
 function wuhunDetail(id){
  const w=W.wuhun.find(x=>x.id===+id);if(!w)return null;
  let html=`<h2>${esc(w.name)}</h2><div class="small"><span class="t-${w.tier}">${w.tier}</span></div>`;
@@ -298,7 +327,7 @@ function setTab(id){
  current=id;state={};limit=120;const t=tabById.get(id);
  for(const b of tabsEl.children)b.setAttribute('aria-selected',b.dataset.tab===id);
  filtersEl.dataset.tab=id;
- filtersEl.innerHTML=t.custom?'':`<input type="search" data-f="q" placeholder="搜尋${t.name}名稱…" aria-label="搜尋">${t.filters()}<span class="count" id="count"></span>`;
+ filtersEl.innerHTML=t.custom?'':(t.head?`<div style="flex-basis:100%">${t.head()}</div>`:'')+`<input type="search" data-f="q" placeholder="搜尋${t.name}名稱…" aria-label="搜尋">${t.filters()}<span class="count" id="count"></span>`;
  render();
 }
 filtersEl.oninput=e=>{const f=e.target.dataset.f;if(!f)return;state[f]=e.target.type==='checkbox'?e.target.checked:e.target.value;limit=120;render();};
@@ -308,18 +337,18 @@ function render(){
  listEl.className='list';
  const rows=t.rows(state),shown=rows.slice(0,limit);
  $('#count')&&($('#count').textContent='共 '+num(rows.length)+' 筆');
- listEl.innerHTML=shown.length?shown.map(r=>{const [img,title,sub,hash,emoji,big]=t.row(r);return `<a class="row" href="#${hash}"><span class="ic${big?' big':''}">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:`<span>${emoji||'◆'}</span>`}</span><span class="t"><b>${esc(title)}</b><span>${sub}</span></span></a>`;}).join(''):'<div class="empty">找不到符合的資料</div>';
+ listEl.innerHTML=shown.length?shown.map(r=>{const [img,title,sub,hash,emoji,big]=t.row(r);return `<a class="row" href="#${hash}"><span class="ic${big?' big':''}">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async">`:`<span>${emoji||'◆'}</span>`}</span><span class="t"><b>${esc(title)}</b><span>${sub}</span></span></a>`;}).join(''):'<div class="empty">找不到符合的資料</div>';
  moreEl.innerHTML=rows.length>limit?'<button class="btn more" type="button">顯示更多（還有 '+num(rows.length-limit)+' 筆）</button>':'';
 }
 function openDetail(tab,id){
  const t=tabById.get(tab);const html=t?.detail?.(id);
  if(!html){sheet.hidden=true;return;}
  pane.innerHTML=`<button class="close" aria-label="關閉" onclick="history.length>1?history.back():(location.hash='${tab}')">×</button>`+html;
- sheet.hidden=false;pane.scrollTop=0;calc();document.title=(pane.querySelector('h2')?.textContent||'')+'｜新天堂網頁版小百科';
+ sheet.hidden=false;pane.scrollTop=0;calc();petCalc();document.title=(pane.querySelector('h2')?.textContent||'')+'｜新天堂網頁版小百科';
 }
 // 技能試算（照 player-ability-rules.js magicAmount）
 function calc(){
- const box=pane.querySelector('.calc');if(!box)return;
+ const box=pane.querySelector('.calc:not(.pet-calc)');if(!box)return;
  const [base,dice,count]=box.dataset.dmg.split(',').map(Number),heal=!!box.dataset.heal,v=k=>Math.max(0,Number(box.querySelector(`[data-k=${k}]`)?.value)||0);
  const bonus=n=>Math.max(0,Math.floor(Math.min(127,n)/5)-2);
  const power=heal?bonus(v('wis')):bonus(v('int'))+v('sp'),mul=1+power*.05;
@@ -329,7 +358,7 @@ function calc(){
  box.querySelector('.calc-out').innerHTML=heal?`${heal?'精神加成':''} ${power} → 回復 <b>${r(lo,hi)}</b> HP`:
   `魔攻 ${power}（× ${mul.toFixed(2)}）、魔防減傷 × ${mrf.toFixed(2)} → 一般 <b>${r(lo,hi)}</b>，暴擊 <b>${r(Math.floor(Math.floor(Math.floor((base+count)*mul)*1.5)*mrf),Math.floor(Math.floor(Math.floor((base+dice*count)*mul)*1.5)*mrf))}</b>（未計屬性抗性）`;
 }
-pane.addEventListener('input',e=>{if(e.target.closest('.calc'))calc();});sheet.addEventListener('click',e=>{if(e.target===sheet)location.hash=current;});
+pane.addEventListener('input',e=>{if(e.target.closest('.pet-calc'))petCalc();else if(e.target.closest('.calc'))calc();});sheet.addEventListener('click',e=>{if(e.target===sheet)location.hash=current;});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)location.hash=current;});
 function route(){
  const h=decodeURIComponent(location.hash.slice(1));const [main,qs]=h.split('?');const [tab,...rest]=main.split(':');const id=rest.join(':');
