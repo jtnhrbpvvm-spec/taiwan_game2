@@ -462,7 +462,7 @@ function teamWipeTick(){
     const slot=teamSlot(group),t=slot?.current;if(!t)continue;
     const ids=teamIds(t),infos=ids.map(id=>pets.get(id)?.teamInfo()).filter(i=>i&&i.status==="ingame");
     // 試煉之塔裡遊戲會原地復活（26 層起只能靠祭司），全倒也不拉回城
-    if(ids.length<2||infos.length!==ids.length||!infos.every(i=>i.dead)||infos.some(i=>i.tower?.in)){slot.wipeAt=0;continue;}
+    if(ids.length<2||infos.length!==ids.length||!infos.every(i=>i.dead)||infos.some(i=>i.tower?.in||i.breath?.inside)){slot.wipeAt=0;continue;}
     if(slot.wipeAt||infos.every(i=>i.town))continue;
     slot.wipeAt=Date.now();
     for(const id of ids){const p=pets.get(id);p.log("組隊：全部倒下，立即全部回城");p.wipeRecall().catch(()=>{});}
@@ -784,7 +784,13 @@ const fromTower=e=>isTraining(e.sender)&&trainingTab==="tower";
 const TOWER_LEVELS=[60,90,120];
 ipcMain.handle("tower:get",e=>{
   if(!fromTower(e))return null;
-  return {targetId:trainingTarget,pets:[...pets.values()].map(p=>{const i=p.teamInfo();return {accountId:i.accountId,label:i.label,name:i.name,level:i.level,classId:i.classId,status:i.status,dead:i.dead,town:i.town,mapName:i.mapName,party:i.party,tower:i.tower};})};
+  return {targetId:trainingTarget,pets:[...pets.values()].map(p=>{const i=p.teamInfo();return {accountId:i.accountId,label:i.label,name:i.name,level:i.level,classId:i.classId,status:i.status,dead:i.dead,town:i.town,mapName:i.mapName,party:i.party,tower:i.tower,breath:i.breath};})};
+});
+ipcMain.handle("tower:breath",async(e,id,diff)=>{
+  if(!fromTower(e)||!Number.isInteger(diff)||diff<0||diff>2)return {error:"無效的副本要求"};
+  const p=pets.get(id);
+  if(!p||p.teamInfo().tower?.job)return {error:"角色已離線或準備進塔中"};
+  return p.breathEnter(diff);
 });
 ipcMain.handle("tower:quota",async(e,id)=>{
   if(!fromTower(e))return {error:"not allowed"};
@@ -802,6 +808,7 @@ ipcMain.handle("tower:start",async(e,req)=>{
   const off=infos.filter(i=>i.status!=="ingame"||!i.name);if(off.length)return {error:"這幾隻還沒進遊戲："+off.map(i=>i.label).join("、")};
   const low=infos.filter(i=>(i.level||0)<TOWER_LEVELS[diff]);if(low.length)return {error:low.map(i=>i.name).join("、")+" 等級未達 Lv "+TOWER_LEVELS[diff]};
   const dead=infos.filter(i=>i.dead);if(dead.length)return {error:dead.map(i=>i.name).join("、")+" 倒下中，復活後再進"};
+  if(infos.some(i=>i.breath?.inside))return {error:"請先結束龍息躲避戰"};
   const busy=infos.filter(i=>i.tower?.in||i.tower?.job);if(busy.length)return {error:busy.map(i=>i.name).join("、")+" 已經在試煉之塔（或準備中）"};
   const id=String(Date.now());
   if(ids.length===1){

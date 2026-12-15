@@ -1,5 +1,5 @@
 {
-  "version": "1.1.10",
+  "version": "1.1.11",
   "shell": 2,
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "game-hook.js",
-      "size": 354086,
-      "sha256": "cc61df28144cca35b62771cfe8db88650579c0fc8c090f466b10e1ba62326124"
+      "size": 359272,
+      "sha256": "d0c5fbf7008b267bc9ea33ae60d051eb265e18d64008e386e9e9ba4a5c1f572e"
     },
     {
       "path": "game-start.js",
@@ -34,8 +34,8 @@
     },
     {
       "path": "patch-finders.json",
-      "size": 22447,
-      "sha256": "68f8fb0b0c0cf3e397cab9f53d4e6a58601d3fc412c339838c73085423549e8c"
+      "size": 22736,
+      "sha256": "ca4874f2c18565350151b9546e8880f47061f95ec4799b9ebde68dc22f947d82"
     },
     {
       "path": "potion-supply.js",
@@ -59,8 +59,8 @@
     },
     {
       "path": "ui/auto.html",
-      "size": 5969,
-      "sha256": "2211977a8e6cfc2fc8e85b1eafe7212ae8abbd7107772d83ce6a673bd4c023d3"
+      "size": 6053,
+      "sha256": "6895a80f72c307a73d7773af157d0a8b8dea3ea1012415bc434dfe52bcf40419"
     },
     {
       "path": "ui/auto.js",

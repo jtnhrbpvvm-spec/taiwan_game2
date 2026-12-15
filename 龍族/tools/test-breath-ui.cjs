@@ -1,0 +1,24 @@
+const {app,BrowserWindow,session,ipcMain}=require('electron'),path=require('path'),fs=require('fs'),assert=require('node:assert/strict');
+const dir=path.join(__dirname,'../content',JSON.parse(fs.readFileSync(path.join(__dirname,'../content/manifest.json'))).version);
+let calls=[],errors=[];
+app.commandLine.appendSwitch('mute-audio');
+app.whenReady().then(async()=>{
+ session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_,cb)=>cb({cancel:true}));
+ ipcMain.handle('tower:get',()=>({targetId:2,pets:[1,2].map(id=>({accountId:id,name:'測試'+id,level:150,town:true,status:'ingame',breath:{available:true,canEnter:true}}))}));
+ ipcMain.handle('tower:quota',()=>({open:true}));
+ ipcMain.handle('tower:breath',(_,id,diff)=>{calls.push([id,diff]);return {ok:true}});
+ const w=new BrowserWindow({show:false,width:760,height:840,webPreferences:{preload:path.join(dir,'training-preload.js')}});
+ w.webContents.setAudioMuted(true);
+ w.webContents.on('console-message',(_,level,msg)=>{if(level===3) errors.push(msg)});
+ await w.loadFile(path.join(dir,'ui/tower.html'));
+ const run=code=>w.webContents.executeJavaScript(code);
+ await new Promise(r=>setTimeout(r,400));
+ assert.deepEqual(await run('[document.querySelector("[aria-current=page]").textContent,document.querySelectorAll(".dungeons button").length,towerPanel.hidden,breathPanel.hidden]'),['特殊副本',2,true,true]);
+ assert.deepEqual(await run('chooseTower.click();[towerPanel.hidden,breathPanel.hidden,document.querySelectorAll("#pets input").length]'),[false,true,2]);
+ assert.deepEqual(await run('chooseBreath.click();[towerPanel.hidden,breathPanel.hidden,breathEnter.disabled,breathDifficulty.options.length]'),[true,false,false,3]);
+ await run('breathDifficulty.value="2";breathEnter.click();breathEnter.click()');
+ await new Promise(r=>setTimeout(r,300));
+ assert.deepEqual(calls,[[2,2]]);
+ assert.deepEqual(errors,[]);
+ w.destroy();app.exit(0);
+}).catch(e=>{console.error(e);app.exit(1)});

@@ -666,6 +666,7 @@
       const mt = st && st.maintenance;
       S.maint = mt && typeof mt.start === "number" ? { start: mt.start, end: mt.end, active: !!mt.active, text: String(mt.text || "") } : undefined;
     } catch {}
+    try { S.breath = breathStatus(); } catch { S.breath = undefined; }
     try { S.tower = towerStatus(); } catch { S.tower = undefined; }
     window.postMessage({ __rajaPet: JSON.parse(JSON.stringify(S)) }, location.origin);
   }
@@ -4354,7 +4355,7 @@
     try {
       const ps = G() && G().powerSave;
       if (!ps || !ps.getState) return;
-      const want = wantPowerSave && S.status === "ingame" && !mailUiHold;
+      const want = wantPowerSave && S.status === "ingame" && !mailUiHold && !inBreath();
       if (!!ps.getState().active !== want) ps.getState().setActive(want);
     } catch {}
   }
@@ -4572,6 +4573,7 @@
   }
 
   async function autoTick() {
+    if (breathJoining || inBreath()) return;
     if (dodgeBusy() && !S.dead && !PAUSED && !LIFE_ONLY) return;
     if (mailUiPending) {
       if (G()?.state?.().character?.id !== mailUiPending.id || S.status !== "ingame" || !G().state().mailboxOpen || mailUiFinished(mailUiState())) { mailUiPending = null; mailUiHold = false; }
@@ -5577,7 +5579,135 @@
   }
   const dodgeGeometry = createDodgeGeometry();
   let dodgeSession = null, dodgeTelegraphs = [], dodgeSerial = 0;
-  const dodgeBusy = () => !!dodgeSession;
+  // BREATH-PLANNER-BEGIN
+  // 追蹤中的藍圈會跟著人走，轉成固定紅圈後才計算落點。
+  function breathPlan(board, me, now, motion, walkable) {
+    const [x,y] = me, inferno = board.diff === 2;
+    const zone = inferno ? Math.min(2,(board.zone || 0) + (board.ring ? 1 : 0)) : 0;
+    const radius = [Infinity,23,18][zone];
+    const hs = [];
+    for (const z of board.hazards || []) {
+      if (z.target > 0 || ![z.x,z.y,z.until].every(Number.isFinite) || z.until < now-40) continue;
+      const a = Math.atan2(z.dy || 0,z.dx || 0);
+      hs.push({x:z.x,y:z.y,dt:z.until-now,cos:Math.cos(a),sin:Math.sin(a),move:z.move});
+    }
+    function distance(z,i,j) {
+      const a=i-z.x, b=j-z.y;
+      if (z.move==='rock' || z.move==='meteor' || z.move==='venom')
+        return Math.hypot(a,b)-(z.move==='rock'?2.25:3.25);
+      const p=a*z.cos+b*z.sin, q=Math.abs(a*z.sin-b*z.cos);
+      if (z.move==='fan' || z.move==='breath') return Math.max(Math.hypot(a,b)-8.2,(q-p)*.707);
+      return Math.max(-p,p-52,q-1.5);
+    }
+    function clearance(i,j) {
+      let v=radius-Math.hypot(i-133,j-39);
+      for (const z of hs) v=Math.min(v,distance(z,i,j));
+      return v;
+    }
+    // 中央高台和孤立障礙不可通行。逐格檢查斜走與直走路線。
+    function open(i,j,k) {
+      for(let step=1;step<=k;step++){
+        const dx=i-x, dy=j-y;
+        const a=x+Math.sign(dx)*Math.min(step,Math.abs(dx)), b=y+Math.sign(dy)*Math.min(step,Math.abs(dy));
+        if (!walkable(a,b) || !walkable(Math.round(x+dx*step/k),Math.round(y+dy*step/k))) return false;
+      }
+      return true;
+    }
+    const here=clearance(x,y);
+    if (now-motion.at<190) return;
+    const moving=motion.goal && now-motion.at<660 && (x!==motion.goal[0] || y!==motion.goal[1]);
+    if (moving && clearance(...motion.goal)>0 && now-motion.at<500) return;
+    if (here>.15 && (!moving || clearance(...motion.goal)>0)) return;
+    // 先避開即將結算的那一波，不為了下一波提早折返。
+    const next=Math.min(...hs.filter(z=>z.dt>60).map(z=>z.dt));
+    if (moving && next<240 && hs.every(z=>z.dt>next+100 || distance(z,...motion.goal)>0)) return;
+    let best=-Infinity, goal;
+    for (let i=x-6;i<=x+6;i++) for (let j=y-6;j<=y+6;j++) {
+      const k=Math.max(Math.abs(i-x),Math.abs(j-y)), rad=Math.hypot(i-133,j-(inferno?52:58));
+      if (!k || rad>Math.max(14,Math.hypot(x-133,y-(inferno?52:58))) || !open(i,j,k)) continue;
+      const margin=clearance(i,j);
+      if ((here>.38 && margin<=0) || (zone && Math.hypot(i-133,j-39)>radius && Math.hypot(i-133,j-39)>=Math.hypot(x-133,y-39))) continue;
+      let score=Math.max(-2,Math.min(.65,margin)*4)-k*.72-rad*.10;
+      if (zone && Math.hypot(i-133,j-39)>radius) score-=20;
+      if (motion.goal && i===motion.goal[0] && j===motion.goal[1] && moving) score+=1.2;
+      for (const z of hs) {
+        const d=distance(z,i,j), soon=z.dt<=next+100;
+        if (d<=0) score-=soon?48:6;
+        if (z.dt<60) continue;
+        else if (d<.33) score-=.75;
+        if (z.dt>k*200+200) continue;
+        for(const lag of [45,155]) {
+          const step=Math.max(0,Math.min(k,Math.floor((z.dt+135-lag)/200)));
+          if (!step) continue;
+          const a=Math.round(x+(i-x)*step/k), b=Math.round(y+(j-y)*step/k);
+          if (distance(z,a,b)<=0) score-=soon?28:4;
+        }
+      }
+      if(score>best){best=score;goal=[i,j];}
+    }
+    if (goal && moving && goal[0]===motion.goal[0] && goal[1]===motion.goal[1]) return;
+    return goal;
+  }
+  // BREATH-PLANNER-END
+  // BREATH-CONTROL-BEGIN
+  function isBreath(meta) {
+    return !!meta?.breath || /^龍息躲避戰(?:・|$)/.test(meta?.name || "");
+  }
+  function inBreath() { return isBreath(G()?.state?.()?.roomMeta); }
+  const breathNames = ["普通","困難","煉獄"];
+  let breathMotion = null, breathJoining = false;
+  function breathStatus() {
+    const g = G(), st = g?.state?.(), m = st?.roomMeta, b = m?.breath;
+    const inside = isBreath(m);
+    const hearts = b?.players?.find(row => row[0] === g.world?.info?.selfId)?.[1];
+    const seconds = b?.endsAt ? Math.max(0,Math.ceil((b.endsAt-dodgeServerNow(g))/1000)) : null;
+    return { inside, hearts, seconds, difficulty:breathNames[b?.diff], name:inside ? m.name : "",
+      available:typeof g?.breathWalkable==="function", canEnter:typeof g?.breathWalkable==="function" && !!m?.town && !st.party && !inside && !breathJoining && !busy && (!st.sceneLoading || g.powerSave?.getState?.().active) && !S.dead && S.status==="ingame",
+      party:!!st?.party };
+  }
+  async function breathEnter(diff) {
+    const g = G(), ch = g?.state?.()?.character?.id;
+    if (!Number.isInteger(diff) || !breathNames[diff] || !ch || !breathStatus().canEnter || harvest || offlineLifeJob || walking)
+      return "請先單人回到主城，等目前操作完成。組隊請用遊戲內的入口。";
+    breathJoining = true;
+    try {
+      const q = await timed(g.net.request({op:"breathQuota"}),8000,"查詢龍息躲避戰");
+      if (q?.op!=="breathQuota") return "無法取得活動進度，請稍後再試。";
+      if (diff>0 && !(q.full & (1<<(diff-1)))) return "請先通關"+breathNames[diff-1]+"難度。";
+      const st = g.state();
+      if (G()!==g || st.character?.id!==ch || st.party || !st.roomMeta?.town || S.dead || busy || walking || harvest || offlineLifeJob) return "角色或地圖已變更，請重新確認。";
+      return await timed(g.joinRoom("FIREDUN2",{slime:180+diff}),30000,"進入龍息躲避戰") || "";
+    } catch(e) { return errText(e); }
+    finally { breathJoining=false; }
+  }
+  function breathTick() {
+    const g=G(), st=g?.state?.(), m=st?.roomMeta;
+    if (!isBreath(m)) {
+      if (breathMotion) { breathMotion=null; applyPowerSave(); }
+      return;
+    }
+    const key=JSON.stringify([st.character?.id,m.id,m.breath?.startAt]);
+    if (breathMotion?.key!==key) {
+      breathMotion={key,at:-Infinity,goal:null};
+      applyPowerSave();
+    }
+    const b=m.breath;
+    if (g.powerSave?.getState?.().active) applyPowerSave();
+    if (!b || st.sceneLoading || S.status!=="ingame" || !st.character || /結算/.test(m.name)) return;
+    const now=dodgeServerNow(g);
+    if (!b.startAt || now<b.startAt || now>=b.endsAt || !(b.players?.find(a=>a[0]===g.world?.info?.selfId)?.[1]>0)) return;
+    const me=g.selfPos?.();
+    if (!Array.isArray(me) || !Number.isFinite(me[0]) || !Number.isFinite(me[1])) return;
+    if (typeof g.breathWalkable!=="function") return;
+    const goal=breathPlan(b,me,now,breathMotion,g.breathWalkable);
+    if (!goal) return;
+    breathMotion.goal=goal; breathMotion.at=now;
+    g.net.post({op:"move",x:goal[0],y:goal[1]});
+  }
+  // BREATH-CONTROL-END
+  Object.defineProperty(window,"__rajaPetBreath",{value:Object.freeze({enter:async diff=>{if(towerJob)return {error:"正在準備進塔"};const error=await breathEnter(diff);return error?{error}:{ok:true};}})});
+  const dodgeBusy = () => !!dodgeSession || breathJoining || inBreath();
+  setInterval(() => { try { breathTick(); } catch {} }, 85);
   function dodgeServerNow(g) {
     const now = g?.net?.serverNow?.();
     return Number.isFinite(now) ? now : Date.now();
@@ -5644,6 +5774,7 @@
   }
   const inTowerRoom = meta => !!meta?.towerBoard || /^試煉之塔・/.test(meta?.name || '');
   function dodgeTick() {
+    if (inBreath() || breathJoining) { if (dodgeSession) finishDodge(G(),false); return; }
     const g = G(), st = g?.state?.(), meta = st?.roomMeta, me = g?.selfPos?.(), now = Date.now(), key = dodgeContext(g);
     const tower = inTowerRoom(meta); // 塔裡不看「閃避」開關、不等其他流程，一律閃
     const eligible = (tower || (AUTO && AUTO.supply?.dodge !== false)) && !PAUSED && !LIFE_ONLY && (tower || !busy) && !walking && !reviveHolding() && !S.dead && !S.town && S.status === 'ingame' && key && !meta?.duel && !meta?.practice && !meta?.dmg && g?.net && g.upkeepSend && g.upkeepGet && Array.isArray(me) && me.every(Number.isFinite);

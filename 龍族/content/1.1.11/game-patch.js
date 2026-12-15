@@ -8,6 +8,7 @@
 
 const N = "[\\w$]+"; // 一個名字
 const FINDERS = [
+  { keys: ["breathWalkable"], optional: true, re: /\],([\w$]+)=\(e,t\)=>Number\.isInteger\(e\)&&Number\.isInteger\(t\)&&[\w$]+\(e,t\)>=0;function [\w$]+\(e,t,n\)\{if\(!e\)return!1;let r=t-[\w$]+\.dragon\.x,i=n-[\w$]+\.dragon\.y/ },
   { keys: ["weeklyPriceTiers"], optional: true, re: /([\w$]+)=\{\[[\w$]+\]:\[\{upTo:4,price:5e5/ },
   // 原生連技：存檔與技能組都用遊戲按鈕相同的函式。
   { keys: ["comboSet"], optional: true, re: /async function ([\w$]+)\(e\)\{let t=await [\w$]+\(\{op:\x60setFreeCombo\x60,pairs:e,/ },

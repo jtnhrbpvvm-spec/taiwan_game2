@@ -67,7 +67,7 @@ contextBridge.exposeInMainWorld("guildApi",{
   answer:(petId,invite,accept)=>ipcRenderer.invoke("guild:answer",{petId,invite,accept}),
 });
 
-contextBridge.exposeInMainWorld("towerApi",{get:()=>ipcRenderer.invoke("tower:get"),quota:id=>ipcRenderer.invoke("tower:quota",id),start:req=>ipcRenderer.invoke("tower:start",req),stop:ids=>ipcRenderer.invoke("tower:stop",ids)});
+contextBridge.exposeInMainWorld("towerApi",{breath:(id,diff)=>ipcRenderer.invoke("tower:breath",id,diff),get:()=>ipcRenderer.invoke("tower:get"),quota:id=>ipcRenderer.invoke("tower:quota",id),start:req=>ipcRenderer.invoke("tower:start",req),stop:ids=>ipcRenderer.invoke("tower:stop",ids)});
 
 contextBridge.exposeInMainWorld("soloApi",{get:()=>ipcRenderer.invoke("solo:get"),select:id=>ipcRenderer.invoke("solo:select",id),start:req=>ipcRenderer.invoke("solo:start",req),onStatus:cb=>ipcRenderer.on("team:status",(_e,state)=>cb(state))});
 

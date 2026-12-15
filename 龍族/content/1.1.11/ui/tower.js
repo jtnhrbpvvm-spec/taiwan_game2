@@ -98,7 +98,54 @@ async function loadQuota(force) {
   try { quota = await window.towerApi.quota(h.accountId); } catch { quota = { error: "讀取失敗" }; }
   if (quotaFor === k) renderOptions();
 }
-function render() { renderPets(); renderOptions(); renderStatus(); loadQuota(); }
+let dungeon="", entering=false;
+function chooseDungeon(which) {
+  dungeon=which;
+  for(const k of ["tower","breath"]){
+    $(k+"Panel").hidden=k!==which;
+    $(k==="tower"?"chooseTower":"chooseBreath").setAttribute("aria-pressed",String(k===which));
+  }
+  if(latest) render();
+}
+$("chooseTower").onclick=()=>chooseDungeon("tower");
+$("chooseBreath").onclick=()=>chooseDungeon("breath");
+const breathPet=()=>pets().find(p=>key(p.accountId)===$("breathPet").value);
+function renderBreath(){
+  const list=pets(), select=$("breathPet"), old=select.value;
+  const signature=JSON.stringify(list.map(p=>[p.accountId,p.name,p.label]));
+  if(select.dataset.list!==signature){
+    select.dataset.list=signature;
+    select.replaceChildren(...list.map(p=>new Option(p.name||p.label,key(p.accountId))));
+    if(old) select.value=old;
+    else if(list.some(p=>p.accountId===latest.targetId)) select.value=key(latest.targetId);
+  }
+  const p=breathPet();
+  $("breathEnter").disabled=entering || !p?.breath?.canEnter || p.status!=="ingame" || !!p.tower?.job;
+  select.disabled=$("breathDifficulty").disabled=entering;
+  $("breathStatus").replaceChildren(...list.map(p=>{
+    const b=p.breath, row=document.createElement("div");
+    const info=p.status!=="ingame"?"尚未進入遊戲":b?.available===false?"遊戲地圖尚未就緒，無法自動閃避":b?.inside?
+      [b.name,b.difficulty,b.hearts!=null?"♥ "+b.hearts:"",b.seconds!=null?"剩 "+Math.min(180,b.seconds)+" 秒":""].filter(Boolean).join(" · "):
+      b?.party?"組隊中，請從遊戲發起":!p.town?"請先回主城":p.tower?.job?"準備進塔中":b?.canEnter?"可進場":"等候角色就緒";
+    row.className=b?.inside?"ok":"hint";row.textContent=(p.name||p.label)+"　"+info;
+    return row;
+  }));
+}
+$("breathPet").onchange=$("breathDifficulty").onchange=()=>{$("breathMessage").textContent="";renderBreath();};
+$("breathEnter").onclick=async()=>{
+  const p=breathPet(),msg=$("breathMessage");
+  if(entering||!p?.breath?.canEnter)return;
+  entering=true;renderBreath();msg.textContent="正在確認進度…";
+  try{
+    const r=await window.towerApi.breath(p.accountId,Number($("breathDifficulty").value));
+    msg.textContent=r?.error||(r?.ok?"已進場，開始自動閃避。":"遊戲尚未就緒");
+  }catch{msg.textContent="無法進場，請確認遊戲連線。";}
+  finally{await refresh().catch(()=>{});entering=false;renderBreath();}
+};
+function render(){
+  if(dungeon==="tower"){renderPets();renderOptions();renderStatus();loadQuota();}
+  else if(dungeon==="breath")renderBreath();
+}
 async function refresh() {
   const data = await window.towerApi.get();
   if (!data?.pets) return;

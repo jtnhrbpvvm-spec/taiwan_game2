@@ -780,5 +780,12 @@
     ],
     "re": "\\[n,r\\]=\\(0,[\\w$]+\\.useState\\)\\(([\\w$]+)\\),i=[\\w$]+\\(\\),a=e=>\\{t\\(e\\),[\\w$]+\\(e\\),r\\(\\1\\(\\)\\)\\},o=e=>\\{r\\(e\\),([\\w$]+)\\(e\\)\\}",
     "optional": true
+  },
+  {
+    "keys": [
+      "breathWalkable"
+    ],
+    "optional": true,
+    "re": "\\],([\\w$]+)=\\(e,t\\)=>Number\\.isInteger\\(e\\)&&Number\\.isInteger\\(t\\)&&[\\w$]+\\(e,t\\)>=0;function [\\w$]+\\(e,t,n\\)\\{if\\(!e\\)return!1;let r=t-[\\w$]+\\.dragon\\.x,i=n-[\\w$]+\\.dragon\\.y"
   }
 ]

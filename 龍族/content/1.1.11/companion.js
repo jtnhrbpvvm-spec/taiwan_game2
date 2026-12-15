@@ -1671,7 +1671,7 @@ function buildMenu() {
         mapId: s?.mapId, mapName:s?.roomName||(a?.huntMaps||[]).find(m=>m.id===s?.mapId)?.name||(s?.lastHuntMap?.id===s?.mapId?s?.lastHuntMap?.name:null)||s?.mapId||"", town: !!s?.town, dead: !!s?.dead, watching: game.shown,
         roomTiers: a?.roomTiers ?? null, huntRoom: settings.auto.supply.huntRoom, huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, nativeTargets:a?.nativeTargets||{available:false}, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
         party: a?.party ?? null, teamState: a?.teamState || "", team, teamRoom: a?.teamRoom ?? null, teamStuck: a?.teamStuck ?? null, room: a?.room ?? null,
-        tower: s?.tower ?? null,
+        tower: s?.tower ?? null, breath: s?.breath ?? null,
         log: autoLog.filter((l) => / 組隊|復活|倒下/.test(l)).slice(-8),
       };
     },
@@ -1680,6 +1680,7 @@ function buildMenu() {
     /** 組隊全滅：叫這隻立即回城（見 game-hook.js 的 __rajaPetWipe）。 */
     wipeRecall: () => inGame("window.__rajaPetWipe ? window.__rajaPetWipe() : { skip: true }"),
     /** 試煉之塔（使用者 2026-12-09，見 game-hook.js 的 TOWER-BEGIN）：start(job)／stop()／quota()。 */
+    breathEnter: diff => inGame("window.__rajaPetBreath?.enter("+JSON.stringify(diff)+")"),
     towerCall(method, job) {
       if (!["start", "stop", "quota"].includes(method)) return Promise.resolve({ error: "not allowed" });
       if (method === "start") logGame("試煉之塔：" + (job?.role === "member" ? "跟隊長進塔" : job?.role === "leader" ? "帶隊進塔" : "單人進塔"));
