@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261211.1';
+const D2ZH_GAME_BUILD = '20261214.1';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V80';
+const D2ZH_VERSION = 'V81';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,32 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261214.1
+"Every aura and spell on your hero now shows by the life globe, your mercenary's auras, shrines and warcries too, with the time left": "英雄身上的每個靈氣和法術現在都會顯示在生命球旁，傭兵的靈氣、神殿和戰嚎也會，並顯示剩餘時間",
+"VIDEO OPTIONS has SUMMONS and MERCENARY sliders that fade your summons and your mercenary when they crowd the screen": "影像選項新增「召喚物」和「傭兵」滑桿，召喚物和傭兵擠滿畫面時可以把它們調淡",
+"Kept cards on the stash's Uniques tab can be set to Sell, so the loot filter sells every copy you find after the one you kept": "儲物箱獨特分頁裡已收藏的卡片可以設成「出售」，物品過濾會賣掉收藏那件之後找到的每一件",
+"The damage meter shows your hero's peak damage a second this run under the current one, and the end screen keeps it": "傷害統計會在目前每秒傷害下方顯示英雄本局的最高每秒傷害，結算畫面也會保留",
+"In a run, a click on the weapon set's I / II over the left skill button swaps your hero's weapons, as W does": "遊戲中點左側技能按鈕上方的武器組 I／II，可以像按 W 一樣切換英雄的武器",
+"Tools of the Trade can put Knockback on crafted gloves, as Diablo II's crafted gloves can have it": "工欲善其事打造的手套可以出現擊退，和暗黑破壞神 II 的打造手套一樣",
+"Fire Blast, Wake of Fire and Wake of Inferno deal 20% more damage, and Blade Sentinel, Blade Fury and Blade Shield grow with each other": "火焰爆震、火焰復甦和復甦獄火傷害提高 20%，刃之守衛、刃之怒和刀刃之盾會互相加成",
+"The Act I Rogue can now wear a quiver of Arrows in the left hand beside the bow, and its stats count on the mercenary": "第一幕的羅格傭兵現在可以在弓旁的左手裝備箭矢箭筒，箭筒的能力會算在傭兵身上",
+"The loot filter shows each line's settings to click, says in one sentence what becomes of its items, and moves gear kinds to a second page": "物品過濾會列出每一行可以點選的設定，用一句話說明那些物品會怎麼處理，各類裝備移到第二頁",
+"Larzuk at the training ground can keep a damage meter result, so your hero's next gear is compared with it over the same seconds": "訓練場的拉蘇克可以保存一次傷害統計結果，英雄換下一套裝備時會在相同秒數內和它比較",
+"The Necromancer's Lure now draws uniques too, as the Barbarian's Grim Ward Lure does": "死靈法師的引誘現在也會吸引獨特怪物，和野蠻人殘酷嚇阻的引誘一樣",
+"A class skill from an item's +skill line no longer recharges faster than the same skill learned, so Grim Ward totems no longer pile up": "物品「+技能」給的職業技能，冷卻不會再比自己學會的同一技能快，所以殘酷嚇阻的圖騰不會再越堆越多",
+"Online clears no longer stay pending for good while the earlier run your hero's gear came from waits to be checked": "英雄裝備來自的前一局還在等待驗證時，線上通關紀錄不會再一直停在待驗證",
+"Cloak of Shadows' Shroud no longer stacks a second dark circle when cast again, so SKILL EFFECTS fades it like your hero's other skills": "魔影斗篷的黑幕再次施放時不會再疊出第二個暗圈，所以「技能特效」可以像英雄的其他技能一樣把它調淡",
+"On Windows, a stalled update download now tries again, then offers the installer, instead of saying \"downloading\" for good": "Windows 版的更新下載卡住時現在會重試，再提供安裝程式，不會再一直顯示「下載中」",
+"On Windows, RESTART TO UPDATE reopens the game if the installer can't start or the administrator prompt is declined": "Windows 版按「重新啟動以套用更新」時，如果安裝程式無法啟動或拒絕了系統管理員權限提示，會重新開啟遊戲",
+"On Windows, an update that failed to install twice now offers the installer to download instead of the same restart": "Windows 版的更新安裝失敗兩次後，現在會提供安裝程式下載，不會再重複同樣的重新啟動",
+"Charsi's Forge counts a crafted item's four single resistances as four lines, so tempers already on them raise Fire Resist only": "恰西的熔爐會把打造物品的四種單項抗性算成四行，所以原本淬鍊在上面的次數只會提升火焰抗性",
+"Charsi's Forge tempers a runeword's line summed with its base's own magic as one line, so Phoenix's Enhanced Damage rises 40% of its total": "恰西的熔爐會把符文之語能力和底材本身的魔法能力加總成一行來淬鍊，所以鳳凰的增強傷害會提升總值的 40%",
+"The character screen counts your hero's Pierce on Magic Arrow, Cold Arrow and Ice Blast, so Ricochet no longer looks best when it deals less": "角色畫面會把英雄的穿刺算進魔法箭、冰箭和冰風暴，彈射傷害較低時不會再看起來最好",
+"Claws of Thunder with Thunderclap no longer doubles its damage each time a finisher lets kept charges go": "雷電爪搭配雷鳴時，終結技每次釋放保留的蓄能不會再讓傷害加倍",
+"AUTO SWAP now swaps your hero back to set I when a run ended while it had swapped to set II for a cast": "自動換武器為了施法換到武器組 II 時如果這一局結束，現在會把英雄換回武器組 I",
+"The Act I Rogue and the Iron Wolf now shoot while your hero moves instead of chasing your hero, so Inner Sight comes far more often": "第一幕的羅格傭兵和鐵狼現在會在英雄移動時射擊，不再追著英雄跑，所以內視施放得頻繁很多",
+"In a Terror tier's last wave, fear, blindness and confusion no longer keep champions and uniques from walking up to your hero": "恐懼層的最後一波中，恐懼、致盲和混亂不會再讓冠軍怪和獨特怪無法走向英雄",
+"A click on an item the loot filter hides no longer picks it up, and HIDDEN's hint points to HIDE AND SELL for the gold": "點擊被物品過濾隱藏的物品不會再撿起來，「隱藏」的提示也會指向能換金幣的「隱藏並出售」",
 // 20261211.1
 "Spells cast many times a second, such as Static Field from an item's line, no longer wash the screen white in a big fight": "每秒施放很多次的法術（例如物品能力給的靜態立場）在大混戰時不會再讓整個畫面泛白",
 "Cloak of Shadows' Shroud now darkens the ground about your hero instead of smearing it with bright squares": "魔影斗篷的黑幕現在會讓英雄周圍的地面變暗，不會再出現一塊塊亮色方格",
@@ -3974,6 +4000,9 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V81', date: '2026-12-15', game: '遊戲 20261214.1', items: [
+'翻譯遊戲 20261214.1 新增的文字：物品過濾的逐件出售與新說明、傷害統計的最高每秒傷害與拉蘇克保存比較、召喚物和傭兵調淡、更新失敗提示，以及這次的更新紀錄',
+'功能優化'] },
 { ver: 'V80', date: '2026-12-11', game: '遊戲 20261211.1', items: [
 '翻譯遊戲 20261211.1 新增的文字：線上名字被拒的原因、地獄熔爐的加倍說明，以及這次的更新紀錄',
 '功能優化'] },
@@ -4629,6 +4658,80 @@ prefix: { Beast: '野獸', Eagle: '老鷹', Raven: '渡鴉', Viper: '蝮蛇', Gh
 suffix: { Bite: '咬', Scratch: '抓', Scalpel: '小刀', Fang: '尖牙', Gutter: '血槽', Thirst: '渴望', Razor: '剃刀', Scythe: '鐮刀', Edge: '刃', Saw: '鋸', Splitter: '劈裂者', Cleaver: '切肉刀', Sever: '斷裂者', Sunder: '撕碎者', Rend: '撕裂', Mangler: '亂砍者', Slayer: '屠殺者', Reaver: '強奪者', Spawn: '子嗣', Gnash: '咬牙', Star: '星', Blow: '重擊', Smasher: '擊碎者', Bane: '剋星', Crusher: '壓碎者', Breaker: '破壞者', Grinder: '研磨者', Crack: '破裂', Mallet: '木槌', Knell: '喪鐘', Lance: '長槍', Spike: '釘', Impaler: '刺穿者', Skewer: '串列者', Prod: '戳刺', Scourge: '鞭', Wand: '魔杖', Wrack: '摧殘', Barb: '倒鉤', Needle: '針', Dart: '鏢', Bolt: '箭矢', Quarrel: '弩箭', Fletch: '箭雨', Flight: '翔', Nock: '箭尾', Horn: '角', Stinger: '有刺者', Quill: '羽', Goad: '刺棒', Branch: '枝', Spire: '尖塔', Song: '歌', Call: '呼喚', Cry: '哭號', Spell: '法術', Chant: '吟唱', Weaver: '編織者', Gnarl: '樹瘤', Visage: '臉', Crest: '頂飾', Circlet: '飾環', Veil: '面紗', Hood: '兜帽', Mask: '面具', Brow: '額頭', Casque: '盔', Visor: '面甲', Cowl: '蒙頭斗蓬', Hide: '獸皮', Pelt: '毛皮', Carapace: '甲殼', Coat: '外衣', Wrap: '包裹', Suit: '套裝', Cloak: '斗蓬', Shroud: '壽衣', Jack: '皮甲', Mantle: '披風', Guard: '守衛', Badge: '徽章', Rock: '磐石', Aegis: '庇護', Ward: '保護', Tower: '高塔', Shield: '盾護', Wing: '翼', Mark: '標記', Emblem: '象徵', Hand: '手', Fist: '拳', Claw: '爪', Clutches: '手爪', Grip: '緊握', Grasp: '抓取', Hold: '掌握', Touch: '觸碰', Finger: '手指', Knuckle: '指節', Shank: '脛', Spur: '馬刺', Tread: '踏步', Stalker: '潛行者', Greaves: '脛甲', Blazer: '烈焰', Nails: '釘', Trample: '蹂躪', Brogues: '粗皮鞋', Track: '足跡', Slippers: '便鞋', Clasp: '扣鉤', Buckle: '釦帶', Harness: '挽具', Lock: '鎖', Fringe: '邊飾', Winding: '捲繞', Chain: '鏈條', Strap: '皮帶', Lash: '鞭笞', Cord: '繩索', Knot: '繩結', Circle: '環', Loop: '圈', Eye: '之眼', Turn: '迴旋', Spiral: '螺旋', Coil: '盤繞', Gyre: '旋迴', Band: '箍', Whorl: '螺層', Talisman: '護符', Heart: '心', Noose: '套索', Necklace: '項鍊', Collar: '項圈', Beads: '串珠', Torc: '金絲項圈', Gorget: '頸甲', Scarab: '聖甲蟲', Wood: '木', Brand: '烙印', Bludgeon: '棍棒', Cudgel: '木棒', Loom: '織布機', Harp: '豎琴', Master: '專家', Bar: '鐵棒', Hew: '劈砍', Crook: '鉤', Mar: '損毀', Shell: '甲殼', Stake: '棍子', Picket: '尖木', Pale: '尖樁', Flange: '凸緣' }
 },
 text: {
+// 遊戲 20261214.1：物品過濾逐件出售、傷害統計最高值與保存比較、召喚物／傭兵調淡、官方應用程式提示
+"From your mercenary": "來自傭兵",
+"And # more": "還有 {0} 個",
+"Update didn't install: click to get the installer": "更新沒有安裝成功：點擊取得安裝程式",
+"Update didn't download: click to get the installer": "更新沒有下載成功：點擊取得安裝程式",
+"Fades your summons only": "只調淡你的召喚物",
+"Fades your mercenary only": "只調淡你的傭兵",
+"Peak": "最高",
+"Peak DPS": "最高每秒傷害",
+"Every one you find is sold": "找到的每一件都會賣掉",
+"Right-click to sell every one": "按右鍵設成全部賣掉",
+"Right-click to let the loot filter decide": "按右鍵交給物品過濾決定",
+"Picks up everything except the items you marked Sell": "除了標成出售的物品，其他全部撿起",
+"Uniques and set items you have": "已有的獨特和套裝物品",
+"Runewords you have": "已有的符文之語",
+"Gear not for your class": "非本職業的裝備",
+"Magic charms": "魔法護符",
+"Horadric Codexes": "赫拉迪克法典",
+"Magic and rare *": "魔法和稀有{0}",
+"Magic and rare jewels": "魔法和稀有珠寶",
+"Rare items": "稀有物品",
+"picked up": "撿起",
+"picked up, whatever another line says": "撿起（不管其他行怎麼設定）",
+"left on the floor unnamed, never picked up": "留在地上、不顯示名稱，絕不撿起",
+"sold as you walk onto them": "走過去時賣掉",
+"hidden and sold as you walk onto them": "隱藏，走過去時賣掉",
+"a copy that rolls higher than yours picked up, the rest sold": "數值比你收藏的高就撿起，其餘賣掉",
+"at KEEP": "設為保留",
+"sold": "賣掉",
+"hidden and sold": "隱藏並賣掉",
+"*: *, except *": "{0}：{1}，{2}除外",
+"*: *, except *, and * too": "{0}：{1}，{2}除外，{3}也一樣",
+"*: *, * too": "{0}：{1}，{2}也一樣",
+"*: * by the * line": "{0}：依「{2}」行{1}",
+"Uniques tab: # at KEEP and # at SELL, over this line": "獨特分頁：{0} 張保留、{1} 張出售，優先於這一行",
+"BY KIND": "依種類",
+"WEAPONS to AMULETS, each on its own line": "武器到護身符，每類各一行",
+"PER ITEM": "逐件設定",
+"Set on the Uniques tab's cards: click for KEEP, right-click for SELL": "在獨特分頁的卡片上設定：點擊設為保留，按右鍵設為出售",
+"Set on the Uniques tab's cards: tap a card's tag": "在獨特分頁的卡片上設定：點一下卡片的標籤",
+"Press again to replace all your lines": "再按一次會取代你所有的設定行",
+"Tap again to replace all your lines": "再點一下會取代你所有的設定行",
+"Filter": "過濾",
+"FILTER": "過濾",
+"Tap a word to choose it": "點一下文字來選擇",
+"Marked": "已標記",
+"No card at KEEP or SELL": "沒有設為保留或出售的卡片",
+"NONE": "無",
+"# SET": "已設定 {0} 張",
+"*: * and * decide (*)": "{0}：由{1}和{2}決定（{3}）",
+"*: * (*) and * (*) decide": "{0}：由{1}（{2}）和{3}（{4}）決定",
+"Except *": "{0}除外",
+"It takes * too": "{0}也一併處理",
+"GET THE OFFICIAL APP": "下載官方應用程式",
+"Online play needs the official D2 Survivors app. Download it free at d2survivors.lol.": "線上遊戲需要官方的 D2 Survivors 應用程式，可以在 d2survivors.lol 免費下載。",
+"Your heroes and saves are kept.": "你的英雄和存檔都會保留。",
+"Keep this result": "保存這次結果",
+"Clear the kept result": "清除保存的結果",
+"Compare your next gear with it": "用它來比較你的下一套裝備",
+"Fight # seconds first": "先戰鬥 {0} 秒",
+"no damage kept": "沒有保存的傷害",
+"training window": "訓練時段",
+"other target": "目標不同",
+"other count": "數量不同",
+"boss or not": "是否首領不同",
+"other tier": "層數不同",
+"unkillable or not": "是否不死不同",
+"Kept (#s)": "已保存（{0} 秒）",
+"Now (#/#s)": "目前（{0}/{1} 秒）",
+"Now (#s)": "目前（{0} 秒）",
+"Not comparable": "無法比較",
+"Differs": "差異",
+"effects": "效果",
+"# over #s": "{1} 秒內 {0}",
 // 遊戲 20261211.1：線上名字被拒的原因、地獄熔爐加倍說明
 "That name can't be used: it's 2 to 15 letters.": "這個名字不能使用：要 2 到 15 個字母。",
 "That name can't be used: letters only, with one - or _ inside at most.": "這個名字不能使用：只能用字母，中間最多只能有一個 - 或 _。",
