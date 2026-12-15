@@ -22,7 +22,7 @@ function fmt(v, dp) {
   const int = (i < 0 ? s : s.slice(0, i)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return (v < 0 ? "-" : "") + int + (i < 0 ? "" : s.slice(i));
 }
-const dpOf = v => (isFinite(v) && v < 50 ? 2 : isFinite(v) && v < 1000 ? 1 : 0);
+const dpOf = v => (!isFinite(v) ? 2 : v >= 1000 ? 0 : v >= 100 ? 1 : 2);
 const arrow = c => (c > 0 ? "▲" : c < 0 ? "▼" : "");
 const colorOf = c => (c > 0 ? UP : c < 0 ? DOWN : FLAT);
 function parseCodes(s) {
@@ -137,9 +137,10 @@ async function fetchAll(codes) {
 
 // 上次成功的報價存在手機裡，網路不通時先顯示舊的
 const fm = FileManager.local();
-const CACHE = fm.joinPath(fm.documentsDirectory(), "kanpan-cache.json");
-function saveCache(d) { try { fm.writeString(CACHE, JSON.stringify(d)); } catch (e) {} }
-function readCache() { try { return fm.fileExists(CACHE) ? JSON.parse(fm.readString(CACHE)) : null; } catch (e) { return null; } }
+// 每組股票各存一份，才不會在斷網時顯示成別的小工具的股票
+const cacheFile = codes => fm.joinPath(fm.documentsDirectory(), "kanpan-cache-" + (codes.join("-") || "top10") + ".json");
+function saveCache(codes, d) { try { fm.writeString(cacheFile(codes), JSON.stringify(d)); } catch (e) {} }
+function readCache(codes) { try { const f = cacheFile(codes); return fm.fileExists(f) ? JSON.parse(fm.readString(f)) : null; } catch (e) { return null; } }
 
 // ---------- 小工具畫面 ----------
 function addText(stack, s, size, color, bold) {
@@ -153,7 +154,9 @@ function addText(stack, s, size, color, bold) {
 function stockRow(parent, q, size) {
   const row = parent.addStack();
   row.centerAlignContent();
-  addText(row, String(q.name).slice(0, 4), size, FG);
+  // 名稱太長放不下，切掉會分不出是哪一檔（例如好幾檔都叫「元大台灣…」），改顯示代號
+  const name = String(q.name);
+  addText(row, name.length > 4 ? q.code : name, size, FG);
   row.addSpacer();
   addText(row, fmt(q.last, dpOf(q.last)), size, colorOf(q.chg), true);
   row.addSpacer(4);
@@ -190,7 +193,7 @@ function buildWidget(d, family, err) {
     addText(f, arrow(d.fut.chg) + fmt(Math.abs(d.fut.chg), 0), fs, colorOf(d.fut.chg));
   }
   w.addSpacer(4);
-  const perCol = small ? 3 : large ? 12 : 4;
+  const perCol = small ? 3 : large ? Math.min(12, Math.ceil(d.list.length / 2)) : 4;
   const cols = small ? 1 : 2;
   const body = w.addStack();
   body.topAlignContent();
@@ -248,8 +251,8 @@ async function main() {
   const saved = Keychain.contains(KC) ? Keychain.get(KC) : "";
   const codes = parseCodes(param || saved);
   async function get() {
-    try { const d = await fetchAll(codes); saveCache(d); return { d }; }
-    catch (e) { return { d: readCache(), err: (e && e.message) || String(e) }; }
+    try { const d = await fetchAll(codes); saveCache(codes, d); return { d }; }
+    catch (e) { return { d: readCache(codes), err: (e && e.message) || String(e) }; }
   }
   if (config.runsInWidget) {
     const { d, err } = await get();

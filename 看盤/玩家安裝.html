@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>台股輪播 安裝說明</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d0b08; color: #ddd; font: 16px/1.75 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { color: #c7a45f; font-size: 27px; line-height: 1.3; margin: 0 0 6px; }
+  h2 { color: #c7a45f; font-size: 20px; margin: 36px 0 10px; }
+  a { color: #d9b976; }
+  p { margin: 8px 0; }
+  ol, ul { padding-left: 1.5em; margin: 8px 0; }
+  li { margin: 8px 0; }
+  kbd { background: #000; padding: 2px 7px; border-radius: 4px; border: 1px solid #444; font: inherit; font-size: 14px; }
+  .muted { color: #a39c8e; font-size: 14px; }
+  .tabs { display: flex; gap: 8px; margin: 12px 0 16px; }
+  .tabs button { flex: 1; word-break: keep-all; font: inherit; padding: 10px 6px; color: #ddd; background: #1a1712; border: 1px solid #4a3f28; border-radius: 6px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: #c7a45f; color: #111; border-color: #c7a45f; font-weight: bold; }
+  .bm, .copy { display: inline-block; font: inherit; font-weight: bold; font-size: 18px; padding: 12px 24px; border-radius: 6px; }
+  .bm { background: #2a2010; color: #f3e3b0; border: 1px dashed #c7a45f; text-decoration: none; cursor: grab; }
+  .copy { background: #c7a45f; color: #111; border: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .say { color: #35d08f; min-height: 1.75em; }
+  textarea { width: 100%; font: 13px/1.5 monospace; background: #000; color: #ccc; border: 1px solid #555; border-radius: 6px; padding: 8px; }
+ .dl { display: inline-block; background: #c7a45f; color: #111; font-weight: bold; font-size: 18px; padding: 12px 24px; border-radius: 6px; text-decoration: none; }
+  h3 { font-size: 17px; color: #f3e3b0; margin: 22px 0 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 9px 8px; border-bottom: 1px solid #2d281f; vertical-align: top; }
+  td:first-child { width: 8.5em; color: #f3e3b0; }
+  summary { cursor: pointer; padding: 8px 0; color: #f3e3b0; }
+  details { border-bottom: 1px solid #2d281f; }
+  details p { margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>台股輪播 安裝說明</h1>
+<p>在任何網頁點一下書籤，畫面下方就會輪播台股的名稱、價格和漲跌。</p>
+<p><a href="試用.html?demo=1">先看看長什麼樣子</a> <span class="muted">（示範畫面，不是真實報價）</span></p>
+<p class="muted">交易所和行情商規定報價不能轉傳給別人，所以每個人要用自己的報價來源。下面兩種選一種就好，都是免費的。</p>
+
+<h2>選一種安裝</h2>
+<div class="tabs" role="tablist" aria-label="選擇安裝方式">
+  <button type="button" role="tab" id="t-pc" aria-controls="p-pc">Windows 電腦</button>
+  <button type="button" role="tab" id="t-web" aria-controls="p-web">手機書籤</button>
+</div>
+
+<section id="p-pc" role="tabpanel" aria-labelledby="t-pc">
+  <p>最簡單，不用註冊。看盤時電腦上要開著一個小程式。</p>
+  <h3>先裝小程式</h3>
+  <ol>
+    <li><a class="dl" href="kanpan-pc.zip" download>下載電腦版</a></li>
+    <li>在下載的檔案按右鍵 →「<b>解壓縮全部</b>」。一定要先解壓縮，直接在壓縮檔裡點會打不開。</li>
+    <li>打開解壓縮後的「台股看盤」資料夾，點兩下 <b>start.bat</b>。</li>
+    <li>會出現一個黑色視窗和一個看盤網頁，這樣就成功了。<b>看盤時黑色視窗要一直開著</b>，不看了直接關掉。</li>
+  </ol>
+  <p class="muted">如果出現「Windows 已保護您的電腦」，是因為這個小程式沒有付費簽章。它只有三個文字檔，可以先用記事本打開檢查；確定要用的話，按「其他資訊」→「仍要執行」。</p>
+  <h3>再裝書籤（用 Chrome 或 Edge）</h3>
+  <ol>
+    <li>按 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>，讓瀏覽器上方出現書籤列。</li>
+    <li>用滑鼠按住下面的按鈕，<b>拖到書籤列</b>再放開。
+      <p><a class="bm" id="bm" href="#">台股輪播</a></p>
+      <p class="say" id="dragsay" role="status"></p></li>
+    <li>打開任何一個網頁，點書籤列上的「台股輪播」。</li>
+    <li>瀏覽器如果問要不要允許連到這部裝置上的應用程式，請按「<b>允許</b>」，書籤才能向小程式拿報價。</li>
+  </ol>
+  <p>拖不過去的話：複製下面的書籤內容，在書籤列按右鍵 →「新增網頁」，名稱填「台股輪播」，網址貼上剛剛複製的內容。</p>
+  <p><button class="copy" id="copy" type="button">複製書籤內容</button></p>
+  <p class="say" id="say" role="status"></p>
+  <details id="codebox"><summary>複製失敗？打開這裡自己選取複製</summary>
+    <p><textarea id="code" readonly rows="3" aria-label="書籤內容" spellcheck="false"></textarea></p>
+  </details>
+  <p class="muted">電腦版看得到股票、大盤和台指期日夜盤，也能設到價提醒。股票和大盤的 K 線圖沒有，要看的話請用「手機書籤」的做法，電腦也能用。</p>
+</section>
+
+<section id="p-web" role="tabpanel" aria-labelledby="t-web" hidden>
+  <p>功能最完整，iPhone、安卓和電腦都能用，也有 K 線圖。第一次要花比較多時間，需要自己註冊兩個免費帳號。</p>
+  <h3>先準備自己的報價來源</h3>
+  <ol>
+    <li>打開 <a href="架設轉接站.html">架設轉接站教學</a>，照第 1 到第 3 步，在 Cloudflare 建立自己的轉接站。</li>
+    <li>照教學裡的「3+」設一組自己的通行碼，別人才不會用到你的次數。</li>
+    <li>照教學裡的「3++」申請自己的富果金鑰。K 線圖一定要有它，報價也比較穩定。</li>
+    <li>照第 4 步測試，成功後按「下一步：做我的書籤」，再按「<b>複製書籤網址</b>」。</li>
+  </ol>
+  <p><b>金鑰和通行碼只給自己用</b>，不要貼給別人，也不要把做好的書籤傳出去。</p>
+  <h3>iPhone 放進書籤</h3>
+  <ol>
+    <li>在 Safari 把任何一個網頁加入書籤，名稱改成「台股輪播」。</li>
+    <li>打開書籤清單，按「編輯」，點「台股輪播」。</li>
+    <li>把網址<b>整個刪掉</b>，貼上剛剛複製的內容，儲存。</li>
+    <li>打開任何一個網頁，從書籤清單點「台股輪播」。</li>
+  </ol>
+  <h3>安卓放進書籤</h3>
+  <ol>
+    <li>在 Chrome 按右上角「⋮」→「☆」，把任何一個網頁加入書籤。</li>
+    <li>按「⋮」→「書籤」，找到它，按旁邊的「⋮」→「編輯」。</li>
+    <li>名稱改成「台股輪播」。網址<b>整個刪掉</b>，貼上剛剛複製的內容，再返回。</li>
+    <li>打開任何一個網頁，在網址列打「台股輪播」，點出現的<b>書籤</b>，不要按搜尋。</li>
+  </ol>
+  <p class="muted">安卓要從網址列點書籤才有作用，從書籤清單點通常不會有反應。</p>
+</section>
+
+<h2>怎麼用</h2>
+<table>
+  <tr><td>打開／關閉</td><td>點一次書籤會出現，再點一次會關閉。重新整理網頁後要再點一次。</td></tr>
+  <tr><td>⚙ 設定</td><td>選自己想看的股票。留空會顯示成交量前 10 名，抓不到排行時改顯示 10 檔熱門股。</td></tr>
+  <tr><td>🔔 到價提醒</td><td>設上限或下限，到價時整條會閃爍：到上限是紅色，到下限是綠色。</td></tr>
+  <tr><td>點股票</td><td>看當日、日、週、月 K 線圖。要有自己的富果金鑰。</td></tr>
+  <tr><td>點加權指數</td><td>看大盤 K 線圖，裡面的「夜盤 ↗」會連到雅虎股市。</td></tr>
+  <tr><td>點台指期</td><td>看日盤、夜盤 5 分 K。只有電腦版有。</td></tr>
+  <tr><td>手機翻頁</td><td>會自動往上翻頁，也可以自己上下滑。每頁停幾秒在 ⚙ 設定。</td></tr>
+  <tr><td>其他按鈕</td><td>⏸ 暫停、⇅ 移到畫面上方或下方、✕ 關閉。</td></tr>
+</table>
+
+<h2>常見問題</h2>
+<details><summary>點了書籤沒有反應</summary><p>先換一個網站試試，少數網站（例如 GitHub）會擋書籤，瀏覽器的空白新分頁也不能用。還是不行的話，檢查書籤網址最前面是不是 <b>javascript:</b> 開頭。有些瀏覽器貼上時會把這幾個字刪掉，要自己補回去。</p></details>
+<details><summary>電腦版顯示抓不到報價</summary><p>確認 start.bat 的黑色視窗還開著，而且只開了一個。瀏覽器問過要不要允許連線時如果按了「封鎖」，點網址列左邊的圖示，把權限改成允許，再重新整理。</p></details>
+<details><summary>顯示要填通行碼，或通行碼不對</summary><p>電腦版不需要通行碼，按 ⚙ 確認勾的是「用電腦程式」。用自己轉接站的話，填你在 Cloudflare 設的那一組。</p></details>
+<details><summary>價格更新比較慢，或出現「查詢太頻繁」</summary><p>富果免費方案每分鐘最多查 60 次，每檔股票算一次。等一分鐘再試，自選股少放幾檔會比較快。</p></details>
+<details><summary>換一個網站，自選股就不見了</summary><p>設定是分網站記住的，換到別的網站要再設定一次。</p></details>
+<details><summary>到價提醒沒有響</summary><p>要開著網頁和輪播才會提醒，關掉網頁就不會通知。</p></details>
+
+<p class="muted" style="margin-top:32px">報價可能延遲或有誤，僅供個人參考，不是投資建議，下單前請以券商報價為準。請勿轉傳或公開散布報價資料。</p>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  // 電腦版書籤：用自己電腦上的 start.bat 拿報價，不帶任何人的轉接站網址或通行碼
+  var BOOKMARK = "javascript:(window.KANPAN={use:%27local%27},import(%27https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E7%9C%8B%E7%9B%A4/kanpan.js?v=%27+Date.now()))";
+  $("bm").setAttribute("href", BOOKMARK);
+  $("code").value = BOOKMARK;
+  $("bm").onclick = function (e) { e.preventDefault(); $("dragsay").textContent = "這個按鈕要用拖的：按住不放，拖到上方的書籤列。"; };
+
+  var tabs = ["pc", "web"];
+  function show(k) {
+    tabs.forEach(function (t) {
+      $("t-" + t).setAttribute("aria-selected", String(t === k));
+      $("t-" + t).tabIndex = t === k ? 0 : -1;
+      $("p-" + t).hidden = t !== k;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    $("t-" + t).onclick = function () { show(t); };
+    $("t-" + t).onkeydown = function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      var n = tabs[(i + d + tabs.length) % tabs.length]; show(n); $("t-" + n).focus();
+    };
+  });
+  var ua = navigator.userAgent;
+  show(/Android|iPhone|iPad|iPod/i.test(ua) || navigator.platform === "MacIntel" ? "web" : "pc");
+
+  function ok() { $("say").textContent = "已複製，可以貼到書籤的網址了。"; }
+  function manual() {
+    $("codebox").open = true; $("code").focus(); $("code").select();
+    var done = false;
+    try { done = document.execCommand("copy"); } catch (e) {}
+    if (done) ok(); else $("say").textContent = "沒辦法自動複製，請長按下面的文字，全選後複製。";
+  }
+  $("copy").onclick = function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(BOOKMARK).then(ok, manual);
+    else manual();
+  };
+})();
+</script>
+</body>
+</html>

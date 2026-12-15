@@ -20,6 +20,7 @@
   const preset = (window.KANPAN && window.KANPAN.codes) || "";
   const presetWorker = (window.KANPAN && window.KANPAN.worker) || "";
   const presetKey = (window.KANPAN && window.KANPAN.key) || "";
+  const presetUse = (window.KANPAN && window.KANPAN.use) || "";   // use:'local'＝電腦版書籤，直接用 start.bat
   try { delete window.KANPAN; } catch (e) {}
   let cfg = {
     codes: preset ? String(preset) : LS.get("codes", ""),
@@ -29,11 +30,12 @@
     stay: Math.min(10, Math.max(5, +LS.get("stay", 5) || 5)),   // 手機翻頁：每頁停幾秒
     worker: cleanWorker(presetWorker) || cleanWorker(LS.get("worker", "")) || WORKER,
     fut: LS.get("fut", false) === true,      // 用網址時，另外用電腦程式抓台指期
-    use: !MOBILE && LS.get("use", "web") === "local" ? "local" : "web",
+    use: !MOBILE && (presetUse === "local" || LS.get("use", "web") === "local") ? "local" : "web",
     key: cleanKey(presetKey) || LS.get("key", ""),
   };
   if (cleanWorker(presetWorker)) LS.set("worker", cfg.worker);
   if (cleanKey(presetKey)) LS.set("key", cfg.key);
+  if (presetUse === "local" && !MOBILE) LS.set("use", "local");
   let keyBad = false;       // 轉接站回 401（通行碼不對或沒填）
   let workerErr = "";       // 轉接站回的錯誤說明（例如富果金鑰無效）
   let src = "";             // "fugle"：轉接站改用富果行情
@@ -889,6 +891,7 @@
   async function fetchK(code, tf) {
     if (code === "TXF") return fetchFutK(tf);
     if (window.KANPAN_DEMO) return demoK(code, tf);
+    if (cfg.use === "local" && cfg.worker === WORKER && !cfg.key) throw new Error("電腦程式沒有股票和大盤的 K 線資料，要自己架轉接站並設定富果金鑰才看得到。");
     const opt = { cache: "no-store", credentials: "omit" };
     if (cfg.key) opt.headers = { "X-Kanpan-Key": cfg.key };
     let r, j = null;
