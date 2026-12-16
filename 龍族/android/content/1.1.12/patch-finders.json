@@ -150,7 +150,7 @@
     "keys": [
       "monsterKinds"
     ],
-    "re": "([\\w$]+)=\\{normal:0,boss:1,guard:2,healer:3,elite:4\\}",
+    "re": "([\\w$]+)=\\{normal:0,boss:1,guard:2,healer:3,elite:4[,}]",
     "optional": false
   },
   {
@@ -660,7 +660,7 @@
       "rarityNames",
       "gradeOf"
     ],
-    "re": "i=[\\w$]+\\(n\\[0\\]\\),a=i&&([\\w$]+)\\(i\\.wearAble\\)>0,o=([\\w$]+)\\(n\\),s=([\\w$]+)\\(n\\[0\\]\\),c=s\\?`獨特`:o===3\\?`傳說`:o===4\\?`史詩`:([\\w$]+)\\[o\\],l=[\\s\\S]{0,120}?,u=([\\w$]+)\\(n\\)",
+    "re": "i=[\\w$]+\\(n\\[0\\]\\),a=i&&([\\w$]+)\\(i\\.wearAble\\)>0,o=([\\w$]+)\\(n\\),s=([\\w$]+)\\(n\\[0\\]\\),c=s\\?`獨特`:o===3\\?`傳說`:o===4\\?`史詩`:([\\w$]+)\\[o\\],[\\s\\S]{0,240}?,[\\w$]+=([\\w$]+)\\(n\\),[\\w$]+=[\\w$]+>0&&",
     "optional": true
   },
   {
@@ -787,5 +787,21 @@
     ],
     "optional": true,
     "re": "\\],([\\w$]+)=\\(e,t\\)=>Number\\.isInteger\\(e\\)&&Number\\.isInteger\\(t\\)&&[\\w$]+\\(e,t\\)>=0;function [\\w$]+\\(e,t,n\\)\\{if\\(!e\\)return!1;let r=t-[\\w$]+\\.dragon\\.x,i=n-[\\w$]+\\.dragon\\.y"
+  },
+  {
+    "keys": [
+      "treasureInfo",
+      "treasureIsMap",
+      "treasurePlaces"
+    ],
+    "re": "function ([\\w$]+)\\(e\\)\\{if\\(!e\\|\\|!([\\w$]+)\\(e\\[0\\]\\)\\|\\|![\\w$]+\\(e\\)\\)return;let t=e\\[1\\],n=Math\\.floor\\(t\\/100\\),r=([\\w$]+)\\[t%100-1\\]",
+    "optional": true
+  },
+  {
+    "keys": [
+      "treasureUnid"
+    ],
+    "re": "([\\w$]+)=\\[\\d+,\\d+,\\d+,\\d+\\],[\\w$]+=e=>\\{let t=\\1\\.indexOf\\(e\\?\\?0\\);return t<0\\?void 0:t\\}",
+    "optional": true
   }
 ]

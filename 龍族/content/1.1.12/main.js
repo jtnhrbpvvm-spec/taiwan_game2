@@ -47,7 +47,7 @@ function changed() {
   if (pets.size && !petCheckTimer) petCheckTimer = setInterval(checkPets, PET_CHECK_MS);
   else if (!pets.size && petCheckTimer) { clearInterval(petCheckTimer); petCheckTimer = undefined; }
   // 組隊全滅、維護預告（見 teamWipeTick／maintTick）
-  if(pets.size&&!guardTimer)guardTimer=setInterval(()=>{try{teamWipeTick();}catch{}try{maintTick();}catch{}},2000);
+  if(pets.size&&!guardTimer)guardTimer=setInterval(()=>{try{teamWipeTick();}catch{}try{maintTick();}catch{}try{treasureFollowTick();}catch{}try{treasureChainTick();}catch{}try{treasureStatsTick();}catch{}try{treasureAskTick();}catch{}},2000);
   else if(!pets.size&&guardTimer){clearInterval(guardTimer);guardTimer=undefined;}
   if(pets.size&&!guildAcceptTimer)guildAcceptTimer=setInterval(()=>guildAuto.tick().catch(()=>{}),5000);
   else if(!pets.size&&guildAcceptTimer){clearInterval(guildAcceptTimer);guildAcceptTimer=undefined;}
@@ -784,14 +784,179 @@ const fromTower=e=>isTraining(e.sender)&&trainingTab==="tower";
 const TOWER_LEVELS=[60,90,120];
 ipcMain.handle("tower:get",e=>{
   if(!fromTower(e))return null;
-  return {targetId:trainingTarget,pets:[...pets.values()].map(p=>{const i=p.teamInfo();return {accountId:i.accountId,label:i.label,name:i.name,level:i.level,classId:i.classId,status:i.status,dead:i.dead,town:i.town,mapName:i.mapName,party:i.party,tower:i.tower,breath:i.breath};})};
+  return {targetId:trainingTarget,treasureChain:treasureChainView(),treasureStats:treasureStatsView(),pets:[...pets.values()].map(p=>{const i=p.teamInfo();return {accountId:i.accountId,label:i.label,name:i.name,level:i.level,classId:i.classId,status:i.status,dead:i.dead,town:i.town,mapName:i.mapName,party:i.party,tower:i.tower,breath:i.breath,treasure:i.treasure};})};
 });
-ipcMain.handle("tower:breath",async(e,id,diff)=>{
+ipcMain.handle("tower:breath",async(e,id,diff,repeat)=>{
   if(!fromTower(e)||!Number.isInteger(diff)||diff<0||diff>2)return {error:"無效的副本要求"};
   const p=pets.get(id);
   if(!p||p.teamInfo().tower?.job)return {error:"角色已離線或準備進塔中"};
-  return p.breathEnter(diff);
+  // 使用者 2026-12-16：龍息躲避戰要開著遊戲視窗才偵測得到預警，進場就叫出遊戲視窗並說明
+  p.showGame();
+  const r=await p.breathEnter(diff,!!repeat);
+  if(r?.ok&&trainingWin&&!trainingWin.isDestroyed())dialog.showMessageBox(trainingWin,{type:"info",title:"龍息躲避戰",buttons:["知道了"],
+    message:"已叫出「"+(p.teamInfo().name||p.teamInfo().label)+"」的遊戲視窗",
+    detail:"龍息躲避戰要開著遊戲視窗，桌寵才偵測得到地上的預警並自動閃避。\n挑戰期間請不要把遊戲視窗藏起來或縮到最小，否則可能閃不掉。"+(repeat?"\n\n已勾「打到通關為止」：沒撐滿會自動回主城再挑戰，每次進場也會再叫出遊戲視窗。":"")}).catch(()=>{});
+  return r;
 });
+ipcMain.handle("tower:breathStop",async(e,id)=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  const p=pets.get(id);if(!p)return {error:"找不到這隻桌寵"};
+  return p.breathStop();
+});
+// 自動藏寶圖（使用者 2026-12-16，game-hook.js 的 TREASURE-BEGIN）：單人，開了就自動鑑定、出發、打完換下一張
+ipcMain.handle("tower:treasure",async(e,id,req)=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  const p=pets.get(id);if(!p)return {error:"找不到這隻桌寵"};
+  const i=p.teamInfo();
+  if(req?.act==="stop"){
+    if(treasureChain){const cur=pets.get(treasureChain.order[treasureChain.idx]);treasureChain=null;if(cur&&cur!==p)await cur.treasureCall("stop");}
+    return p.treasureCall("stop");
+  }
+  if(treasureChain)return {error:"「依序使用隊伍中所有的藏寶圖」進行中，請先停止"};
+  if(req?.chain){
+    // 使用者 2026-12-16：依序用隊伍裡每隻角色的藏寶圖（照遊戲隊伍名單由上往下），用完換下一隻並轉成隊長
+    const pt=i.treasure?.party;
+    if(!pt)return {error:"這隻不在隊伍裡：先在「拉進隊伍」勾隊員（按開始會自動拉），再開始"};
+    const order=pt.members.map(n=>[...pets.values()].find(x=>x.teamInfo().name===n&&x.teamInfo().status==="ingame")).filter(Boolean).map(x=>x.teamInfo().accountId);
+    if(order.length<2)return {error:"隊伍裡只有這一隻是這台電腦的桌寵"};
+    treasureChain={order,idx:-1,identify:req?.identify!==false,used:0,at:0,log:[]};
+    const r=await treasureChainNext();
+    if(r?.error)treasureChain=null;
+    return r;
+  }
+  return treasureBegin(p,req?.identify!==false);
+});
+// 藏寶圖頁「拉進隊伍」（使用者 2026-12-16）：選的那隻當隊長，勾的桌寵接受邀請（不用去組隊頁）
+ipcMain.handle("tower:treasureParty",async(e,leaderId,memberIds)=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  const L=pets.get(leaderId);if(!L)return {error:"找不到隊長這隻桌寵"};
+  const li=L.teamInfo();if(li.status!=="ingame")return {error:"隊長還沒進遊戲"};
+  if(!Array.isArray(memberIds)||!memberIds.length)return {error:"請勾要拉進隊伍的桌寵"};
+  const ms=memberIds.filter(id=>id!==leaderId).map(id=>pets.get(id)).filter(Boolean).slice(0,15);
+  const busyTeam=[leaderId,...memberIds].find(id=>[1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(id);}));
+  if(busyTeam!==undefined)return {error:"有桌寵在組隊練功中，請先到組隊那邊解散"};
+  const infos=ms.map(p=>p.teamInfo());
+  const off=infos.find(i=>i.status!=="ingame");if(off)return {error:(off.name||off.label)+" 還沒進遊戲"};
+  const r=await L.treasureParty({act:"lead",names:infos.map(i=>i.name)});
+  if(r?.error)return {error:"建隊／邀請沒成功（"+r.error+"）"};
+  const res=await Promise.all(ms.map(p=>Promise.resolve(p.treasureParty({act:"join",from:li.name})).catch(e=>({error:String(e)}))));
+  const bad=res.map((x,k)=>x?.error?infos[k].name+"："+x.error:null).filter(Boolean);
+  return bad.length?{error:"有人沒加入（"+bad.join("；")+"）"}:{ok:true};
+});
+let treasureChain=null;
+// 藏寶圖稀有度統計（使用者 2026-12-16）：記到按「重置藏寶圖計算」為止，存在使用者資料夾
+const treasureStatsFile=()=>path.join(app.getPath("userData"),"treasure-stats.json");
+let treasureStats=null;
+function treasureStatsLoad(){
+  if(treasureStats)return treasureStats;
+  try{treasureStats=JSON.parse(fs.readFileSync(treasureStatsFile(),"utf8"));}catch{}
+  if(!treasureStats||typeof treasureStats!=="object"||!Array.isArray(treasureStats.counts))treasureStats={since:Date.now(),counts:[0,0,0,0],names:[],seen:{}};
+  if(!treasureStats.seen||typeof treasureStats.seen!=="object")treasureStats.seen={};
+  return treasureStats;
+}
+function treasureStatsSave(){try{fs.writeFileSync(treasureStatsFile(),JSON.stringify(treasureStats));}catch{}}
+function treasureStatsTick(){
+  const st=treasureStatsLoad();let changed=false;
+  for(const p of pets.values()){
+    const i=p.teamInfo(),t=i.treasure;if(!t||!Array.isArray(t.opened))continue;
+    if(Array.isArray(t.rarityNames)&&t.rarityNames.length&&t.rarityNames.join()!==st.names.join()){st.names=t.rarityNames.slice(0,8).map(String);changed=true;}
+    for(const o of t.opened){
+      if(!o||!Number.isFinite(o.at)||o.at<st.since)continue;
+      const k=i.accountId+":"+o.at;if(st.seen[k])continue;
+      st.seen[k]=1;const r=Number.isInteger(o.rarity)&&o.rarity>=0&&o.rarity<8?o.rarity:0;
+      while(st.counts.length<=r)st.counts.push(0);
+      st.counts[r]+=1;changed=true;
+    }
+  }
+  const keys=Object.keys(st.seen);if(keys.length>500)for(const k of keys.slice(0,keys.length-300))delete st.seen[k];
+  if(changed)treasureStatsSave();
+}
+function treasureStatsView(){const st=treasureStatsLoad();return {since:st.since,counts:st.counts.slice(),names:st.names.slice()};}
+ipcMain.handle("tower:treasureReset",e=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  treasureStats={since:Date.now(),counts:[0,0,0,0],names:treasureStatsLoad().names,seen:{}};
+  treasureStatsSave();
+  return {ok:true};
+});
+function treasureChainView(){
+  if(!treasureChain)return null;
+  const names=treasureChain.order.map(k=>pets.get(k)?.teamInfo().name||"?");
+  return {names,idx:treasureChain.idx,used:treasureChain.used};
+}
+const treasureHasMaps=(i,identify)=>{const c=i.treasure?.counts;return !!c&&(c.maps>0||(identify&&c.unid>0)||!!i.treasure?.run?.open);};
+/** 依序：換下一隻有藏寶圖的角色，轉隊長並開始；都沒有就結束。 */
+async function treasureChainNext(){
+  const c=treasureChain;if(!c)return {error:"已停止"};
+  for(let k=c.idx+1;k<c.order.length;k++){
+    const p=pets.get(c.order[k]);if(!p)continue;
+    const i=p.teamInfo();
+    if(i.status!=="ingame"||!treasureHasMaps(i,c.identify))continue;
+    c.idx=k;c.at=Date.now();
+    const r=await treasureBegin(p,c.identify);
+    if(r?.error){p.logGame?.("藏寶圖：依序使用沒有開始（"+r.error+"），換下一隻");continue;}
+    c.used+=1;
+    return {ok:true,name:i.name};
+  }
+  const first=c.idx<0;treasureChain=null;
+  return first?{error:"隊伍裡沒有人身上有藏寶圖"}:{ok:true,done:true};
+}
+function treasureChainTick(){
+  const c=treasureChain;if(!c||c.busy||c.idx<0||Date.now()-c.at<15000)return;
+  const p=pets.get(c.order[c.idx]);
+  const i=p?.teamInfo();
+  if(i&&i.status==="ingame"&&i.treasure?.job)return;
+  // 這隻用完了（或停了）→ 換下一隻
+  c.busy=true;
+  treasureChainNext().catch(()=>{}).finally(()=>{if(treasureChain===c)c.busy=false;});
+}
+/** 開始一隻的自動藏寶圖；在隊伍裡但不是隊長，就請當隊長的桌寵轉過來（用藏寶圖的人當隊長）。 */
+async function treasureBegin(p,identify){
+  const i=p.teamInfo();
+  if(i.status!=="ingame")return {error:"還沒進遊戲"};
+  if(i.tower?.in||i.tower?.job)return {error:"正在試煉之塔"};
+  if(i.breath?.inside||i.breath?.repeat)return {error:"正在龍息躲避戰"};
+  if([1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(i.accountId);}))return {error:"這隻在組隊練功中，請先解散組隊"};
+  // 使用者 2026-12-16：用藏寶圖的人當隊長 → 在隊伍裡但不是隊長，請當隊長的桌寵把隊長轉過來
+  const pt=i.treasure?.party;
+  if(pt&&pt.leader&&pt.leader!==i.name){
+    const lp=[...pets.values()].find(x=>x!==p&&x.teamInfo().name===pt.leader&&x.teamInfo().status==="ingame");
+    if(!lp)return {error:"隊長「"+pt.leader+"」不是這台電腦的桌寵，請先讓這隻當隊長"};
+    if(lp.teamInfo().treasure?.job)return {error:"隊長「"+pt.leader+"」正在跑自動藏寶圖，請先停掉"};
+    const r=await lp.partyTransfer(i.name);
+    if(r?.error)return {error:"轉隊長沒有成功（"+r.error+"）"};
+    await new Promise(r=>setTimeout(r,1500));
+  }
+  return p.treasureCall("start",{identify});
+}
+// 藏寶圖：隊長在自己開的藏寶圖裡，同隊的其他桌寵跟進去（每隻 30 秒最多叫一次）
+const treasureFollowAt=new Map();
+// 自己的桌寵（沒在組隊練功）收到另一隻自己的桌寵發的邀請：自動接受（使用者 2026-12-16：在遊戲裡用劍士邀請，其他兩隻沒過去）
+const treasureAskAt=new Map();
+function treasureAskTick(){
+  const list=[...pets.values()].map(p=>({p,i:p.teamInfo()})).filter(x=>x.i.status==="ingame");
+  const names=new Set(list.map(x=>x.i.name));
+  for(const M of list){
+    const from=M.i.treasure?.ask;if(!from||!names.has(from)||from===M.i.name)continue;
+    if([1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(M.i.accountId);}))continue;
+    const k=M.i.accountId+":"+from,last=treasureAskAt.get(k)||0;if(Date.now()-last<30000)continue;
+    treasureAskAt.set(k,Date.now());
+    Promise.resolve(M.p.treasureParty({act:"join",from})).catch(()=>{});
+  }
+}
+function treasureFollowTick(){
+  const list=[...pets.values()].map(p=>({p,i:p.teamInfo()})).filter(x=>x.i.status==="ingame");
+  for(const L of list){
+    const t=L.i.treasure;
+    if(!t?.inside||!t.run?.place||!t.run.own||!(t.run.state===0||t.run.state===1)||t.party?.leader!==L.i.name)continue;
+    for(const M of list){
+      if(M===L||!t.party.members.includes(M.i.name)||M.i.treasure?.inside||M.i.tower?.in||M.i.breath?.inside||M.i.dead)continue;
+      const k=M.i.accountId,last=treasureFollowAt.get(k)||0;
+      if(Date.now()-last<30000)continue;
+      treasureFollowAt.set(k,Date.now());
+      Promise.resolve(M.p.treasureFollow(L.i.name,t.run.place)).catch(()=>{});
+    }
+  }
+}
 ipcMain.handle("tower:quota",async(e,id)=>{
   if(!fromTower(e))return {error:"not allowed"};
   const p=pets.get(id);if(!p)return {error:"找不到這隻桌寵"};
@@ -808,7 +973,8 @@ ipcMain.handle("tower:start",async(e,req)=>{
   const off=infos.filter(i=>i.status!=="ingame"||!i.name);if(off.length)return {error:"這幾隻還沒進遊戲："+off.map(i=>i.label).join("、")};
   const low=infos.filter(i=>(i.level||0)<TOWER_LEVELS[diff]);if(low.length)return {error:low.map(i=>i.name).join("、")+" 等級未達 Lv "+TOWER_LEVELS[diff]};
   const dead=infos.filter(i=>i.dead);if(dead.length)return {error:dead.map(i=>i.name).join("、")+" 倒下中，復活後再進"};
-  if(infos.some(i=>i.breath?.inside))return {error:"請先結束龍息躲避戰"};
+  if(infos.some(i=>i.breath?.inside||i.breath?.repeat))return {error:"請先結束龍息躲避戰"};
+  if(infos.some(i=>i.treasure?.job))return {error:"請先停止自動藏寶圖"};
   const busy=infos.filter(i=>i.tower?.in||i.tower?.job);if(busy.length)return {error:busy.map(i=>i.name).join("、")+" 已經在試煉之塔（或準備中）"};
   const id=String(Date.now());
   if(ids.length===1){

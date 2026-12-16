@@ -1105,7 +1105,8 @@ function lookOf(s) {
   return { sex, gear: s.gear ?? [0, 0, 0, 0, 0], colors: s.colors ?? null };
 }
 
-const itemName = (id) => art.items[id] ?? `物品 ${id}`;
+// 先用遊戲自己的名字（game-hook 的 S.bagNames），再用內建名稱表；兩邊都查不到就不冒字（不顯示「物品 1125」這種編號）
+const itemName = (id, names) => names?.[id] ?? art.items[id] ?? null;
 
 /** 比較前後兩次狀態，找出要演出來的事：升級、經驗、金幣、撿到東西。 */
 function diffEvents(prev, next) {
@@ -1120,7 +1121,8 @@ function diffEvents(prev, next) {
   const prevBagKnown = Object.keys(prev.bag ?? {}).length > 0;
   for (const [id, n] of prevBagKnown ? Object.entries(next.bag ?? {}) : []) {
     const before = prev.bag?.[id] ?? 0;
-    if (n > before) loot.push({ kind: "loot", name: itemName(id), n: n - before });
+    const name = itemName(id, next.bagNames);
+    if (n > before && name) loot.push({ kind: "loot", name, n: n - before });
   }
   // 一次拿很多種（例如剛從倉庫拿出來）就不一個一個冒，只講前幾個
   return events.concat(loot.slice(0, MAX_LOOT_SHOWN));
@@ -1163,6 +1165,8 @@ ipcMain.on("game:state", (e, s) => {
     settings.lastHuntMap = { id: s.lastHuntMap.id, name: String(s.lastHuntMap.name || s.lastHuntMap.id).slice(0, 100) };
     saveSettings();
   }
+  // 使用者 2026-12-16：龍息躲避戰要開著遊戲視窗才偵測得到預警，一進場就叫出遊戲視窗（含重複挑戰的每一場）
+  if (s.breath?.inside && !prev?.breath?.inside && !game.shown) { logGame("龍息躲避戰：進場，叫出遊戲視窗"); showGame(true); }
   if (prev?.status !== s.status) {
     logGame(`狀態：${s.status}` + (s.status === "queue" && s.queue ? `（登入排隊：分流 ${typeof s.queue.line === "number" ? s.queue.line + 1 : "?"}，前方 ${s.queue.ahead} 人／共 ${s.queue.total} 人）` : ""));
     if (s.status === "queue") notice("遊戲分流人滿在排隊，輪到時會自動進入，不用重新登入");
@@ -1671,7 +1675,7 @@ function buildMenu() {
         mapId: s?.mapId, mapName:s?.roomName||(a?.huntMaps||[]).find(m=>m.id===s?.mapId)?.name||(s?.lastHuntMap?.id===s?.mapId?s?.lastHuntMap?.name:null)||s?.mapId||"", town: !!s?.town, dead: !!s?.dead, watching: game.shown,
         roomTiers: a?.roomTiers ?? null, huntRoom: settings.auto.supply.huntRoom, huntMaps: a?.huntMaps ?? [], lastHuntMap: s?.lastHuntMap ?? settings.lastHuntMap ?? null, huntMap: settings.auto.supply.huntMap || "", bossFirst: !!settings.auto.supply.huntBossFirst, spot:settings.auto.revive.spot!==false, nativeTargets:a?.nativeTargets||{available:false}, huntMob:settings.auto.supply.huntMobMap===settings.auto.supply.huntMap?settings.auto.supply.huntMob:0,
         party: a?.party ?? null, teamState: a?.teamState || "", team, teamRoom: a?.teamRoom ?? null, teamStuck: a?.teamStuck ?? null, room: a?.room ?? null,
-        tower: s?.tower ?? null, breath: s?.breath ?? null,
+        tower: s?.tower ?? null, breath: s?.breath ?? null, treasure: s?.treasure ?? null,
         log: autoLog.filter((l) => / 組隊|復活|倒下/.test(l)).slice(-8),
       };
     },
@@ -1680,7 +1684,22 @@ function buildMenu() {
     /** 組隊全滅：叫這隻立即回城（見 game-hook.js 的 __rajaPetWipe）。 */
     wipeRecall: () => inGame("window.__rajaPetWipe ? window.__rajaPetWipe() : { skip: true }"),
     /** 試煉之塔（使用者 2026-12-09，見 game-hook.js 的 TOWER-BEGIN）：start(job)／stop()／quota()。 */
-    breathEnter: diff => inGame("window.__rajaPetBreath?.enter("+JSON.stringify(diff)+")"),
+    breathEnter: (diff, repeat) => inGame("window.__rajaPetBreath?.enter("+JSON.stringify(diff)+","+JSON.stringify(!!repeat)+")"),
+    breathStop: () => inGame("window.__rajaPetBreath?.stop ? window.__rajaPetBreath.stop() : { ok: true }"),
+    /** 自動藏寶圖（見 game-hook.js 的 TREASURE-BEGIN）：start({identify})／stop()。 */
+    treasureCall(method, opts) {
+      if (!["start", "stop"].includes(method)) return Promise.resolve({ error: "not allowed" });
+      if (method === "start") logGame("藏寶圖：自動開始" + (opts?.identify === false ? "（不鑑定）" : ""));
+      const arg = method === "start" ? JSON.stringify({ identify: opts?.identify !== false }) : "";
+      return inGame(`window.__rajaPetTreasure ? window.__rajaPetTreasure.${method}(${arg}) : { error: "這一版遊戲接不到藏寶圖" }`)
+        .then((r) => (r && !("ready" in r) ? r : { error: "遊戲還沒載入" }));
+    },
+    /** 藏寶圖頁拉人進隊伍：{act:"lead",names}／{act:"join",from}。 */
+    treasureParty: (op) => inGame("window.__rajaPetTreasure?.party ? window.__rajaPetTreasure.party(" + JSON.stringify(op && typeof op === "object" ? { act: String(op.act), names: Array.isArray(op.names) ? op.names.map(String) : undefined, from: op.from == null ? undefined : String(op.from) } : {}) + ") : { error: \"這一版遊戲接不到組隊\" }"),
+    /** 藏寶圖：叫這隻跟隊長進藏寶圖（主程式的 treasureFollowTick）。 */
+    treasureFollow: (name, place) => inGame("window.__rajaPetTreasure?.follow ? window.__rajaPetTreasure.follow(" + JSON.stringify(String(name)) + "," + JSON.stringify(String(place)) + ") : { skip: true }"),
+    /** 藏寶圖：隊長把隊長轉給 name（用藏寶圖的人當隊長）。 */
+    partyTransfer: (name) => inGame("(async()=>{const g=window.__rajaGame;if(!g)return {error:'遊戲還沒載入'};try{const r=await g.net.request({op:'party',act:'transfer',name:" + JSON.stringify(String(name)) + "});return r&&r.op==='ok'?{ok:true}:{error:String(r&&r.code||'轉隊長失敗')}}catch(e){return {error:String(e&&(e.code||e.message)||e)}}})()"),
     towerCall(method, job) {
       if (!["start", "stop", "quota"].includes(method)) return Promise.resolve({ error: "not allowed" });
       if (method === "start") logGame("試煉之塔：" + (job?.role === "member" ? "跟隊長進塔" : job?.role === "leader" ? "帶隊進塔" : "單人進塔"));

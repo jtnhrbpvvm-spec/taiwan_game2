@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'"><title>特殊副本</title><style>:root{color-scheme:dark}body{margin:0;padding:14px 16px;background:#0d0b08;color:#e9e4d8;font:14px/1.6 "Microsoft JhengHei",sans-serif}h1,h2{color:#f2bb4f}h1{font-size:20px}h2{font-size:16px;margin:0 0 6px}section{background:#17130e;border:1px solid #3a2f20;border-radius:10px;padding:12px;margin:12px 0}label{display:block;margin:8px 0}select,button{font:inherit;border:1px solid #5a4a30;border-radius:6px;padding:6px;background:#292117;color:#f2d9a6;max-width:100%}select{margin-left:12px}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.main{background:#c9973f;color:#17130e;font-weight:bold;padding:7px 20px}.hint{font-size:12px;color:#98a2b6}.warn{color:#ffb46a}.ok{color:#8fe08a}.bad{color:#ff8f7a}#message{color:#ffca80;white-space:pre-wrap;margin-top:8px}#pets label{display:flex;gap:8px;align-items:baseline;margin:4px 0}#pets small{color:#98a2b6}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}#status div{padding:4px 0;border-bottom:1px solid #2a2218}#status b{color:#f2d9a6}.dungeons{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.dungeons button{display:flex;align-items:center;gap:16px;text-align:left;padding:20px 14px;color:#ffda88;background:linear-gradient(115deg,#382716,#18130e);font-size:19px;font-weight:bold;border-radius:12px}.dungeons svg{width:48px;height:48px;fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.dungeons #chooseBreath{background:linear-gradient(115deg,#421c14,#1b110d);color:#ff9965}.dungeons #chooseTreasure{background:linear-gradient(115deg,#2f2a12,#15130b);color:#f5d36b}#treasureStatus div{padding:6px 0;border-bottom:1px solid #392a18}#treasureMessage:empty{display:none}label.check{display:flex;gap:8px;align-items:baseline}.dungeons button:is(:hover,[aria-pressed=true]){border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}.dungeons small{display:block;font-size:12px;font-weight:400;color:#d4c5ad}#breathStatus div{padding:6px 0;border-bottom:1px solid #392a18}#breathMessage:empty{display:none}.mates{border:1px solid rgba(214,170,90,.35);border-radius:8px;padding:6px 10px 8px;margin:8px 0}.mates legend{font-size:.9em;padding:0 4px}#treasureMateList{display:flex;flex-wrap:wrap;gap:2px 14px;margin:2px 0 6px}</style><link rel="stylesheet" href="feature-help.css" />
+</head><body><h1>特殊副本</h1>
+<div class="dungeons">
+  <button id="chooseTower" aria-controls="towerPanel" aria-pressed="false" type="button">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 57h44M15 57l5-35-6-6V5h8v7h6V5h8v7h6V5h8v11l-6 6 5 35M20 22h24M26 57V45a6 6 0 0 1 12 0v12M32 28v5"/></svg>
+    <span>試煉之塔<small>挑戰樓層 · 每週首領獎勵</small></span></button>
+  <button id="chooseBreath" aria-controls="breathPanel" aria-pressed="false" type="button">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M29 58C3 55 6 29 15 20q0 10 8 11C17 21 36 12 29 4q17 7 15 26l7-10c9 17 6 34-15 38 10-12-3-13-2-23-12 10-13 15-5 23Z"/></svg>
+    <span>龍息躲避戰<small>躲避龍火 · 撐滿 3 分鐘</small></span></button>
+  <button id="chooseTreasure" aria-controls="treasurePanel" aria-pressed="false" type="button">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 14l16-6 16 6 16-6v42l-16 6-16-6-16 6ZM24 8v42M40 14v42M44 26l8 8M52 26l-8 8M14 40l4-4 4 3 4-5"/></svg>
+    <span>藏寶圖<small>自動鑑定 · 打完一張換下一張</small></span></button>
+</div>
+<div id="treasurePanel" hidden>
+<section><h2>誰要打藏寶圖</h2>
+<label>單人<select id="treasurePet"></select></label>
+<label class="check"><input type="checkbox" id="treasureIdentify" checked><span>自動鑑定背包裡未鑑定的藏寶圖</span></label>
+<fieldset id="treasureMates" class="mates"><legend>拉進隊伍（上面選的那隻當隊長）</legend><div id="treasureMateList"></div><button type="button" id="treasureParty">拉進隊伍</button></fieldset>
+<label class="check"><input type="checkbox" id="treasureChain"><span>依序使用隊伍中所有的藏寶圖</span></label>
+<p class="hint">勾選後從遊戲隊伍名單最上面的角色開始，用光身上的藏寶圖後換下一隻，並把隊長轉給他再繼續。其他隊員會自動跟隊長進藏寶圖。</p>
+<p class="hint">開始後會先鑑定，再照背包順序一張一張出發；清完怪、打倒守護首領過關後回原本的練功圖，接著開下一張，直到背包裡的藏寶圖都打完。藏寶圖裡照一般練功（自動戰鬥、補藥、首領優先）；補給或倒下復活後會自動回藏寶圖。需要 Lv110，組隊練功中不能用。</p>
+<div class="row"><button type="button" class="main" id="treasureStart" disabled>開始自動藏寶圖</button><button type="button" id="treasureStop" disabled>停止</button></div>
+<p class="warn" role="status" id="treasureMessage"></p></section>
+<section><h2>開啟紀錄</h2><div id="treasureStats" class="hint"></div><div class="row"><button type="button" id="treasureReset">重置藏寶圖計算</button></div></section>
+<section><h2>現在狀況</h2><div id="treasureStatus"></div>
+<p class="hint">停止只會停下自動，不會放棄正在打的藏寶圖；要放棄請在遊戲裡按「放棄」。</p></section></div>
+<div id="breathPanel" hidden>
+<section><h2>選擇挑戰角色</h2>
+<label>單人挑戰<select id="breathPet"></select></label>
+<label>難度<select id="breathDifficulty"><option value="0">普通 · 4 心</option><option value="1">困難 · 4 心</option><option value="2">煉獄 · 3 心</option></select></label>
+<label class="check"><input type="checkbox" id="breathRepeat"><span>打到通關為止（沒撐滿就自動回主城再挑戰同一難度，直到通關）</span></label>
+<p class="hint">請先單人回到主城。通關後可挑戰下一難度。組隊請從遊戲內發起，隊員進場後同樣會自動閃避。<br>進場時會自動叫出遊戲視窗：這個副本要開著遊戲視窗才偵測得到預警，挑戰期間請不要藏起來。</p>
+<div class="row"><button type="button" class="main" id="breathEnter" disabled>進入龍息躲避戰</button><button type="button" id="breathStop" hidden>停止重複挑戰</button></div>
+<p class="warn" role="status" id="breathMessage"></p></section>
+<section><h2>場內狀況</h2><div id="breathStatus"></div>
+<p class="hint">場內會暫停一般練功和省電模式，遇到一道預警就閃，即使已停止練功也會走位。結算後停止閃避，離場恢復原設定。中途離場會失去本場獎勵。</p></section></div>
+<div id="towerPanel" hidden><h1 data-help-text="勾一隻＝單人進塔；勾多隻＝遊戲隊伍一起進（最多 4 人，要先在同一個遊戲隊伍，例如用「組隊練功」組好）。進塔後桌寵開著自動戰鬥打，補給、販售、組隊跟隨等其他自動功能先停；打完（或打到指定層數）出塔後自動回原本的練功地圖。">試煉之塔</h1>
+<div class="hint">遊戲「傳送 → 副本」的試煉之塔。每週一 0 點（台灣時間）重置進度與首領獎勵；16 層起傷害很高、26 層起不會自動復活。</div>
+<section><h2>誰要進塔</h2><div id="pets">讀取中…</div><div id="party" class="hint"></div></section>
+<section><h2>怎麼打</h2>
+<label>難度<select id="diff"><option value="0">Lv 60</option><option value="1">Lv 90</option><option value="2">Lv 120+</option></select></label>
+<label>起始樓層<select id="floor"><option value="1">第 1 層</option></select></label>
+<label>打到哪裡出來<select id="until"><option value="0">打到結束為止（失敗或全部通關）</option><option value="5">打完第 5 層就出來</option><option value="10">打完第 10 層就出來</option><option value="15">打完第 15 層就出來</option><option value="20">打完第 20 層就出來</option><option value="25">打完第 25 層就出來</option></select></label>
+<div id="progress" class="hint"></div>
+<div class="row"><button id="start" class="main" type="button">進塔</button><button id="stop" type="button">停止（離開塔）</button></div>
+<div id="message" role="status"></div></section>
+<section><h2>現在狀況</h2><div id="status" class="hint">讀取中…</div></section>
+</div><script src="tower.js"></script><script src="training-nav.js"></script><script src="feature-help.js"></script>
+</body></html>

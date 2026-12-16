@@ -9,6 +9,9 @@
 const N = "[\\w$]+"; // 一個名字
 const FINDERS = [
   { keys: ["breathWalkable"], optional: true, re: /\],([\w$]+)=\(e,t\)=>Number\.isInteger\(e\)&&Number\.isInteger\(t\)&&[\w$]+\(e,t\)>=0;function [\w$]+\(e,t,n\)\{if\(!e\)return!1;let r=t-[\w$]+\.dragon\.x,i=n-[\w$]+\.dragon\.y/ },
+  // 藏寶圖（v1.3.5307 起，session-*.js）：格內容→{rarity,place,odd}、是不是已鑑定的藏寶圖、出發地圖表；未鑑定的物品號表
+  { keys: ["treasureInfo", "treasureIsMap", "treasurePlaces"], optional: true, re: /function ([\w$]+)\(e\)\{if\(!e\|\|!([\w$]+)\(e\[0\]\)\|\|![\w$]+\(e\)\)return;let t=e\[1\],n=Math\.floor\(t\/100\),r=([\w$]+)\[t%100-1\]/ },
+  { keys: ["treasureUnid"], optional: true, re: /([\w$]+)=\[\d+,\d+,\d+,\d+\],[\w$]+=e=>\{let t=\1\.indexOf\(e\?\?0\);return t<0\?void 0:t\}/ },
   { keys: ["weeklyPriceTiers"], optional: true, re: /([\w$]+)=\{\[[\w$]+\]:\[\{upTo:4,price:5e5/ },
   // 原生連技：存檔與技能組都用遊戲按鈕相同的函式。
   { keys: ["comboSet"], optional: true, re: /async function ([\w$]+)\(e\)\{let t=await [\w$]+\(\{op:\x60setFreeCombo\x60,pairs:e,/ },
@@ -43,7 +46,7 @@ const FINDERS = [
     /function ([\w$]+)\(e\)\{if\(![\w$]+\(\)\)return!1;(?:if\((?:[\w$]+\(\),)?[\w$]+\(\)\.roomMeta\?\.duel\)return [\w$]+(?:\.post)?\(\{op:\x60target\x60,id:e\}\),!0;)?let t=[\w$]+\.entities\.get\(e\);return t&&/,
     /function ([\w$]+)\(e\)\{return [\w$]+\(\)\?\([\w$]+\(\),[\w$]+\(\)\.roomMeta\?\.duel\?\([\w$]+\.post\(\{op:\x60target\x60,id:e\}\),!0\):\([\w$]+\.entities\.get\(e\)\?\.\[1\]===/,
   ] },
-  { keys: ["monsterKinds"], re: /([\w$]+)=\{normal:0,boss:1,guard:2,healer:3,elite:4\}/ },
+  { keys: ["monsterKinds"], re: /([\w$]+)=\{normal:0,boss:1,guard:2,healer:3,elite:4[,}]/ }, // v1.3.5307 起多 hoard:9（寶藏怪）
   // 狀態倉庫的取值函式 $()（角色、背包…）、追蹤詞綴清單
   { keys: ["tracked", "state"], re: new RegExp(`tracked:(${N})\\((${N})\\(\\)\\.character\\?\\.id\\)`) },
   // 背包「合成」：狀態倉庫、背包格式轉換、從候選裝備抽 5 件、亂數
@@ -192,7 +195,7 @@ const FINDERS = [
   { keys: ["heroFigure"], optional: true, re: new RegExp(`\\.jsx\\)\\((${N}),\\{height:150,equipKey:`) },
   // 聊天裡道具的字：稀有度（0 普通 1 稀有 2 高級 3 傳說 4 史詩）、是不是獨特、稀有度名稱、G 階
   { keys: ["wearSlots", "rarityOf", "uniqueOf", "rarityNames", "gradeOf"], optional: true,
-    re: new RegExp(`i=${N}\\(n\\[0\\]\\),a=i&&(${N})\\(i\\.wearAble\\)>0,o=(${N})\\(n\\),s=(${N})\\(n\\[0\\]\\),c=s\\?\`獨特\`:o===3\\?\`傳說\`:o===4\\?\`史詩\`:(${N})\\[o\\],l=[\\s\\S]{0,120}?,u=(${N})\\(n\\)`) },
+    re: new RegExp(`i=${N}\\(n\\[0\\]\\),a=i&&(${N})\\(i\\.wearAble\\)>0,o=(${N})\\(n\\),s=(${N})\\(n\\[0\\]\\),c=s\\?\`獨特\`:o===3\\?\`傳說\`:o===4\\?\`史詩\`:(${N})\\[o\\],[\\s\\S]{0,240}?,${N}=(${N})\\(n\\),${N}=${N}>0&&`) }, // v1.3.5307 起 G 階變數從 u 改到 d
   // ── 自動點裝備（使用者 2026-12-06；都在 session-*.js）：遊戲裝備頁自己用的檢查函式，桌寵照同一套算能不能做、要多少材料 ──
   // 道具格旗標 → {enhance, grade, rarity, rerolls, damaged…}、詞綴清單 [{kind,q,greater}]
   { keys: ["forgeGear"], optional: true, re: new RegExp(`function (${N})\\(e\\)\\{if\\(!e\\|\\|!${N}\\(e\\)\\)return;let t=e\\[5\\];return\\{\\.\\.\\.t&`) },

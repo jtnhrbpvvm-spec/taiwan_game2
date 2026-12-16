@@ -13,7 +13,7 @@ for(const base of ["content","android/content"]){
   const state={character:{id:5},roomMeta:{id:42,name:"龍息躲避戰・進行中",breath:board},auto:{mode:"locked"}};
   const walk=(x,y)=>!(y<=47 && x>=130 && x<=136) && !(x===128 && y===55);
   const g={state:()=>state,world:{info:{selfId:7}},net:{post:p=>sent.push(p)},selfPos:()=>[133,55],breathWalkable:walk};
-  const ctx={G:()=>g,S:{status:"ingame"},PAUSED:true,AUTO:{supply:{dodge:false}},applyPowerSave:()=>power++,dodgeServerNow:()=>now};
+  const ctx={G:()=>g,S:{status:"ingame"},PAUSED:true,AUTO:{supply:{dodge:false}},applyPowerSave:()=>power++,dodgeServerNow:()=>now,setInterval:()=>0};
   vm.runInNewContext(src,ctx);
   ctx.breathTick();assert.equal(sent.length,1);assert.equal(sent[0].op,"move");
   assert(Math.hypot(sent[0].x-133,sent[0].y-55)>2.25);

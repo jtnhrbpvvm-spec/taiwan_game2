@@ -101,33 +101,128 @@ async function loadQuota(force) {
 let dungeon="", entering=false;
 function chooseDungeon(which) {
   dungeon=which;
-  for(const k of ["tower","breath"]){
+  for(const k of ["tower","breath","treasure"]){
     $(k+"Panel").hidden=k!==which;
-    $(k==="tower"?"chooseTower":"chooseBreath").setAttribute("aria-pressed",String(k===which));
+    $("choose"+k[0].toUpperCase()+k.slice(1)).setAttribute("aria-pressed",String(k===which));
   }
   if(latest) render();
 }
 $("chooseTower").onclick=()=>chooseDungeon("tower");
 $("chooseBreath").onclick=()=>chooseDungeon("breath");
-const breathPet=()=>pets().find(p=>key(p.accountId)===$("breathPet").value);
-function renderBreath(){
-  const list=pets(), select=$("breathPet"), old=select.value;
+$("chooseTreasure").onclick=()=>chooseDungeon("treasure");
+// 選角色下拉：共用（龍息躲避戰、藏寶圖）
+function fillPetSelect(select){
+  const list=pets(), old=select.value;
   const signature=JSON.stringify(list.map(p=>[p.accountId,p.name,p.label]));
   if(select.dataset.list!==signature){
     select.dataset.list=signature;
     select.replaceChildren(...list.map(p=>new Option(p.name||p.label,key(p.accountId))));
     if(old) select.value=old;
-    else if(list.some(p=>p.accountId===latest.targetId)) select.value=key(latest.targetId);
+    else if(list.some(p=>key(p.accountId)===key(latest.targetId))) select.value=key(latest.targetId);
   }
+}
+const treasurePet=()=>pets().find(p=>key(p.accountId)===$("treasurePet").value);
+let treasureBusy=false;
+const TREASURE_STATE=["清怪中","打守護首領","過關","時間到","已放棄"];
+function renderTreasure(){
+  fillPetSelect($("treasurePet"));
+  const p=treasurePet(), t=p?.treasure;
+  $("treasureStart").disabled=treasureBusy||!p||p.status!=="ingame"||!!t?.job||!t?.open||(t.level||0)<110||!!p.tower?.job||!!p.tower?.in||!!p.breath?.inside||!!p.breath?.repeat;
+  $("treasureStop").disabled=treasureBusy||!t?.job;
+  const chain=latest?.treasureChain;
+  if(chain){$("treasureStart").disabled=true;$("treasureStop").disabled=treasureBusy;}
+  $("treasurePet").disabled=$("treasureIdentify").disabled=$("treasureChain").disabled=treasureBusy||!!chain;
+  if(chain&&!treasureBusy)$("treasureMessage").textContent="依序使用中："+chain.names.map((n,k)=>k===chain.idx?"【"+n+"】":n).join(" → ");
+  const ts=latest?.treasureStats;
+  if(ts){
+    const names=["普通藏寶圖","稀有藏寶圖","高級藏寶圖","史詩藏寶圖"].map((d,k)=>ts.names?.[k]||d), total=ts.counts.reduce((a,b)=>a+b,0);
+    $("treasureStats").textContent="自 "+new Date(ts.since).toLocaleString("zh-TW",{hour12:false})+" 起開啟 "+total+" 張："+ts.counts.map((n,k)=>(k+1)+". "+(names[k]||("第 "+(k+1)+" 種"))+" "+n+" 張").join("　");
+  }
+  $("treasureReset").disabled=treasureBusy;
+  // 拉進隊伍：列出其他上線的桌寵，已經在同一隊的標出來
+  const lead=p, list=$("treasureMateList"), keep=new Set([...list.querySelectorAll("input:checked")].map(x=>x.value));
+  const others=pets().filter(x=>x!==lead&&x.status==="ingame");
+  const sig=JSON.stringify([lead?.accountId,others.map(x=>[x.accountId,x.name,x.treasure?.party?.leader])]);
+  if(list.dataset.sig!==sig){
+    list.dataset.sig=sig;
+    list.replaceChildren(...others.map(x=>{const l=document.createElement("label");l.className="check";const c=document.createElement("input");c.type="checkbox";c.value=key(x.accountId);c.checked=keep.has(c.value);const sp=document.createElement("span");const same=lead&&x.treasure?.party&&x.treasure.party.leader===lead.name;sp.textContent=(x.name||x.label)+(same?"（已在隊伍）":"");l.append(c,sp);return l;}));
+    if(!others.length)list.textContent="沒有其他上線的桌寵";
+  }
+  $("treasureParty").disabled=treasureBusy||!lead||lead.status!=="ingame"||!others.length;
+  $("treasureStatus").replaceChildren(...pets().map(p=>{
+    const t=p.treasure, row=document.createElement("div");
+    let info;
+    if(p.status!=="ingame")info="尚未進入遊戲";
+    else if(!t)info="遊戲尚未就緒";
+    else if(!t.open)info="遊戲目前沒有開放藏寶圖";
+    else if((t.level||0)<110)info="Lv110 才能開藏寶圖";
+    else{
+      const parts=[];
+      if(t.job)parts.push("自動中："+(t.job.phase||"準備中")+"（完成 "+t.job.done+" 張"+(t.job.identified?"、鑑定 "+t.job.identified+" 張":"")+"）");
+      if(t.run&&t.run.own&&t.run.state<2&&t.run.left>0)parts.push((t.inside?"藏寶圖裡":"有一張還沒打完")+"："+TREASURE_STATE[t.run.state]+(t.run.state===0?" "+(t.run.kills??0)+"／"+(t.run.goal??"?"):"")+" · 剩 "+Math.floor(t.run.left/60)+" 分");
+      parts.push("背包：未鑑定 "+t.counts.unid+" 張、可出發 "+t.counts.maps+" 張");
+      if(!t.job&&t.last)parts.push("上次："+t.last.result);
+      info=parts.join("　");
+    }
+    row.className=t?.job||t?.inside?"ok":"hint";row.textContent=(p.name||p.label)+"　"+info;
+    return row;
+  }));
+}
+$("treasurePet").onchange=()=>{$("treasureMessage").textContent="";renderTreasure();};
+async function treasureAct(act){
+  const p=treasurePet(),msg=$("treasureMessage");
+  if(treasureBusy||!p)return;
+  treasureBusy=true;renderTreasure();msg.textContent=act==="start"?"送出中…":"停止中…";
+  try{
+    // 勾了「依序使用」又勾了隊員：還沒在同一隊的先拉進隊伍再開始（使用者 2026-12-16）
+    if(act==="start"&&$("treasureChain").checked){
+      const want=[...$("treasureMateList").querySelectorAll("input:checked")].map(x=>pets().find(q=>key(q.accountId)===x.value)).filter(Boolean);
+      const missing=want.filter(q=>q.treasure?.party?.leader!==p.name);
+      if(missing.length){
+        msg.textContent="先把勾的桌寵拉進隊伍…";
+        const pr=await window.towerApi.treasureParty(p.accountId,want.map(q=>q.accountId));
+        if(pr?.error){msg.textContent=pr.error;return;}
+        await new Promise(r=>setTimeout(r,3000));
+      }
+    }
+    const r=await window.towerApi.treasure(p.accountId,{act,identify:$("treasureIdentify").checked,chain:$("treasureChain").checked});
+    msg.textContent=r?.error||(act==="start"?($("treasureChain").checked?"已開始：先用 "+(r?.name||"")+" 的藏寶圖。":"已開始自動藏寶圖。"):"已停止自動藏寶圖。");
+  }catch{msg.textContent="送出失敗，請確認遊戲連線。";}
+  finally{await refresh().catch(()=>{});treasureBusy=false;renderTreasure();}
+}
+$("treasureStart").onclick=()=>treasureAct("start");
+$("treasureParty").onclick=async()=>{
+  const lead=treasurePet(),msg=$("treasureMessage");
+  const ids=[...$("treasureMateList").querySelectorAll("input:checked")].map(x=>pets().find(p=>key(p.accountId)===x.value)?.accountId).filter(x=>x!==undefined);
+  if(treasureBusy||!lead)return;
+  if(!ids.length){msg.textContent="請先勾要拉進隊伍的桌寵。";return;}
+  treasureBusy=true;renderTreasure();msg.textContent="建立隊伍、邀請中…（別的分流要切過去，會等一下）";
+  try{const r=await window.towerApi.treasureParty(lead.accountId,ids);msg.textContent=r?.error||"已經把勾的桌寵拉進 "+(lead.name||lead.label)+" 的隊伍。";}
+  catch{msg.textContent="送出失敗，請確認遊戲連線。";}
+  finally{await refresh().catch(()=>{});treasureBusy=false;renderTreasure();}
+};
+$("treasureReset").onclick=async()=>{
+  if(treasureBusy||!confirm("把藏寶圖開啟紀錄歸零？"))return;
+  treasureBusy=true;
+  try{await window.towerApi.treasureReset();$("treasureMessage").textContent="已重置藏寶圖計算。";}catch{$("treasureMessage").textContent="重置失敗。";}
+  finally{await refresh().catch(()=>{});treasureBusy=false;renderTreasure();}
+};
+$("treasureStop").onclick=()=>treasureAct("stop");
+const breathPet=()=>pets().find(p=>key(p.accountId)===$("breathPet").value);
+function renderBreath(){
+  const list=pets(), select=$("breathPet");
+  fillPetSelect(select);
   const p=breathPet();
-  $("breathEnter").disabled=entering || !p?.breath?.canEnter || p.status!=="ingame" || !!p.tower?.job;
-  select.disabled=$("breathDifficulty").disabled=entering;
+  $("breathEnter").disabled=entering || !p?.breath?.canEnter || p.status!=="ingame" || !!p.tower?.job || !!p.breath?.repeat || !!p.treasure?.job;
+  $("breathStop").hidden=!p?.breath?.repeat;$("breathStop").disabled=entering;
+  select.disabled=$("breathDifficulty").disabled=$("breathRepeat").disabled=entering;
   $("breathStatus").replaceChildren(...list.map(p=>{
     const b=p.breath, row=document.createElement("div");
     const info=p.status!=="ingame"?"尚未進入遊戲":b?.available===false?"遊戲地圖尚未就緒，無法自動閃避":b?.inside?
       [b.name,b.difficulty,b.hearts!=null?"♥ "+b.hearts:"",b.seconds!=null?"剩 "+Math.min(180,b.seconds)+" 秒":""].filter(Boolean).join(" · "):
       b?.party?"組隊中，請從遊戲發起":!p.town?"請先回主城":p.tower?.job?"準備進塔中":b?.canEnter?"可進場":"等候角色就緒";
-    row.className=b?.inside?"ok":"hint";row.textContent=(p.name||p.label)+"　"+info;
+    const rep=b?.repeat?"　打到通關為止："+b.repeat.name+"・已挑戰 "+b.repeat.tries+" 次・"+(b.repeat.phase||""):b?.last?"　上次："+b.last.text:"";
+    row.className=b?.inside||b?.repeat?"ok":"hint";row.textContent=(p.name||p.label)+"　"+info+rep;
     return row;
   }));
 }
@@ -137,14 +232,23 @@ $("breathEnter").onclick=async()=>{
   if(entering||!p?.breath?.canEnter)return;
   entering=true;renderBreath();msg.textContent="正在確認進度…";
   try{
-    const r=await window.towerApi.breath(p.accountId,Number($("breathDifficulty").value));
-    msg.textContent=r?.error||(r?.ok?"已進場，開始自動閃避。":"遊戲尚未就緒");
+    const repeat=$("breathRepeat").checked;
+    const r=await window.towerApi.breath(p.accountId,Number($("breathDifficulty").value),repeat);
+    msg.textContent=r?.error||(r?.ok?(repeat?"已進場，開始自動閃避；沒撐滿會自動再挑戰，直到通關。":"已進場，開始自動閃避。"):"遊戲尚未就緒");
   }catch{msg.textContent="無法進場，請確認遊戲連線。";}
+  finally{await refresh().catch(()=>{});entering=false;renderBreath();}
+};
+$("breathStop").onclick=async()=>{
+  const p=breathPet();if(!p||entering)return;
+  entering=true;renderBreath();
+  try{const r=await window.towerApi.breathStop(p.accountId);$("breathMessage").textContent=r?.error||"已停止重複挑戰（這一場照樣打完）。";}
+  catch{$("breathMessage").textContent="送出失敗，請重試。";}
   finally{await refresh().catch(()=>{});entering=false;renderBreath();}
 };
 function render(){
   if(dungeon==="tower"){renderPets();renderOptions();renderStatus();loadQuota();}
   else if(dungeon==="breath")renderBreath();
+  else if(dungeon==="treasure")renderTreasure();
 }
 async function refresh() {
   const data = await window.towerApi.get();
