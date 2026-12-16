@@ -97,6 +97,10 @@ function make(opts = {}) {
   assert.ok(h.logs.some(([t]) => /都打完了（完成 1 張、鑑定 1 張）/.test(t)));
   assert.equal(h.ctx.S.lastHuntMap.id, "SKY2", "最後練功圖還原");
 
+  // 省電時遊戲 sceneLoading 一直是 true：照樣鑑定、出發（2026-12-17 法師卡在「準備中」）
+  h = make(); await h.t.start({}); h.st.sceneLoading = true; h.game.powerSave = { getState: () => ({ active: true }) };
+  await h.api.treasureTick(); assert.equal(h.sent.at(-1)?.op, "useItem", "省電也要動");
+  h.game.powerSave = { getState: () => ({ active: false }) }; const n0 = h.sent.length; await h.api.treasureTick(); assert.equal(h.sent.length, n0, "真的在載入就等");
   // 補給／倒下後回藏寶圖（還沒打完）
   h = make({ bag: [[10277, 102], [10277, 103]] });
   await h.t.start({}); await h.api.treasureTick();
@@ -134,7 +138,7 @@ function make(opts = {}) {
   assert.deepEqual(JSON.parse(JSON.stringify(h.t.status().party)), { leader: "劍士", members: ["劍士", "法師"] });
   h.st.party.leader = "法師"; await h.api.treasureTick(); assert.equal(h.sent.at(-1).op, "useItem", "自己是隊長才開始");
   assert.deepEqual(JSON.parse(JSON.stringify(h.t.follow("劍士", "ABYSS_1"))), { ok: true });
-  console.log("PASS treasure: checks, identify, start format, hunt inside, clear→town→return, rejoin after supply/death, timeout→next, start error skip/stop, stop keeps map, party member waits for leader, opened rarity log");
+  console.log("PASS treasure: checks, identify, start format, hunt inside, clear→town→return, rejoin after supply/death, timeout→next, start error skip/stop, stop keeps map, party member waits for leader, opened rarity log, power-save scene flag");
 
   // ── 龍息躲避戰「打到通關為止」
   const bsrc = src.slice(src.indexOf("  // BREATH-CONTROL-BEGIN"), src.indexOf("  const dodgeBusy ="));
@@ -147,7 +151,7 @@ function make(opts = {}) {
       joinRoom: async (m, op) => { joins.push([m, op]); if (op?.slime) st.roomMeta = { name: "龍息躲避戰・普通", breath: { diff: op.slime - 180, startAt: ctx.now, endsAt: ctx.now + 18e4, players: [[9, 4]] } }; else if (op?.town) st.roomMeta = { town: true, name: "瑞內斯" }; return undefined; } };
     const ctx = { now: 1e9, S: { status: "ingame", nation: 1, dead: false, nation: 1 }, busy: false, walking: false, harvest: null, offlineLifeJob: null, towerJob: null, treasureJob: null, console, Promise, JSON, Math, Number, String, Array, Object, Error, Infinity, setInterval: () => 0 };
     ctx.Date = class extends Date { static now() { return ctx.now; } };
-    Object.assign(ctx, { G: () => game, window: {}, log: (t, l) => logs.push([t, l]), schedulePost: () => {}, errText: (e) => (e && e.message) || String(e), timed: (p) => Promise.resolve(p),
+    Object.assign(ctx, { sceneBusy: () => !!game.state().sceneLoading && !game.powerSave?.getState?.().active, G: () => game, window: {}, log: (t, l) => logs.push([t, l]), schedulePost: () => {}, errText: (e) => (e && e.message) || String(e), timed: (p) => Promise.resolve(p),
       waitFor: async (f) => f(), applyPowerSave: () => {}, breathPlan: () => null, dodgeServerNow: () => ctx.now });
     vm.createContext(ctx);
     vm.runInContext(bsrc.replace('Object.defineProperty(window,"__rajaPetBreath",', "ctx_api=(") + "\n;this.t={breathRepeatTick,breathLeaveTick,breathStatus,get rep(){return breathRepeat},get last(){return breathLast}};", ctx);

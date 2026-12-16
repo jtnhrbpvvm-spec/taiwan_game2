@@ -1,0 +1,5 @@
+龍族桌寵 1.1.13　2026-12-17
+遊戲版本 v1.3.5307（boot-BTuDAYkR、session-DcCO9Jx3），只做小檔更新；Android 只跟著升版號（外殼 2 不變、不用出 APK）。
+修正：遊戲視窗藏起來（省電）時，遊戲的 state().sceneLoading 會一直是 true。自動藏寶圖把它當成「場景載入中」一直等，「依序使用」換到法師當隊長後卡在「準備中」不動；龍息「打到通關為止」失敗回主城後也會卡住不再進場、結算後回主城那步也可能等不到。改用 sceneBusy()（sceneLoading 且沒在省電）判斷。
+實機：1.1.12 劍士用完 2 張後轉隊長給法師，法師的自動藏寶圖停在「準備中」；用除錯器暫停在法師的 autoTick 確認 busy、AUTO、狀態都正常，treasureTick 卡在 sceneLoading（省電中 sceneLoading=true、powerSave.active=true）。修好後以 1.1.12.1 測試版重開桌寵，法師當隊長鑑定 4 張、出發，劍士和祭司跟進（當下法師的遊戲視窗沒在省電，省電情況由離線測試涵蓋）。
+通過測試：test-treasure（新增省電時照樣鑑定出發、真的載入中才等）、breath、tower、team-regression、town-topup、game-patch-target、chat-item-card、auto-red-packets；桌機 130、Android 25 檔 SHA256 和大小、69 份 JavaScript 語法通過。

@@ -5251,7 +5251,7 @@
       return false;
     }
     if (j.waitUntil > now) return true;
-    if (g.state().sceneLoading) return true;
+    if (sceneBusy()) return true; // 省電時 sceneLoading 一直是 true（2026-12-17 法師接隊長後卡在「準備中」）
     const lead = treasureLeaderOther();
     if (lead) { j.phase = `隊員：等隊長 ${lead} 開藏寶圖`; return false; }
     // 還有沒打完的：先回去
@@ -6057,7 +6057,7 @@
       return;
     }
     if (j.entering && now - j.entering < 40000) return; // 已送出進場，等遊戲換房
-    if (now < (j.nextAt || 0) || busy || walking || harvest || offlineLifeJob || S.dead || st.sceneLoading) { if (S.dead) j.phase = "倒下中，等復活"; return; }
+    if (now < (j.nextAt || 0) || busy || walking || harvest || offlineLifeJob || S.dead || sceneBusy()) { if (S.dead) j.phase = "倒下中，等復活"; return; }
     if (!m?.town) { // 結算後被送回練功圖：先回主城
       const own = (g.towns || []).find((t) => t.nation === S.nation);
       if (!own) { breathRepeatEnd("找不到主城，停止重複挑戰", false); return; }
@@ -6090,7 +6090,7 @@
       if (!b?.ended) { breathLeave = null; return; }
       const key = JSON.stringify([st.character?.id, m.id, b.startAt]);
       if (breathLeave?.key !== key) breathLeave = { key, at: now, tries: 0, left: false };
-      if (busy || st.sceneLoading || breathLeave.tries >= 4 || now - breathLeave.at < 5000 + breathLeave.tries * 8000) return;
+      if (busy || sceneBusy() || breathLeave.tries >= 4 || now - breathLeave.at < 5000 + breathLeave.tries * 8000) return;
       breathLeave.tries += 1;
       busy = true;
       try {
@@ -6108,7 +6108,7 @@
     if (!breathLeave) return;
     // 已經出來了：被送回的不是主城就再回主城（重複挑戰由 breathRepeatTick 自己回主城）
     if (m?.town || breathRepeat || now - breathLeave.at > 120000) { breathLeave = null; return; }
-    if (busy || st.sceneLoading || !m || breathLeave.townSent) return;
+    if (busy || sceneBusy() || !m || breathLeave.townSent) return;
     const own = (g.towns || []).find((t) => t.nation === S.nation);
     if (!own) { breathLeave = null; return; }
     breathLeave.townSent = true;
@@ -6178,7 +6178,7 @@
       if(treasureJob)return {error:"正在自動打藏寶圖，請先停止"};
       if(breathRepeat)return {error:"已經在重複挑戰了"};
       // 使用者 2026-12-16：不在主城就先自己回主城再進場（單人）
-      { const g=G(),st=g?.state?.(); if(st&&!st.party&&!inBreath()&&!st.roomMeta?.town&&!S.dead){ const own=(g.towns||[]).find(t=>t.nation===S.nation); if(own){ breathSay("先回主城再進場"); for(let i=0;i<20&&busy;i++) await sleep(500); const err=await timed(g.joinRoom(own.mapId,{town:true}),30000,"回主城"); if(err) return {error:"回不了主城（"+errText(err)+"）"}; for(let i=0;i<40&&(!g.state().roomMeta?.town||g.state().sceneLoading||busy);i++) await sleep(500); await sleep(1500); } } }
+      { const g=G(),st=g?.state?.(); if(st&&!st.party&&!inBreath()&&!st.roomMeta?.town&&!S.dead){ const own=(g.towns||[]).find(t=>t.nation===S.nation); if(own){ breathSay("先回主城再進場"); for(let i=0;i<20&&busy;i++) await sleep(500); const err=await timed(g.joinRoom(own.mapId,{town:true}),30000,"回主城"); if(err) return {error:"回不了主城（"+errText(err)+"）"}; for(let i=0;i<40&&(!g.state().roomMeta?.town||sceneBusy()||busy);i++) await sleep(500); await sleep(1500); } } }
       const error=await breathEnter(diff);
       if(error)return {error};
       if(repeat){const g=G();breathRepeat={diff,ch:g?.state?.()?.character?.id,tries:0,errors:0,entering:Date.now(),fullBefore:breathFullBefore,startedAt:Date.now(),phase:"進場中（第 1 次）"};breathLast=null;breathSay(breathNames[diff]+"：打到通關為止");}
