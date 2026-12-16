@@ -1,5 +1,5 @@
 {
-  "version": "1.1.13",
+  "version": "1.1.14",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "39249edcd711d808319e39df63dd097ab75ab1599799595f8b5b5fdf4220a25b",
-      "size": 105313
+      "sha256": "6367942e5c01f62cad75906e8a4ea190912b37c65934ddb96a698c7153310886",
+      "size": 105509
     },
     {
       "path": "dismantle-preload.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "6cb8247cfe6afd44a3196cbc2277de3e3d2601913ad7f73fe0221306140eb686",
-      "size": 413529
+      "sha256": "9ee8e6331d048371458511d02a62415b6f880e70fd2faf70f562af94da6417a8",
+      "size": 413551
     },
     {
       "path": "game-patch.js",
@@ -104,8 +104,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "b051a5754c277e89584416d123c5c730deb21cb1b51369a3c6e174d70d616ca0",
-      "size": 82899
+      "sha256": "3bb3f9cb6083859fa70b304ea596cfde514a2cf8169ddc60c70e19d11e8f5849",
+      "size": 87899
     },
     {
       "path": "memory-preload.js",
@@ -594,13 +594,13 @@
     },
     {
       "path": "ui/tower.html",
-      "sha256": "3bae745d6cf07463ad02554e9ca2d1be74173dfb075e62bd2e9fd2ad43aeab55",
-      "size": 8596
+      "sha256": "1c7e71de96d9faa01b7538e0a7a4e210ff6344f2ccd2a05c63ac528894efbde1",
+      "size": 9538
     },
     {
       "path": "ui/tower.js",
-      "sha256": "ef5f01d38ac6a77d5bfa9eaa6162f87ba1fdba72d9cf5c87492f2b55c387e838",
-      "size": 18277
+      "sha256": "79c4888afb7f79a1d26b683f8198ac9a0ca914e90d6d175b77a6d69cc4ba85d1",
+      "size": 19265
     },
     {
       "path": "ui/training-nav.js",

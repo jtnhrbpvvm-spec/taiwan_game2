@@ -47,7 +47,7 @@ function changed() {
   if (pets.size && !petCheckTimer) petCheckTimer = setInterval(checkPets, PET_CHECK_MS);
   else if (!pets.size && petCheckTimer) { clearInterval(petCheckTimer); petCheckTimer = undefined; }
   // 組隊全滅、維護預告（見 teamWipeTick／maintTick）
-  if(pets.size&&!guardTimer)guardTimer=setInterval(()=>{try{teamWipeTick();}catch{}try{maintTick();}catch{}try{treasureFollowTick();}catch{}try{treasureChainTick();}catch{}try{treasureStatsTick();}catch{}try{treasureAskTick();}catch{}},2000);
+  if(pets.size&&!guardTimer)guardTimer=setInterval(()=>{try{teamWipeTick();}catch{}try{maintTick();}catch{}try{treasureFollowTick();}catch{}try{treasureChainTick();}catch{}try{treasureStatsTick();}catch{}try{treasureAskTick();}catch{}try{treasureAfterTick();}catch{}},2000);
   else if(!pets.size&&guardTimer){clearInterval(guardTimer);guardTimer=undefined;}
   if(pets.size&&!guildAcceptTimer)guildAcceptTimer=setInterval(()=>guildAuto.tick().catch(()=>{}),5000);
   else if(!pets.size&&guildAcceptTimer){clearInterval(guildAcceptTimer);guildAcceptTimer=undefined;}
@@ -381,6 +381,8 @@ accountAction("accounts:show-game", id => { const p = pets.get(id) || openPet(id
 let teamWin, teamTimer, selectedTeamGroup=1;
 const teamGroups=[null,{current:null,pending:null,saved:null,draft:null},{current:null,pending:null,saved:null,draft:null}];
 const teamSlot=(group=selectedTeamGroup)=>teamGroups[group];
+// 每組最後一次組隊練功的設定（解散時記下），藏寶圖用光後「接回組隊練功」用（使用者 2026-12-17）
+const lastTeams=[null,null,null];
 const teamIds=t=>t?[t.leaderId,...(t.memberIds||[])]:[];
 function teamConflict(ids,group){
   for(const other of [1,2])if(other!==group){
@@ -450,6 +452,8 @@ ipcMain.handle("training:targets",async(e,req)=>{
 });
 function stopTeam(group=selectedTeamGroup){
   const slot=teamSlot(group);if(!slot)return;
+  const was=slot.current||slot.saved;
+  if(was&&Array.isArray(was.memberIds)&&was.memberIds.length)lastTeams[group]={leaderId:was.leaderId,memberIds:was.memberIds.slice(),mapId:was.mapId,mob:Number(was.reqMob)===-1?-1:(was.mob||0),bossFirst:was.bossFirst===true,spot:was.spot!==false,room:was.room||{kind:"private",tier:0}};
   for(const id of teamIds(slot.current))pets.get(id)?.setTeam(null,true);
   slot.current=null;slot.pending=null;slot.saved=null;slot.draft=null;
   if(!teamGroups.slice(1).some(s=>s.current)){clearInterval(teamRelayTimer);teamRelayTimer=undefined;}
@@ -491,8 +495,8 @@ function maintTick(){
 const teamFile=()=>path.join(app.getPath("userData"),"team.json");
 let teamResumeTimer;
 function persistTeams(){
-  const groups=[1,2].map(group=>{const s=teamSlot(group);return {team:s.saved,draft:s.draft};});
-  try{if(groups.some(g=>g.team||g.draft))fs.writeFileSync(teamFile(),JSON.stringify({version:2,selectedGroup:selectedTeamGroup,groups}));else fs.rmSync(teamFile(),{force:true});}catch{}
+  const groups=[1,2].map(group=>{const s=teamSlot(group);return {team:s.saved,draft:s.draft,last:lastTeams[group]};});
+  try{if(groups.some(g=>g.team||g.draft||g.last))fs.writeFileSync(teamFile(),JSON.stringify({version:2,selectedGroup:selectedTeamGroup,groups}));else fs.rmSync(teamFile(),{force:true});}catch{}
   if(groups.some(g=>g.team)&&!teamResumeTimer)teamResumeTimer=setInterval(resumeTeamTick,3000);
   else if(!groups.some(g=>g.team)&&teamResumeTimer){clearInterval(teamResumeTimer);teamResumeTimer=undefined;}
 }
@@ -544,6 +548,7 @@ function loadTeam(){
     const t=valid(entry.team)?entry.team:null,draft=valid(entry.draft)?entry.draft:null;
     if(teamConflict([...teamIds(t),...teamIds(draft)],group))continue;
     slot.saved=t;slot.pending=t;slot.draft=draft;
+    if(valid(entry.last))lastTeams[group]=entry.last;
   }
   if([1,2].includes(data.selectedGroup))selectedTeamGroup=data.selectedGroup;
   if(teamGroups.slice(1).some(s=>s.saved)&&!teamResumeTimer)teamResumeTimer=setInterval(resumeTeamTick,3000);
@@ -580,7 +585,10 @@ function applyTeamTargets(leaderId, memberIds, mapId, reqMob, mobNo) {
 }
 ipcMain.handle("team:start", (e, req) => {
   if (!fromTeam(e,req)) return { error: "組別已切換，請重新讀取" };
-  const group=requestedGroup(req),slot=teamSlot(group);
+  return startTeamReq(requestedGroup(req), req);
+});
+function startTeamReq(group, req) {
+  const slot=teamSlot(group);
   const leader = pets.get(req?.leaderId ?? null);
   const L = leader?.teamInfo();
   if (!L) return { error: "找不到隊長的桌寵" };
@@ -625,7 +633,7 @@ ipcMain.handle("team:start", (e, req) => {
   saveTeam(group);
   sendTeamStatus();
   return {};
-});
+}
 // 公開房組隊（使用者 2026-11-23）：遊戲自己去公開房不會通知隊友，所以由主程式把隊長進的公開房房號轉給隊員。
 // room＝{ kind:"private" } 或 { kind:"public", no:房號（0＝快速加入） }；rev＝第幾次指定（組隊中換房間 +1）
 function cleanTeamRoom(r, rev) {
@@ -784,7 +792,7 @@ const fromTower=e=>isTraining(e.sender)&&trainingTab==="tower";
 const TOWER_LEVELS=[60,90,120];
 ipcMain.handle("tower:get",e=>{
   if(!fromTower(e))return null;
-  return {targetId:trainingTarget,treasureChain:treasureChainView(),treasureStats:treasureStatsView(),pets:[...pets.values()].map(p=>{const i=p.teamInfo();return {accountId:i.accountId,label:i.label,name:i.name,level:i.level,classId:i.classId,status:i.status,dead:i.dead,town:i.town,mapName:i.mapName,party:i.party,tower:i.tower,breath:i.breath,treasure:i.treasure};})};
+  return {targetId:trainingTarget,treasureChain:treasureChainView(),treasureAfter:treasureAfter?{mode:treasureAfter.mode}:null,treasureStats:treasureStatsView(),pets:[...pets.values()].map(p=>{const i=p.teamInfo();return {accountId:i.accountId,label:i.label,name:i.name,level:i.level,classId:i.classId,status:i.status,dead:i.dead,town:i.town,mapName:i.mapName,party:i.party,tower:i.tower,breath:i.breath,treasure:i.treasure};})};
 });
 ipcMain.handle("tower:breath",async(e,id,diff,repeat)=>{
   if(!fromTower(e)||!Number.isInteger(diff)||diff<0||diff>2)return {error:"無效的副本要求"};
@@ -808,7 +816,13 @@ ipcMain.handle("tower:treasure",async(e,id,req)=>{
   if(!fromTower(e))return {error:"not allowed"};
   const p=pets.get(id);if(!p)return {error:"找不到這隻桌寵"};
   const i=p.teamInfo();
+  if(req?.act==="after"){
+    if(!treasureAfter)return {ok:true,none:true};
+    treasureAfter.mode=TREASURE_AFTER.includes(req.after)?req.after:"";
+    return {ok:true};
+  }
   if(req?.act==="stop"){
+    treasureAfter=null;
     if(treasureChain){const cur=pets.get(treasureChain.order[treasureChain.idx]);treasureChain=null;if(cur&&cur!==p)await cur.treasureCall("stop");}
     return p.treasureCall("stop");
   }
@@ -820,12 +834,75 @@ ipcMain.handle("tower:treasure",async(e,id,req)=>{
     const order=pt.members.map(n=>[...pets.values()].find(x=>x.teamInfo().name===n&&x.teamInfo().status==="ingame")).filter(Boolean).map(x=>x.teamInfo().accountId);
     if(order.length<2)return {error:"隊伍裡只有這一隻是這台電腦的桌寵"};
     treasureChain={order,idx:-1,identify:req?.identify!==false,used:0,at:0,log:[]};
+    treasureAfter=null;
     const r=await treasureChainNext();
     if(r?.error)treasureChain=null;
+    else treasureAfterSet(req.after,p,true,order);
     return r;
   }
-  return treasureBegin(p,req?.identify!==false);
+  const r=await treasureBegin(p,req?.identify!==false);
+  if(!r?.error)treasureAfterSet(req?.after,p,false,null);
+  return r;
 });
+// 藏寶圖用光後（使用者 2026-12-17）：team＝接回組隊練功、solo＝接回單人練功、life＝回城掛生活技能並關閉桌寵。
+// 只有「用光」才做；按停止、失敗停下都不做。對象＝這次一起打藏寶圖的自己的桌寵（用圖的人＋同隊的）。
+const TREASURE_AFTER=["team","solo","life"];
+let treasureAfter=null;
+function treasureAfterSet(mode,p,chain,order){
+  if(!TREASURE_AFTER.includes(mode)){treasureAfter=null;return;}
+  const i=p.teamInfo(),names=new Set(i.treasure?.party?.members||[]);
+  const ids=[...new Set([p.accountId,...(order||[]),...[...pets.values()].filter(x=>names.has(x.teamInfo().name)).map(x=>x.teamInfo().accountId)])];
+  treasureAfter={mode,leaderId:p.accountId,ids,chain,at:Date.now(),doneAt:0};
+}
+function treasureAfterTick(){
+  const a=treasureAfter;if(!a||a.running)return;
+  if(a.chain){
+    if(treasureChain)return;
+    if(!a.doneAt){treasureAfter=null;return;} // 依序使用被停掉
+  }else if(!a.doneAt){
+    const i=pets.get(a.leaderId)?.teamInfo();
+    if(!i||i.status!=="ingame"){if(Date.now()-a.at>600000)treasureAfter=null;return;}
+    if(i.treasure?.job)return;
+    const last=i.treasure?.last;
+    if(last&&last.at>=a.at-2000){if(!last.ok){treasureAfter=null;return;}a.doneAt=Date.now();}
+    else{if(Date.now()-a.at>60000)treasureAfter=null;return;}
+  }
+  // 用光後遊戲會先回原本的練功圖：等 15 秒、等大家都出藏寶圖再接下一步
+  const list=a.ids.map(id=>pets.get(id)).filter(Boolean);
+  if(Date.now()-a.doneAt<15000||list.some(p=>p.teamInfo().treasure?.inside&&Date.now()-a.doneAt<180000))return;
+  if(!a.mode){treasureAfter=null;return;}
+  a.running=true;
+  treasureAfterRun(a,list).catch(e=>{for(const p of list)p.log?.("藏寶圖用光後的動作沒完成："+(e?.message||e));}).finally(()=>{if(treasureAfter===a)treasureAfter=null;sendTeamStatus();});
+}
+async function treasureAfterRun(a,list){
+  const leader=pets.get(a.leaderId);
+  if(a.mode==="life"){
+    for(const p of list){p.log?.("藏寶圖用光：回城掛生活技能並關閉桌寵");}
+    await Promise.allSettled(list.map(p=>p.closeAfterOfflineLife()));
+    return;
+  }
+  if(a.mode==="team"){
+    const busy=id=>[1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(id);});
+    const group=[1,2].find(g=>{const t=lastTeams[g];return t&&!teamIds(t).some(busy)&&a.ids.some(id=>teamIds(t).includes(id));});
+    if(!group){for(const p of list)p.log?.("藏寶圖用光：找不到這幾隻上次的組隊練功設定，請到「組隊練功」重新開始");leader?.say?.("藏寶圖用光了，找不到上次的組隊設定");return;}
+    const t=lastTeams[group];
+    const r=startTeamReq(group,{...t,memberIds:t.memberIds.filter(id=>pets.has(id))});
+    const text=r?.error?"藏寶圖用光：接回第 "+group+" 組組隊練功沒成功（"+r.error+"）":"藏寶圖用光：接回第 "+group+" 組組隊練功";
+    for(const id of teamIds(t))pets.get(id)?.log?.(text);
+    pets.get(t.leaderId)?.say?.(text);
+    return;
+  }
+  // solo：各自離開隊伍，回自己設定的練功圖（沒設定就回最後的練功圖）
+  for(const p of list){
+    const i=p.teamInfo();
+    if(i.status!=="ingame"||[1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(i.accountId);}))continue;
+    const map=i.huntMaps.find(m=>m.id===(i.huntMap||i.lastHuntMap?.id));
+    if(!map){p.log?.("藏寶圖用光：沒有記錄練功地圖，請到「自己練功」選地圖");continue;}
+    const mob=i.huntMob&&(map.monsters||[]).find(m=>m.no===i.huntMob);
+    p.goSolo({mapId:map.id,mapName:map.name,mob:mob?mob.no:0,mobName:mob?mob.name:"",bossFirst:i.bossFirst,spot:i.spot,room:i.huntRoom,keepNativeTargets:true});
+    p.log?.("藏寶圖用光：接回單人練功");
+  }
+}
 // 藏寶圖頁「拉進隊伍」（使用者 2026-12-16）：選的那隻當隊長，勾的桌寵接受邀請（不用去組隊頁）
 ipcMain.handle("tower:treasureParty",async(e,leaderId,memberIds)=>{
   if(!fromTower(e))return {error:"not allowed"};
@@ -898,6 +975,7 @@ async function treasureChainNext(){
     return {ok:true,name:i.name};
   }
   const first=c.idx<0;treasureChain=null;
+  if(!first&&treasureAfter&&treasureAfter.chain)treasureAfter.doneAt=Date.now();
   return first?{error:"隊伍裡沒有人身上有藏寶圖"}:{ok:true,done:true};
 }
 function treasureChainTick(){

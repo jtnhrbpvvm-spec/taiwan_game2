@@ -1,0 +1,14 @@
+龍族桌寵 1.1.14　2026-12-17
+遊戲版本 v1.3.5307（boot-BTuDAYkR、session-DcCO9Jx3）。桌機小檔更新；安卓內容同步，並出 APK 1.1.14（versionCode 10，外殼 2）。APK 放 GitHub Releases「downloads」：raja-pet-1.1.14.apk，舊的 raja-pet-1.1.6.apk 從倉庫移除。
+
+一、藏寶圖用光後（使用者 2026-12-17）
+- 「特殊副本 → 藏寶圖」新增三個勾選（只能勾一個）：接回『組隊』練功、接回『單人』練功、開始掛生活技能並關閉桌寵。開始後也能改（tower:treasure act:"after"）。
+- main.js treasureAfter：只在「用光」時做（單隻看 treasure.last.ok、依序使用看 treasureChainNext 結束）；按停止或失敗停下不做。對象＝用圖的人＋同遊戲隊伍裡自己的桌寵（依序使用時含整個順序）。用光後等 15 秒（遊戲先回原本練功圖），隊員還在藏寶圖裡最多等 3 分鐘。
+- 組隊：stopTeam 解散時把設定記到 lastTeams（存進 team.json 的 last），用 startTeamReq（從 team:start 抽出）重新開團；找不到設定就提示。單人：goSolo 回各自設定的練功圖／最後練功圖、指定怪物、首領優先。生活技能：每隻 closeAfterOfflineLife。
+
+二、自動補給數量上限
+- 「少於／補到」原本被 companion cleanAuto 夾在 9999（安卓 Prefs.kt 也是 9999）。遊戲 hh() 一格上限 jm=1e6、商店 iC() 藥水一次最多 9999 份。改成 POTION_MAX=1000000；game-hook 補給迴圈 30 次改 120 次。
+- 實機：祭司 渾沌之癒 g.buyLimit(4004)=9999；原本 4004 有 6528 瓶，送 {op:"buy",shop:1,item:4004,n:3500} 回 ok，同一格變 10028 瓶（練功房也能買）。背包另有高級治療藥水 15630 瓶一格。
+
+未實機：藏寶圖用光後三種動作（執行中桌寵仍是 1.1.12）；補給設到一萬以上整套跑；APK 只在模擬器覆蓋安裝確認版號 1.1.14、簽章 259d68fa，沒測 Prefs 上限（模擬器開起來會登入遊戲帳號，怕把電腦上的角色踢下線，立刻關掉）。
+通過測試：verify-content（桌機 130、Android 25 檔 SHA256 和大小、69 份 JavaScript 語法）、新增 test-treasure-after、test-treasure、test-tower、test-team-regression、test-team-map-apply、test-maint-wipe、test-town-topup、test-split-potions、test-game-patch-target；藏寶圖頁勾選用瀏覽器假資料測過（只能勾一個、開始送 after、途中改送 act:after）。test-hidden-game 的「restart opens only the first account」是 1.0.97 起的舊失敗；test-breath／breath-ui／feature-help 在 1.1.13 也一樣跑不起來（要參數或 electron）。

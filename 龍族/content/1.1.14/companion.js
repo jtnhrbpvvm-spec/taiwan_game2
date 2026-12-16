@@ -65,6 +65,8 @@ const game = { win: undefined, shown: false, loading: false, failures: 0, retryT
 // ── 設定 ──────────────────────────────────────────────────
 
 const settingsFile = () => path.join(app.getPath("userData"), accountId ? `pet-settings-${accountId}.json` : "pet-settings.json");
+// 藥水一格最多疊 100 萬（遊戲 jm=1e6）；2026-12-17 祭司實測完全魔力回復藥水 6528＋3500＝10028 同一格
+const POTION_MAX = 1000000;
 // 自動補給、自動合成的設定（設定視窗 ui/auto.html）。預設全部關閉；門檻填 0＝不看這一種
 const DEFAULT_AUTO = {
   supply: { enabled: false, town: "", huntMap: "", hpItem: 0, mpItem: 0, hpMin: 0, hpTo: 0, mpMin: 0, mpTo: 0, ammoMin: 0, ammoTo: 0 },
@@ -183,9 +185,9 @@ function cleanAuto(a) {
       huntMob: num(s.huntMob, 0, 999999), // 指定怪物（遊戲怪物編號，0＝不指定）
       huntMobMap: typeof s.huntMobMap === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(s.huntMobMap) ? s.huntMobMap : "",
       hpItem: potions.selection("hp", s.hpItem), mpItem: potions.selection("mp", s.mpItem),
-      hpMin: num(s.hpMin, 0, 9999), hpTo: num(s.hpTo, 0, 9999),
-      mpMin: num(s.mpMin, 0, 9999), mpTo: num(s.mpTo, 0, 9999),
-      ammoMin: num(s.ammoMin, 0, 9999), ammoTo: num(s.ammoTo, 0, 9999),
+      hpMin: num(s.hpMin, 0, POTION_MAX), hpTo: num(s.hpTo, 0, POTION_MAX),
+      mpMin: num(s.mpMin, 0, POTION_MAX), mpTo: num(s.mpTo, 0, POTION_MAX),
+      ammoMin: num(s.ammoMin, 0, POTION_MAX), ammoTo: num(s.ammoTo, 0, POTION_MAX),
     },
     fuse: [0, 1, 2].map((i) => ({ enabled: !!a?.fuse?.[i]?.enabled, count: num(a?.fuse?.[i]?.count ?? 5, 5, 96) })),
     // 使用者 2026-12-06：自動合成時優先把指定的身上裝備（裝備格 slot）提升稀有度到 target（1 稀有 2 高級 3 史詩）

@@ -132,6 +132,8 @@ function renderTreasure(){
   const chain=latest?.treasureChain;
   if(chain){$("treasureStart").disabled=true;$("treasureStop").disabled=treasureBusy;}
   $("treasurePet").disabled=$("treasureIdentify").disabled=$("treasureChain").disabled=treasureBusy||!!chain;
+  const af=latest?.treasureAfter;
+  if(af&&!treasureBusy&&Date.now()-treasureAfterEdit>5000)for(const c of afterBoxes())c.checked=c.dataset.after===af.mode;
   if(chain&&!treasureBusy)$("treasureMessage").textContent="依序使用中："+chain.names.map((n,k)=>k===chain.idx?"【"+n+"】":n).join(" → ");
   const ts=latest?.treasureStats;
   if(ts){
@@ -185,12 +187,23 @@ async function treasureAct(act){
         await new Promise(r=>setTimeout(r,3000));
       }
     }
-    const r=await window.towerApi.treasure(p.accountId,{act,identify:$("treasureIdentify").checked,chain:$("treasureChain").checked});
+    const r=await window.towerApi.treasure(p.accountId,{act,identify:$("treasureIdentify").checked,chain:$("treasureChain").checked,after:afterMode()});
     msg.textContent=r?.error||(act==="start"?($("treasureChain").checked?"已開始：先用 "+(r?.name||"")+" 的藏寶圖。":"已開始自動藏寶圖。"):"已停止自動藏寶圖。");
   }catch{msg.textContent="送出失敗，請確認遊戲連線。";}
   finally{await refresh().catch(()=>{});treasureBusy=false;renderTreasure();}
 }
 $("treasureStart").onclick=()=>treasureAct("start");
+// 藏寶圖用光後要做什麼（使用者 2026-12-17）：三個勾選只能勾一個；跑的途中改了就送給主程式
+let treasureAfterEdit=0;
+const afterBoxes=()=>[...$("treasureAfter").querySelectorAll("input[data-after]")];
+const afterMode=()=>afterBoxes().find(c=>c.checked)?.dataset.after||"";
+for(const c of afterBoxes())c.onchange=async()=>{
+  if(c.checked)for(const o of afterBoxes())if(o!==c)o.checked=false;
+  treasureAfterEdit=Date.now();
+  const p=treasurePet();if(!p||!latest?.treasureAfter)return;
+  const r=await window.towerApi.treasure(p.accountId,{act:"after",after:afterMode()}).catch(()=>null);
+  if(r&&!r.none)$("treasureMessage").textContent=afterMode()?"已改成：用光後"+c.parentElement.textContent.replace("藏寶圖用光後","").trim():"已取消用光後的動作";
+};
 $("treasureParty").onclick=async()=>{
   const lead=treasurePet(),msg=$("treasureMessage");
   const ids=[...$("treasureMateList").querySelectorAll("input:checked")].map(x=>pets().find(p=>key(p.accountId)===x.value)?.accountId).filter(x=>x!==undefined);
