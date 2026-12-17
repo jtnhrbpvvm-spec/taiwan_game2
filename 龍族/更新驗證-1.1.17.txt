@@ -1,0 +1,47 @@
+龍族桌寵 1.1.17　2026-12-17
+遊戲版本 v1.3.5337（sw.js 預快取：boot-8anA0H7p、session-CA641TNF、game-data-CHURoDBl）。只做小檔更新，不出 EXE／APK。
+
+使用者要求：查最新的馬（坐騎）系統怎麼運作，把這種物品獨立成一個分類。
+
+遊戲的坐騎系統（照 v1.3.5337 程式）：
+- 鞍＝鞋子格裝備（wearAble 7、itemKind 110），穿上就騎馬；伺服器旗標 ops.mountOpen 關掉時遊戲介面不顯示鞍。
+- 12 副：8041 馬鞍、8042 狂牛之鞍、8043 幻騎之鞍（game-data 本來就有）；
+  8044～8048 霜鬃／赤焰／雷霆／夜影／金鬃之鞍、8324～8327 赤兔馬／的盧／絕影／爪黃飛電之鞍（session-*.js 由幻騎、新鞍複製改名，codex-data 沒有）。
+- 設定 qu：saddlePower、movpStep、riderLevels（[穿戴等級, 外觀二階, 外觀三階]）、saddleHp（HP 上限）、enhanceMove 1／上限 10。
+- 騎乘移動力 ad()：trunc((saddlePower[t] + max(movpStep[t]×trunc((min(movp,310)−10)/30),0))×3/10) + min(強化,10)。
+- 新鞍、三國名駒用幻騎的馬（art 3）加光效：冰霜／火焰／雷電／煙霧／聖光／餘燼／水紋／暗影／電光。
+- 取得：馬鞍＝鐵匠鋪 1 億；狂牛＝賭石；幻騎＝首領 1/30000；新鞍與名駒＝指定首領 1/50000、世界王 1/2000、試煉之塔無限層週榜第 1；
+  名駒另有瓦南邊境戰；藏寶圖（普通稀有→狂牛幻騎、高級史詩→新 9 副）；龍息寶盒（0.2%／0.5% 前三副、煉獄 1% 新 9 副）。龍息躲避戰坐騎無效。
+
+修改：
+- 新增 ui/codex-mount.js（12 副鞍資料、騎乘移動力與外觀階段算法、說明文字）。
+- ui/codex.html／codex.js：第三個分頁「坐騎鞍」，多 HP 上限／騎乘移動力／外觀升級欄，詳細頁有移動力＋強化試算；
+  鞍不再列在「全部裝備」（1077→1074 件）；分頁鍵盤左右鍵改成三頁循環。
+- tools/build-web-codex.cjs 內嵌 codex-mount.js；重建 龍族網頁版小百科.html，並複製成 android/content/1.1.17/ui/codex.html（安卓小百科就是網頁版）。
+- 新增 tools/test-mount-codex.cjs；test-special-codex 的全部件數改 1074、End 鍵跳到坐騎鞍。
+
+測試：verify-content（131＋25 檔雜湊、70 JS 語法）、test-mount-codex、test-special-codex（桌機與網頁版）、
+test-auto-red-packets、test-chat-item-card、test-game-patch-target 通過。
+追加（使用者 2026-12-17）：
+- 自動販售：鞍獨立成大類 mount「坐騎鞍」。game-hook（桌機＋安卓）itemCatOf 遇 itemKind 110 或 12 個鞍編號回 ["mount",""]；
+  postCatalog 補上 codex.itemNames 沒有的新鞍／名駒；sell-rules SELL_CATS 加 mount。舊的「防具＞鞋子」規則不再賣到鞍。
+- 保留不賣：規則多 keep:true（品項或整類，可帶 rar；單件規則現在也能帶 rar）。sellPlan 先看 keep，符合就不賣，優先於販售規則；
+  ruleKey 含 keep；companion sellRules() 只剩 keep 規則時回空陣列（不觸發回城販售）。
+  ui/inv：按鈕「加入販售」「保留不賣」，武器／防具選單一品項也顯示品階勾選；規則列表標「保留不賣」；背包「會自動賣」標記會扣掉不分品階的保留規則。
+  安卓只有單件販售介面，沒加保留不賣的按鈕（game-hook 已認 keep）。
+- 新增 tools/test-sell-mount.cjs；test-sell-rarity 加保留不賣三種情況；inv.html 用假 invApi 在 Electron 實測加入保留不賣（短劍＋史詩）與坐騎鞍整類規則，存檔內容正確、無錯誤。
+- 藏寶圖頁（使用者截圖：三隻已同隊、隊長渾沌之癒，選單仍寫「單人」）：ui/tower.html 的「單人」改成 #treasureRole，
+  照 treasure.party 顯示 單人／隊長／隊員，旁邊列遊戲隊伍名單；拉進隊伍清單的「已在隊伍」除了「隊長是選的那隻」，也認「在選的那隻的隊伍名單裡」（選隊員時）。
+  tools/test-breath-ui.cjs 補上 after:'' 的舊期望值（1.1.14 起就不過），新增隊長／隊員顯示的檢查，通過。
+- 組隊後按開始卻不出發（使用者 2026-12-17 22:18～22:24 game-log）：
+  22:18:39 渾沌 開始自動藏寶圖（當時是隊長）→ 22:19:56 在藏寶圖頁選渾沌之癒按「拉進隊伍」，渾沌把隊長交給渾沌之癒
+  → 22:20:01 渾沌 出發失敗「只有隊長可以這樣做」→ 之後 渾沌 的工作一直停在「隊員：等隊長 渾沌之癒 開藏寶圖」，渾沌之癒沒在跑，誰都不出發，畫面也沒說原因。
+  修正：
+  一、game-hook treasureWhy()：沒出發的原因（遊戲沒連上、倒下、世界王、試煉之塔、龍息、場景載入、當隊員等隊長、N 秒後再試、
+      20 秒沒輪到藏寶圖＝在做補給等別的工作、上次的警告），treasureStatus().job 帶 why／lead；treasureSay 記 job.note；treasureTick 記 tickAt。
+  二、ui/tower：「目前狀況」列出不能開始／沒出發的原因（含同隊另一隻已在跑、隊長不是這台電腦的桌寵、背包沒圖）；狀態列加「⚠ 沒出發的原因」並標黃。
+  三、main.js treasureLeadFixTick（每 2 秒）：跑自動藏寶圖的這隻是隊員、隊長是自己的桌寵且沒在跑／不在藏寶圖、不是依序使用中 → 15 秒後請隊長轉回（60 秒一次）。
+  四、companion 桌寵物件補 log(text)：main.js 原本呼叫 op.log?.() 但沒有這個方法，訊息沒寫進紀錄。
+  測試：新增 tools/test-treasure-leadfix.cjs；test-breath-ui 加原因顯示檢查；test-treasure、test-treasure-after、test-treasure-party、
+  test-team-treasure-hold、test-team-regression 通過。
+未在桌寵實機開小百科、自動販售與藏寶圖頁。

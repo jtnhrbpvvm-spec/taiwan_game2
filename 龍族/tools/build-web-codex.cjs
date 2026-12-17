@@ -6,9 +6,9 @@ const output=process.argv[2]||path.join(project,'龍族網頁版小百科.html')
 const read=f=>fs.readFileSync(path.join(source,f),'utf8');
 const inline=code=>'<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</script>';
 let html=read('ui/codex.html');
-html=html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*\/>/,'<meta name="viewport" content="width=device-width,initial-scale=1" />\n<meta name="description" content="龍族裝備小百科，依職業查看一般與特殊技能裝備、效果和取得方式。" />');
+html=html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*\/>/,'<meta name="viewport" content="width=device-width,initial-scale=1" />\n<meta name="description" content="龍族裝備小百科，依職業查看一般與特殊技能裝備、坐騎鞍、效果和取得方式。" />');
 html=html.replace('<title>小百科</title>','<title>龍族網頁版小百科</title>').replace('小百科・裝備 <small','龍族網頁版小百科・裝備 <small');
-for(const file of ['../codex-data.js','../stat-alloc.js','codex-special.js','codex.js','feature-help.js']){
+for(const file of ['../codex-data.js','../stat-alloc.js','codex-special.js','codex-mount.js','codex.js','feature-help.js']){
  const tag='<script src="'+file+'"></script>';
  if(!html.includes(tag))throw Error('Missing script: '+file);
  html=html.replace(tag,()=>inline(read(file.startsWith('../')?file.slice(3):'ui/'+file)));

@@ -69,6 +69,12 @@
       #extra-info summary { cursor: pointer; color: #f2bb4f; }
       .extra-content { max-height: 240px; overflow: auto; padding: 4px 8px; }
       .extra-content h2 { font-size: 15px; color: #c9b58a; margin: 10px 0 4px; }
+      #mount-how { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: #17130e; border: 1px solid #3a2f20; font-size: 12px; color: #d8d0bd; }
+      #mount-how summary { cursor: pointer; color: #f2bb4f; font-size: 13px; }
+      #mount-how ul { margin: 4px 0; padding-left: 18px; }
+      #mount-how b { color: #f2d9a6; }
+      .calc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+      .calc input { width: 80px; }
       .src-more summary { cursor: pointer; color: #98a2b6; font-size: 12px; }
     </style>
   <link rel="stylesheet" href="feature-help.css" />
@@ -86,8 +92,10 @@
       <div class="catalog-tabs" role="tablist" aria-label="裝備分類">
         <button type="button" id="catalog-all" role="tab" aria-selected="true" aria-controls="list" data-category="all">全部裝備</button>
         <button type="button" id="catalog-special" role="tab" aria-selected="false" aria-controls="list" tabindex="-1" data-category="special">特殊技能裝備</button>
-        <span data-help-text="特殊技能裝備收錄帶有獨特效果的武器、防具與飾品，包含治療燈、盾擊、貫穿、彈射及法術引爆。可依職業篩選；職業分類表示主要用途，通用裝備會出現在多個職業，真正的穿戴條件請看使用限制。">分類說明</span>
+        <button type="button" id="catalog-mount" role="tab" aria-selected="false" aria-controls="list" tabindex="-1" data-category="mount">坐騎鞍</button>
+        <span data-help-text="特殊技能裝備收錄帶有獨特效果的武器、防具與飾品，包含治療燈、盾擊、貫穿、彈射及法術引爆。可依職業篩選；職業分類表示主要用途，通用裝備會出現在多個職業，真正的穿戴條件請看使用限制。坐騎鞍是裝在鞋子格的騎馬裝備，獨立放在「坐騎鞍」分類（不列在全部裝備），可查騎乘移動力、外觀升級等級與取得方式。">分類說明</span>
       </div>
+      <div id="mount-how" hidden></div>
       <div class="filters">
         <input type="search" id="q" placeholder="搜尋名稱" />
         <select id="slot"><option value="">全部位置</option></select>
@@ -105,7 +113,7 @@
     <main>
       <div id="list" role="tabpanel" aria-labelledby="catalog-all"><table><thead><tr>
         <th data-sort="name">名稱</th><th data-sort="slot">位置</th><th data-special-column hidden>適合職業</th><th data-special-column hidden>特殊技能</th><th data-sort="level" class="num">等級</th>
-        <th data-sort="damage" class="num" data-normal-column>攻擊</th><th data-sort="ar" class="num" data-normal-column>AC</th><th data-sort="status">能不能用</th>
+        <th data-sort="damage" class="num" data-normal-column>攻擊</th><th data-sort="ar" class="num" data-normal-column>AC</th><th data-sort="hp" class="num" data-mount-column hidden>HP 上限</th><th data-sort="move" class="num" data-mount-column hidden>騎乘移動力</th><th data-mount-column hidden>外觀升級</th><th data-sort="status">能不能用</th>
       </tr></thead><tbody id="rows"></tbody></table></div>
       <div id="detail"><div class="muted">點左邊的裝備看詳細能力和使用限制。</div>
         <div class="hint">數值是遊戲資料裡的基本值（遊戲對法師衣帽、少數道具的調整已經算進去），不含強化、稀有詞綴。<br />
@@ -116,6 +124,7 @@
     <script src="../codex-data.js"></script>
     <script src="../stat-alloc.js"></script>
     <script src="codex-special.js"></script>
+    <script src="codex-mount.js"></script>
     <script src="codex.js"></script>
   <script src="feature-help.js"></script>
 </body>

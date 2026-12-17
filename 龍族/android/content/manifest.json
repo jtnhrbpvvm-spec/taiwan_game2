@@ -1,5 +1,5 @@
 {
-  "version": "1.1.16",
+  "version": "1.1.17",
   "shell": 2,
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "game-hook.js",
-      "size": 359983,
-      "sha256": "39939492a4eb02ab11cb2c246ace87d018e0cfb5693bb24f39e0c4a1a024f145"
+      "size": 360801,
+      "sha256": "c5928c6271de8ceddac5e8174f81cab192a87ba6208d2e2bb12bc4fb7661c89d"
     },
     {
       "path": "game-start.js",
@@ -69,8 +69,8 @@
     },
     {
       "path": "ui/codex.html",
-      "size": 709531,
-      "sha256": "e474aeae482c87ad223d514eb93ff57382789166d7ce28d4df7f08e8e8eddd58"
+      "size": 745782,
+      "sha256": "a6d001352c331a1a912d8ca93c257b63440e10c114e4df3e8880ad2f28c244bd"
     },
     {
       "path": "ui/feature-help.css",

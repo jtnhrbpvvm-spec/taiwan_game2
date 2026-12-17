@@ -47,7 +47,7 @@ function changed() {
   if (pets.size && !petCheckTimer) petCheckTimer = setInterval(checkPets, PET_CHECK_MS);
   else if (!pets.size && petCheckTimer) { clearInterval(petCheckTimer); petCheckTimer = undefined; }
   // 組隊全滅、維護預告（見 teamWipeTick／maintTick）
-  if(pets.size&&!guardTimer)guardTimer=setInterval(()=>{try{teamWipeTick();}catch{}try{maintTick();}catch{}try{treasureFollowTick();}catch{}try{treasureChainTick();}catch{}try{treasureStatsTick();}catch{}try{treasureAskTick();}catch{}try{treasureAfterTick();}catch{}try{teamHoldTick();}catch{}try{teamLeaderSyncTick();}catch{}},2000);
+  if(pets.size&&!guardTimer)guardTimer=setInterval(()=>{try{teamWipeTick();}catch{}try{maintTick();}catch{}try{treasureFollowTick();}catch{}try{treasureChainTick();}catch{}try{treasureStatsTick();}catch{}try{treasureAskTick();}catch{}try{treasureAfterTick();}catch{}try{treasureLeadFixTick();}catch{}try{teamHoldTick();}catch{}try{teamLeaderSyncTick();}catch{}},2000);
   else if(!pets.size&&guardTimer){clearInterval(guardTimer);guardTimer=undefined;}
   if(pets.size&&!guildAcceptTimer)guildAcceptTimer=setInterval(()=>guildAuto.tick().catch(()=>{}),5000);
   else if(!pets.size&&guildAcceptTimer){clearInterval(guildAcceptTimer);guildAcceptTimer=undefined;}
@@ -1109,6 +1109,25 @@ async function treasureBegin(p,identify){
     await new Promise(r=>setTimeout(r,1500));
   }
   return p.treasureCall("start",{identify});
+}
+// 藏寶圖卡住修正（使用者 2026-12-17：組隊後按開始卻不出發）：跑自動藏寶圖的這隻在隊伍裡只是隊員，
+// 隊長是自己另一隻桌寵、而且隊長沒在跑自動藏寶圖（也不在藏寶圖裡）→ 等 15 秒後請隊長把隊長轉過來（每隻 60 秒最多一次）。
+// 依序使用中不管（treasureChainTick 自己轉隊長）。
+const treasureLeadFix=new Map();
+function treasureLeadFixTick(){
+  if(treasureChain)return;
+  for(const p of pets.values()){
+    const i=p.teamInfo(),t=i.treasure,lead=t?.job?.lead;
+    if(i.status!=="ingame"||!lead||t.inside){treasureLeadFix.delete(i.accountId);continue;}
+    const lp=[...pets.values()].find(x=>x!==p&&x.teamInfo().name===lead&&x.teamInfo().status==="ingame");
+    const li=lp?.teamInfo();
+    if(!lp||li.treasure?.job||li.treasure?.inside||(li.treasure?.run&&li.treasure.run.open)){treasureLeadFix.delete(i.accountId);continue;}
+    const f=treasureLeadFix.get(i.accountId)||{since:Date.now(),at:0};treasureLeadFix.set(i.accountId,f);
+    if(Date.now()-f.since<15000||Date.now()-f.at<60000)continue;
+    f.at=Date.now();
+    p.log?.("藏寶圖：這隻在跑自動藏寶圖卻是隊員，隊長 "+lead+" 沒在跑，請隊長轉給 "+i.name);
+    Promise.resolve(lp.partyTransfer(i.name)).then(r=>{if(r?.error)p.log?.("藏寶圖：轉隊長沒有成功（"+r.error+"）");}).catch(()=>{});
+  }
 }
 // 藏寶圖：隊長在自己開的藏寶圖裡，同隊的其他桌寵跟進去（每隻 30 秒最多叫一次）
 const treasureFollowAt=new Map();

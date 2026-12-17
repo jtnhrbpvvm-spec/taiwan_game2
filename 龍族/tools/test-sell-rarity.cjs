@@ -10,7 +10,11 @@ assert.deepEqual(a.rar, ["普通", "稀有"]);
 assert.equal(rules.cleanRule({ kind: "cat", cat: "material", sub: "", label: "材料", rar: ["普通"] }).rar, undefined);
 assert.equal(rules.cleanRule({ kind: "cat", cat: "armor", sub: "", label: "防具", rar: rules.SELL_RARITY }).rar, undefined);
 assert.equal(rules.cleanRules([{ kind: "cat", cat: "weapon", sub: "", rar: ["普通"] }, { kind: "cat", cat: "weapon", sub: "", rar: ["稀有"] }, { kind: "cat", cat: "weapon", sub: "", rar: ["普通"] }]).length, 2);
-console.log("PASS sell-rules：品階整理");
+// 1.1.17 保留不賣：keep 留著、單件規則可帶品階、跟販售規則不同 key
+const k = rules.cleanRule({ kind: "item", no: 1, name: "劍", rar: ["史詩"], keep: true });
+assert.deepEqual([k.keep, k.rar], [true, ["史詩"]]);
+assert.equal(rules.cleanRules([{ kind: "item", no: 1, name: "劍" }, { kind: "item", no: 1, name: "劍", keep: true }]).length, 2);
+console.log("PASS sell-rules：品階整理、保留不賣");
 
 for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver + "/game-hook.js"]) {
   const src = fs.readFileSync(path.join(project, file), "utf8");
@@ -32,6 +36,10 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   assert.deepEqual(make([{ kind: "cat", cat: "weapon", sub: "", rar: ["稀有"] }])(), [1], "勾了稀有＝稀有不算貴重保護");
   assert.deepEqual(make([{ kind: "cat", cat: "weapon", sub: "" }])(), [0], "不分品階：照舊（稀有、高級受保護）");
   assert.deepEqual(make([{ kind: "cat", cat: "weapon", sub: "劍", rar: ["普通", "高級"] }, { kind: "cat", cat: "armor", sub: "", rar: ["稀有"] }])(), [0, 4], "子類＋多品階；防具沒有稀有的");
-  console.log("PASS " + file + "：依品階賣");
+  // 保留不賣優先：武器整類賣，但劍（no 1）普通保留 → 白劍不賣，高級照賣（允許貴重時）
+  assert.deepEqual(make([{ kind: "cat", cat: "weapon", sub: "", rar: ["普通", "高級"] }, { kind: "item", no: 1, keep: true, rar: ["普通"] }])(), [4], "保留劍的普通");
+  assert.deepEqual(make([{ kind: "cat", cat: "armor", sub: "" }, { kind: "cat", cat: "weapon", sub: "" }, { kind: "cat", cat: "weapon", sub: "", keep: true }])(), [2], "整類保留");
+  assert.deepEqual(make([{ kind: "item", no: 1, rar: ["稀有"] }])(), [1], "單件＋品階販售");
+  console.log("PASS " + file + "：依品階賣、保留不賣");
 }
 console.log("ALL PASS test-sell-rarity");

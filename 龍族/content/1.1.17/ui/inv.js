@@ -164,7 +164,9 @@ function ruleHit(p, no) {
   if (!p || !latest) return false;
   const rules = [...(p.sell?.enabled ? p.sell.rules : []), ...(latest.sellGlobal?.enabled && p.sell?.useGlobal ? latest.sellGlobal.rules : [])];
   const c = catMap.get(no);
-  return rules.some((r) => (r.kind === "item" ? r.no === no : !!c && c[1] !== "potion" && r.cat === c[1] && (!r.sub || r.sub === c[2])));
+  const match = (r) => (r.kind === "item" ? r.no === no : !!c && c[1] !== "potion" && r.cat === c[1] && (!r.sub || r.sub === c[2]));
+  if (rules.some((r) => r.keep && !r.rar && match(r))) return false; // 保留不賣（不分品階）
+  return rules.some((r) => !r.keep && match(r));
 }
 function cfgNow() {
   const p = curPet();
@@ -194,9 +196,9 @@ function fillSubs() {
   $("sub").disabled = !subs.length;
   fillItems();
 }
-/** 武器、防具選「這一類全部」才顯示品階勾選（1.1.16）。 */
+/** 武器、防具才顯示品階勾選（1.1.16 整類；1.1.17 單一品項也可以，給「保留不賣」用）。 */
 function showRar() {
-  const on = ($("cat").value === "weapon" || $("cat").value === "armor") && $("item").value === "all";
+  const on = ($("cat").value === "weapon" || $("cat").value === "armor") && !!$("item").value;
   $("rar-row").hidden = !on; $("rar-hint").hidden = !on;
 }
 function fillItems() {
@@ -223,7 +225,7 @@ function renderSell(st) {
          <div class="row"><label><input type="checkbox" data-k="sellPrecious" ${cfg.sellPrecious ? "checked" : ""} /> <span class="warn">稀有、+強化、追蹤詞綴等「貴重」的也賣</span></label></div>`;
   }
   $("rules-title").textContent = g ? "全部桌寵的規則" : `${p.name || p.label} 自己的規則`;
-  $("rules").innerHTML = cfg.rules.length ? cfg.rules.map((r, i) => `<div><span>${r.kind === "item" ? esc(r.name) : `<b>${esc(r.label)}</b>（${r.rar && r.rar.length ? "只賣" + esc(r.rar.join("、")) : "整類"}）`}</span><button type="button" class="small" data-del="${i}">移除</button></div>`).join("") : "（沒有）";
+  $("rules").innerHTML = cfg.rules.length ? cfg.rules.map((r, i) => `<div><span>${r.keep ? '<span class="keeptag">保留不賣</span>' : ""}${r.kind === "item" ? esc(r.name) + (r.rar && r.rar.length ? `（${r.keep ? "" : "只賣"}${esc(r.rar.join("、"))}）` : "") : `<b>${esc(r.label)}</b>（${r.rar && r.rar.length ? (r.keep ? "" : "只賣") + esc(r.rar.join("、")) : "整類"}）`}</span><button type="button" class="small" data-del="${i}">移除</button></div>`).join("") : "（沒有）";
   const now = p?.sellNow;
   $("sell-now").innerHTML = !p || p.status !== "ingame" ? "遊戲還沒連上。" :
     `背包空格 ${now?.free ?? "?"} 格・實際套用 ${p.sellActive} 條規則<br />` +
@@ -249,7 +251,7 @@ function pickSell(it) {
   $("item").value = String(it.no);
   const has = (cfgNow()?.rules || []).some((x) => x.kind === "item" && x.no === it.no);
   msg.className = "hint warn";
-  msg.textContent = has ? `「${c[0]}」已經在${scope() === "global" ? "全部桌寵" : "這隻"}的規則裡` : `已帶入「${c[0]}」：選好上面的規則範圍，按「加入」就會自動賣`;
+  msg.textContent = has ? `「${c[0]}」已經在${scope() === "global" ? "全部桌寵" : "這隻"}的規則裡` : `已帶入「${c[0]}」：選好上面的規則範圍，按「加入販售」就會自動賣，按「保留不賣」就一律不賣`;
 }
 // 右邊分頁：指定交易／自動販售／倉庫
 const tabNow = () => [...$("rtabs").children].find((b) => b.classList.contains("on"))?.dataset.tab;
@@ -271,15 +273,16 @@ $("scope-opts").addEventListener("change", (e) => {
 $("cat").addEventListener("change", fillSubs);
 $("sub").addEventListener("change", fillItems);
 $("item").addEventListener("change", showRar);
-$("add").addEventListener("click", () => {
+function addFromForm(keep) {
   if (!catalog) return;
   const cat = $("cat").value, sub = $("sub").value, v = $("item").value;
-  if (v === "all") {
-    const rar = !$("rar-row").hidden ? [...document.querySelectorAll("#rar-row input:checked")].map((x) => x.dataset.rar) : [];
-    addRule({ kind: "cat", cat, sub, label: `${catalog.cats[cat]}${sub ? `＞${sub}` : ""}`, ...(rar.length ? { rar } : {}) });
-  }
-  else if (v) addRule({ kind: "item", no: Number(v), name: $("item").selectedOptions[0].text });
-});
+  const rar = !$("rar-row").hidden ? [...document.querySelectorAll("#rar-row input:checked")].map((x) => x.dataset.rar) : [];
+  const extra = { ...(rar.length ? { rar } : {}), ...(keep ? { keep: true } : {}) };
+  if (v === "all") addRule({ kind: "cat", cat, sub, label: `${catalog.cats[cat]}${sub ? `＞${sub}` : ""}`, ...extra });
+  else if (v) addRule({ kind: "item", no: Number(v), name: $("item").selectedOptions[0].text, ...extra });
+}
+$("add").addEventListener("click", () => addFromForm(false));
+$("keep").addEventListener("click", () => addFromForm(true)); // 保留不賣（1.1.17，使用者 2026-12-17）
 $("rules").addEventListener("click", (e) => {
   const i = e.target.dataset?.del;
   if (i === undefined) return;

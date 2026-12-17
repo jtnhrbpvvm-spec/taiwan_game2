@@ -497,7 +497,8 @@ let sellGlobal = { enabled: false, rules: [] };
 /** 這隻實際要用的販售規則＝自己的（有開）＋全部桌寵的（有開、這隻也套用）。 */
 function sellRules() {
   const own = settings.auto.sell;
-  return cleanRules([...(own.enabled ? own.rules : []), ...(sellGlobal.enabled && own.useGlobal ? sellGlobal.rules : [])]);
+  const list = cleanRules([...(own.enabled ? own.rules : []), ...(sellGlobal.enabled && own.useGlobal ? sellGlobal.rules : [])]);
+  return list.some((r) => !r.keep) ? list : []; // 只有「保留不賣」規則＝沒有要賣的，不觸發回城販售（1.1.17）
 }
 /** 組隊練功的地圖、指定怪物同步到自動補給的「補給後前往」（使用者 2026-11-30：第 2 組設了地圖，自動補給還停在舊地圖）。 */
 function teamSupplyMap() {
@@ -1619,6 +1620,8 @@ function buildMenu() {
       if (dest) logGame(`組隊：${team.leader} 在公開房 ${dest.no}，跟過去`);
       sendAuto();
     },
+    /** 主程式寫一行到這隻的紀錄（game-log）。1.1.17：main.js 的 op.log?.() 原本沒有這個方法，訊息都沒寫進去。 */
+    log(text) { logGame(String(text).slice(0, 300)); },
     /** 轉移隊長：叫這隻（現在的隊長）在遊戲裡把隊長交給 name。 */
     partyTransfer(name) {
       return inGame(`window.__rajaPetParty ? window.__rajaPetParty.transfer(${JSON.stringify(String(name).slice(0, 32))}) : { error: "遊戲還沒載入" }`)

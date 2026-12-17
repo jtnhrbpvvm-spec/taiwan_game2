@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-<meta name="description" content="龍族裝備小百科，依職業查看一般與特殊技能裝備、效果和取得方式。" />
+<meta name="description" content="龍族裝備小百科，依職業查看一般與特殊技能裝備、坐騎鞍、效果和取得方式。" />
     <title>龍族網頁版小百科</title>
     <style>
       :root { color-scheme: dark; }
@@ -70,6 +70,12 @@
       #extra-info summary { cursor: pointer; color: #f2bb4f; }
       .extra-content { max-height: 240px; overflow: auto; padding: 4px 8px; }
       .extra-content h2 { font-size: 15px; color: #c9b58a; margin: 10px 0 4px; }
+      #mount-how { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: #17130e; border: 1px solid #3a2f20; font-size: 12px; color: #d8d0bd; }
+      #mount-how summary { cursor: pointer; color: #f2bb4f; font-size: 13px; }
+      #mount-how ul { margin: 4px 0; padding-left: 18px; }
+      #mount-how b { color: #f2d9a6; }
+      .calc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+      .calc input { width: 80px; }
       .src-more summary { cursor: pointer; color: #98a2b6; font-size: 12px; }
     </style>
   <style>
@@ -132,8 +138,10 @@ dialog.feature-help-dialog {
       <div class="catalog-tabs" role="tablist" aria-label="裝備分類">
         <button type="button" id="catalog-all" role="tab" aria-selected="true" aria-controls="list" data-category="all">全部裝備</button>
         <button type="button" id="catalog-special" role="tab" aria-selected="false" aria-controls="list" tabindex="-1" data-category="special">特殊技能裝備</button>
-        <span data-help-text="特殊技能裝備收錄帶有獨特效果的武器、防具與飾品，包含治療燈、盾擊、貫穿、彈射及法術引爆。可依職業篩選；職業分類表示主要用途，通用裝備會出現在多個職業，真正的穿戴條件請看使用限制。">分類說明</span>
+        <button type="button" id="catalog-mount" role="tab" aria-selected="false" aria-controls="list" tabindex="-1" data-category="mount">坐騎鞍</button>
+        <span data-help-text="特殊技能裝備收錄帶有獨特效果的武器、防具與飾品，包含治療燈、盾擊、貫穿、彈射及法術引爆。可依職業篩選；職業分類表示主要用途，通用裝備會出現在多個職業，真正的穿戴條件請看使用限制。坐騎鞍是裝在鞋子格的騎馬裝備，獨立放在「坐騎鞍」分類（不列在全部裝備），可查騎乘移動力、外觀升級等級與取得方式。">分類說明</span>
       </div>
+      <div id="mount-how" hidden></div>
       <div class="filters">
         <input type="search" id="q" placeholder="搜尋名稱" />
         <select id="slot"><option value="">全部位置</option></select>
@@ -151,7 +159,7 @@ dialog.feature-help-dialog {
     <main>
       <div id="list" role="tabpanel" aria-labelledby="catalog-all"><table><thead><tr>
         <th data-sort="name">名稱</th><th data-sort="slot">位置</th><th data-special-column hidden>適合職業</th><th data-special-column hidden>特殊技能</th><th data-sort="level" class="num">等級</th>
-        <th data-sort="damage" class="num" data-normal-column>攻擊</th><th data-sort="ar" class="num" data-normal-column>AC</th><th data-sort="status">能不能用</th>
+        <th data-sort="damage" class="num" data-normal-column>攻擊</th><th data-sort="ar" class="num" data-normal-column>AC</th><th data-sort="hp" class="num" data-mount-column hidden>HP 上限</th><th data-sort="move" class="num" data-mount-column hidden>騎乘移動力</th><th data-mount-column hidden>外觀升級</th><th data-sort="status">能不能用</th>
       </tr></thead><tbody id="rows"></tbody></table></div>
       <div id="detail"><div class="muted">點左邊的裝備看詳細能力和使用限制。</div>
         <div class="hint">數值是遊戲資料裡的基本值（遊戲對法師衣帽、少數道具的調整已經算進去），不含強化、稀有詞綴。<br />
@@ -359,6 +367,85 @@ dialog.feature-help-dialog {
 </script>
     <script>
 "use strict";
+// 小百科「坐騎鞍」分類（1.1.17，使用者 2026-12-17）。資料照遊戲 v1.3.5337 程式整理：
+//   session-*.js 的坐騎設定（saddlePower、movpStep、riderLevels、saddleHp…）、新鞍與三國名駒由幻騎之鞍複製改名，
+//   boot-*.js 的「如何取得」與騎乘移動力算法。codex-data.js（v1.3.5066）只有前三副鞍，所以這裡自己帶一份。
+(() => {
+  const C = {
+    saddlePower: [0, 50, 60, 70, 75, 80, 85, 90, 95, 95, 80, 90, 85],
+    movpStep: [0, 8, 9, 10, 10, 11, 11, 12, 12, 12, 11, 12, 11],
+    movpBase: 10, movpCap: 310, movpDiv: 30, rateNum: 3, rateDen: 10, enhanceMove: 1, enhanceMoveMax: 10,
+    riderLevels: [[0, 0, 0], [51, 61, 71], [76, 86, 96], [100, 120, 160], [105, 120, 130], [110, 125, 135], [115, 130, 140], [120, 135, 145], [125, 140, 150], [125, 140, 150], [110, 125, 135], [120, 135, 145], [115, 130, 140]],
+    saddleHp: [0, 300, 400, 500, 550, 600, 650, 700, 700, 700, 600, 700, 650],
+    phantomBossOdds: 30000, newSaddleBossOdds: 50000, worldBossOdds: 2000, borderWarSteedOdds: 1000, borderWarMvpSteedOdds: 100,
+  };
+  const GLOW = { 4: "冰霜", 5: "火焰", 6: "雷電", 7: "煙霧", 8: "聖光", 9: "餘燼", 10: "水紋", 11: "暗影", 12: "電光" };
+  const BOX = "龍息躲避戰寶盒";
+  // [編號, 名稱, 階, 攻擊, 浮動, AC, 首領掉落 [地圖, 首領]]
+  const LIST = [
+    [8041, "馬鞍", 1, 0, 0, 15],
+    [8042, "狂牛之鞍", 2, 15, 5, 0],
+    [8043, "幻騎之鞍", 3, 10, 10, 10],
+    [8044, "霜鬃之鞍", 4, 10, 10, 10, ["幽冥河岸", "致命骷髏兵"]],
+    [8045, "赤焰之鞍", 5, 10, 10, 10, ["海格摩尼亞", "紅龍"]],
+    [8046, "雷霆之鞍", 6, 10, 10, 10, ["毒洞窟第三層", "阿姆勒塔特"]],
+    [8047, "夜影之鞍", 7, 10, 10, 10, ["大迷宮・狂亂層", "地獄三頭犬王"]],
+    [8048, "金鬃之鞍", 8, 10, 10, 10, ["大迷宮・深淵層", "火焰魔神王"]],
+    [8324, "赤兔馬之鞍", 9, 10, 10, 10, ["錫克之塔第二層", "雷霆閃電魔神"]],
+    [8325, "的盧之鞍", 10, 10, 10, 10, ["西部林地", "女戰神"]],
+    [8326, "絕影之鞍", 11, 10, 10, 10, ["錫克之塔第二層", "煉獄火焰魔神"]],
+    [8327, "爪黃飛電之鞍", 12, 10, 10, 10, ["錫克之塔", "神龍王"]],
+  ];
+  const n = (v) => v.toLocaleString("en-US");
+  const groupOf = (tier) => tier >= 9 ? "三國名駒" : tier >= 4 ? "新鞍" : "基本鞍";
+  function sources(tier, boss) {
+    const s = [];
+    if (tier === 1) s.push(["商店買", "主城的「鐵匠鋪」有賣，售價 1 億金幣。"]);
+    if (tier === 2) s.push(["開賭石", "一般與高級賭石都能開到（機率看遊戲的賭石獎品表）。"]);
+    if (tier === 3) s.push(["打王掉落", `首領掉寶時有 1/${n(C.phantomBossOdds)} 的基礎機率掉落。`]);
+    if (boss) s.push(["打王掉落", `${boss[0]}的「${boss[1]}」掉寶時有 1/${n(C.newSaddleBossOdds)} 的基礎機率掉落。`]);
+    if (tier <= 3) s.push([BOX, "龍息寶盒 0.2%、熾焰龍息寶盒 0.5% 機率額外開到鞍，從馬鞍、狂牛、幻騎隨機一種（熾焰寶盒開到幻騎的機率加倍）。"]);
+    else s.push([BOX, "煉獄龍息寶盒有 1% 機率額外開到鞍，從新鞍與三國名駒 9 種隨機一種。"]);
+    if (tier === 2 || tier === 3) s.push(["藏寶圖", "普通、稀有藏寶圖的守護首領有機會掉落（機率寫在每張圖的說明上「坐騎 %」）。"]);
+    if (tier >= 4) {
+      s.push(["藏寶圖", "高級、史詩藏寶圖的守護首領有機會掉落（機率寫在每張圖的說明上「坐騎 %」）。"]);
+      s.push(["世界王", `討伐成功時每位參戰者有 1/${n(C.worldBossOdds)} 的機率隨機得到一副（新鞍與三國名駒共 9 種，寄到信箱）。`]);
+      s.push(["試煉之塔無限層", "每週單人榜、組隊榜第 1 名各得一副隨機鞍（新鞍與三國名駒，週結算後寄到信箱）。"]);
+    }
+    if (tier >= 9) s.push(["瓦南邊境戰", `結算時國家第 1 名、有拿到獎勵的人各有 1/${n(C.borderWarSteedOdds)}、MVP 第 1 名有 1/${n(C.borderWarMvpSteedOdds)} 的機率隨機得到一匹三國名駒（寄到信箱）。`]);
+    return s;
+  }
+  const items = LIST.map(([no, name, tier, damage, damageRandom, ar, boss]) => ({
+    no, name, slot: 7, type: 8, kind: 110, saddle: true, tier, group: groupOf(tier),
+    ...(damage ? { damage, damageRandom } : {}), ...(ar ? { ar } : {}),
+    lifeMax: C.saddleHp[tier], weight: 100, maxDuration: 1000,
+    need: { level: C.riderLevels[tier][0] },
+    looks: [C.riderLevels[tier][1], C.riderLevels[tier][2]], glow: GLOW[tier] || "",
+    sources: sources(tier, boss),
+  }));
+  /** 騎乘移動力（遊戲 ad()）：鞍的基礎＋角色移動力換算，再加強化（每 +1 加 1，最多 +10）。 */
+  function moveBonus(tier, movp, enhance = 0) {
+    if (!(tier >= 1 && tier < C.saddlePower.length)) return 0;
+    const step = Math.max(C.movpStep[tier] * Math.trunc((Math.min(movp, C.movpCap) - C.movpBase) / C.movpDiv), 0);
+    const enh = Math.min(Math.max(0, Math.trunc(enhance)) * C.enhanceMove, C.enhanceMoveMax);
+    return Math.trunc((C.saddlePower[tier] + step) * C.rateNum / C.rateDen) + enh;
+  }
+  /** 外觀階段（遊戲 id()）：到第二、三個等級，馬的樣子會換。 */
+  const lookStage = (tier, level) => { const [, a, b] = C.riderLevels[tier] || [0, 0, 0]; return level >= b ? 3 : level >= a ? 2 : 1; };
+  const NOS = new Set(items.map((it) => it.no));
+  const isSaddle = (it) => !!it && (it.kind === 110 || NOS.has(it.no));
+  const HOW = [
+    "鞍是裝在<b>鞋子格</b>的裝備，穿上就會騎馬：鞍本身也有攻擊、AC、HP 上限，騎著移動時另外加「騎乘移動力」（裝備卡片上的「騎乘移動力 +N」）。",
+    `騎乘移動力＝(鞍的基礎 + 移動力換算) × 0.3，再加強化值（每 +1 加 1，最多 +${C.enhanceMoveMax}）。移動力換算＝鞍的成長值 × ⌊(移動力 − ${C.movpBase}) ÷ ${C.movpDiv}⌋，移動力超過 ${C.movpCap} 不再算。所以移動力點越多，騎馬越快；裝備移動速度與狂風不算在這裡面。`,
+    "每副鞍都有穿戴等級，之後到兩個等級時馬的外觀會再升級（表格「外觀升級」那欄）。新鞍與三國名駒用幻騎的馬，另外帶不同顏色的光效。",
+    "龍息躲避戰裡所有人速度相同，坐騎與加速無效。坐騎系統由遊戲伺服器開關，沒開放時遊戲裡看不到鞍。",
+  ];
+  window.RajaMountSaddles = { items, isSaddle, moveBonus, lookStage, config: C, how: HOW, gameVersion: "v1.3.5337" };
+})();
+
+</script>
+    <script>
+"use strict";
 const $ = (id) => document.getElementById(id);
 const codex = window.RajaCodex, statAlloc = window.RajaStatAlloc;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -373,6 +460,13 @@ let me = null; // 角色（game-hook 的 auto.char）
 let alloc = null; // 配點目標、紀錄（主程式 allocInfo()）
 let sortKey = "level", sortDir = 1, selected = null, category = "all";
 const specialEquipment = window.RajaSpecialEquipment;
+// 坐騎鞍（1.1.17）：獨立分類，不列在全部裝備；資料在 codex-mount.js（含 codex-data 沒有的新鞍、三國名駒）
+const mount = window.RajaMountSaddles;
+const CATEGORIES = ["all", "special", "mount"];
+const pool = () => category === "mount" ? mount.items : codex.items.filter((it) => !mount.isSaddle(it));
+const itemByNo = (no) => mount.items.find((x) => x.no === no) || codex.items.find((x) => x.no === no);
+const myMovp = () => me ? me.ab[codex.statKeys.indexOf("movp")] ?? null : null;
+const moveOf = (it) => mount.moveBonus(it.tier, myMovp() ?? 0);
 const specialClassText = it => { const list = specialEquipment.classes(it); return list.length === codex.classes.length ? "通用" : list.map(className).join("、"); };
 
 /** 角色能力（物件）：照 statKeys 把 ab 陣列轉成 {str:…} */
@@ -416,13 +510,13 @@ function fillFilters() {
 function filtered() {
   const q = $("q").value.trim();
   const slot = $("slot").value, cls = $("cls").value, usable = $("usable").value, src = $("src").value;
-  return codex.items.map((it) => ({ it, j: judge(it) })).filter(({ it, j }) => {
+  return pool().map((it) => ({ it, j: judge(it) })).filter(({ it, j }) => {
     if (category === "special" && !specialEquipment.isSpecial(it)) return false;
     const search = category === "special" ? [it.name, it.unique?.power, it.unique?.effect, it.no === 9817 ? "治療燈" : ""].join(" ") : it.name;
     if (q && !search.includes(q)) return false;
     if (slot === "thrown" ? !it.thrown : slot && String(it.slot) !== slot) return false;
     if (cls && (category === "special" ? !specialEquipment.classes(it).includes(cls) : it.classes && !it.classes.includes(cls))) return false;
-    if (src && !sourceKinds(it).includes(src)) return false;
+    if (src && category !== "mount" && !sourceKinds(it).includes(src)) return false;
     if (usable === "ok" && j.state !== "ok") return false;
     if (usable === "points" && j.state !== "points") return false;
     if (usable === "no" && j.state === "ok") return false;
@@ -433,7 +527,7 @@ function filtered() {
 function sortRows(rows) {
   const order = { ok: 0, points: 1, no: 2, "": 3 };
   const val = ({ it, j }) => sortKey === "name" ? it.name : sortKey === "slot" ? it.slot * 100 + (it.skill ?? 0) :
-    sortKey === "damage" ? it.damage || 0 : sortKey === "ar" ? it.ar || 0 : sortKey === "status" ? order[j.state] : levelOf(it);
+    sortKey === "damage" ? it.damage || 0 : sortKey === "ar" ? it.ar || 0 : sortKey === "hp" ? it.lifeMax || 0 : sortKey === "move" ? moveOf(it) : sortKey === "status" ? order[j.state] : levelOf(it);
   return rows.sort((a, b) => {
     const x = val(a), y = val(b);
     return (typeof x === "string" ? x.localeCompare(y, "zh-Hant") : x - y) * sortDir || levelOf(a.it) - levelOf(b.it) || a.it.no - b.it.no;
@@ -447,6 +541,7 @@ function renderList() {
     $("detail").innerHTML = '<div class="muted">點選裝備查看特殊效果、穿戴限制與取得方式。</div>';
   }
   for (const node of document.querySelectorAll("th[data-special-column]")) node.hidden = category !== "special";
+  for (const node of document.querySelectorAll("th[data-mount-column]")) node.hidden = category !== "mount";
   for (const node of document.querySelectorAll("th[data-normal-column]")) node.hidden = category === "special";
   $("count").textContent = `${rows.length} 件`;
   const body = $("rows");
@@ -455,15 +550,17 @@ function renderList() {
     tr.className = `item${selected === it.no ? " sel" : ""}`;
     tr.dataset.no = it.no;
     tr.innerHTML = `<td>${esc(it.name)}${alloc?.target?.itemNo === it.no ? `<span class="target-tag">配點目標</span>` : ""}</td><td>${esc(slotName(it))}</td><td data-special-column${category === "special" ? "" : " hidden"}>${esc(specialClassText(it))}</td><td data-special-column${category === "special" ? "" : " hidden"}>${esc(it.unique?.power || "")}</td><td class="num">${levelOf(it) || ""}</td>` +
-      `<td class="num" data-normal-column${category === "special" ? " hidden" : ""}>${it.damage ? `${it.damage}${it.damageRandom ? `+${it.damageRandom}` : ""}` : ""}</td><td class="num" data-normal-column${category === "special" ? " hidden" : ""}>${it.ar || ""}</td><td>${statusText(j)}</td>`;
+      `<td class="num" data-normal-column${category === "special" ? " hidden" : ""}>${it.damage ? `${it.damage}${it.damageRandom ? `+${it.damageRandom}` : ""}` : ""}</td><td class="num" data-normal-column${category === "special" ? " hidden" : ""}>${it.ar || ""}</td>` +
+      (category === "mount" ? `<td class="num">${it.lifeMax}</td><td class="num">+${moveOf(it)}</td><td>Lv ${it.looks.join("、")}</td>` : "") + `<td>${statusText(j)}</td>`;
     return tr;
   }));
   if (rows.length > 600) $("count").textContent += "（只列前 600 件，請用搜尋或篩選縮小範圍）";
 }
 
 function renderDetail(no) {
-  const it = codex.items.find((x) => x.no === no);
+  const it = itemByNo(no);
   if (!it) return;
+  if (it.saddle) return renderMountDetail(it);
   const j = judge(it);
   const rows = (pairs) => `<table>${pairs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</table>`;
   let html = `<h2>${esc(it.name)}</h2><div class="muted">編號 ${it.no}・${esc(slotName(it))}</div>`;
@@ -503,6 +600,34 @@ function renderDetail(no) {
   }
   html += targetBlock(it, j);
   $("detail").innerHTML = html;
+}
+
+// ── 坐騎鞍詳細頁 ──
+function renderMountDetail(it) {
+  const j = judge(it);
+  const rows = (pairs) => `<table>${pairs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</table>`;
+  let html = `<h2>${esc(it.name)}</h2><div class="muted">編號 ${it.no}・鞋子格・${esc(it.group)}（第 ${it.tier} 階）</div>`;
+  const base = [];
+  if (it.damage) base.push(["攻擊力", `${it.damage}${it.damageRandom ? `（浮動 +${it.damageRandom}）` : ""}`]);
+  if (it.ar) base.push(["AC（防禦）", it.ar]);
+  base.push(["HP 上限", `+${it.lifeMax}`], ["耐久", it.maxDuration], ["重量", it.weight]);
+  html += `<h3>基本能力</h3>${rows(base)}`;
+  const mv = myMovp();
+  html += `<h3>騎乘移動力</h3><div class="calc"><label>移動力 <input type="number" id="mount-movp" min="0" max="999" value="${mv ?? 10}" /></label>` +
+    `<label>強化 +<input type="number" id="mount-enh" min="0" max="99" value="0" /></label><b id="mount-out"></b></div>` +
+    `<div class="hint">${mv !== null ? "移動力預設帶入你角色的移動力（不含裝備與狀態加成）。" : "連上遊戲後會自動帶入你角色的移動力。"}移動力 ${mount.config.movpCap} 以上不再增加。</div>` +
+    rows([10, 100, 200, mount.config.movpCap].map((m) => [`移動力 ${m}`, `+${mount.moveBonus(it.tier, m)}（+10 強化：+${mount.moveBonus(it.tier, m, 10)}）`]));
+  const look = [["穿戴等級", `Lv ${it.need.level}`], ["外觀第二階", `Lv ${it.looks[0]}`], ["外觀第三階", `Lv ${it.looks[1]}`]];
+  if (it.glow) look.push(["光效", `${esc(it.glow)}`]);
+  if (me) look.push(["你現在", `第 ${mount.lookStage(it.tier, me.level)} 階外觀（Lv ${me.level}）`]);
+  html += `<h3>外觀</h3>${rows(look)}`;
+  html += `<h3>取得方式</h3><ul class="src">${it.sources.map(([k, v]) => `<li><b>${esc(k)}</b>：${esc(v)}</li>`).join("")}</ul>`;
+  html += `<h3>使用限制</h3>`;
+  if (j.checks.length) html += `<table>${j.checks.map((c) => `<tr><td>${esc(c.label)}</td><td class="${c.ok ? "ok" : "bad"}">需要 ${esc(c.need)}・你 ${esc(c.have)}${c.ok ? " ✓" : c.short > 0 ? `（差 ${c.short}）` : ""}</td></tr>`).join("")}</table>` + (j.state === "ok" ? `<div class="hint ok">現在就能裝備。</div>` : "");
+  else html += rows([["職業", "全部職業"], ["等級", it.need.level]]);
+  $("detail").innerHTML = html;
+  const calc = () => { $("mount-out").textContent = `騎乘移動力 +${mount.moveBonus(it.tier, Number($("mount-movp").value) || 0, Number($("mount-enh").value) || 0)}`; };
+  $("mount-movp").addEventListener("input", calc); $("mount-enh").addEventListener("input", calc); calc();
 }
 
 // ── 取得方式（遊戲「如何取得」同一套算法，tools/build-sources.cjs 整理）──
@@ -630,7 +755,8 @@ function renderExtraInfo() {
 }
 
 function setCategory(next) {
-  category = next === "special" ? "special" : "all";
+  category = CATEGORIES.includes(next) ? next : "all";
+  $("mount-how").hidden = category !== "mount";
   for (const button of document.querySelectorAll("[data-category]")) {
     const active = button.dataset.category === category;
     button.setAttribute("aria-selected", String(active)); button.tabIndex = active ? 0 : -1;
@@ -643,11 +769,12 @@ for (const button of document.querySelectorAll("[data-category]")) button.addEve
 document.querySelector(".catalog-tabs").addEventListener("keydown", e => {
   if (!e.target.matches("[data-category]") || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
   e.preventDefault();
-  const buttons = [...document.querySelectorAll("[data-category]")], index = e.key === "Home" ? 0 : e.key === "End" ? 1 : buttons.indexOf(e.target) ^ 1;
+  const buttons = [...document.querySelectorAll("[data-category]")], at = buttons.indexOf(e.target), index = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1 : (at + (e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length;
   buttons[index].focus(); setCategory(buttons[index].dataset.category);
 });
 
 renderExtraInfo();
+$("mount-how").innerHTML = `<details open><summary>坐騎怎麼運作（遊戲 ${mount.gameVersion}）</summary><ul>${mount.how.map((x) => `<li>${x}</li>`).join("")}</ul></details>`;
 fillFilters();
 for (const id of ["q", "slot", "cls", "usable", "src"]) $(id).addEventListener("input", () => { if (id === "cls") $("cls").dataset.touched = "1"; renderList(); });
 document.querySelector("#list thead").addEventListener("click", (e) => {
@@ -675,7 +802,9 @@ $("detail").addEventListener("click", (e) => {
 $("target-cancel").addEventListener("click", () => setTarget(null));
 $("target-show").addEventListener("click", () => {
   if (!alloc?.target) return;
-  if (category === "special" && !specialEquipment.isSpecial(codex.items.find(it => it.no === alloc.target.itemNo) || {})) setCategory("all");
+  const target = itemByNo(alloc.target.itemNo) || {};
+  if (mount.isSaddle(target)) setCategory("mount");
+  else if (category === "mount" || (category === "special" && !specialEquipment.isSpecial(target))) setCategory("all");
   selected = alloc.target.itemNo;
   renderList();
   renderDetail(selected);
@@ -684,7 +813,7 @@ renderList();
 if (WEB) {
   for (const id of ["target-bar", "usable"]) $(id).hidden = true;
   document.body.classList.add("web"); // 沒有角色：「能不能用」那欄藏起來
-  $("me").textContent = "共 " + codex.items.length + " 件裝備。點一件看能力、使用限制和取得方式。";
+  $("me").textContent = "共 " + (codex.items.filter((it) => !mount.isSaddle(it)).length + mount.items.length) + " 件裝備（坐騎鞍 " + mount.items.length + " 副另列一類）。點一件看能力、使用限制和取得方式。";
   for (const el of document.querySelectorAll(".app-only")) el.hidden = true;
 } else {
   refreshMe();

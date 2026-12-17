@@ -5,13 +5,13 @@ const resultDir=process.env.RAJA_CODEX_RESULT||require('os').tmpdir();
 app.on('window-all-closed',()=>{});
 function checkUI(){
  const a=(v,m)=>{if(!v)throw Error(m)},$=id=>document.getElementById(id),ids=()=>[...$('rows').children].map(r=>+r.dataset.no),input=(id,value)=>{$(id).value=value;$(id).dispatchEvent(new Event('input',{bubbles:true}))};
- a($('count').textContent.startsWith('1077 '),'all count');$('catalog-special').click();a(ids().length===90,'special90');
+ a($('count').textContent.startsWith('1074 '),'all count');$('catalog-special').click();a(ids().length===90,'special90');
  a([...$('rows').children].every(r=>window.RajaCodex.items.find(i=>i.no===+r.dataset.no).unique.effect),'all effects');
  const newest={warrior:[9810,9811,9812,9813],archer:[9814],rogue:[9815],mage:[9816],priest:[9817]},counts={};
  for(const [job,want]of Object.entries(newest)){input('cls',job);counts[job]=ids().length;a(JSON.stringify(ids().filter(n=>n>=9810&&n<=9817).sort())===JSON.stringify(want),'job '+job);a(ids().includes(9829+Object.keys(newest).indexOf(job)) && ids().includes(9834+Object.keys(newest).indexOf(job)),'new '+job);a(ids().includes(9711),'common '+job)}
  input('cls','');input('q','治療燈');a(ids().join()==='9817','lamp search');$('rows').firstChild.click();a($('detail').textContent.includes('幽冥河岸')&&$('detail').textContent.includes('雙頭巨人'),'sources');
  input('q','貫穿');a(ids().includes(9814),'effect search');a(!$('detail').textContent.includes('編號 9817'),'stale detail');input('q','');input('slot','thrown');a(ids().length===3,'thrown');input('slot','');
- $('catalog-all').focus();$('catalog-all').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));a($('catalog-special').getAttribute('aria-selected')==='true','keyboard end');$('catalog-special').dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));a($('catalog-all').getAttribute('aria-selected')==='true','keyboard home');
+ $('catalog-all').focus();$('catalog-all').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));a($('catalog-mount').getAttribute('aria-selected')==='true','keyboard end');$('catalog-mount').dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));a($('catalog-all').getAttribute('aria-selected')==='true','keyboard home');
  a([...document.querySelectorAll('th[data-special-column]')].every(n=>n.hidden),'normal columns');a([...document.querySelectorAll('th[data-normal-column]')].every(n=>!n.hidden),'attack restored');
  $('catalog-special').click();input('cls','priest');input('q','治療燈');$('rows').firstChild.click();return{counts,special:90};
 }

@@ -129,6 +129,24 @@ function renderTreasure(){
   const p=treasurePet(), t=p?.treasure;
   $("treasureStart").disabled=treasureBusy||!p||p.status!=="ingame"||!!t?.job||!t?.open||(t.level||0)<110||!!p.tower?.job||!!p.tower?.in||!!p.breath?.inside||!!p.breath?.repeat;
   $("treasureStop").disabled=treasureBusy||!t?.job;
+  // 為什麼不能開始／為什麼沒出發（使用者 2026-12-17：組隊後按開始卻不出發，要列出原因）
+  const why=[];
+  if(!p)why.push("沒有選桌寵");
+  else if(p.status!=="ingame")why.push("這隻還沒進遊戲");
+  else if(!t)why.push("遊戲尚未就緒");
+  else{
+    if(!t.open)why.push("遊戲目前沒有開放藏寶圖");
+    if((t.level||0)<110)why.push("要 Lv110 才能開藏寶圖（現在 Lv"+(t.level||0)+"）");
+    if(p.tower?.job||p.tower?.in)why.push("正在試煉之塔");
+    if(p.breath?.inside||p.breath?.repeat)why.push("正在龍息躲避戰");
+    if(t.job)why.push("這隻已經在跑自動藏寶圖（"+(t.job.phase||"準備中")+"）"+(t.job.why?"，沒出發的原因："+t.job.why:""));
+    else if(t.counts&&!t.counts.maps&&!t.counts.unid&&!(t.run&&t.run.open))why.push("背包裡沒有藏寶圖（未鑑定 0、可出發 0）");
+    if(!t.job&&t.party&&t.party.leader!==p.name)why.push("這隻是隊員（隊長 "+t.party.leader+"）：按開始會先請隊長把隊長轉過來"+(pets().some(x=>x.name===t.party.leader)?"":"，但隊長不是這台電腦的桌寵，轉不了"));
+    const busyMate=pets().find(x=>x!==p&&x.treasure?.job&&t.party&&t.party.members.includes(x.name));
+    if(!t.job&&busyMate)why.push("同隊的「"+busyMate.name+"」正在跑自動藏寶圖（"+(busyMate.treasure.job.phase||"")+"），兩隻同時跑會互搶隊長，先停掉它");
+  }
+  if(latest?.treasureChain)why.push("依序使用進行中");
+  $("treasureWhy").textContent=why.length?"目前狀況："+why.join("；"):"";
   const chain=latest?.treasureChain;
   if(chain){$("treasureStart").disabled=true;$("treasureStop").disabled=treasureBusy;}
   $("treasurePet").disabled=$("treasureIdentify").disabled=$("treasureChain").disabled=treasureBusy||!!chain;
@@ -141,13 +159,17 @@ function renderTreasure(){
     $("treasureStats").textContent="自 "+new Date(ts.since).toLocaleString("zh-TW",{hour12:false})+" 起開啟 "+total+" 張："+ts.counts.map((n,k)=>(k+1)+". "+(names[k]||("第 "+(k+1)+" 種"))+" "+n+" 張").join("　");
   }
   $("treasureReset").disabled=treasureBusy;
+  // 選的這隻自己的隊伍狀態（使用者 2026-12-17：已經在隊伍裡卻寫「單人」）：照遊戲隊伍顯示隊長／隊員
+  const myParty=p?.treasure?.party, inParty=!!myParty&&(myParty.members||[]).length>1;
+  $("treasureRole").textContent=!inParty?"單人":myParty.leader===p.name?"隊長":"隊員";
+  $("treasurePartyInfo").textContent=inParty?"遊戲隊伍："+myParty.members.map(n=>n===myParty.leader?n+"（隊長）":n).join("、"):"";
   // 拉進隊伍：列出其他上線的桌寵，已經在同一隊的標出來
   const lead=p, list=$("treasureMateList"), keep=new Set([...list.querySelectorAll("input:checked")].map(x=>x.value));
   const others=pets().filter(x=>x!==lead&&x.status==="ingame");
-  const sig=JSON.stringify([lead?.accountId,others.map(x=>[x.accountId,x.name,x.treasure?.party?.leader])]);
+  const sig=JSON.stringify([lead?.accountId,myParty,others.map(x=>[x.accountId,x.name,x.treasure?.party?.leader])]);
   if(list.dataset.sig!==sig){
     list.dataset.sig=sig;
-    list.replaceChildren(...others.map(x=>{const l=document.createElement("label");l.className="check";const c=document.createElement("input");c.type="checkbox";c.value=key(x.accountId);c.checked=keep.has(c.value);const sp=document.createElement("span");const same=lead&&x.treasure?.party&&x.treasure.party.leader===lead.name;sp.textContent=(x.name||x.label)+(same?"（已在隊伍）":"");l.append(c,sp);return l;}));
+    list.replaceChildren(...others.map(x=>{const l=document.createElement("label");l.className="check";const c=document.createElement("input");c.type="checkbox";c.value=key(x.accountId);c.checked=keep.has(c.value);const sp=document.createElement("span");const same=lead&&(x.treasure?.party&&x.treasure.party.leader===lead.name||inParty&&myParty.members.includes(x.name));sp.textContent=(x.name||x.label)+(same?"（已在隊伍"+(inParty&&myParty.leader===x.name?"・隊長":"")+"）":"");l.append(c,sp);return l;}));
     if(!others.length)list.textContent="沒有其他上線的桌寵";
   }
   $("treasureParty").disabled=treasureBusy||!lead||lead.status!=="ingame"||!others.length;
@@ -160,13 +182,13 @@ function renderTreasure(){
     else if((t.level||0)<110)info="Lv110 才能開藏寶圖";
     else{
       const parts=[];
-      if(t.job)parts.push("自動中："+(t.job.phase||"準備中")+"（完成 "+t.job.done+" 張"+(t.job.identified?"、鑑定 "+t.job.identified+" 張":"")+"）");
+      if(t.job)parts.push("自動中："+(t.job.phase||"準備中")+"（完成 "+t.job.done+" 張"+(t.job.identified?"、鑑定 "+t.job.identified+" 張":"")+"）"+(t.job.why?"　⚠ 沒出發的原因："+t.job.why:""));
       if(t.run&&t.run.own&&t.run.state<2&&t.run.left>0)parts.push((t.inside?"藏寶圖裡":"有一張還沒打完")+"："+TREASURE_STATE[t.run.state]+(t.run.state===0?" "+(t.run.kills??0)+"／"+(t.run.goal??"?"):"")+" · 剩 "+Math.floor(t.run.left/60)+" 分");
       parts.push("背包：未鑑定 "+t.counts.unid+" 張、可出發 "+t.counts.maps+" 張");
       if(!t.job&&t.last)parts.push("上次："+t.last.result);
       info=parts.join("　");
     }
-    row.className=t?.job||t?.inside?"ok":"hint";row.textContent=(p.name||p.label)+"　"+info;
+    row.className=t?.job?.why?"warn":t?.job||t?.inside?"ok":"hint";row.textContent=(p.name||p.label)+"　"+info;
     return row;
   }));
 }
