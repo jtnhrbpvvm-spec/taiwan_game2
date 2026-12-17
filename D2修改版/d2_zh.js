@@ -1483,8 +1483,9 @@ amazon: { strength: 20, dexterity: 25, vitality: 20, energy: 15 }, assassin: { s
 barbarian: { strength: 30, dexterity: 20, vitality: 25, energy: 10 }, druid: { strength: 15, dexterity: 20, vitality: 25, energy: 20 },
 necromancer: { strength: 15, dexterity: 25, vitality: 15, energy: 25 }, paladin: { strength: 25, dexterity: 20, vitality: 25, energy: 15 },
 sorceress: { strength: 10, dexterity: 25, vitality: 10, energy: 35 },
+warlock: { strength: 15, dexterity: 20, vitality: 25, energy: 20 },
 };
-const D2ED_LIFE_PER_VIT = { amazon: 6, assassin: 6, barbarian: 8, druid: 4, necromancer: 4, paladin: 6, sorceress: 4 };
+const D2ED_LIFE_PER_VIT = { amazon: 6, assassin: 6, barbarian: 8, druid: 4, necromancer: 4, paladin: 6, sorceress: 4, warlock: 6 };
 // 恰西的永久升級（build 20261025.1）：[存檔鍵, 名稱, 上限, 可否超過上限]
 // 可超過上限的項目，超過的級數存在 extraRanks（1～999），第 n 級超額只有 0.2/√n 級的效果（遊戲的遞減公式）。
 // 不能超過的（重抽、略過、放逐、復活）遊戲讀檔時會砍回上限。
@@ -3528,8 +3529,8 @@ const D2EC_CRAFT_MAX = 6;
 const D2EC_CRAFT_LEVEL = 905;   // 遊戲打造出來的物品等級
 const D2EC_CRAFT_TIER = ['普通', '魔法', '稀有', '獨特'];
 const D2EC_CRAFT_JEWEL = ['Ring', 'Amulet'];   // 遊戲 20261130.3 起戒指、護身符也能打造
-const D2EC_CRAFT_CLS = ['amazon', 'assassin', 'barbarian', 'druid', 'necromancer', 'paladin', 'sorceress'];
-const D2EC_CRAFT_CLS_ZH = { amazon: '亞馬遜', assassin: '刺客', barbarian: '野蠻人', druid: '德魯伊', necromancer: '死靈法師', paladin: '聖騎士', sorceress: '女巫' };
+const D2EC_CRAFT_CLS = ['amazon', 'assassin', 'barbarian', 'druid', 'necromancer', 'paladin', 'sorceress', 'warlock'];
+const D2EC_CRAFT_CLS_ZH = { amazon: '亞馬遜', assassin: '刺客', barbarian: '野蠻人', druid: '德魯伊', necromancer: '死靈法師', paladin: '聖騎士', sorceress: '女巫', warlock: '術士' };
 // 20261203.1 起互斥鍵改成「d:stat|param」：+2 暴風雪和 +3 冰尖柱、兩個技能系可以並存，同一條能力不能兩次。
 // 舊版遊戲的專屬能力 group 是「d:stat」（沒有 |），照舊規則只看 stat。
 const d2ecCraftKeys = l => {
@@ -4640,6 +4641,14 @@ delete D2ZH_EXTRA.skillTags[name];
 // # = 數字、* = 任意文字，{0}{1}… 依序代入（* 代入的文字會再翻譯一次）。words 也會拿來翻句子裡的單字（例如稀有物品名稱的前後綴）。
 const D2ZH_FIX = {
 words: {
+// 術士（20261216.2）：技能加成「X: +#% per Level」、傷害字尾、技能樹分頁名是句子裡的片段，要放這裡才翻得到
+'Eldritch': '邪異', 'Summon Goatman': '召喚山羊人', 'Demonic Mastery': '惡魔精通', 'Blood Oath': '鮮血誓約', 'Death Mark': '死亡標記',
+'Summon Tainted': '召喚受污染者', 'Blood Boil': '沸血', 'Summon Defiler': '召喚褻瀆者', 'Engorge': '暴食', 'Bind Demon': '束縛惡魔',
+'Levitation Mastery': '懸浮精通', 'Hex: Bane': '咒術：災禍', 'Hex: Purge': '咒術：淨除', 'Hex: Siphon': '咒術：虹吸', 'Echoing Strike': '回音打擊',
+'Blade Warp': '刀刃躍遷', 'Psychic Ward': '心靈護盾', 'Eldritch Blast': '邪異衝擊', 'Mirrored Blades': '鏡像之刃', 'Miasma Bolt': '瘴氣彈',
+'Miasma Chain': '瘴氣鎖鏈', 'Ring of Fire': '火焰之環', 'Flame Wave': '火焰波', 'Sigil: Lethargy': '符印：倦怠', 'Sigil: Rancor': '符印：怨恨',
+'Sigil: Death': '符印：死亡', 'Enhanced Entropy': '強化熵能', 'Apocalypse': '天啟', 'Abyss': '深淵',
+'a fireball': '每顆火球', 'an echo': '每道回音', "a demon's burst": '每隻惡魔的爆裂', 'the sacrifice': '犧牲', 'a chain': '每條鎖鏈',
 "Slayer's": '殺戮者', 'Barb': '倒鉤', 'Bludgeon': '重棍', 'Glare': '怒視', 'Impaler': '穿刺者', 'Gem': '寶石',
 'January': '一月', 'February': '二月', 'March': '三月', 'April': '四月', 'May': '五月', 'June': '六月', 'July': '七月',
 'August': '八月', 'September': '九月', 'October': '十月', 'November': '十一月', 'December': '十二月', "Angel's": '天使', 'Antimagic': '反魔法', "Arch-Angel's": '大天使', "Archer's": '弓箭手',
@@ -4760,10 +4769,10 @@ text: {
 "Bind Demon": "束縛惡魔",
 "Marks and feeds as Engorge does, and binds an injured demon in reach to fight for you, one at a time, with * times its life and *% more damage.": "像暴食一樣標記並餵食，還會束縛範圍內一隻受傷的惡魔替你戰鬥（一次一隻），生命為原本的 {0} 倍，傷害提高 {1}%。",
 "Blood Boil": "沸血",
-"Marks as Death Mark does, and each of your demons spends *% of its life to burst around it, half physical and half fire.": "像死亡印記一樣標記，你的每隻惡魔會消耗 {0}% 生命在身邊爆裂，一半物理傷害、一半火焰傷害。",
+"Marks as Death Mark does, and each of your demons spends *% of its life to burst around it, half physical and half fire.": "像死亡標記一樣標記，你的每隻惡魔會消耗 {0}% 生命在身邊爆裂，一半物理傷害、一半火焰傷害。",
 "a demon's burst": "每隻惡魔的爆裂",
 "Engorge": "暴食",
-"Marks as Death Mark does. Demons eat kills (healed *%, *% more damage for * s), then all burst: free if fed, else *% life.": "像死亡印記一樣標記。惡魔會吃掉擊殺的怪物（回復 {0}%，{2} 秒內傷害提高 {1}%），然後全部爆裂：吃過的免費，否則消耗 {3}% 生命。",
+"Marks as Death Mark does. Demons eat kills (healed *%, *% more damage for * s), then all burst: free if fed, else *% life.": "像死亡標記一樣標記。惡魔會吃掉擊殺的怪物（回復 {0}%，{2} 秒內傷害提高 {1}%），然後全部爆裂：吃過的免費，否則消耗 {3}% 生命。",
 "Consume": "吞噬",
 "Feeds and bursts your demons for free; with two or more, sacrifices the most wounded, healing you *% of its maximum life.": "免費餵食並引爆你的惡魔；有兩隻以上時，會犧牲傷最重的一隻，回復你相當於它生命上限 {0}% 的生命。",
 "One Goatman alone, with 4 times the life and damage, but when it dies the next comes only after 6 seconds.": "只有一隻山羊人，生命和傷害為 4 倍，但它死後要 6 秒才會出現下一隻。",
