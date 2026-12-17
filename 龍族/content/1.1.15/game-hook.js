@@ -759,7 +759,7 @@
       const team = (AUTO && AUTO.team) || null;
       // room（隊長換房間）、dest（主程式轉來的隊長公開房）變了只換內容，不算重新開始組隊
       // 組隊中換地圖也一樣（mapId/mapName/mob 跟著 room.rev 一起變，由 rev 觸發隊長換房）
-      const core = (t) => t && JSON.stringify({ ...t, room: undefined, dest: undefined, handover: undefined, mapId: undefined, mapName: undefined, mob: undefined, bossFirst: undefined });
+      const core = (t) => t && JSON.stringify({ ...t, room: undefined, dest: undefined, handover: undefined, mapId: undefined, mapName: undefined, mob: undefined, bossFirst: undefined, treasureSkip: undefined });
       const restart = core(team) !== core(TEAM);
       const travelChanged = !restart && !!team && !!TEAM && teamTravelKey(team) !== teamTravelKey(TEAM);
       TEAM = team;
@@ -930,7 +930,7 @@
   //   隊長帶隊去私人房＝joinRoom(地圖,{hunt:"private"})，伺服器把房間記在 state.party.destination {from,mapId,code}，隊員收到「隊長出發」
   //   隊員「跟上隊伍」＝joinRoom(destination.mapId,{code})；倒下、補給回來也用同一個 code 回到同一間
   let TEAM = null, teamStartAt = 0, nextTeamAt = 0, teamInvited = {}, teamWentTown = false, teamAutoMode, teamLeaveDone = 0, teamAutoDone = false;
-  let teamTravelPending = false;
+  let teamTravelPending = false, teamXferSince = 0;
   const teamTravelKey = t => t && JSON.stringify([t.mapId, t.room?.kind, t.room?.no || 0, t.room?.tier || 0, !!t.room?.best, t.room?.rev || 0]);
   const partyNow = () => { try { return G().state().party || null; } catch { return null; } };
   const roomCode = () => { try { const st = G().state(); return st.room && st.room.status === "in" ? st.roomMeta && st.roomMeta.code : undefined; } catch { return undefined; } };
@@ -1244,7 +1244,9 @@
     const team = TEAM, me = myName();
     if (!team || !me || S.dead || Date.now() < nextTeamAt) return;
     // 藏寶圖優先（使用者 2026-12-16：組隊頁拉的人在藏寶圖和組隊地圖之間跑來跑去）：有藏寶圖要打時組隊先不帶人走，打完再接回
-    if (treasureBusyNow()) { if (!teamTreasureHold) { teamTreasureHold = true; log("組隊：藏寶圖進行中，組隊地圖先暫停，打完再回去"); } return; }
+    // 使用者 2026-12-17：組隊頁按「套用」或藏寶圖打完由主程式接回（team.treasureSkip）＝直接照組隊走，不再等藏寶圖
+    if (treasureSkipNow()) { treasureFollowReq = null; treasureHoldUntil = 0; if (teamTreasureHold) { teamTreasureHold = false; log("組隊：照組隊設定直接出發"); } }
+    else if (treasureBusyNow()) { if (!teamTreasureHold) { teamTreasureHold = true; log("組隊：藏寶圖進行中，組隊地圖先暫停，打完再回去"); } return; }
     if (teamTreasureHold) { teamTreasureHold = false; log("組隊：藏寶圖結束，回組隊地圖"); }
     const st = g.state(), party = st.party || null;
     // 轉移隊長中：遊戲裡還是舊隊長，先不動（不要以為跟錯隊伍就離隊）
@@ -1255,8 +1257,16 @@
     const dest0 = teamDest();
     if (!teamAutoDone && dest0 && inRoom(dest0)) { teamAutoDone = true; restoreAuto(teamAutoMode); }
     await ensureFriends(team.role === "member" ? [team.leader] : team.members || []);
+    // 遊戲裡已經是同一隊、只是隊長還在隊上另一隻（例如藏寶圖轉過隊長）：等主程式轉回來，不離隊重組（使用者 2026-12-17，最多等 1 分鐘）
+    const samePartyWait = (names) => {
+      if (!party || !names.every((n) => party.members.some((m) => m[0] === n))) { teamXferSince = 0; return false; }
+      if (!teamXferSince) { teamXferSince = Date.now(); log(`組隊：已經在同一個遊戲隊伍（隊長 ${party.leader}），等隊長轉過來，不重新組隊`); }
+      return Date.now() - teamXferSince < 60000;
+    };
     if (team.role === "member") {
+      if (party && party.leader !== team.leader && samePartyWait([me, team.leader])) return;
       if (party && party.leader !== team.leader) { await partyReq({ act: "leave" }); log(`組隊：先離開原本 ${party.leader} 的隊伍`); return; }
+      teamXferSince = 0;
       if (!party) {
         if (st.partyAsk && st.partyAsk.from === team.leader) {
           await sleep(randMs(1000, 3000));
@@ -1287,7 +1297,9 @@
       return;
     }
     if (team.role === "leader") {
+      if (party && party.leader !== me && (team.members || []).includes(party.leader) && samePartyWait([me])) return;
       if (party && party.leader !== me) { await partyReq({ act: "leave" }); log(`組隊：先離開 ${party.leader} 的隊伍，自己當隊長`); return; }
+      teamXferSince = 0;
       if (!party) { await partyReq({ act: "create", open: false }); log("組隊：建立隊伍"); return; }
       const inParty = new Set(party.members.map((m) => m[0]));
       const missing = (team.members || []).filter((n) => !inParty.has(n));
@@ -2291,7 +2303,7 @@
     if (LIFE_ONLY) { log(`${what}，練生活技能中：留在主城`); return; }
     try { await topUpInTown(what, supplyCfg); } catch (e) { log(`${what}：喝藥補滿沒有完成（${errText(e)}），照樣回去`, "warn"); }
     if (treasureJob && treasureRunOpen()) { await humanPause(); await treasureRejoin(`${what}，回藏寶圖`); restoreAuto(autoMode); return; }
-    { const tm = treasureMateRun(); if (tm) { await humanPause(); log(`${what}，跟 ${tm.mate} 回藏寶圖`); const err = await timed(G().joinRoom(tm.place, { mate: tm.mate }), 30000, "回藏寶圖"); if (!err) { restoreAuto(autoMode); return; } log(`回不了隊友的藏寶圖（${errText(err)}），改回練功圖`, "warn"); } } // 隊友開的藏寶圖 // 自動藏寶圖：補給、復活完回藏寶圖，不回練功圖
+    { const tm = treasureSkipNow() ? null : treasureMateRun(); if (tm) { await humanPause(); log(`${what}，跟 ${tm.mate} 回藏寶圖`); const err = await timed(G().joinRoom(tm.place, { mate: tm.mate }), 30000, "回藏寶圖"); if (!err) { restoreAuto(autoMode); return; } log(`回不了隊友的藏寶圖（${errText(err)}），改回練功圖`, "warn"); } } // 隊友開的藏寶圖 // 自動藏寶圖：補給、復活完回藏寶圖，不回練功圖
     const soloRoom = (supplyCfg || AUTO?.supply)?.huntRoom;
     if (!TEAM && soloRoom?.kind === 'private' && target) {
       await humanPause();
@@ -4606,6 +4618,7 @@
       try { restoreAuto(TEAM ? teamAutoMode || "auto" : priestMode); } catch {}
     } else if (!S.dead) try { autoBeforeDeath = (G() && G().state && G().state().auto && G().state().auto.mode) || autoBeforeDeath; } catch {}
     // 隊長進了藏寶圖：隊員跟進去（主程式轉來的 follow 要求，30 秒內有效）；沒開自動練功也照跟（是使用者按的藏寶圖）
+    if (treasureFollowReq && treasureSkipNow()) treasureFollowReq = null;
     if (treasureFollowReq && !busy && S.status === "ingame" && !S.dead && !treasureInRoom() && !wbIn() && !breathRepeat && !towerJob) {
       const f = treasureFollowReq, party = G().state().party;
       if (Date.now() - f.at > 30000 || !party || party.leader !== f.name || !(party.members || []).some((m) => m[0] === f.name && m[3] === f.place)) treasureFollowReq = null;
@@ -4624,7 +4637,7 @@
     if (!busy && S.status === "ingame" && !S.dead && !treasureInRoom() && !wbIn() && !wbWant() && !breathRepeat && !towerJob && !towerIn() && !sceneBusy() && Date.now() >= treasurePullAt) {
       const st = G().state(), inTown = !!st.roomMeta?.town;
       if (!inTown) treasureTownSince = 0; else if (!treasureTownSince) treasureTownSince = Date.now();
-      const mate = treasureMateRun(), mine = !treasureLeaderOther() && treasureRunOpen() && !treasureJob;
+      const skip = treasureSkipNow(), mate = skip ? null : treasureMateRun(), mine = !skip && !treasureLeaderOther() && treasureRunOpen() && !treasureJob;
       // 剛回主城先讓補給跑（15 秒）
       if ((mate || mine) && (!inTown || Date.now() - treasureTownSince > 15000)) {
         treasurePullAt = Date.now() + 20000; busy = true;
@@ -5139,6 +5152,8 @@
     return core || Date.now() < treasureHoldUntil;
   }
   let teamTreasureHold = false, treasureHoldUntil = 0;
+  /** 組隊頁按了「套用」／主程式在藏寶圖打完接回組隊（10 分鐘內）：組隊優先，不被藏寶圖拉走。 */
+  const treasureSkipNow = () => !!(TEAM && TEAM.treasureSkip && !treasureJob && Date.now() - TEAM.treasureSkip < 600000);
   /** 場景載入中（省電時遊戲的 sceneLoading 會一直是 true，不能拿來擋：2026-12-16 隱藏的遊戲視窗不跟進藏寶圖）。 */
   const sceneBusy = () => { try { const g = G(); return !!g.state().sceneLoading && !g.powerSave?.getState?.().active; } catch { return false; } };
   let treasureMateAutoAt = 0, treasureDoneNo = 0, treasureFollowReq = null, treasurePullAt = 0, treasureTownSince = 0, treasureOpened = [];

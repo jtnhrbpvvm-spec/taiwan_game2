@@ -231,7 +231,7 @@ function render(st) {
 
   if (team) {
     const L = st.pets.find((p) => key(p.accountId) === key(team.leaderId));
-    const lines = [`<span class="ok">組隊中</span>：隊長 <b>${esc(L?.name || "?")}</b>，目的地「${esc(team.mapName)}」` +
+    const lines = [`${team.hold ? `<span class="warn">打藏寶圖中，組隊暫停</span>（遊戲隊伍不拆，打完自動接回；按「套用」會停藏寶圖、直接過去）<br />` : ""}<span class="ok">組隊中</span>：隊長 <b>${esc(L?.name || "?")}</b>，目的地「${esc(team.mapName)}」` +
       `${team.room?.kind === "public" ? `公開房${team.room.best ? "（自動挑人最多的）" : ""}${team.dest ? ` ${esc(team.dest.no)}` : team.room.no ? ` ${esc(team.room.no)}（隊長前往中）` : team.room.best ? " 隊長找房間中" : "（快速加入，隊長前往中）"}` : "私人房・" + RoomDifficulty.name(team.room?.tier)}${team.bossFirst ? "，先找 BOSS" : ""}${team.mobName ? `，指定怪物「${esc(team.mobName)}」` : ""}（${new Date(team.startedAt).toLocaleTimeString("zh-TW", { hour12: false })} 開始）`];
     lines.push(`隊長：${L ? petLine(L) : "桌寵已關閉"}`);
     $("now").innerHTML = lines.join("<br />");

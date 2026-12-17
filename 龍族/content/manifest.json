@@ -1,5 +1,5 @@
 {
-  "version": "1.1.14",
+  "version": "1.1.15",
   "shell": 1,
   "files": [
     {
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "9ee8e6331d048371458511d02a62415b6f880e70fd2faf70f562af94da6417a8",
-      "size": 413551
+      "sha256": "dea7cbfab59d2bdab3dcafd5ae33beea33d3bde53e92b3095a2024b53a9d1639",
+      "size": 415183
     },
     {
       "path": "game-patch.js",
@@ -104,8 +104,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "3bb3f9cb6083859fa70b304ea596cfde514a2cf8169ddc60c70e19d11e8f5849",
-      "size": 87899
+      "sha256": "111333b7d9f97b53ae150c7293f0a71eb3873e13b6a7898d419acf576b7b386d",
+      "size": 93156
     },
     {
       "path": "memory-preload.js",
@@ -589,8 +589,8 @@
     },
     {
       "path": "ui/team.js",
-      "sha256": "168a1e0424cd4ee3fa8f3bd33450d1bb91db2b176a88500210138737f970da26",
-      "size": 24141
+      "sha256": "6cd49ff562faf4ab3b8c7ef6027525848784d5bea46a1825133f05031dd2284a",
+      "size": 24318
     },
     {
       "path": "ui/tower.html",

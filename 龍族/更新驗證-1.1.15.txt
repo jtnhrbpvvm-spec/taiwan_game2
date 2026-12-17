@@ -1,0 +1,23 @@
+龍族桌寵 1.1.15　2026-12-17
+遊戲版本 v1.3.5307（boot-BTuDAYkR、session-DcCO9Jx3）。只做小檔更新；安卓內容只同步版號（game-hook 沒動、外殼 2 不變、不用出 APK）。
+
+一、組隊練功中按「開始自動藏寶圖」直接開始（使用者 2026-12-17：組隊中按出發不理人）
+- 原本 main.js treasureBegin 擋「這隻在組隊練功中，請先解散組隊」，game-hook treasureStart 也擋 TEAM。
+- 改成：那一組先暫停（slot.current.hold），每隻 setTeam(null,false)＝不離開遊戲隊伍，等 1 秒讓遊戲端 TEAM 清掉再開始藏寶圖。
+- teamHoldTick：這一組沒人在打（job／inside／run.open）、沒有依序使用、沒有「用光後」動作等待中，持續 15 秒就 teamResume：
+  遊戲裡的隊長若是這一組的另一隻（依序使用會轉隊長）而且能去這張圖，就照現在的隊長，不拆隊重組；送 treasureSkip。
+- 「用光後」選組隊：暫停的那一組直接接回；選單人／生活技能：先解散那一組（stopTeam，暫停中解散不離開遊戲隊伍）。
+- 暫停中：全滅回城、晚到隊員補拉都不做；轉隊長擋下；組隊頁顯示「打藏寶圖中，組隊暫停」。saveTeam 不存 hold／treasureSkip。
+
+二、按「套用（換地圖／房間）」就直接執行
+- team:room 先停掉這一組的自動藏寶圖（含依序使用、用光後），暫停中就直接接回去新地點。
+- 送 treasureSkip（companion 合併進 team）；game-hook 的 core 比較排除 treasureSkip（不算重新組隊）。
+  treasureSkipNow()＝10 分鐘內、沒有自己的藏寶圖工作：teamTick 不再被 treasureBusyNow 擋、清掉 treasureFollowReq，補給／復活後與 autoTick 不拉回藏寶圖；主程式 treasureFollowTick 也不叫這一組的隊員跟進。
+
+三、遊戲裡已經同一隊就不重新組隊
+- game-hook teamTick：隊長／隊員都在同一個遊戲隊伍、只是遊戲隊長是這一組的另一隻，先等（最多 1 分鐘），不離隊重組。
+- main.js teamLeaderSyncTick：遊戲隊長是這一組另一隻桌寵時，叫那隻 partyTransfer 給組隊的隊長（每組 15 秒一次）。
+- 藏寶圖頁「拉進隊伍」：隊長已經是遊戲隊長、勾的人都在隊裡就直接回成功（組隊練功中的桌寵也可以）。
+
+通過測試：verify-content（桌機 130、Android 25 檔 SHA256 和大小、69 份 JavaScript 語法）、新增 test-team-treasure-hold，test-treasure-after、test-team-regression、test-team-map-apply、test-treasure、test-tower、test-tower-dodge、test-maint-wipe、test-town-topup、test-auto-red-packets、test-game-patch-target、test-chat-item-card、test-worldboss-follow。
+未實機：組隊中開藏寶圖、打完接回、套用中途停藏寶圖、轉隊長同步都只有離線測試。test-hidden-game 的「restart opens only the first account」是 1.0.97 起的舊失敗。
