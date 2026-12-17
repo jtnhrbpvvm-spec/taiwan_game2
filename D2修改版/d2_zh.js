@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V85';
+const D2ZH_VERSION = 'V86';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -4027,6 +4027,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V86', date: '2026-12-17', game: '遊戲 20261217.2', items: [
+'維基中文化：遊戲裡的維基（主選單角落的「維基」）整份翻成繁體中文，電腦版要等中文化自動更新後重開遊戲一次才會套用'] },
 { ver: 'V85', date: '2026-12-17', game: '遊戲 20261217.2', items: [
 '翻譯遊戲 20261217.2 的更新紀錄（降低抵抗裝備、分裂護符、束縛惡魔的修正）'] },
 { ver: 'V84', date: '2026-12-17', game: '遊戲 20261217.1', items: [
@@ -4400,6 +4402,7 @@ box.addEventListener('keydown', e => e.stopPropagation());
 document.body.append(box);
 }
 function d2zhStartupPopups() {
+if (/\/wiki(\/|$)/.test(location.pathname)) return;   // 維基視窗不跳通知（跟遊戲共用 localStorage，遊戲那邊會跳）
 d2zhOfficialAsk(d2zhStartupPopupsRest);
 }
 function d2zhStartupPopupsRest() {
@@ -8275,7 +8278,49 @@ else if (saved === 'en') localStorage.setItem(STORAGE_KEY, language);
 const textRecords = new WeakMap();
 const attributeRecords = new WeakMap();
 let switcher;
+// ====== 維基（d2survivors.lol/wiki/、電腦版的維基視窗）：整段換成 wiki_zh.js 的譯文 ======
+// 維基每段英文是 <span data-in="en">…</span>（旁邊是韓文的 data-in="ko"），不在遊戲字串表裡，逐詞替換會中英夾雜。
+// wiki_zh.js 設 window.__D2ZH_WIKI = { build, t: { 英文純文字（空白合併）: 譯文 HTML } }；譯文裡 <a1>…</a1> 換回原本第 1 個連結的開頭標籤，{S1} 換回第 1 個 svg。
+// 電腦版由 d2zh-inject.cjs 先注入 wiki_zh.js；網頁版這裡從 GitHub Pages 載入。找不到譯文的段落保留英文，不做逐詞替換。
+const d2wikiPage = (document.querySelector('.wiki-main') || /\/wiki(\/|$)/.test(location.pathname)) ? { done: false } : null;
+let d2wikiLoading = false;
+function d2wikiKey(el) {
+const c = el.cloneNode(true);
+c.querySelectorAll('svg').forEach(x => x.remove());
+return c.textContent.replace(/\s+/g, ' ').trim();
+}
+function d2wikiApply(root) {
+if (!d2wikiPage || language !== 'zh-Hant' || !root || root.nodeType !== Node.ELEMENT_NODE) return;
+const data = window.__D2ZH_WIKI;
+if (!data) {
+if (!d2wikiLoading && !window.__D2ZH_DESKTOP) {
+d2wikiLoading = true;
+import('https://jtnhrbpvvm-spec.github.io/taiwan_game2/D2%E4%BF%AE%E6%94%B9%E7%89%88/wiki_zh.js?v=' + D2ZH_VERSION).then(() => d2wikiApply(document.body)).catch(() => { /* 載入失敗就保留英文 */ });
+}
+return;
+}
+if (!d2wikiPage.done) {
+d2wikiPage.done = true;
+// 搜尋框提示（遊戲切語言時從 data-ph-en 取）和分頁標題（data-title-en：「頁名 · Wiki · D2 Survivors」）
+for (const el of document.querySelectorAll('[data-ph-en]')) { const zh = (data.ph || {})[el.dataset.phEn]; if (zh) { el.dataset.phEn = zh; el.placeholder = zh; el.setAttribute('aria-label', zh); } }
+const tt = document.body && document.body.dataset.titleEn;
+const tm = tt && /^(.+?) · Wiki · D2 Survivors$/.exec(tt);
+const tz = tm ? (data.t[tm[1]] || '').replace(/<[^>]+>/g, '') : (tt === 'Wiki · D2 Survivors' ? '' : null);
+if (tz !== null && tt) { const t = (tz ? tz + ' · ' : '') + '維基 · D2 Survivors'; document.body.dataset.titleEn = t; document.title = t; }
+}
+const els = root.matches('[data-in="en"]') ? [root] : [...root.querySelectorAll('[data-in="en"]')];
+for (const el of els) {
+if (el.dataset.d2zhWiki) continue;
+const zh = data.t[d2wikiKey(el)];
+el.dataset.d2zhWiki = zh ? '1' : '0';
+if (!zh) continue;
+const as = [...el.querySelectorAll('a')], svgs = [...el.querySelectorAll('svg')];
+el.innerHTML = zh.replace(/<a(\d+)>/g, (m, i) => { const a = as[i - 1]; return a ? a.outerHTML.slice(0, a.outerHTML.indexOf('>') + 1) : '<a>'; })
+.replace(/\{S(\d+)\}/g, (m, i) => (svgs[i - 1] ? svgs[i - 1].outerHTML : ''));
+}
+}
 function shouldSkipText(node) {
+if (d2wikiPage && node.parentElement && node.parentElement.closest('[data-in]')) return true;   // 維基段落：整段譯文或保留英文
 return !node.parentElement || !!node.parentElement.closest('#d2-language-switch, .d2pad-key, .d2zh-reply-body');   // 回報內容是作者親自寫的，不翻譯
 }
 function processTextNode(node) {
@@ -8314,6 +8359,7 @@ if (current !== next) element.setAttribute(key, next);
 }
 function scan(root) {
 if (!root) return;
+d2wikiApply(root);
 if (root.nodeType === Node.TEXT_NODE) {
 processTextNode(root);
 return;

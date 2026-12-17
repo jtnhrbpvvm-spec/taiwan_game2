@@ -22,6 +22,7 @@ const LOG = path.join(DIR, 'last-run.log');
 // 要更新的檔案；下載後先檢查內容像不像，不對就保留原本的
 const FILES = [
   { name: 'd2_zh.js', path: 'd2_zh.js', ok: text => text.startsWith('void (function D2ZH()') && text.includes('D2ZH_FIX'), applies: 'reload' },
+  { name: 'wiki_zh.js', path: 'wiki_zh.js', ok: text => text.startsWith('window.__D2ZH_WIKI'), applies: 'reload' },
   { name: 'd2zh-inject.cjs', path: 'desktop/d2zh-inject.cjs', ok: text => text.includes('D2ZH-INJECT') && text.includes('web-contents-created'), applies: 'restart' },
   { name: 'install.ps1', path: 'desktop/install.ps1', ok: text => text.includes('D2ZH-PATCH-v1') && text.includes('Patch-Asar'), applies: 'restart' },
 ];
@@ -92,7 +93,7 @@ function checkForUpdates(reason) {
 function info() {
   let fileTime = null;
   try { fileTime = fs.statSync(path.join(DIR, 'd2_zh.js')).mtimeMs; } catch (_) { /* 沒有檔案 */ }
-  return { updater: 1, replies: 1, ecExports: 7, cleanLaunch: 1, uninstall: 1, backup: 1, saveLimits: SAVE_LIMIT_RAISE, gameBuild: readGameBuild(), fileTime, lastCheck, autoUpdate: !fs.existsSync(path.join(DIR, 'no-auto-update')) };
+  return { updater: 1, replies: 1, wiki: 1, ecExports: 7, cleanLaunch: 1, uninstall: 1, backup: 1, saveLimits: SAVE_LIMIT_RAISE, gameBuild: readGameBuild(), fileTime, lastCheck, autoUpdate: !fs.existsSync(path.join(DIR, 'no-auto-update')) };
 }
 
 // 上榜模式：遊戲會比對 app.asar 雜湊，被中文化改過就拒收排行榜紀錄。
@@ -253,6 +254,10 @@ app.on('web-contents-created', (_event, contents) => {
     if (!/^app:\/\/(game|setup)\//.test(contents.getURL())) return;
     let code;
     try { code = fs.readFileSync(path.join(DIR, 'd2_zh.js'), 'utf8'); } catch (e) { log(`inject: ${e.message}`); return; }
+    // 維基視窗（app://game/wiki/…）：先放維基譯文（沒有這個檔就保留英文）
+    if (/^app:\/\/game\/wiki(\/|$|\?|#)/.test(contents.getURL())) {
+      try { code = fs.readFileSync(path.join(DIR, 'wiki_zh.js'), 'utf8') + '\n;\n' + code; } catch (_) { /* 還沒下載維基譯文 */ }
+    }
     contents.executeJavaScript(`window.__D2ZH_DESKTOP = ${JSON.stringify(info())};\n${code}\n;0`, true)
       .then(() => log(`inject: ok ${contents.getURL()}`))
       .catch(e => log(`inject: ${e && e.message}`));

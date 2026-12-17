@@ -57,3 +57,14 @@
    - 遊戲改到鐵砧、熔爐、存檔時，實測鐵砧必定成功開與關
    - 遊戲程式結構變了（報告有 ⚠）要修 `desktop/d2zh-inject.cjs` 或 `d2_zh.js`
 4. 測完合併到 `main`，由使用者用 GitHub Desktop 推送。不重包 zip。
+
+## 維基譯文（wiki_zh.js，本機）
+
+遊戲的維基（app://game/wiki/、d2survivors.lol/wiki/）是另一套網頁，不在遊戲字串表裡。譯文放在 `wiki_zh.js`（`window.__D2ZH_WIKI = { build, ph, t }`，t 的鍵是每段英文 data-in="en" 的純文字、值是譯文 HTML：`<a1>` 換回第 1 個連結、`{S1}` 換回第 1 個 svg）。電腦版由 `desktop/d2zh-inject.cjs` 在維基視窗先注入，網頁版書籤自己載入。找不到譯文的段落保留英文。
+
+工作檔在 `tools/wiki`（腳本，會上傳；批次與記錄在 tools/cache/wiki，不上傳）：prep.cjs 抽段落分批、run.cjs 交給 agy（Antigravity CLI）翻譯（先 Opus，額度剩 8% 以下改 Gemini Neon）、build.cjs 合併成 wiki_zh.js。
+
+遊戲改版時：
+1. `node tools/wiki/prep.cjs tools/cache/download-<版號>/game/resources/app.asar tools/cache/wiki/u<版號> wiki_zh.js`（只抽新增或改過的段落）
+2. 在 `tools/wiki` 執行 `set WIKI_B=u<版號>` 後 `node run.cjs`（bash：`WIKI_B=u<版號> node run.cjs`）
+3. `node tools/wiki/build.cjs <版號> u<版號>`，抽看幾段譯文，再到電腦版維基視窗實測
