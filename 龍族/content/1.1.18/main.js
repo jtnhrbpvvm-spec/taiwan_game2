@@ -895,7 +895,7 @@ ipcMain.handle("tower:treasure",async(e,id,req)=>{
     if(!pt)return {error:"這隻不在隊伍裡：先在「拉進隊伍」勾隊員（按開始會自動拉），再開始"};
     const order=pt.members.map(n=>[...pets.values()].find(x=>x.teamInfo().name===n&&x.teamInfo().status==="ingame")).filter(Boolean).map(x=>x.teamInfo().accountId);
     if(order.length<2)return {error:"隊伍裡只有這一隻是這台電腦的桌寵"};
-    treasureChain={order,idx:-1,identify:req?.identify!==false,used:0,at:0,log:[]};
+    treasureChain={order,idx:-1,identify:req?.identify!==false,used:0,at:0,log:[],starter:i.accountId};
     treasureAfter=null;
     const r=await treasureChainNext();
     if(r?.error)treasureChain=null;
@@ -1059,7 +1059,7 @@ ipcMain.handle("tower:treasureReset",e=>{
 function treasureChainView(){
   if(!treasureChain)return null;
   const names=treasureChain.order.map(k=>pets.get(k)?.teamInfo().name||"?");
-  return {names,idx:treasureChain.idx,used:treasureChain.used};
+  return {names,idx:treasureChain.idx,used:treasureChain.used,starter:treasureChain.starter??null};
 }
 const treasureHasMaps=(i,identify)=>{const c=i.treasure?.counts;return !!c&&(c.maps>0||(identify&&c.unid>0)||!!i.treasure?.run?.open);};
 /** 依序：換下一隻有藏寶圖的角色，轉隊長並開始；都沒有就結束。 */

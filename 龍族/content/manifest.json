@@ -1,5 +1,5 @@
 {
-  "version": "1.1.17",
+  "version": "1.1.18",
   "shell": 1,
   "files": [
     {
@@ -104,8 +104,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "769b3e2d9882e6944c7677a9a130e1a9e6adcea1b28c470c81c7f46d297c0366",
-      "size": 97229
+      "sha256": "13a9b247a9cc4ede35fd9b26438344a2460a726fc7de78f4a24120eaf8fdb253",
+      "size": 97285
     },
     {
       "path": "memory-preload.js",
@@ -604,8 +604,8 @@
     },
     {
       "path": "ui/tower.js",
-      "sha256": "6ab23b9a27c89ed03bf2a2a56bcdc502f7330947836f560273102d6cc3f5c90a",
-      "size": 21484
+      "sha256": "6f25278ddc588afef278db425ad3cadaa17c4121de085cc85c74b15fe61b4357",
+      "size": 23252
     },
     {
       "path": "ui/training-nav.js",

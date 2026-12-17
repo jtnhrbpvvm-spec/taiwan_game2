@@ -1,0 +1,19 @@
+龍族桌寵 1.1.18　2026-12-17
+遊戲版本 v1.3.5337（跟 1.1.17 相同）。只做小檔更新，不出 EXE／APK。
+
+使用者要求：藏寶圖頁切換隊長的時候，「依序使用隊伍中所有的藏寶圖」設定會被重置；另外把上次沒做完的一起完成。
+
+原因：練功設定每個分頁是各自載入的 html（main.js win.loadFile(ui/<tab>.html)），切頁、重開視窗頁面就重新載入，
+藏寶圖頁的勾選只存在頁面上，回到 html 預設值（依序使用不勾、選單回到目前目標）。依序使用其實還在主程式跑，畫面卻顯示沒勾，
+「目前狀況」還把依序使用中正在用圖的隊長當成「同隊另一隻在跑，先停掉它」。
+
+修改：
+- ui/tower.js：選的角色、依序使用、自動鑑定、拉進隊伍的勾選記在 localStorage（rajaPet.treasureUi），載入時套回。
+  依序使用進行中：勾選強制顯示勾著、選單回到發起的那隻（main.js treasureChainView 多帶 starter）；
+  「目前狀況」寫「依序使用進行中（第 N／M 隻：名字）」，不再出現「先停掉它」「按開始會先請隊長轉過來」。
+- 上次沒做完的：安卓「自動販售」單件介面（android ui/mobile.js sellForm）加「加入販售」「保留不賣」「移除此物品規則」，顯示目前規則；
+  只有保留規則時 sellRules 送空陣列，不會因此回城販售（game-hook sellPlan 1.1.17 已認 keep）。
+測試：verify-content、test-breath-ui（新增重新載入保留勾選、依序使用中顯示）、新增 test-android-sell-keep、
+test-treasure、test-treasure-after、test-treasure-party、test-treasure-leadfix、test-team-treasure-hold、test-team-regression、
+test-tower、test-sell-mount、test-sell-rarity、test-auto-red-packets、test-chat-item-card、test-game-patch-target 通過。
+未裝進使用者的桌寵實測（當時依序使用正在跑，重開桌寵會中斷）；安卓沒在模擬器開。

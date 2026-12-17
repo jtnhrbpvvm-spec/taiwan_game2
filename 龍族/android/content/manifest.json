@@ -1,5 +1,5 @@
 {
-  "version": "1.1.17",
+  "version": "1.1.18",
   "shell": 2,
   "files": [
     {
@@ -114,8 +114,8 @@
     },
     {
       "path": "ui/mobile.js",
-      "size": 23334,
-      "sha256": "03c31b763ed3854127ccc7a729e581741e75a652ddbaf55803ea47d994536029"
+      "size": 23812,
+      "sha256": "0efb589e3062ca984da616e16e93909a699e55d8147c0c4bbd730fa14dceb768"
     },
     {
       "path": "ui/room-difficulty.js",

@@ -123,9 +123,29 @@ function fillPetSelect(select){
 }
 const treasurePet=()=>pets().find(p=>key(p.accountId)===$("treasurePet").value);
 let treasureBusy=false;
+// 1.1.18（使用者 2026-12-17：切換隊長的時候「依序使用」被重置）：練功設定每個分頁是各自載入的 html，
+// 切頁、重開視窗都會回到預設值，所以把藏寶圖頁的選擇記在 localStorage，載入時套回去。
+const TREASURE_UI_KEY="rajaPet.treasureUi";
+let treasureUi={};try{treasureUi=JSON.parse(localStorage.getItem(TREASURE_UI_KEY)||"{}")||{};}catch{treasureUi={};}
+function treasureUiSave(){
+  treasureUi={pet:$("treasurePet").value||treasureUi.pet||"",chain:$("treasureChain").checked,identify:$("treasureIdentify").checked,
+    mates:[...$("treasureMateList").querySelectorAll("input")].length?[...$("treasureMateList").querySelectorAll("input:checked")].map(x=>x.value):(treasureUi.mates||[])};
+  try{localStorage.setItem(TREASURE_UI_KEY,JSON.stringify(treasureUi));}catch{}
+}
+if(typeof treasureUi.chain==="boolean")$("treasureChain").checked=treasureUi.chain;
+if(typeof treasureUi.identify==="boolean")$("treasureIdentify").checked=treasureUi.identify;
+$("treasureChain").addEventListener("change",treasureUiSave);
+$("treasureIdentify").addEventListener("change",treasureUiSave);
+$("treasureMateList").addEventListener("change",treasureUiSave);
+let treasurePetRestored=false;
 const TREASURE_STATE=["清怪中","打守護首領","過關","時間到","已放棄"];
 function renderTreasure(){
   fillPetSelect($("treasurePet"));
+  if(!treasurePetRestored&&pets().length){
+    treasurePetRestored=true;
+    const want=latest?.treasureChain?.starter!=null?key(latest.treasureChain.starter):treasureUi.pet;
+    if(want&&pets().some(p=>key(p.accountId)===want))$("treasurePet").value=want;
+  }
   const p=treasurePet(), t=p?.treasure;
   $("treasureStart").disabled=treasureBusy||!p||p.status!=="ingame"||!!t?.job||!t?.open||(t.level||0)<110||!!p.tower?.job||!!p.tower?.in||!!p.breath?.inside||!!p.breath?.repeat;
   $("treasureStop").disabled=treasureBusy||!t?.job;
@@ -141,14 +161,15 @@ function renderTreasure(){
     if(p.breath?.inside||p.breath?.repeat)why.push("正在龍息躲避戰");
     if(t.job)why.push("這隻已經在跑自動藏寶圖（"+(t.job.phase||"準備中")+"）"+(t.job.why?"，沒出發的原因："+t.job.why:""));
     else if(t.counts&&!t.counts.maps&&!t.counts.unid&&!(t.run&&t.run.open))why.push("背包裡沒有藏寶圖（未鑑定 0、可出發 0）");
-    if(!t.job&&t.party&&t.party.leader!==p.name)why.push("這隻是隊員（隊長 "+t.party.leader+"）：按開始會先請隊長把隊長轉過來"+(pets().some(x=>x.name===t.party.leader)?"":"，但隊長不是這台電腦的桌寵，轉不了"));
+    const inChain=!!latest?.treasureChain;
+    if(!t.job&&!inChain&&t.party&&t.party.leader!==p.name)why.push("這隻是隊員（隊長 "+t.party.leader+"）：按開始會先請隊長把隊長轉過來"+(pets().some(x=>x.name===t.party.leader)?"":"，但隊長不是這台電腦的桌寵，轉不了"));
     const busyMate=pets().find(x=>x!==p&&x.treasure?.job&&t.party&&t.party.members.includes(x.name));
-    if(!t.job&&busyMate)why.push("同隊的「"+busyMate.name+"」正在跑自動藏寶圖（"+(busyMate.treasure.job.phase||"")+"），兩隻同時跑會互搶隊長，先停掉它");
+    if(!t.job&&!inChain&&busyMate)why.push("同隊的「"+busyMate.name+"」正在跑自動藏寶圖（"+(busyMate.treasure.job.phase||"")+"），兩隻同時跑會互搶隊長，先停掉它");
   }
-  if(latest?.treasureChain)why.push("依序使用進行中");
+  if(latest?.treasureChain){const c=latest.treasureChain;why.push("依序使用進行中（第 "+(c.idx+1)+"／"+c.names.length+" 隻："+(c.names[c.idx]||"?")+"）");}
   $("treasureWhy").textContent=why.length?"目前狀況："+why.join("；"):"";
   const chain=latest?.treasureChain;
-  if(chain){$("treasureStart").disabled=true;$("treasureStop").disabled=treasureBusy;}
+  if(chain){$("treasureStart").disabled=true;$("treasureStop").disabled=treasureBusy;$("treasureChain").checked=true;}
   $("treasurePet").disabled=$("treasureIdentify").disabled=$("treasureChain").disabled=treasureBusy||!!chain;
   const af=latest?.treasureAfter;
   if(af&&!treasureBusy&&Date.now()-treasureAfterEdit>5000)for(const c of afterBoxes())c.checked=c.dataset.after===af.mode;
@@ -164,7 +185,7 @@ function renderTreasure(){
   $("treasureRole").textContent=!inParty?"單人":myParty.leader===p.name?"隊長":"隊員";
   $("treasurePartyInfo").textContent=inParty?"遊戲隊伍："+myParty.members.map(n=>n===myParty.leader?n+"（隊長）":n).join("、"):"";
   // 拉進隊伍：列出其他上線的桌寵，已經在同一隊的標出來
-  const lead=p, list=$("treasureMateList"), keep=new Set([...list.querySelectorAll("input:checked")].map(x=>x.value));
+  const lead=p, list=$("treasureMateList"), keep=new Set(list.querySelector("input")?[...list.querySelectorAll("input:checked")].map(x=>x.value):(treasureUi.mates||[]));
   const others=pets().filter(x=>x!==lead&&x.status==="ingame");
   const sig=JSON.stringify([lead?.accountId,myParty,others.map(x=>[x.accountId,x.name,x.treasure?.party?.leader])]);
   if(list.dataset.sig!==sig){
@@ -192,7 +213,7 @@ function renderTreasure(){
     return row;
   }));
 }
-$("treasurePet").onchange=()=>{$("treasureMessage").textContent="";renderTreasure();};
+$("treasurePet").onchange=()=>{$("treasureMessage").textContent="";treasureUiSave();renderTreasure();};
 async function treasureAct(act){
   const p=treasurePet(),msg=$("treasureMessage");
   if(treasureBusy||!p)return;
