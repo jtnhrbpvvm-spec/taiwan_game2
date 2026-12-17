@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V82';
+const D2ZH_VERSION = 'V83';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -1485,7 +1485,10 @@ necromancer: { strength: 15, dexterity: 25, vitality: 15, energy: 25 }, paladin:
 sorceress: { strength: 10, dexterity: 25, vitality: 10, energy: 35 },
 warlock: { strength: 15, dexterity: 20, vitality: 25, energy: 20 },
 };
-const D2ED_LIFE_PER_VIT = { amazon: 6, assassin: 6, barbarian: 8, druid: 4, necromancer: 4, paladin: 6, sorceress: 4, warlock: 6 };
+// 每點體力加的生命（遊戲 20261216.3：lifePerVitality ÷ 2）
+const D2ED_LIFE_PER_VIT = { amazon: 6, assassin: 6, barbarian: 8, druid: 4, necromancer: 6, paladin: 6, sorceress: 6, warlock: 6 };
+// 精力每點加的元素傷害（遊戲 20261216.3：死靈法師、術士 1.5%，其他 1%）
+const D2ED_ENERGY_PER_PT = { necromancer: 0.015, warlock: 0.015 };
 // 恰西的永久升級（build 20261025.1）：[存檔鍵, 名稱, 上限, 可否超過上限]
 // 可超過上限的項目，超過的級數存在 extraRanks（1～999），第 n 級超額只有 0.2/√n 級的效果（遊戲的遞減公式）。
 // 不能超過的（重抽、略過、放逐、復活）遊戲讀檔時會砍回上限。
@@ -1724,8 +1727,9 @@ const life = (D2ED_LIFE_PER_VIT[p.cls] || 6) * 5 * n;
 p.maxLife = Math.max(1, p.maxLife + life);
 p.life = Math.max(1, Math.min(p.maxLife, p.life + life));
 } else if (attr === 'energy') {
-for (const el of D2ED_ELEMENTS) p.mastery[el] += 0.05 * n;
-p.energyDamage = (p.energyDamage || 0) + 0.05 * n;
+const per = (D2ED_ENERGY_PER_PT[p.cls] || 0.01) * 5 * n;
+for (const el of D2ED_ELEMENTS) p.mastery[el] += per;
+p.energyDamage = (p.energyDamage || 0) + per;
 }
 const added = D2ED.added.get(p) || {};
 added[attr] = (added[attr] || 0) + 5 * n;
@@ -4014,6 +4018,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V83', date: '2026-12-17', game: '遊戲 20261216.3', items: [
+'功能優化'] },
 { ver: 'V82', date: '2026-12-17', game: '遊戲 20261216.3', items: [
 '翻譯遊戲 20261216.2～20261216.3 新增的文字：第八個職業術士（技能、改造、進化提示）、魔典與新詞綴、霍拉桑的輝煌套裝、新符文之語與獨特物品、分裂護符、帳號限制與申訴、獄火重生存檔提示，以及這次的更新紀錄'] },
 { ver: 'V81', date: '2026-12-15', game: '遊戲 20261214.1', items: [
@@ -4488,7 +4494,9 @@ if (D2ED.panel) d2edRender();
 const rawGet = WeakMap.prototype.get;
 if (!D2ZH_ONLINE) WeakMap.prototype.get = function (key) {
 const v = rawGet.call(this, key);
-if (v && key && typeof key === 'object' && key.mastery && key.cls && key.weaponDamage !== undefined && typeof v.crit === 'number') {
+// 角色畫面（C）會拿人物的暫時複本算數值，也會走到這裡：一局裡只認這一局的人物，不然修改會改到複本上（生命等數值沒變到）
+const livePlayer = D2GAME.game && D2GAME.game.world && D2GAME.game.world.player;
+if (v && key && typeof key === 'object' && key.mastery && key.cls && key.weaponDamage !== undefined && typeof v.crit === 'number' && (!livePlayer || livePlayer === key)) {
 if (D2ED.player !== key) d2edKeepSchedule(key);
 D2ED.player = key;
 D2ED.extras = v;
