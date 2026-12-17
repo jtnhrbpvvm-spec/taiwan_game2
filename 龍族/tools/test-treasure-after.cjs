@@ -1,4 +1,4 @@
-// 1.1.14：藏寶圖用光後接回組隊／單人練功、掛生活技能並關閉（node tools/test-treasure-after.cjs）
+// 1.1.14／1.1.16：藏寶圖用光後接回組隊／單人練功、掛生活技能並關閉（node tools/test-treasure-after.cjs）
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm"), assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..", "content");
 const ver = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8")).version;
@@ -17,7 +17,7 @@ function setup() {
   pets.set("A", fakePet("A", "甲")); pets.set("B", fakePet("B", "乙")); pets.set("C", fakePet("C", "丙"));
   const teamGroups = [null, { current: null, pending: null }, { current: null, pending: null }];
   const ctx = { pets, Date: { now: () => now }, console, Promise, Set, Map, Array, Number, Object, JSON,
-    teamSlot: (g) => teamGroups[g], teamIds: (t) => t ? [t.leaderId, ...(t.memberIds || [])] : [], lastTeams: [null, null, null],
+    teamSlot: (g) => teamGroups[g], teamConflict: () => null, teamIds: (t) => t ? [t.leaderId, ...(t.memberIds || [])] : [], lastTeams: [null, null, null],
     startTeamReq: (g, req) => { started.push([g, req]); return {}; }, sendTeamStatus() {}, treasureChain: null };
   vm.runInNewContext(main.slice(a, b) + "\nthis.set=treasureAfterSet;this.tick=treasureAfterTick;this.get=()=>treasureAfter;this.clear=()=>{treasureAfter=null;};", ctx);
   return { ctx, pets, started, step: (ms) => { now += ms; }, now: () => now };
@@ -63,6 +63,16 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
   t.step(3000); t.pets.get("A").info.treasure.last = { ok: true, at: t.now() }; t.ctx.tick(); t.step(16000); t.ctx.tick(); await flush();
   assert.equal(t.started.length, 0); assert.ok(t.pets.get("A").logs.some((l) => /找不到/.test(l)));
   console.log("PASS 用光 → 接回上次的組隊練功；沒有設定時提示");
+  // 1.1.16：沒有上次設定、但遊戲裡已經同一隊 → 照遊戲隊伍（隊長＝遊戲隊長）開團，不要求重新組隊
+  t = setup();
+  for (const k of ["A", "B", "C"]) t.pets.get(k).info.party = { leader: "丙", members: ["甲", "乙", "丙"] };
+  t.pets.get("C").info.huntMap = ""; t.pets.get("C").info.lastHuntMap = { id: "M1", name: "地圖一" };
+  t.ctx.set("team", t.pets.get("A"), false, null);
+  t.step(3000); t.pets.get("A").info.treasure.last = { ok: true, at: t.now() }; t.ctx.tick(); t.step(16000); t.ctx.tick(); await flush();
+  assert.equal(t.started.length, 1, "要照遊戲隊伍開團");
+  assert.equal(t.started[0][1].leaderId, "C"); assert.equal(t.started[0][1].memberIds.join(), "A,B"); assert.equal(t.started[0][1].mapId, "M1");
+  assert.ok(!t.pets.get("A").logs.some((l) => /找不到/.test(l)));
+  console.log("PASS 沒有上次設定：照遊戲裡現在的隊伍接回組隊");
 
   // 依序使用：要等整個依序結束（doneAt 由 treasureChainNext 設）；被停掉就取消；中途改成不勾就不做
   t = setup(); t.ctx.treasureChain = { idx: 0 }; t.ctx.set("solo", t.pets.get("A"), true, ["A", "B"]);

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.15",
+  "version": "1.1.16",
   "shell": 1,
   "files": [
     {
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "dea7cbfab59d2bdab3dcafd5ae33beea33d3bde53e92b3095a2024b53a9d1639",
-      "size": 415183
+      "sha256": "b4dcac54f50a870878616fb052ddc41d8496281546d8b0a366f48c2fe972e9e3",
+      "size": 417568
     },
     {
       "path": "game-patch.js",
@@ -104,8 +104,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "111333b7d9f97b53ae150c7293f0a71eb3873e13b6a7898d419acf576b7b386d",
-      "size": 93156
+      "sha256": "e08c7766fc4670b5ba24abac3552df152d3b72299a565298381920daa67109b6",
+      "size": 95793
     },
     {
       "path": "memory-preload.js",
@@ -374,8 +374,8 @@
     },
     {
       "path": "sell-rules.js",
-      "sha256": "36fddfc2646c42d2acaa1650a6d96c22f006c85f1d7d237df9d13048d473abdc",
-      "size": 1650
+      "sha256": "f071dba76e1b0ba04a10f9160935c118bfc404aceb41074141ca2d08bbe29d18",
+      "size": 2157
     },
     {
       "path": "settings-preload.js",
@@ -519,13 +519,13 @@
     },
     {
       "path": "ui/inv.html",
-      "sha256": "0294f52091c15483dcee72d2af8871216d3a02414ffc2691bd23d426602a95bc",
-      "size": 12432
+      "sha256": "645218edaf1bed2756b3c75fb34b4c37618d19cabf2c87a73793a33ed5238ddf",
+      "size": 13195
     },
     {
       "path": "ui/inv.js",
-      "sha256": "0397bef5b14335a07e1d39ac90412485f5963e07ab153162e646c1feed173ce1",
-      "size": 19512
+      "sha256": "4834311ebdea5ebae740d36b4aa970fecaf37476d35e844ea17cdc77b4bf70e8",
+      "size": 20073
     },
     {
       "path": "ui/item-grid.js",

@@ -936,6 +936,21 @@ function treasureAfterTick(){
   a.running=true;
   treasureAfterRun(a,list).catch(e=>{for(const p of list)p.log?.("藏寶圖用光後的動作沒完成："+(e?.message||e));}).finally(()=>{if(treasureAfter===a)treasureAfter=null;sendTeamStatus();});
 }
+/** 從遊戲隊伍組出組隊練功設定（隊長＝遊戲隊長、隊員＝同隊的自己的桌寵、地圖＝隊長設定的練功圖或最後的練功圖），組不出來回 null。 */
+function treasureTeamFromParty(list,busy){
+  for(const p of list){
+    const pt=p.teamInfo().party;if(!pt||!pt.leader||!Array.isArray(pt.members))continue;
+    const all=[...pets.values()].filter(x=>x.teamInfo().status==="ingame"&&pt.members.includes(x.teamInfo().name));
+    const L=all.find(x=>x.teamInfo().name===pt.leader);if(!L||all.length<2)continue;
+    const ids=all.map(x=>x.accountId);if(ids.some(busy))continue;
+    const li=L.teamInfo(),maps=li.huntMaps||[];
+    const cand=[li.huntMap,li.lastHuntMap?.id,...all.map(x=>x.teamInfo().huntMap),...all.map(x=>x.teamInfo().lastHuntMap?.id)].filter(Boolean);
+    const map=cand.map(id=>maps.find(m=>m.id===id)).find(Boolean);if(!map)continue;
+    const mob=li.huntMap===map.id&&li.huntMob&&(map.monsters||[]).some(m=>m.no===li.huntMob)?li.huntMob:0;
+    return {leaderId:L.accountId,memberIds:ids.filter(id=>id!==L.accountId),mapId:map.id,mob,bossFirst:li.bossFirst===true,spot:li.spot!==false,room:li.huntRoom?.kind==="private"?li.huntRoom:{kind:"private",tier:0}};
+  }
+  return null;
+}
 async function treasureAfterRun(a,list){
   const leader=pets.get(a.leaderId);
   const held=[1,2].filter(g=>{const c=teamSlot(g).current;return c?.hold&&teamIds(c).some(id=>a.ids.includes(id));});
@@ -948,7 +963,13 @@ async function treasureAfterRun(a,list){
   }
   if(a.mode==="team"){
     const busy=id=>[1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(id);});
-    const group=[1,2].find(g=>{const t=lastTeams[g];return t&&!teamIds(t).some(busy)&&a.ids.some(id=>teamIds(t).includes(id));});
+    let group=[1,2].find(g=>{const t=lastTeams[g];return t&&!teamIds(t).some(busy)&&a.ids.some(id=>teamIds(t).includes(id));});
+    // 使用者 2026-12-17（1.1.16）：沒有上次的組隊練功設定，但遊戲裡已經是同一隊 → 照遊戲隊伍（隊長＝遊戲隊長）回隊長的練功圖開團
+    if(!group){
+      const fb=treasureTeamFromParty(list,busy);
+      const g=fb&&[1,2].find(g=>{const s=teamSlot(g);return !s.current&&!s.pending&&!teamConflict(teamIds(fb),g);});
+      if(fb&&g){lastTeams[g]=fb;group=g;for(const p of list)p.log?.("藏寶圖用光：沒有上次的組隊設定，照遊戲裡現在的隊伍接回組隊練功");}
+    }
     if(!group){for(const p of list)p.log?.("藏寶圖用光：找不到這幾隻上次的組隊練功設定，請到「組隊練功」重新開始");leader?.say?.("藏寶圖用光了，找不到上次的組隊設定");return;}
     const t=lastTeams[group];
     const r=startTeamReq(group,{...t,memberIds:t.memberIds.filter(id=>pets.has(id))});
@@ -978,13 +999,25 @@ ipcMain.handle("tower:treasureParty",async(e,leaderId,memberIds)=>{
   // 使用者 2026-12-17：遊戲裡已經在同一隊的就不再跑組隊流程
   const lp=li.party;
   if(lp&&lp.leader===li.name&&ms.every(p=>lp.members.includes(p.teamInfo().name)))return {ok:true,already:true};
+  // 使用者 2026-12-17（1.1.16）：大家已經在同一隊、只是隊長是另一隻自己的桌寵 → 把隊長轉過來，不拆隊重組
+  if(lp&&lp.leader&&lp.leader!==li.name&&ms.every(p=>lp.members.includes(p.teamInfo().name))){
+    const op=[...pets.values()].find(x=>x!==L&&x.teamInfo().name===lp.leader&&x.teamInfo().status==="ingame");
+    if(op){
+      const r=await op.partyTransfer(li.name);
+      if(r?.error)return {error:"已經在同一隊，但轉隊長沒有成功（"+r.error+"）"};
+      op.log?.("藏寶圖：已經在同一隊，把隊長交給 "+li.name+"（不重新組隊）");
+      return {ok:true,already:true,transferred:true};
+    }
+  }
   const busyTeam=[leaderId,...memberIds].find(id=>[1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(id);}));
   if(busyTeam!==undefined)return {error:"有桌寵在組隊練功中、但不在同一個遊戲隊伍，請先到組隊那邊解散"};
   const infos=ms.map(p=>p.teamInfo());
   const off=infos.find(i=>i.status!=="ingame");if(off)return {error:(off.name||off.label)+" 還沒進遊戲"};
+  // 隊員同時先離開舊隊伍、等邀請（原本先邀請才離隊，還在別隊的會 PARTY_IN；隊長那邊會重邀）
+  const joins=ms.map(p=>Promise.resolve(p.treasureParty({act:"join",from:li.name})).catch(e=>({error:String(e)})));
   const r=await L.treasureParty({act:"lead",names:infos.map(i=>i.name)});
-  if(r?.error)return {error:"建隊／邀請沒成功（"+r.error+"）"};
-  const res=await Promise.all(ms.map(p=>Promise.resolve(p.treasureParty({act:"join",from:li.name})).catch(e=>({error:String(e)}))));
+  if(r?.error){await Promise.allSettled(joins);return {error:"建隊／邀請沒成功（"+r.error+"）"};}
+  const res=await Promise.all(joins);
   const bad=res.map((x,k)=>x?.error?infos[k].name+"："+x.error:null).filter(Boolean);
   return bad.length?{error:"有人沒加入（"+bad.join("；")+"）"}:{ok:true};
 });

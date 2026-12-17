@@ -194,11 +194,17 @@ function fillSubs() {
   $("sub").disabled = !subs.length;
   fillItems();
 }
+/** 武器、防具選「這一類全部」才顯示品階勾選（1.1.16）。 */
+function showRar() {
+  const on = ($("cat").value === "weapon" || $("cat").value === "armor") && $("item").value === "all";
+  $("rar-row").hidden = !on; $("rar-hint").hidden = !on;
+}
 function fillItems() {
   const cat = $("cat").value, sub = $("sub").value;
   const list = catalog.items.filter((r) => r[2] === cat && (!sub || r[3] === sub)).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
   const all = cat === "potion" ? [] : [new Option(`（這一類全部，共 ${list.length} 種）`, "all")];
   $("item").replaceChildren(...all, ...list.map((r) => new Option(r[1], String(r[0]))));
+  showRar();
 }
 function renderSell(st) {
   const p = curPet();
@@ -217,7 +223,7 @@ function renderSell(st) {
          <div class="row"><label><input type="checkbox" data-k="sellPrecious" ${cfg.sellPrecious ? "checked" : ""} /> <span class="warn">稀有、+強化、追蹤詞綴等「貴重」的也賣</span></label></div>`;
   }
   $("rules-title").textContent = g ? "全部桌寵的規則" : `${p.name || p.label} 自己的規則`;
-  $("rules").innerHTML = cfg.rules.length ? cfg.rules.map((r, i) => `<div><span>${r.kind === "item" ? esc(r.name) : `<b>${esc(r.label)}</b>（整類）`}</span><button type="button" class="small" data-del="${i}">移除</button></div>`).join("") : "（沒有）";
+  $("rules").innerHTML = cfg.rules.length ? cfg.rules.map((r, i) => `<div><span>${r.kind === "item" ? esc(r.name) : `<b>${esc(r.label)}</b>（${r.rar && r.rar.length ? "只賣" + esc(r.rar.join("、")) : "整類"}）`}</span><button type="button" class="small" data-del="${i}">移除</button></div>`).join("") : "（沒有）";
   const now = p?.sellNow;
   $("sell-now").innerHTML = !p || p.status !== "ingame" ? "遊戲還沒連上。" :
     `背包空格 ${now?.free ?? "?"} 格・實際套用 ${p.sellActive} 條規則<br />` +
@@ -264,10 +270,14 @@ $("scope-opts").addEventListener("change", (e) => {
 });
 $("cat").addEventListener("change", fillSubs);
 $("sub").addEventListener("change", fillItems);
+$("item").addEventListener("change", showRar);
 $("add").addEventListener("click", () => {
   if (!catalog) return;
   const cat = $("cat").value, sub = $("sub").value, v = $("item").value;
-  if (v === "all") addRule({ kind: "cat", cat, sub, label: `${catalog.cats[cat]}${sub ? `＞${sub}` : ""}` });
+  if (v === "all") {
+    const rar = !$("rar-row").hidden ? [...document.querySelectorAll("#rar-row input:checked")].map((x) => x.dataset.rar) : [];
+    addRule({ kind: "cat", cat, sub, label: `${catalog.cats[cat]}${sub ? `＞${sub}` : ""}`, ...(rar.length ? { rar } : {}) });
+  }
   else if (v) addRule({ kind: "item", no: Number(v), name: $("item").selectedOptions[0].text });
 });
 $("rules").addEventListener("click", (e) => {

@@ -107,12 +107,14 @@
             </div>
             <div id="scope-opts"></div>
             <div class="hint">打到符合規則的東西就會自動賣：背包剩的格子到設定值以下就回城賣，回城補給、復活、在主城等待時也會順便賣。賣之前會先走到商人旁邊（跟買東西一樣）。<br />
-              保護：鎖定的不會賣；稀有、+強化、追蹤詞綴這些遊戲標成「貴重」的，預設不賣；自動補給選的紅藍水不會賣；整類規則不包含藥水（要賣藥水請指定那一種）。</div>
+              保護：鎖定的不會賣；稀有、+強化、追蹤詞綴這些遊戲標成「貴重」的，預設不賣（整類規則勾了品階的，那個品階照賣）；自動補給選的紅藍水不會賣；整類規則不包含藥水（要賣藥水請指定那一種）。</div>
           </section>
           <section id="sell-add">
             <h2 style="margin-top:0">加規則</h2>
             <div class="row"><select id="cat"></select><select id="sub"></select></div>
             <div class="row"><select id="item" style="max-width:100%"></select><button id="add" type="button" class="small">加入</button></div>
+            <div class="row" id="rar-row" hidden><span>只賣品階：</span><label><input type="checkbox" data-rar="普通" />普通（白）</label><label><input type="checkbox" data-rar="稀有" />稀有（藍）</label><label><input type="checkbox" data-rar="高級" />高級（黃）</label><label><input type="checkbox" data-rar="傳說" />傳說</label><label><input type="checkbox" data-rar="史詩" />史詩</label></div>
+            <div class="hint" id="rar-hint" hidden>武器、防具選「這一類全部」時可以勾品階，例如武器＋普通＝白色武器全部賣掉；都不勾＝不分品階。勾了的品階不受「貴重」保護（+強化、追蹤詞綴的仍不賣）。</div>
             <div class="hint">也可以在左邊背包點物品，選「自動販售」帶入。</div>
             <div id="sell-msg" class="hint"></div>
           </section>

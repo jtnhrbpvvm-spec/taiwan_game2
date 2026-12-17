@@ -1,15 +1,22 @@
 // 自動販售規則的整理（companion.js 每隻桌寵的規則、main.js「全部桌寵」的規則共用）。
-// 一條規則：{kind:"item", no, name} 這種道具；{kind:"cat", cat, sub, label} 商店分類的一整類（sub 空白＝整個大類）。
+// 一條規則：{kind:"item", no, name} 這種道具；{kind:"cat", cat, sub, label, rar} 商店分類的一整類（sub 空白＝整個大類）。
+// rar（1.1.16，使用者 2026-12-17）：武器／防具整類只賣這幾種品階（遊戲的稀有度名稱），空的＝不分品階。
 "use strict";
 const codex = require("./codex-data");
 const SELL_CATS = ["weapon", "armor", "potion", "material", "tool", "other"];
+const SELL_RARITY = ["普通", "稀有", "高級", "傳說", "史詩"];
 
 function cleanRule(r) {
   if (r?.kind === "item" && Number.isInteger(r.no) && r.no > 0 && r.no < 100000) return { kind: "item", no: r.no, name: String(r.name || codex.itemNames?.[r.no] || r.no).slice(0, 40) };
-  if (r?.kind === "cat" && SELL_CATS.includes(r.cat)) return { kind: "cat", cat: r.cat, sub: typeof r.sub === "string" ? r.sub.slice(0, 30) : "", label: String(r.label || r.cat).slice(0, 60) };
+  if (r?.kind === "cat" && SELL_CATS.includes(r.cat)) {
+    const out = { kind: "cat", cat: r.cat, sub: typeof r.sub === "string" ? r.sub.slice(0, 30) : "", label: String(r.label || r.cat).slice(0, 60) };
+    const rar = (r.cat === "weapon" || r.cat === "armor") && Array.isArray(r.rar) ? SELL_RARITY.filter((n) => r.rar.includes(n)) : [];
+    if (rar.length && rar.length < SELL_RARITY.length) out.rar = rar;
+    return out;
+  }
   return null;
 }
-const ruleKey = (r) => (r.kind === "item" ? `i${r.no}` : `c${r.cat}/${r.sub}`);
+const ruleKey = (r) => (r.kind === "item" ? `i${r.no}` : `c${r.cat}/${r.sub}${r.rar ? "/" + r.rar.join(",") : ""}`);
 function cleanRules(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).map(cleanRule).filter((r) => r && !seen.has(ruleKey(r)) && seen.add(ruleKey(r))).slice(0, 200);
@@ -24,4 +31,4 @@ function cleanGlobal(g) {
   return { enabled: !!g?.enabled, rules: cleanRules(g?.rules) };
 }
 
-module.exports = { SELL_CATS, cleanRule, cleanRules, ruleKey, cleanSell, cleanGlobal };
+module.exports = { SELL_CATS, SELL_RARITY, cleanRule, cleanRules, ruleKey, cleanSell, cleanGlobal };

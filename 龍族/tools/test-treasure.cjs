@@ -27,7 +27,7 @@ function make(opts = {}) {
   const st = { character: { id: 7, name: "法師", level: opts.level ?? 130 }, ops: { treasureMapOpen: opts.closed ? 0 : 1 }, auto: { mode: "auto" },
     room: { status: "in", mapId: "SKY2" }, roomMeta: { name: "錫克之塔", mapId: "SKY2" } };
   const inv = { b: opts.bag || [[], [40308, 2], [], [10279, 1]] };
-  const ctx = { now: 1e9, S: { status: "ingame", nation: 1, dead: false, town: false, mapId: "SKY2", lastHuntMap: { id: "SKY2", name: "錫克之塔" } }, AUTO: { supply: {} },
+  const ctx = { now: 1e9, S: { status: "ingame", nation: 1, dead: false, town: false, mapId: "SKY2", lastHuntMap: { id: "SKY2", name: "錫克之塔" } }, AUTO: { supply: {}, sellRules: [1], sell: {} },
     setInterval: () => 0, PAUSED: false, LIFE_ONLY: false, TEAM: opts.team || null, towerJob: null, breathRepeat: null, console, Promise, JSON, Math, Number, String, Array, Object, Error, Set, Infinity };
   ctx.Date = class extends Date { static now() { return ctx.now; } };
   const run = (no, state, k = 0) => { store["idle.treasureRun"] = JSON.stringify({ state: { run: { no, who: "法師", kills: k, goal: 300, state, endsAt: ctx.now + 3600e3, own: true, map: [10277, 101] }, seen: 0 }, version: 0 }); };
@@ -39,7 +39,7 @@ function make(opts = {}) {
     treasureIsMap: (no) => [10990, 10277, 10276, 10278].includes(no),
     net: { request: async (b) => {
       sent.push(b);
-      if (b.op === "useItem") { if (opts.identifyErr) throw new Error("BUSY"); const got = [10277, 103, 0, 0, 0, 1]; inv.b[b.from] = got; return { op: "ok", boxReward: got }; }
+      if (b.op === "useItem") { if (opts.bagFull) throw new Error("BAG_FULL"); if (opts.identifyErr) throw new Error("BUSY"); const got = [10277, 103, 0, 0, 0, 1]; inv.b[b.from] = got; return { op: "ok", boxReward: got }; }
       return { op: b.op };
     }, post: (b) => sent.push(b) },
     joinRoom: async (mapId, o) => {
@@ -56,6 +56,7 @@ function make(opts = {}) {
     timed: (p) => Promise.resolve(p), roomMetaNow: () => (st.room.status === "in" ? st.roomMeta : null), wbIn: () => false, wbWant: () => false, inBreath: () => false,
     towerIn: () => false, myName: () => st.character.name, autoOn: () => sent.push({ op: "setAuto", locked: false }), huntTarget: () => ({ id: "SKY2", name: "錫克之塔" }),
     restoreAuto: () => {}, humanPause: async () => {}, sleep: async () => {}, waitFor: async (f) => f(),
+    sellPlan: () => ({ slots: opts.sellable ? [1] : [] }), sellRun: async () => { ctx.sold = (ctx.sold || 0) + 1; if (opts.sellable) { opts.sellable = 0; opts.bagFull = false; return 1; } return 0; },
     backToHunt: async (t, mode, what) => { backs.push([t && t.id, mode, what]); st.roomMeta = { name: "錫克之塔", mapId: "SKY2" }; st.room.mapId = "SKY2"; ctx.S.mapId = "SKY2"; },
   });
   vm.createContext(ctx);
@@ -138,6 +139,18 @@ function make(opts = {}) {
   assert.deepEqual(JSON.parse(JSON.stringify(h.t.status().party)), { leader: "劍士", members: ["劍士", "法師"] });
   h.st.party.leader = "法師"; await h.api.treasureTick(); assert.equal(h.sent.at(-1).op, "useItem", "自己是隊長才開始");
   assert.deepEqual(JSON.parse(JSON.stringify(h.t.follow("劍士", "ABYSS_1"))), { ok: true });
+  // 1.1.16 背包滿（BAG_FULL）：先賣一次；賣完能鑑定就繼續，還是滿就不鑑定、打已鑑定的，不要連續失敗 3 次就停
+  { let b = make({ bagFull: true, sellable: true });
+    await b.t.start({}); await b.api.treasureTick();
+    assert.equal(b.ctx.sold, 1, "背包滿先賣"); assert.equal(b.api.job.identify, true);
+    await b.api.treasureTick(); assert.equal(b.api.job.identified, 1, "賣完再鑑定");
+    b = make({ bagFull: true, bag: [[10277, 101], [40308, 2], [], [10279, 1]] });
+    await b.t.start({}); await b.api.treasureTick();
+    assert.equal(b.api.job.identify, false, "還是滿就不鑑定"); assert.equal(b.api.job.errors, 0);
+    await b.api.treasureTick(); assert.equal(b.api.job.started, 1, "打已鑑定的");
+    b = make({ bagFull: true, bag: [[], [40308, 2], [], [10279, 1]] });
+    await b.t.start({}); await b.api.treasureTick(); await b.api.treasureTick();
+    assert.equal(b.api.job, null); const last = b.t.status().last; assert.equal(last.ok, true, "沒圖可打算用光（讓用光後的動作接手）"); assert.match(last.result, /背包滿/); }
   console.log("PASS treasure: checks, identify, start format, hunt inside, clear→town→return, rejoin after supply/death, timeout→next, start error skip/stop, stop keeps map, party member waits for leader, opened rarity log, power-save scene flag");
 
   // ── 龍息躲避戰「打到通關為止」

@@ -1,0 +1,29 @@
+龍族桌寵 1.1.16　2026-12-17
+遊戲版本 v1.3.5307。只做小檔更新；安卓內容只同步版號（沒有藏寶圖功能，外殼 2 不變、不用出 APK）。
+
+使用者回報：已經組隊了還是要求重新組隊；依序使用藏寶圖換到祭司時整隊罷工。
+game-log（2026-12-17 19:16～20:10）看到：
+- 19:16 依序使用輪到祭司（渾沌之癒）：未鑑定 10 張、可出發 0 張，鑑定三次都 BAG_FULL →「連續失敗 3 次，停止」。
+- 依序結束 →「藏寶圖用光後：接回組隊練功」找不到 lastTeams（這組不是從組隊練功頁開的）→「找不到這幾隻上次的組隊練功設定，請到組隊練功重新開始」，三隻都停著。
+- 20:10 三隻都在祭司的隊伍，選法師按「拉進隊伍」：主程式只認「選的那隻已經是隊長」，否則法師離隊重建、邀請時其他兩隻還在舊隊伍 → PARTY_IN。
+
+修正：
+一、main.js tower:treasureParty：勾的人都已在同一遊戲隊伍、隊長是另一隻自己的桌寵 → 叫那隻 partyTransfer 給選的隊長，不離隊重組。
+    不同隊時，隊員的 join（離舊隊＋等邀請）和隊長的 lead 同時開始。
+二、game-hook treasureParty lead：邀請遇到 PARTY_IN 隔 2 秒重邀，最多 5 輪；join 等邀請時若已被自動接受（隊長已是 from）直接回成功。
+三、main.js treasureAfterRun（team）：沒有 lastTeams 時用 treasureTeamFromParty() 從遊戲隊伍組設定
+    （隊長＝遊戲隊長、隊員＝同隊在線的自己的桌寵、地圖＝隊長 huntMap → lastHuntMap → 其他隊員的，要在隊長傳送清單裡）。
+四、game-hook 藏寶圖鑑定 BAG_FULL：第一次照販售規則（AUTO.sellRules／sellPlan／sellRun）賣一次，有賣就再鑑定；
+    還是滿就 identify=false，打已鑑定的圖；沒圖可打時以 ok=true 結束（訊息加「背包滿了，還有未鑑定的沒打」），讓依序使用／用光後的動作接手。
+
+五、自動販售依品階（使用者 2026-12-17：選武器＋普通就把白色武器全賣掉）
+    sell-rules.js 整類規則多 rar（SELL_RARITY 普通／稀有／高級／傳說／史詩，只有 weapon／armor 留，全勾＝不分），ruleKey 含品階。
+    game-hook sellPlan（桌機＋安卓同一段）：用 itemLabel(s).rarityName 比對；遊戲 sellCheck 的 precious 會含「稀有」「高級」等品階名，
+    規則勾了該品階就把那一項從貴重原因拿掉，其他原因（+強化、追蹤詞綴）仍要勾「允許販售貴重」。
+    ui/inv：選武器／防具＋「這一類全部」才出現品階勾選；規則列表顯示「武器（只賣普通）」。安卓只有單件規則的介面，沒加。
+    測試 tools/test-sell-rarity.cjs；inv.html 用 mock invApi 在瀏覽器確認勾選顯示／存入 rar。
+
+測試：verify-content（130＋25 檔雜湊、69 JS 語法）、test-treasure（新增背包滿三種情況）、test-treasure-after（新增照遊戲隊伍接回）、
+新增 test-treasure-party（同隊轉隊長、同時離隊、PARTY_IN 重邀）、test-team-treasure-hold、test-team-regression、test-team-map-apply、test-tower、test-maint-wipe 通過。
+test-hidden-game「restart opens only the first account」是 1.0.97 起就有的舊失敗。
+未實機測。
