@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261217.1';
+const D2ZH_GAME_BUILD = '20261217.2';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
@@ -68,7 +68,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V84';
+const D2ZH_VERSION = 'V85';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -382,6 +382,10 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261217.2
+"Gear that casts Lower Resist when your hero strikes now curses the monster hit and those near it, with the curse's mark shown": "攻擊時施放降低抵抗的裝備，現在會詛咒被擊中的怪物和牠附近的怪物，並顯示詛咒標記",
+"A Sunder Charm no longer lowers your damage to immune monsters a curse such as Amplify Damage has already broken": "已經被傷害加深等詛咒打破免疫的怪物，分裂護符不會再降低你對牠的傷害",
+"Bind Demon no longer binds Uber Tristram's Prime Evils, the Diablo Clone or the smiths of Tools of the Trade": "束縛惡魔不會再束縛超級崔斯特姆的三大魔王、迪亞布羅分身和工欲善其事的鐵匠",
 // 20261217.1
 "With Diablo II: Resurrected game files, the Hellfire Torch can roll +3 to Warlock Skill Levels too": "使用暗黑破壞神 II：獄火重生的遊戲檔案時，地獄火炬也可能骰出 +3 術士技能等級",
 "The Warlock is now playable with the Steam version of Diablo II: Resurrected": "使用 Steam 版暗黑破壞神 II：獄火重生時，現在也可以玩術士了",
@@ -4023,6 +4027,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V85', date: '2026-12-17', game: '遊戲 20261217.2', items: [
+'翻譯遊戲 20261217.2 的更新紀錄（降低抵抗裝備、分裂護符、束縛惡魔的修正）'] },
 { ver: 'V84', date: '2026-12-17', game: '遊戲 20261217.1', items: [
 '翻譯遊戲 20261217.1 的更新紀錄（地獄火炬可出現術士技能、Steam 版可玩術士）',
 '功能優化'] },
