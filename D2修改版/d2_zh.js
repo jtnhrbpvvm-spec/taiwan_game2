@@ -12,6 +12,8 @@ return;
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
 const D2ZH_GAME_BUILD = '20261217.2';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
+// 維基頁（電腦版 app://game/wiki/、網站 /wiki/）：官方繁中沒有翻維基，所以官方繁中模式時維基照樣由中文化翻譯（不退讓）
+const D2ZH_IS_WIKI = /^\/wiki(\/|$)/.test(location.pathname);
 {
 const build = window.__D2ZH_DESKTOP && window.__D2ZH_DESKTOP.gameBuild;
 const parts = b => String(b).split('.').map(n => parseInt(n, 10) || 0);
@@ -26,7 +28,7 @@ localStorage.setItem('d2s:lang', 'zh-TW');
 if (localStorage.getItem('d2s:lang') === 'zh-TW') { location.reload(); return; }
 }
 } catch (_) { /* 存不了就維持遊戲原本的語言 */ }
-if (location.host === 'game') {
+if (location.host === 'game' && !D2ZH_IS_WIKI) {
 const note = document.createElement('div');
 note.textContent = `遊戲已更新到 ${build}，中文化工具還在跟進中，先使用遊戲內建的官方繁體中文；中文化更新後會自動切回。離線的書籤修改功能仍可使用。`;
 note.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483647;max-width:min(680px,92vw);padding:8px 14px;' +
@@ -68,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V86';
+const D2ZH_VERSION = 'V87';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -4027,6 +4029,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V87', date: '2026-12-17', game: '遊戲 20261217.2', items: [
+'遊戲更新、中文化還沒跟上時（先用官方繁體中文的期間），維基仍維持中文化的翻譯（官方繁中沒有翻維基）'] },
 { ver: 'V86', date: '2026-12-17', game: '遊戲 20261217.2', items: [
 '維基中文化：遊戲裡的維基（主選單角落的「維基」）整份翻成繁體中文，電腦版要等中文化自動更新後重開遊戲一次才會套用'] },
 { ver: 'V85', date: '2026-12-17', game: '遊戲 20261217.2', items: [
@@ -8272,7 +8276,7 @@ let language = 'zh-Hant';
 try {
 // 'en' 是「不翻譯、照遊戲原文」：現在只有選韓文才會用到（存成 'ko'，開頭已確認遊戲真的是韓文）；舊版存的 'en' 回到繁中
 const saved = localStorage.getItem(STORAGE_KEY);
-if (D2ZH_OFFICIAL || (saved === 'ko' && window.__D2ZH_DESKTOP)) language = 'en';   // 官方繁中模式：不翻譯，照遊戲原文
+if ((D2ZH_OFFICIAL && !D2ZH_IS_WIKI) || (saved === 'ko' && window.__D2ZH_DESKTOP)) language = 'en';   // 官方繁中模式：不翻譯，照遊戲原文（維基例外，官方沒翻）
 else if (saved === 'en') localStorage.setItem(STORAGE_KEY, language);
 } catch (_) { /* Storage can be disabled; Traditional Chinese remains the default. */ }
 const textRecords = new WeakMap();
@@ -8282,7 +8286,7 @@ let switcher;
 // 維基每段英文是 <span data-in="en">…</span>（旁邊是韓文的 data-in="ko"），不在遊戲字串表裡，逐詞替換會中英夾雜。
 // wiki_zh.js 設 window.__D2ZH_WIKI = { build, t: { 英文純文字（空白合併）: 譯文 HTML } }；譯文裡 <a1>…</a1> 換回原本第 1 個連結的開頭標籤，{S1} 換回第 1 個 svg。
 // 電腦版由 d2zh-inject.cjs 先注入 wiki_zh.js；網頁版這裡從 GitHub Pages 載入。找不到譯文的段落保留英文，不做逐詞替換。
-const d2wikiPage = (document.querySelector('.wiki-main') || /\/wiki(\/|$)/.test(location.pathname)) ? { done: false } : null;
+const d2wikiPage = (document.querySelector('.wiki-main') || D2ZH_IS_WIKI) ? { done: false } : null;
 let d2wikiLoading = false;
 function d2wikiKey(el) {
 const c = el.cloneNode(true);
@@ -8371,7 +8375,7 @@ while ((node = walker.nextNode())) processTextNode(node);
 if (root.querySelectorAll) root.querySelectorAll('*').forEach(processAttributes);
 }
 function applyLanguage() {
-if (!D2ZH_OFFICIAL) document.documentElement.lang = language === 'zh-Hant' ? 'zh-Hant' : 'ko';   // 官方繁中模式照遊戲設的 zh-Hant-TW
+if (!D2ZH_OFFICIAL || D2ZH_IS_WIKI) document.documentElement.lang = language === 'zh-Hant' ? 'zh-Hant' : 'ko';   // 官方繁中模式照遊戲設的 zh-Hant-TW
 if (switcher && D2ZH_OFFICIAL) switcher.style.display = 'none';   // 官方繁中模式沒有語言可切
 if (document.body) {
 document.body.classList.toggle('d2zh-hant', language === 'zh-Hant');
