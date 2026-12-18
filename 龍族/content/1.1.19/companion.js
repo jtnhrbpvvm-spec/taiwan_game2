@@ -500,6 +500,11 @@ function sellRules() {
   const list = cleanRules([...(own.enabled ? own.rules : []), ...(sellGlobal.enabled && own.useGlobal ? sellGlobal.rules : [])]);
   return list.some((r) => !r.keep) ? list : []; // 只有「保留不賣」規則＝沒有要賣的，不觸發回城販售（1.1.17）
 }
+/** 「保留不賣」規則（1.1.19，使用者 2026-12-18）：自動販售、自動分解共用。保護用，不管販售開關：自己的＋全部桌寵的（這隻有套用全部桌寵時）。 */
+function keepRules() {
+  const own = settings.auto.sell;
+  return cleanRules([...(own.rules || []), ...(own.useGlobal ? sellGlobal.rules : [])]).filter((r) => r.keep);
+}
 /** 組隊練功的地圖、指定怪物同步到自動補給的「補給後前往」（使用者 2026-11-30：第 2 組設了地圖，自動補給還停在舊地圖）。 */
 function teamSupplyMap() {
   if (!team?.mapId) return null;
@@ -517,7 +522,7 @@ function syncTeamMap() {
   saveSettings();
 }
 function sendAuto() {
-  if (game.win && !game.win.isDestroyed()) game.win.webContents.send("auto:settings", { ...settings.auto, paused: !!settings.paused, lifeOnly: trainMode() === "life", team, teamLeave, goHunt, nativeTarget, trade, sellRules: sellRules() }, game.shown, settings.lastHuntMap ?? null);
+  if (game.win && !game.win.isDestroyed()) game.win.webContents.send("auto:settings", { ...settings.auto, paused: !!settings.paused, lifeOnly: trainMode() === "life", team, teamLeave, goHunt, nativeTarget, trade, sellRules: sellRules(), keepRules: keepRules() }, game.shown, settings.lastHuntMap ?? null);
   autoWin?.webContents.send("auto:status", autoStatus());
 }
 function autoStatus() {

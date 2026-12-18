@@ -1,7 +1,7 @@
 // 1.1.16：自動販售整類規則可選品階（武器＋普通＝白色武器全賣）（node tools/test-sell-rarity.cjs）
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm"), assert = require("node:assert/strict");
 const project = path.resolve(__dirname, "..");
-const ver = JSON.parse(fs.readFileSync(path.join(project, "content/manifest.json"), "utf8")).version;
+const ver = process.env.RAJA_VER || JSON.parse(fs.readFileSync(path.join(project, "content/manifest.json"), "utf8")).version;
 const rules = require(path.join(project, "content", ver, "sell-rules.js"));
 
 // 整理規則：只有武器／防具留 rar、照固定順序、不認得的拿掉、全勾＝不分品階；不同品階算不同規則
@@ -18,7 +18,7 @@ console.log("PASS sell-rules：品階整理、保留不賣");
 
 for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver + "/game-hook.js"]) {
   const src = fs.readFileSync(path.join(project, file), "utf8");
-  const a0 = src.indexOf("  function sellPlan(cfg) {"), b0 = src.indexOf("  const freeSlots =", a0);
+  const a0 = src.indexOf("  function ruleMatcher(s) {") > 0 ? src.indexOf("  function ruleMatcher(s) {") : src.indexOf("  function sellPlan(cfg) {"), b0 = src.indexOf("  const freeSlots =", a0);
   assert.ok(a0 > 0 && b0 > a0, file + " 找不到 sellPlan");
   // 背包：0 白劍、1 藍劍（遊戲標貴重：稀有）、2 白盔、3 +5 白劍（貴重：+強化）、4 黃劍（貴重：高級）
   const bag = [[1, "普通"], [1, "稀有"], [2, "普通"], [1, "普通"], [1, "高級"]];

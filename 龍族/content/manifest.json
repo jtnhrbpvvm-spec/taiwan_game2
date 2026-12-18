@@ -1,5 +1,5 @@
 {
-  "version": "1.1.18",
+  "version": "1.1.19",
   "shell": 1,
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "2cef2e2ddd176116fc9ab29f08ee040fb51ac1c602c0bd7f70d84248b7950e3f",
-      "size": 105855
+      "sha256": "eaeeb214b2f77f51513fe737762cf565abe2d2cfd33a0f9538a1fa227f62fc51",
+      "size": 106254
     },
     {
       "path": "dismantle-preload.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "e5296b5398be44dacd98b889bd90047b520ac01a20ab93c5451f2a9b4a831104",
-      "size": 420038
+      "sha256": "2c72d1bb320dba73507dc9ee98b64f47a31eecbc7d5656247d3f3b5e365dfa64",
+      "size": 421447
     },
     {
       "path": "game-patch.js",
@@ -469,8 +469,8 @@
     },
     {
       "path": "ui/dismantle.html",
-      "sha256": "8c3161754ab00e53061238d9e438b8c661a7e1f2daf64fbad2692919972ebacc",
-      "size": 5729
+      "sha256": "b6e517cab324e3c65582329d1e9b4e254010a0bed7ddfc09ef93d6bdf2201000",
+      "size": 5999
     },
     {
       "path": "ui/dismantle.js",
@@ -524,13 +524,13 @@
     },
     {
       "path": "ui/inv.html",
-      "sha256": "329a4eda8b745d03cacb80a0f05ff06f1b3877a09394ebdff19e5f95ef7eb90f",
-      "size": 13604
+      "sha256": "8aa587ce4a383c630146b204ef6872ccbb616c37bbdce50b9dfce3035b6a783f",
+      "size": 13673
     },
     {
       "path": "ui/inv.js",
-      "sha256": "8ef23d0688654228a3466b6ff4547abb8a41526c0f509be1a2265356b65e8466",
-      "size": 20686
+      "sha256": "19986c8b3d15434f5737c59a5b3088671a1c476ddd0af5b6b025470591d613a1",
+      "size": 20713
     },
     {
       "path": "ui/item-grid.js",

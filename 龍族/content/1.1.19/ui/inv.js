@@ -251,7 +251,7 @@ function pickSell(it) {
   $("item").value = String(it.no);
   const has = (cfgNow()?.rules || []).some((x) => x.kind === "item" && x.no === it.no);
   msg.className = "hint warn";
-  msg.textContent = has ? `「${c[0]}」已經在${scope() === "global" ? "全部桌寵" : "這隻"}的規則裡` : `已帶入「${c[0]}」：選好上面的規則範圍，按「加入販售」就會自動賣，按「保留不賣」就一律不賣`;
+  msg.textContent = has ? `「${c[0]}」已經在${scope() === "global" ? "全部桌寵" : "這隻"}的規則裡` : `已帶入「${c[0]}」：選好上面的規則範圍，按「加入販售」就會自動賣，按「保留不賣」就一律不賣、也不會被自動分解`;
 }
 // 右邊分頁：指定交易／自動販售／倉庫
 const tabNow = () => [...$("rtabs").children].find((b) => b.classList.contains("on"))?.dataset.tab;

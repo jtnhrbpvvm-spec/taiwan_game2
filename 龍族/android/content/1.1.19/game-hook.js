@@ -1593,6 +1593,29 @@
     return true;
   }
   let catalogSent = false;
+  /** 一格道具對販售規則的比對（販售、分解共用）：match(規則)、rarOf()＝遊戲的稀有度名稱。 */
+  function ruleMatcher(s) {
+    const c = itemCatOf(s[0]);
+    // 品階（1.1.16）：整類規則帶 rar＝只賣這幾種稀有度（遊戲的稀有度名稱，itemLabel 算）
+    let rarName;
+    const rarOf = () => { if (rarName === undefined) { try { rarName = itemLabel(s)?.rarityName || ""; } catch { rarName = ""; } } return rarName; };
+    const match = (r) => (r.kind === "item" ? r.no === s[0] : !!c && c[0] !== "potion" && r.cat === c[0] && (!r.sub || r.sub === c[1])) && (!r.rar || !r.rar.length || r.rar.includes(rarOf()));
+    return { match, rarOf };
+  }
+  /** 「保留不賣」規則（1.1.19，使用者 2026-12-18：自動分解也照這份不拆）。電腦版主程式送 AUTO.keepRules（自己的＋全部桌寵的，
+   *  不管販售有沒有開）；安卓版沒有這個欄位，改從 sellRules／sell.rules 裡挑 keep。 */
+  function keepRules() {
+    if (!AUTO) return [];
+    if (Array.isArray(AUTO.keepRules)) return AUTO.keepRules.filter((r) => r && r.keep);
+    const seen = new Set();
+    return [...(AUTO.sellRules || []), ...((AUTO.sell && AUTO.sell.rules) || [])].filter((r) => r && r.keep && !seen.has(JSON.stringify(r)) && seen.add(JSON.stringify(r)));
+  }
+  /** 這格符合「保留不賣」的那條規則（沒有＝null）。 */
+  function keptBy(s, keeps = keepRules()) {
+    if (!keeps.length || !s || !s.length) return null;
+    const { match } = ruleMatcher(s);
+    return keeps.find(match) || null;
+  }
   /** 背包裡現在要賣的格子（照規則、遊戲的能不能賣、貴重設定；自動補給用的紅藍水不賣）。 */
   function sellPlan(cfg) {
     const g = G();
@@ -1601,16 +1624,13 @@
     let tracked = [];
     try { tracked = (g.tracked && g.tracked(g.state().character && g.state().character.id)) || []; } catch {}
     const keepNo = new Set([AUTO.supply && AUTO.supply.hpItem, AUTO.supply && AUTO.supply.mpItem].filter(Boolean));
+    const keeps = [...rules.filter((r) => r.keep), ...keepRules()];
     const bag = rawBag(), out = { slots: [], gold: 0, names: [] };
     bag.forEach((s, i) => {
       if (!s || !s.length || keepNo.has(s[0])) return;
-      const c = itemCatOf(s[0]);
-      // 品階（1.1.16）：整類規則帶 rar＝只賣這幾種稀有度（遊戲的稀有度名稱，itemLabel 算）
-      let rarName;
-      const rarOf = () => { if (rarName === undefined) { try { rarName = itemLabel(s)?.rarityName || ""; } catch { rarName = ""; } } return rarName; };
-      const match = (r) => (r.kind === "item" ? r.no === s[0] : !!c && c[0] !== "potion" && r.cat === c[0] && (!r.sub || r.sub === c[1])) && (!r.rar || !r.rar.length || r.rar.includes(rarOf()));
+      const { match, rarOf } = ruleMatcher(s);
       // 保留不賣（1.1.17）：符合任何一條 keep 規則就不賣，優先於販售規則
-      if (rules.some((r) => r.keep && match(r))) return;
+      if (keeps.some(match)) return;
       const hits = rules.filter((r) => !r.keep && match(r));
       if (!hits.length) return;
       let chk;
@@ -3745,7 +3765,7 @@
     let tracked = [], keep = [];
     try { tracked = g.tracked(g.state().character && g.state().character.id) || []; } catch {}
     try { keep = (g.keepList && g.keepList()) || []; } catch {}
-    const ctx = { tracked, keep };
+    const ctx = { tracked, keep }, keeps = keepRules();
     return bag.flatMap((s, index) => {
       if (!s || !s.length) return [];
       const def = (() => { try { return g.item(s[0]); } catch { return null; } })();
@@ -3754,7 +3774,9 @@
       const m = metaOf(s);
       const label = itemLabel(s) || { name: String(s[0]) };
       let why = "";
-      if (s[4] === 1) why = "鎖定";
+      const kept = keptBy(s, keeps);
+      if (kept) why = `保留不賣（${kept.kind === "item" ? kept.name || "此物品" : kept.label || "整類"}${kept.rar && kept.rar.length ? "：" + kept.rar.join("、") : ""}）`;
+      else if (s[4] === 1) why = "鎖定";
       else if (m !== null && (m & 65536)) why = "損壞";
       else if (m !== null && (enhOf(m) > 0 || ((m >> 5) & 15) > 1)) why = "強化或升階過";
       else if (m !== null && [6, 7, 8, 9].some((k) => { const r = s[k] || 0; return (r & 255) && ((r & 32768) || ((r >> 8) & 127) === 100); })) why = "有★／滿值詞綴";

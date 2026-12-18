@@ -1,0 +1,21 @@
+龍族桌寵 1.1.19　2026-12-18
+遊戲版本 v1.3.5337（跟 1.1.18 相同）。只做小檔更新，不出 EXE／APK。
+
+使用者要求：自動分解也要有保留指定裝備的功能，而且跟自動販售共通。
+
+背景：12-18 16:15 維護前全部回城掛生產時，祭司（c1acc…）背包滿買不到鋤頭（BAG_FULL），沒有下線；
+記錄裡祭司從沒販售、分解過。
+
+修改：
+- game-hook.js（電腦、安卓）：販售的規則比對抽成 ruleMatcher（品項／整類＋小類／品階），新增 keepRules()、keptBy()。
+  dismantleList 先查「保留不賣」，符合的標 why「保留不賣（規則名：品階）」，不分解（自動分解、分解視窗按「立即分解」都一樣）。
+  sellPlan 也改用同一個比對，保留規則＝sellRules 裡的 keep ＋ keepRules()。
+- companion.js：auto:settings 多送 keepRules＝這隻自己的保留規則＋（有套用全部桌寵時）全部桌寵的保留規則，
+  不管販售開關有沒有開都送（保護用）。
+- 安卓 Prefs 白名單沒有 keepRules，不改 APK：game-hook 沒收到 keepRules 時改從 sellRules／sell.rules 挑 keep。
+- ui/dismantle.html、ui/inv.html、ui/inv.js：說明保留不賣也不會被分解。
+
+測試：新增 tools/test-dismantle-keep.cjs（電腦、安卓 hook；companion keepRules），test-sell-rarity（改從 ruleMatcher 切段）、
+test-sell-mount、test-android-sell-keep、test-auto-red-packets、test-chat-item-card、test-game-patch-target、test-offline-life、
+test-team-regression、test-treasure、test-maint-wipe、verify-content 通過。test-breath-ui 要用 Electron 跑，這次沒跑（未改到藏寶圖頁）。
+未裝進使用者的桌寵實測；安卓沒在模擬器開。
