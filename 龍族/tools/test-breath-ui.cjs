@@ -26,7 +26,7 @@ app.whenReady().then(async()=>{
  assert.deepEqual(await run('chooseTreasure.click();[treasurePanel.hidden,breathPanel.hidden,treasureStart.disabled,treasureStop.disabled,document.getElementById(\"treasurePet\").options.length,treasureStatus.textContent.includes("未鑑定 2 張、可出發 1 張")]'),[false,true,false,true,2,true]);
  await run('treasureIdentify.checked=false;treasureStart.click();treasureStart.click()');
  await new Promise(r=>setTimeout(r,300));
- assert.deepEqual(calls.slice(1),[['treasure',2,{act:'start',identify:false,chain:false,after:''}]]);
+ assert.deepEqual(calls.slice(1),[['treasure',2,{act:'start',identify:false,chain:false,after:'',pick:''}]]);
  assert.deepEqual(await run('[...treasureMateList.querySelectorAll("input")].length'),1,'拉進隊伍列出另一隻');
  // 1.1.17：已經在遊戲隊伍裡，不再寫「單人」（使用者 2026-12-17 截圖）
  assert.deepEqual(await run('[treasureRole.textContent,treasurePartyInfo.textContent,treasureMateList.textContent]'),['隊長','遊戲隊伍：測試2（隊長）、測試1','測試1（已在隊伍）']);

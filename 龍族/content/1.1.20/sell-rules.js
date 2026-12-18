@@ -12,6 +12,7 @@ function cleanRule(r) {
     const rar = rarOk && Array.isArray(r.rar) ? SELL_RARITY.filter((n) => r.rar.includes(n)) : [];
     if (rar.length && rar.length < SELL_RARITY.length) out.rar = rar;
     if (r.keep) out.keep = true;
+    if (r.precious && !r.keep) out.precious = true; // 1.1.20：這條規則來自有勾「允許販售貴重」的設定（主程式合併時加的）
     return out;
   };
   if (r?.kind === "item" && Number.isInteger(r.no) && r.no > 0 && r.no < 100000) return extra({ kind: "item", no: r.no, name: String(r.name || codex.itemNames?.[r.no] || r.no).slice(0, 40) }, true);
@@ -20,7 +21,7 @@ function cleanRule(r) {
   }
   return null;
 }
-const ruleKey = (r) => `${r.keep ? "k" : ""}${r.kind === "item" ? `i${r.no}` : `c${r.cat}/${r.sub}`}${r.rar ? "/" + r.rar.join(",") : ""}`;
+const ruleKey = (r) => `${r.keep ? "k" : ""}${r.precious ? "p" : ""}${r.kind === "item" ? `i${r.no}` : `c${r.cat}/${r.sub}`}${r.rar ? "/" + r.rar.join(",") : ""}`;
 function cleanRules(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).map(cleanRule).filter((r) => r && !seen.has(ruleKey(r)) && seen.add(ruleKey(r))).slice(0, 200);
@@ -32,7 +33,7 @@ function cleanSell(s) {
 }
 /** 全部桌寵共用的販售設定。 */
 function cleanGlobal(g) {
-  return { enabled: !!g?.enabled, rules: cleanRules(g?.rules) };
+  return { enabled: !!g?.enabled, rules: cleanRules(g?.rules), sellPrecious: !!g?.sellPrecious };
 }
 
 module.exports = { SELL_CATS, SELL_RARITY, cleanRule, cleanRules, ruleKey, cleanSell, cleanGlobal };

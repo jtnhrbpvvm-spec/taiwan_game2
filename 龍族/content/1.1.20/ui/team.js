@@ -228,6 +228,13 @@ function render(st) {
   $("start").disabled = !!team||!leaderSel.value||!picked.size;
   $("bossFirst").disabled=!!st.pending&&!st.team;
   $("stop").disabled = !team&&!st.draft&&!st.pending; // 遊戲裡還在隊伍也能解散
+  $("save").disabled = !leaderSel.value||!picked.size;
+  // 藏寶圖用光後接回組隊要用的設定（1.1.20）
+  const last=st.teams?.find(g=>g.groupId===displayedGroup)?.last;
+  if(last){const n=id=>{const p=st.pets.find(x=>key(x.accountId)===key(id));return p?p.name||p.label:"（已關閉的桌寵）";};
+    const mapName=(st.pets.flatMap(p=>p.huntMaps||[]).find(m=>m.id===last.mapId)||{}).name||last.mapId;
+    $("savedHint").textContent=`　目前記住：隊長 ${n(last.leaderId)}、隊員 ${last.memberIds.map(n).join("、")}、地圖「${mapName}」`;}
+  else $("savedHint").textContent="　目前還沒有記住的設定。";
 
   if (team) {
     const L = st.pets.find((p) => key(p.accountId) === key(team.leaderId));
@@ -302,6 +309,15 @@ $("start").addEventListener("click", async () => {
   $("msg").textContent = r?.error || (r?.waiting ? "已排定：還有角色在登入排隊，全部進遊戲後自動開團" : "已開始：隊員回城等邀請中");
   if (!r?.error) { delete $("bossFirst").dataset.user; delete $("room").dataset.user; delete $("roomBest").dataset.user; }
   render(await window.teamApi.get());
+});
+$("save").addEventListener("click", async () => {
+  const req=draftSnapshot();
+  if(!req){$("msg").className="bad";$("msg").textContent="請先選隊長";return;}
+  if(!latest?.team&&!latest?.pending){draftDirty=true;await saveDraft();}else await draftQueue;
+  const r=await window.teamApi.save(req);
+  $("msg").className=r?.error?"bad":"ok";
+  $("msg").textContent=r?.error||`已儲存第 ${r.saved.group} 組設定（${r.saved.mapName}）：藏寶圖用光後會照這份設定接回組隊`;
+  if(!r?.error)render(r);
 });
 // 從小百科「打怪掉落」點過來：選那隻桌寵、帶入地圖（和怪物）
 let pendingPreset = null;

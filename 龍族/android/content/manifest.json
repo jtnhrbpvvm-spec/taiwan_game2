@@ -1,5 +1,5 @@
 {
-  "version": "1.1.19",
+  "version": "1.1.20",
   "shell": 2,
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "game-hook.js",
-      "size": 362210,
-      "sha256": "e26cabdf63d7007baf75a9c4f232ecc1e6fff4c1f17f6f5334739ea3ed739b3e"
+      "size": 364530,
+      "sha256": "3fa64a51951512cd0cfa2a4c269377c6775c75a7f435ee378f509ef47d0cafa7"
     },
     {
       "path": "game-start.js",
@@ -114,8 +114,8 @@
     },
     {
       "path": "ui/mobile.js",
-      "size": 23812,
-      "sha256": "0efb589e3062ca984da616e16e93909a699e55d8147c0c4bbd730fa14dceb768"
+      "size": 24005,
+      "sha256": "d7eabcdd4a5abf0b911dc234fc4e9bf01127277379ca25d20b4ca5e46873881e"
     },
     {
       "path": "ui/room-difficulty.js",

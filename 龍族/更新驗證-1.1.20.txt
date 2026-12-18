@@ -1,0 +1,41 @@
+龍族桌寵 1.1.20　2026-12-18
+遊戲版本 v1.3.5337（跟 1.1.19 相同）。只做小檔更新，不出 EXE／APK。
+
+使用者要求：
+1. 自動販售、自動分解也要辨識貴重物品，多一個勾選，勾了貴重的也賣。
+2. 組隊練功多一個「儲存」按鈕；藏寶圖打完不會接著打組隊地圖。
+3. 使用藏寶圖多兩個勾選：從最低等／最高等（稀有度）藏寶圖開始。
+
+查紀錄（%APPDATA%\龍族桌寵\game-log.txt 用 WMI 複製到 Documents\raja-team-20261218）：
+20:04 藏寶圖還在打時按了「開始組隊」，20:05 藏寶圖用光後主程式只找「沒在組隊中的上次設定」，
+組隊已在跑就報「找不到這幾隻上次的組隊練功設定」。另外藏寶圖頁「用光後」的勾選沒存，
+切到組隊頁再切回來會變成沒勾（沒勾＝打完不做事）。
+
+修改：
+- game-hook.js（電腦、安卓）：
+  sellPlan 記下因貴重不賣的（名稱＋遊戲給的原因），狀態送 precious／preciousNames；規則帶 precious（來源設定有勾允許貴重）也照賣。
+  dismantleList 用遊戲 sellCheck 的貴重原因（去掉稀有度名稱）＋★／滿值詞綴判斷貴重（preciousWhy），
+  貴重的 ok 仍為 true、另標 precious；dismantleSlots 要 cfg.precious 才拆。鎖定、損壞、保留不賣、遊戲不能分解照舊不拆。
+  藏寶圖出發時 job.pick＝low／high 照稀有度挑最低／最高（同稀有度照背包順序）；空＝背包順序（電腦版才有藏寶圖）。
+- sell-rules.js：規則可帶 precious；全部桌寵設定多 sellPrecious。
+- companion.js：sellRules() 依來源標 precious（這隻的勾選管自己的規則、全部桌寵的勾選管全部桌寵的規則）；
+  cleanDismantle 多 precious；藏寶圖 start 帶 pick。
+- ui/inv.js：全部桌寵也有「貴重的也賣」勾選；販售預覽列出「符合規則但貴重不賣」的件數與原因；背包標記照規則來源判斷。
+- ui/dismantle.html／.js：「貴重的也分解」勾選，符合清單／不會分解原因即時跟著變，立即分解確認視窗顯示含幾件貴重。
+- main.js：team:save（儲存設定，不開團，記成 lastTeams 並存檔）；開始組隊也記住；藏寶圖用光時這隻已在組隊中＝照組隊走、不報錯；
+  找不到設定的提示改成請按「儲存設定」。treasureBegin／依序使用帶 pick。
+- ui/team.html／.js、training-preload.js、team-preload.js：「儲存設定」按鈕與目前記住的設定說明。
+- ui/tower.html／.js：「使用順序」兩個勾選（只能勾一個）；「用光後」與使用順序都存進 rajaPet.treasureUi。
+- 安卓 ui/mobile.js：進階設定多「貴重的也分解」（dismantle.precious，Prefs 的 dismantle 是整包存，不用改 APK）。
+
+測試：新增 tools/test-sell-precious.cjs（sell-rules、companion、電腦／安卓 hook 的販售與分解、組隊儲存、藏寶圖使用順序），
+test-breath-ui（Electron，期望值多 pick）、test-sell-rarity、test-sell-mount、test-android-sell-keep、test-dismantle-keep、
+test-team-*、test-treasure*、combos-ui、verify-content 通過。另用 Electron 假 API 開 team.html（儲存後顯示記住的設定）、
+dismantle.html（勾貴重的也分解後符合 1→2 件）。
+test-android-module-bridge、test-split-potions、test-breath 需要遊戲原始檔參數或跟這次無關，沒跑過。
+實機：AppData 已裝 1.1.20（app.quit＋WMI 重開，三隻回來、正在打的藏寶圖自動接續）。分解清單正確標出貴重（+4、G4、★、滿值…），發現遊戲已標「滿值／★」時又重複加「★／滿值詞綴」，已修（只換 game-hook.js 與 content.json，下次重開生效）。組隊頁「儲存設定」實按成功、顯示記住的隊伍；藏寶圖頁使用順序與用光後勾選有存。販售預覽的貴重清單、藏寶圖照稀有度挑圖、用光後接回組隊未實機看到結果。安卓沒在模擬器開。
+
+追加（使用者 2026-12-18）：有強化值（+N）、G2 以上的一律不賣、不分解，勾了「貴重的也賣／也分解」也不動。
+game-hook hardPrecious()（遊戲原因「+數字」「G數字」，沒有 sellCheck 時桌寵自己的「升階過」）；販售預覽寫「一律不賣」，
+分解原因寫「有強化值或 G2 以上（…），一律不分解」。inv.html／inv.js／dismantle.html／安卓 mobile.js 說明同步。
+test-sell-precious 加對應檢查。已覆蓋 AppData 的 1.1.20（版本尚未發布），執行中的桌寵要重開才會用新程式。

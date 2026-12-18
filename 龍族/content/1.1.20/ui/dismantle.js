@@ -31,7 +31,7 @@ const pct = (v) => (v ? `${v}%` : "—");
 function current() {
   return {
     enabled: $("on").checked, freeSlots: Math.max(0, Math.min(90, Number($("free").value) || 0)),
-    rarities: RARITY.map((_, i) => $(`rar${i}`).checked),
+    rarities: RARITY.map((_, i) => $(`rar${i}`).checked), precious: $("precious").checked,
     parts: Object.fromEntries(PARTS.map(([k]) => [k, $(`part-${k}`).checked])),
   };
 }
@@ -69,13 +69,16 @@ function renderStatic() {
 function applyCfg(c) {
   $("on").checked = !!c.enabled;
   $("free").value = c.freeSlots ?? 10;
+  $("precious").checked = !!c.precious;
   RARITY.forEach((_, i) => { const x = $(`rar${i}`); if (x) x.checked = !!(c.rarities || [])[i]; });
   PARTS.forEach(([k]) => { const x = $(`part-${k}`); if (x) x.checked = (c.parts || {})[k] !== false; });
 }
 
+// 會拆的：遊戲能分解、桌寵沒擋；貴重的（x.precious，1.1.20）要勾「貴重的也分解」
+const willDo = (x, c) => x.ok && (!x.precious || c.precious);
 function renderBag() {
   const c = current();
-  const ok = bag.items.filter((x) => x.ok);
+  const ok = bag.items.filter((x) => willDo(x, c));
   RARITY.forEach((_, i) => { const n = ok.filter((x) => x.rarity === i && c.parts[x.part]).length; const t = $(`rar-n${i}`); if (t) t.textContent = n ? `${n} 件` : "—"; });
   PARTS.forEach(([k]) => { const n = ok.filter((x) => x.part === k && c.rarities[x.rarity]).length; const t = $(`part-n-${k}`); if (t) t.textContent = n ? `${n}` : ""; });
   const match = ok.filter((x) => c.rarities[x.rarity] && c.parts[x.part]);
@@ -93,7 +96,7 @@ function renderBag() {
       el("td", { className: "tier", textContent: t < 0 ? "（不能製作、也沒有掉落資料）" : `第 ${t + 1} 檔` }));
   }) : [el("tr", {}, el("td", { colSpan: 4, className: "muted", textContent: bag.ok ? "背包裡沒有符合的裝備" : "還沒連上遊戲，讀不到背包" }))]));
   // 不能拆的（桌寵不碰、遊戲不讓）
-  const skip = bag.items.filter((x) => !x.ok && c.rarities[x.rarity] && c.parts[x.part]);
+  const skip = bag.items.filter((x) => !willDo(x, c) && c.rarities[x.rarity] && c.parts[x.part]);
   $("skip-box").hidden = !skip.length;
   $("skip-sum").textContent = `勾選範圍內有 ${skip.length} 件不會分解（點開看原因）`;
   $("skip").replaceChildren(...skip.map((x) => el("tr", {}, el("td", {}, el("span", { className: `r${x.rarity}`, textContent: `${RARITY[x.rarity]} ${x.name}` })), el("td", { className: "why", textContent: x.why }))));
@@ -119,10 +122,11 @@ $("save").addEventListener("click", async () => {
 });
 $("run").addEventListener("click", async () => {
   const c = current();
-  const n = bag.items.filter((x) => x.ok && c.rarities[x.rarity] && c.parts[x.part]).length;
+  const n = bag.items.filter((x) => willDo(x, c) && c.rarities[x.rarity] && c.parts[x.part]).length;
   if (!n) { $("msg").textContent = "沒有符合的裝備"; return; }
-  const rare = bag.items.filter((x) => x.ok && x.rarity > 0 && c.rarities[x.rarity] && c.parts[x.part]).length;
-  if (!confirm(`確定分解 ${n} 件裝備？${rare ? `\n（含 ${rare} 件稀有以上）` : ""}\n分解後裝備會消失，拿到素材。`)) return;
+  const rare = bag.items.filter((x) => willDo(x, c) && x.rarity > 0 && c.rarities[x.rarity] && c.parts[x.part]).length;
+  const prec = bag.items.filter((x) => willDo(x, c) && x.precious && c.rarities[x.rarity] && c.parts[x.part]).length;
+  if (!confirm(`確定分解 ${n} 件裝備？${rare ? `\n（含 ${rare} 件稀有以上）` : ""}${prec ? `\n（含 ${prec} 件貴重的）` : ""}\n分解後裝備會消失，拿到素材。`)) return;
   $("run").disabled = true; $("msg").textContent = "分解中…";
   const r = await api.run(c);
   if(r?.stale)return;

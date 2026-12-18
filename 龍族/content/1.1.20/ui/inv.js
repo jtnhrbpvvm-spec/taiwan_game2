@@ -79,7 +79,7 @@ function renderInv(p) {
   $("bag-count").textContent = `${bag.length}／${p.inv.bag.length} 格・點物品選要做什麼`;
   grids.bag.render(p.accountId, p.inv.bag.map((it, i) => {
     if (!it) return { key: i };
-    const hit = ruleHit(p, it.no), keep = hit && it.tags.length && !p.sell?.sellPrecious;
+    const hit = ruleHit(p, it.no), hard = it.tags.some((x) => /^\+\d+$/.test(x) || /^G\d+$/.test(x)), keep = hit && it.tags.length && (hit !== 2 || hard); // +強化、G2 以上一律不賣
     return { key: i, sig: it.sig, name: it.name, n: it.n, tip: `${itemTip(it)}${it.tags.length ? `\n${it.tags.join("・")}` : ""}`, sel: picked.has(i), focus: focusSlot === i,
       mark: hit && !keep ? "賣" : "", note: keep ? "符合販售規則，但貴重不賣" : hit ? "會自動賣" : "" };
   }));
@@ -162,11 +162,14 @@ const curPet = () => latest?.pets.find((x) => key(x.accountId) === current);
 /** 這隻實際會用的規則有沒有包含這種道具（顯示「會自動賣」用；實際賣不賣還要看貴重、鎖定）。 */
 function ruleHit(p, no) {
   if (!p || !latest) return false;
-  const rules = [...(p.sell?.enabled ? p.sell.rules : []), ...(latest.sellGlobal?.enabled && p.sell?.useGlobal ? latest.sellGlobal.rules : [])];
+  // 規則帶 precious＝來源設定有勾「允許販售貴重」（1.1.20）
+  const mark = (rules, on) => (rules || []).map((r) => (on && !r.keep ? { ...r, precious: true } : r));
+  const rules = [...(p.sell?.enabled ? mark(p.sell.rules, p.sell.sellPrecious) : []), ...(latest.sellGlobal?.enabled && p.sell?.useGlobal ? mark(latest.sellGlobal.rules, latest.sellGlobal.sellPrecious) : [])];
   const c = catMap.get(no);
   const match = (r) => (r.kind === "item" ? r.no === no : !!c && c[1] !== "potion" && r.cat === c[1] && (!r.sub || r.sub === c[2]));
   if (rules.some((r) => r.keep && !r.rar && match(r))) return false; // 保留不賣（不分品階）
-  return rules.some((r) => !r.keep && match(r));
+  const hits = rules.filter((r) => !r.keep && match(r));
+  return !hits.length ? 0 : hits.some((r) => r.precious) ? 2 : 1; // 2＝貴重的也會賣
 }
 function cfgNow() {
   const p = curPet();
@@ -218,11 +221,11 @@ function renderSell(st) {
   if (opts.dataset.sig !== sig) {
     opts.dataset.sig = sig;
     opts.innerHTML = g
-      ? `<div class="row"><label><input type="checkbox" data-k="enabled" ${cfg.enabled ? "checked" : ""} /> 啟用「全部桌寵」的規則</label></div><div class="hint">每隻桌寵可以在「只有這隻」裡取消套用全部桌寵的規則。</div>`
+      ? `<div class="row"><label><input type="checkbox" data-k="enabled" ${cfg.enabled ? "checked" : ""} /> 啟用「全部桌寵」的規則</label></div><div class="row"><label><input type="checkbox" data-k="sellPrecious" ${cfg.sellPrecious ? "checked" : ""} /> <span class="warn">稀有、追蹤詞綴等「貴重」的也賣（只管「全部桌寵」的規則；+強化、G2 以上一律不賣）</span></label></div><div class="hint">每隻桌寵可以在「只有這隻」裡取消套用全部桌寵的規則。</div>`
       : `<div class="row"><label><input type="checkbox" data-k="enabled" ${cfg.enabled ? "checked" : ""} /> 啟用這隻自己的規則</label></div>
          <div class="row"><label><input type="checkbox" data-k="useGlobal" ${cfg.useGlobal ? "checked" : ""} /> 也套用「全部桌寵」的規則${st.sellGlobal.enabled ? "" : `<span class="muted">（全部桌寵的規則目前沒開）</span>`}</label></div>
          <div class="row">背包剩 <input type="number" data-k="freeSlots" min="0" max="90" value="${cfg.freeSlots}" style="width:70px" /> 格以下就回城賣<span class="muted">（平常在練功地圖直接賣，遊戲不讓就地賣時才回城）</span></div>
-         <div class="row"><label><input type="checkbox" data-k="sellPrecious" ${cfg.sellPrecious ? "checked" : ""} /> <span class="warn">稀有、+強化、追蹤詞綴等「貴重」的也賣</span></label></div>`;
+         <div class="row"><label><input type="checkbox" data-k="sellPrecious" ${cfg.sellPrecious ? "checked" : ""} /> <span class="warn">稀有、追蹤詞綴等「貴重」的也賣（只管這隻自己的規則；+強化、G2 以上一律不賣）</span></label></div>`;
   }
   $("rules-title").textContent = g ? "全部桌寵的規則" : `${p.name || p.label} 自己的規則`;
   $("rules").innerHTML = cfg.rules.length ? cfg.rules.map((r, i) => `<div><span>${r.keep ? '<span class="keeptag">保留不賣</span>' : ""}${r.kind === "item" ? esc(r.name) + (r.rar && r.rar.length ? `（${r.keep ? "" : "只賣"}${esc(r.rar.join("、"))}）` : "") : `<b>${esc(r.label)}</b>（${r.rar && r.rar.length ? (r.keep ? "" : "只賣") + esc(r.rar.join("、")) : "整類"}）`}</span><button type="button" class="small" data-del="${i}">移除</button></div>`).join("") : "（沒有）";
@@ -230,6 +233,7 @@ function renderSell(st) {
   $("sell-now").innerHTML = !p || p.status !== "ingame" ? "遊戲還沒連上。" :
     `背包空格 ${now?.free ?? "?"} 格・實際套用 ${p.sellActive} 條規則<br />` +
     (now?.count ? `現在符合、會賣的：${now.count} 件（約 ${now.gold.toLocaleString()} 金幣）<br /><span class="muted">${now.names.map(esc).join("、")}${now.count > now.names.length ? "…" : ""}</span>` : "背包裡現在沒有要賣的。") +
+    (now?.precious ? `<br /><span class="warn">符合規則但「貴重」不賣：${now.precious} 件</span>（要賣請勾上面的「貴重的也賣」）<br /><span class="muted">${(now.preciousNames || []).map(esc).join("、")}${now.precious > (now.preciousNames || []).length ? "…" : ""}</span>` : "") +
     (now?.error ? `<br /><span class="bad">上次沒賣成：${esc(now.error)}</span>` : "");
 }
 

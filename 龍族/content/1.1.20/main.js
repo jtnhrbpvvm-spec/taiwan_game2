@@ -394,7 +394,7 @@ function teamConflict(ids,group){
 function teamStatus() {
   const slot=teamSlot();
   return {pets:[...pets.values()].map(p=>p.teamInfo()),groupId:selectedTeamGroup,team:slot.current,draft:slot.draft,pending:slot.pending,
-    teams:[1,2].map(groupId=>{const s=teamSlot(groupId);return {groupId,team:s.current||s.pending||s.saved,draft:s.draft,active:!!s.current};})};
+    teams:[1,2].map(groupId=>{const s=teamSlot(groupId);return {groupId,team:s.current||s.pending||s.saved,draft:s.draft,active:!!s.current,last:lastTeams[groupId]};})};
 }
 function sendTeamStatus() {
   if (teamWin && !teamWin.isDestroyed()) teamWin.webContents.send("team:status", teamStatus());
@@ -620,6 +620,22 @@ ipcMain.handle("team:draft",(e,req)=>{
   slot.draft={leaderId:req.leaderId,memberIds:ids.slice(1),mapId:req.mapId||"",mob:Number(req.mob)||0,bossFirst:req.bossFirst===true,spot:req.spot!==false,room:cleanTeamRoom(req.room,0)};
   persistTeams();sendTeamStatus();return teamStatus();
 });
+// 「儲存設定」（1.1.20，使用者 2026-12-18）：不開團，只把這組設定記成「藏寶圖用光後接回組隊」要用的設定（重開桌寵也記得）
+ipcMain.handle("team:save",(e,req)=>{
+  if(!fromTeam(e,req))return {error:"組別已切換，請重新讀取"};
+  const group=requestedGroup(req),slot=teamSlot(group);
+  const ids=[req?.leaderId,...(Array.isArray(req?.memberIds)?req.memberIds:[])];
+  if(!pets.has(req?.leaderId))return {error:"請先選隊長"};
+  if(ids.some(id=>!pets.has(id))||new Set(ids).size!==ids.length)return {error:"請選擇不同的桌寵"};
+  if(ids.length<2)return {error:"至少要勾一隻其他桌寵當隊員"};
+  const conflict=teamConflict(ids,group);if(conflict)return {error:"這隻桌寵已在第 "+conflict.group+" 組，不能重複選擇"};
+  const map=teamMaps(pets.get(req.leaderId).teamInfo(),ids.slice(1)).find(m=>m.id===req.mapId);if(!map)return {error:"請選要去的練功地圖"};
+  const t={leaderId:req.leaderId,memberIds:ids.slice(1),mapId:map.id,mob:Number(req.mob)===-1?-1:Math.max(0,Number(req.mob)||0),bossFirst:req.bossFirst===true,spot:req.spot!==false,room:cleanTeamRoom(req.room,0)};
+  lastTeams[group]=t;
+  if(!slot.current&&!slot.pending)slot.draft={...t};
+  persistTeams();sendTeamStatus();
+  return {...teamStatus(),saved:{group,mapName:map.name}};
+});
 ipcMain.handle("team:get", (e) => (fromTeam(e) ? teamStatus() : null));
 // 登入排隊中（或連線中）的桌寵也能先按「開始組隊」：先記成 pending，等隊長和隊員全部進到遊戲後由 resumeTeamTick 自動開團（使用者 2026-12-06）
 const TEAM_WAIT_STATUS = new Set(["queue", "connecting", "closed"]);
@@ -670,6 +686,7 @@ function startTeamReq(group, req) {
   if(conflict)return {error:"桌寵已在第 "+conflict.group+" 組，不能重複加入"};
   stopTeam(group);
   slot.draft={...req,leaderId:req.leaderId,memberIds,mapId:map.id,room};
+  lastTeams[group]={leaderId:req.leaderId,memberIds:memberIds.slice(),mapId:map.id,mob:Number(req.mob)===-1?-1:(mob?mob.no:0),bossFirst:req.bossFirst===true,spot,room}; // 藏寶圖用光後接回用（1.1.20）
   if (waiting) {
     // 有人還在排隊：先等，全部進遊戲後 resumeTeamTick 開團（隊長清單沒這張圖會在那時提示）
     slot.pending = { leaderId: req.leaderId, memberIds, mapId: map.id, mapName: map.name, mob: mob ? mob.no : 0, mobName: mob ? mob.name : "", reqMob: Number(req.mob) || 0,
@@ -895,14 +912,14 @@ ipcMain.handle("tower:treasure",async(e,id,req)=>{
     if(!pt)return {error:"這隻不在隊伍裡：先在「拉進隊伍」勾隊員（按開始會自動拉），再開始"};
     const order=pt.members.map(n=>[...pets.values()].find(x=>x.teamInfo().name===n&&x.teamInfo().status==="ingame")).filter(Boolean).map(x=>x.teamInfo().accountId);
     if(order.length<2)return {error:"隊伍裡只有這一隻是這台電腦的桌寵"};
-    treasureChain={order,idx:-1,identify:req?.identify!==false,used:0,at:0,log:[],starter:i.accountId};
+    treasureChain={order,idx:-1,identify:req?.identify!==false,pick:treasurePickOf(req),used:0,at:0,log:[],starter:i.accountId};
     treasureAfter=null;
     const r=await treasureChainNext();
     if(r?.error)treasureChain=null;
     else treasureAfterSet(req.after,p,true,order);
     return r;
   }
-  const r=await treasureBegin(p,req?.identify!==false);
+  const r=await treasureBegin(p,req?.identify!==false,treasurePickOf(req));
   if(!r?.error)treasureAfterSet(req?.after,p,false,null);
   return r;
 });
@@ -963,6 +980,9 @@ async function treasureAfterRun(a,list){
   }
   if(a.mode==="team"){
     const busy=id=>[1,2].some(g=>{const s=teamSlot(g);return [s.current,s.pending].flatMap(teamIds).includes(id);});
+    // 1.1.20（使用者 2026-12-18）：藏寶圖打到一半就按了「開始組隊」→ 組隊已經在跑，照組隊走就好，不要報找不到設定
+    const running=[1,2].find(g=>{const s=teamSlot(g),c=s.current||s.pending;return c&&teamIds(c).includes(a.leaderId);});
+    if(running){const c=teamSlot(running).current||teamSlot(running).pending;for(const id of teamIds(c))pets.get(id)?.log?.("藏寶圖用光：第 "+running+" 組組隊練功已在進行，接著打組隊地圖");return;}
     let group=[1,2].find(g=>{const t=lastTeams[g];return t&&!teamIds(t).some(busy)&&a.ids.some(id=>teamIds(t).includes(id));});
     // 使用者 2026-12-17（1.1.16）：沒有上次的組隊練功設定，但遊戲裡已經是同一隊 → 照遊戲隊伍（隊長＝遊戲隊長）回隊長的練功圖開團
     if(!group){
@@ -970,7 +990,7 @@ async function treasureAfterRun(a,list){
       const g=fb&&[1,2].find(g=>{const s=teamSlot(g);return !s.current&&!s.pending&&!teamConflict(teamIds(fb),g);});
       if(fb&&g){lastTeams[g]=fb;group=g;for(const p of list)p.log?.("藏寶圖用光：沒有上次的組隊設定，照遊戲裡現在的隊伍接回組隊練功");}
     }
-    if(!group){for(const p of list)p.log?.("藏寶圖用光：找不到這幾隻上次的組隊練功設定，請到「組隊練功」重新開始");leader?.say?.("藏寶圖用光了，找不到上次的組隊設定");return;}
+    if(!group){for(const p of list)p.log?.("藏寶圖用光：找不到這幾隻的組隊設定，請到「組隊練功」選好隊員和地圖按「儲存設定」");leader?.say?.("藏寶圖用光了，找不到上次的組隊設定");return;}
     const t=lastTeams[group];
     const r=startTeamReq(group,{...t,memberIds:t.memberIds.filter(id=>pets.has(id))});
     const text=r?.error?"藏寶圖用光：接回第 "+group+" 組組隊練功沒成功（"+r.error+"）":"藏寶圖用光：接回第 "+group+" 組組隊練功";
@@ -1070,7 +1090,7 @@ async function treasureChainNext(){
     const i=p.teamInfo();
     if(i.status!=="ingame"||!treasureHasMaps(i,c.identify))continue;
     c.idx=k;c.at=Date.now();
-    const r=await treasureBegin(p,c.identify);
+    const r=await treasureBegin(p,c.identify,c.pick);
     if(r?.error){p.logGame?.("藏寶圖：依序使用沒有開始（"+r.error+"），換下一隻");continue;}
     c.used+=1;
     return {ok:true,name:i.name};
@@ -1089,7 +1109,9 @@ function treasureChainTick(){
   treasureChainNext().catch(()=>{}).finally(()=>{if(treasureChain===c)c.busy=false;});
 }
 /** 開始一隻的自動藏寶圖；在隊伍裡但不是隊長，就請當隊長的桌寵轉過來（用藏寶圖的人當隊長）。 */
-async function treasureBegin(p,identify){
+/** 使用順序（1.1.20）：low＝最低等稀有度先、high＝最高等先、""＝背包順序。 */
+const treasurePickOf=req=>["low","high"].includes(req?.pick)?req.pick:"";
+async function treasureBegin(p,identify,pick=""){
   const i=p.teamInfo();
   if(i.status!=="ingame")return {error:"還沒進遊戲"};
   if(i.tower?.in||i.tower?.job)return {error:"正在試煉之塔"};
@@ -1108,7 +1130,7 @@ async function treasureBegin(p,identify){
     if(r?.error)return {error:"轉隊長沒有成功（"+r.error+"）"};
     await new Promise(r=>setTimeout(r,1500));
   }
-  return p.treasureCall("start",{identify});
+  return p.treasureCall("start",{identify,pick});
 }
 // 藏寶圖卡住修正（使用者 2026-12-17：組隊後按開始卻不出發）：跑自動藏寶圖的這隻在隊伍裡只是隊員，
 // 隊長是自己另一隻桌寵、而且隊長沒在跑自動藏寶圖（也不在藏寶圖裡）→ 等 15 秒後請隊長把隊長轉過來（每隻 60 秒最多一次）。

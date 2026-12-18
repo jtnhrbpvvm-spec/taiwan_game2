@@ -128,12 +128,17 @@ let treasureBusy=false;
 const TREASURE_UI_KEY="rajaPet.treasureUi";
 let treasureUi={};try{treasureUi=JSON.parse(localStorage.getItem(TREASURE_UI_KEY)||"{}")||{};}catch{treasureUi={};}
 function treasureUiSave(){
-  treasureUi={pet:$("treasurePet").value||treasureUi.pet||"",chain:$("treasureChain").checked,identify:$("treasureIdentify").checked,
+  treasureUi={pet:$("treasurePet").value||treasureUi.pet||"",chain:$("treasureChain").checked,identify:$("treasureIdentify").checked,after:afterMode(),pick:pickMode(),
     mates:[...$("treasureMateList").querySelectorAll("input")].length?[...$("treasureMateList").querySelectorAll("input:checked")].map(x=>x.value):(treasureUi.mates||[])};
   try{localStorage.setItem(TREASURE_UI_KEY,JSON.stringify(treasureUi));}catch{}
 }
 if(typeof treasureUi.chain==="boolean")$("treasureChain").checked=treasureUi.chain;
 if(typeof treasureUi.identify==="boolean")$("treasureIdentify").checked=treasureUi.identify;
+// 使用順序（1.1.20，使用者 2026-12-18）：low＝最低等稀有度先用、high＝最高等先用、空＝背包順序
+const pickBoxes=()=>[...$("treasureOrder").querySelectorAll("input[data-order]")];
+const pickMode=()=>pickBoxes().find(c=>c.checked)?.dataset.order||"";
+if(typeof treasureUi.pick==="string")for(const c of pickBoxes())c.checked=c.dataset.order===treasureUi.pick;
+for(const c of pickBoxes())c.addEventListener("change",()=>{if(c.checked)for(const o of pickBoxes())if(o!==c)o.checked=false;treasureUiSave();});
 $("treasureChain").addEventListener("change",treasureUiSave);
 $("treasureIdentify").addEventListener("change",treasureUiSave);
 $("treasureMateList").addEventListener("change",treasureUiSave);
@@ -230,7 +235,7 @@ async function treasureAct(act){
         await new Promise(r=>setTimeout(r,3000));
       }
     }
-    const r=await window.towerApi.treasure(p.accountId,{act,identify:$("treasureIdentify").checked,chain:$("treasureChain").checked,after:afterMode()});
+    const r=await window.towerApi.treasure(p.accountId,{act,identify:$("treasureIdentify").checked,chain:$("treasureChain").checked,after:afterMode(),pick:pickMode()});
     msg.textContent=r?.error||(act==="start"?($("treasureChain").checked?"已開始：先用 "+(r?.name||"")+" 的藏寶圖。":"已開始自動藏寶圖。"):"已停止自動藏寶圖。");
   }catch{msg.textContent="送出失敗，請確認遊戲連線。";}
   finally{await refresh().catch(()=>{});treasureBusy=false;renderTreasure();}
@@ -240,9 +245,11 @@ $("treasureStart").onclick=()=>treasureAct("start");
 let treasureAfterEdit=0;
 const afterBoxes=()=>[...$("treasureAfter").querySelectorAll("input[data-after]")];
 const afterMode=()=>afterBoxes().find(c=>c.checked)?.dataset.after||"";
+// 1.1.20（使用者 2026-12-18）：「用光後」勾選也記住，切到組隊頁再回來不會變成沒勾（沒勾＝打完不接回組隊）
+if(typeof treasureUi.after==="string")for(const c of afterBoxes())c.checked=c.dataset.after===treasureUi.after;
 for(const c of afterBoxes())c.onchange=async()=>{
   if(c.checked)for(const o of afterBoxes())if(o!==c)o.checked=false;
-  treasureAfterEdit=Date.now();
+  treasureAfterEdit=Date.now();treasureUiSave();
   const p=treasurePet();if(!p||!latest?.treasureAfter)return;
   const r=await window.towerApi.treasure(p.accountId,{act:"after",after:afterMode()}).catch(()=>null);
   if(r&&!r.none)$("treasureMessage").textContent=afterMode()?"已改成：用光後"+c.parentElement.textContent.replace("藏寶圖用光後","").trim():"已取消用光後的動作";

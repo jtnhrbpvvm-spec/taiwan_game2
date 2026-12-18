@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("teamApi",{
   select:async group=>acceptTeamState(await ipcRenderer.invoke("team:select",group)),
   draft:req=>ipcRenderer.invoke("team:draft",teamRequest(req)),
   start:req=>ipcRenderer.invoke("team:start",teamRequest(req)),
+  save:req=>ipcRenderer.invoke("team:save",teamRequest(req)),
   stop:()=>ipcRenderer.invoke("team:stop",{groupId:teamGroup}),
   solo:req=>ipcRenderer.invoke("team:solo",teamRequest(req)),
   room:req=>ipcRenderer.invoke("team:room",teamRequest(req)),

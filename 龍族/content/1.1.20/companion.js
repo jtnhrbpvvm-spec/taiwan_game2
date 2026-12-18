@@ -169,6 +169,7 @@ function cleanDismantle(d) {
     enabled: !!d?.enabled, freeSlots: num(d?.freeSlots ?? 10, 0, 90),
     rarities: [0, 1, 2, 3].map((i) => !!r[i]),
     parts: { weapon: d?.parts?.weapon !== false, armor: d?.parts?.armor !== false, acc: d?.parts?.acc !== false },
+    precious: !!d?.precious, // 1.1.20：貴重的（+強化、升階、★／滿值詞綴…）也分解
   };
 }
 /** 設定視窗送來的值不能全信，整理成合法的數字。 */
@@ -497,7 +498,9 @@ let sellGlobal = { enabled: false, rules: [] };
 /** 這隻實際要用的販售規則＝自己的（有開）＋全部桌寵的（有開、這隻也套用）。 */
 function sellRules() {
   const own = settings.auto.sell;
-  const list = cleanRules([...(own.enabled ? own.rules : []), ...(sellGlobal.enabled && own.useGlobal ? sellGlobal.rules : [])]);
+  // 1.1.20：「允許販售貴重」照規則來源標在規則上（這隻的勾選管自己的規則、全部桌寵的勾選管全部桌寵的規則）
+  const mark = (rules, on) => (rules || []).map((r) => (on && !r.keep ? { ...r, precious: true } : r));
+  const list = cleanRules([...(own.enabled ? mark(own.rules, own.sellPrecious) : []), ...(sellGlobal.enabled && own.useGlobal ? mark(sellGlobal.rules, sellGlobal.sellPrecious) : [])]);
   return list.some((r) => !r.keep) ? list : []; // 只有「保留不賣」規則＝沒有要賣的，不觸發回城販售（1.1.17）
 }
 /** 「保留不賣」規則（1.1.19，使用者 2026-12-18）：自動販售、自動分解共用。保護用，不管販售開關：自己的＋全部桌寵的（這隻有套用全部桌寵時）。 */
@@ -1699,8 +1702,8 @@ function buildMenu() {
     /** 自動藏寶圖（見 game-hook.js 的 TREASURE-BEGIN）：start({identify})／stop()。 */
     treasureCall(method, opts) {
       if (!["start", "stop"].includes(method)) return Promise.resolve({ error: "not allowed" });
-      if (method === "start") logGame("藏寶圖：自動開始" + (opts?.identify === false ? "（不鑑定）" : ""));
-      const arg = method === "start" ? JSON.stringify({ identify: opts?.identify !== false }) : "";
+      if (method === "start") logGame("藏寶圖：自動開始" + (opts?.identify === false ? "（不鑑定）" : "") + (opts?.pick === "low" ? "（最低等先用）" : opts?.pick === "high" ? "（最高等先用）" : ""));
+      const arg = method === "start" ? JSON.stringify({ identify: opts?.identify !== false, pick: ["low", "high"].includes(opts?.pick) ? opts.pick : "" }) : "";
       return inGame(`window.__rajaPetTreasure ? window.__rajaPetTreasure.${method}(${arg}) : { error: "這一版遊戲接不到藏寶圖" }`)
         .then((r) => (r && !("ready" in r) ? r : { error: "遊戲還沒載入" }));
     },
