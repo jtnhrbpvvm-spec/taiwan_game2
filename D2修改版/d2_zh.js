@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261217.2';
+const D2ZH_GAME_BUILD = '20261219.1';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 // 維基頁（電腦版 app://game/wiki/、網站 /wiki/）：官方繁中沒有翻維基，所以官方繁中模式時維基照樣由中文化翻譯（不退讓）
 const D2ZH_IS_WIKI = /^\/wiki(\/|$)/.test(location.pathname);
@@ -70,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V87';
+const D2ZH_VERSION = 'V88';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -384,6 +384,20 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261219.1
+"The monster bar shows its resistances under its immunities, one number per element, after your curses and Lower Resist": "怪物血條會在免疫下方顯示抗性，每個元素一個數字，已算入你的詛咒和降低抵抗",
+"On Windows, the desktop app's setup now waits for a stopped setup's leftover files to be let go, instead of failing on every try": "Windows 電腦版設定現在會等中斷的設定留下的檔案釋放，不會再每次都失敗",
+"Evade from an item, such as Hysteria's +6, now dodges hits while you walk or run on any class, not only the Amazon": "物品給的迴避（例如歇斯底里的 +6）現在任何職業走路或跑步時都能閃開攻擊，不再只有亞馬遜才有效",
+"When a Terror clear stops counting for the Ladder, the game now tells you at once and why, such as a game running slower than real time": "恐懼層通關紀錄無法上天梯時，遊戲現在會立刻告訴你原因，例如遊戲跑得比實際時間慢",
+"Online runs start again for players whose game files differ only in a mercenary's sounds, as some sound mods make them": "遊戲檔案只有傭兵音效不同的玩家（某些音效模組會這樣改），又可以開始線上對局了",
+"In a game with the Warlock, Wraithstep now rolls +1 to one of his skill trees, as it does in Diablo II: Resurrected": "有術士的遊戲中，幽魂步現在會骰出 +1 術士其中一個技能樹，和暗黑破壞神 II：獄火重生一樣",
+"Once a Sunder Charm breaks a monster's immunity, Amplify Damage, Decrepify and your -% to Enemy Resistance now take full effect": "分裂護符打破怪物的免疫後，傷害加深、衰老和你的 -% 敵人抗性現在會完全生效",
+"The Ladder in the camp has a Warlock tab where your game has him, so Warlocks can find their own boards": "遊戲有術士時，營地的天梯會多一個術士分頁，術士可以找到自己的排行榜",
+"On classic Diablo II files, the desktop app's hero select says the Warlock needs Diablo II: Resurrected's files, and how to switch": "使用經典版暗黑破壞神 II 檔案時，電腦版的選角畫面會說明術士需要暗黑破壞神 II：獄火重生的檔案，以及怎麼切換",
+"Deleting your online account now always finishes, and if the server doesn't answer in time the game says the delete may already be done": "刪除線上帳號現在一定會完成；伺服器沒有及時回應時，遊戲會告訴你帳號可能已經刪除了",
+"The Warlock's sigils, laid again on the same pack by an item's skill, no longer flare and flicker at every cast": "物品技能在同一群怪物上再次刻下術士的符印時，不會再每次施放都閃爍",
+"Selling a Stone of Jordan with no Terror tier open now says it counts for nothing toward the Diablo Clone, and why": "還沒開啟恐懼層時賣掉喬丹之石，現在會告訴你它不會算進迪亞布羅分身，以及原因",
+"A passive your gear raises with a \"+N to a skill\" line now shows in the skill tree at its real level, no longer as \"Not learned\"": "裝備用「+N 技能」提升的被動技能，現在會在技能樹顯示實際等級，不再顯示「未學習」",
 // 20261217.2
 "Gear that casts Lower Resist when your hero strikes now curses the monster hit and those near it, with the curse's mark shown": "攻擊時施放降低抵抗的裝備，現在會詛咒被擊中的怪物和牠附近的怪物，並顯示詛咒標記",
 "A Sunder Charm no longer lowers your damage to immune monsters a curse such as Amplify Damage has already broken": "已經被傷害加深等詛咒打破免疫的怪物，分裂護符不會再降低你對牠的傷害",
@@ -4029,6 +4043,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V88', date: '2026-12-19', game: '遊戲 20261219.1', items: [
+'翻譯遊戲 20261219.1 的更新紀錄和新介面文字（怪物血條顯示抗性、物品迴避任何職業都有效、天梯紀錄失效時的原因提示、術士天梯分頁、帳號刪除逾時提示）'] },
 { ver: 'V87', date: '2026-12-17', game: '遊戲 20261217.2', items: [
 '遊戲更新、中文化還沒跟上時（先用官方繁體中文的期間），維基仍維持中文化的翻譯（官方繁中沒有翻維基）'] },
 { ver: 'V86', date: '2026-12-17', game: '遊戲 20261217.2', items: [
@@ -4711,6 +4727,18 @@ prefix: { Beast: '野獸', Eagle: '老鷹', Raven: '渡鴉', Viper: '蝮蛇', Gh
 suffix: { Bite: '咬', Scratch: '抓', Scalpel: '小刀', Fang: '尖牙', Gutter: '血槽', Thirst: '渴望', Razor: '剃刀', Scythe: '鐮刀', Edge: '刃', Saw: '鋸', Splitter: '劈裂者', Cleaver: '切肉刀', Sever: '斷裂者', Sunder: '撕碎者', Rend: '撕裂', Mangler: '亂砍者', Slayer: '屠殺者', Reaver: '強奪者', Spawn: '子嗣', Gnash: '咬牙', Star: '星', Blow: '重擊', Smasher: '擊碎者', Bane: '剋星', Crusher: '壓碎者', Breaker: '破壞者', Grinder: '研磨者', Crack: '破裂', Mallet: '木槌', Knell: '喪鐘', Lance: '長槍', Spike: '釘', Impaler: '刺穿者', Skewer: '串列者', Prod: '戳刺', Scourge: '鞭', Wand: '魔杖', Wrack: '摧殘', Barb: '倒鉤', Needle: '針', Dart: '鏢', Bolt: '箭矢', Quarrel: '弩箭', Fletch: '箭雨', Flight: '翔', Nock: '箭尾', Horn: '角', Stinger: '有刺者', Quill: '羽', Goad: '刺棒', Branch: '枝', Spire: '尖塔', Song: '歌', Call: '呼喚', Cry: '哭號', Spell: '法術', Chant: '吟唱', Weaver: '編織者', Gnarl: '樹瘤', Visage: '臉', Crest: '頂飾', Circlet: '飾環', Veil: '面紗', Hood: '兜帽', Mask: '面具', Brow: '額頭', Casque: '盔', Visor: '面甲', Cowl: '蒙頭斗蓬', Hide: '獸皮', Pelt: '毛皮', Carapace: '甲殼', Coat: '外衣', Wrap: '包裹', Suit: '套裝', Cloak: '斗蓬', Shroud: '壽衣', Jack: '皮甲', Mantle: '披風', Guard: '守衛', Badge: '徽章', Rock: '磐石', Aegis: '庇護', Ward: '保護', Tower: '高塔', Shield: '盾護', Wing: '翼', Mark: '標記', Emblem: '象徵', Hand: '手', Fist: '拳', Claw: '爪', Clutches: '手爪', Grip: '緊握', Grasp: '抓取', Hold: '掌握', Touch: '觸碰', Finger: '手指', Knuckle: '指節', Shank: '脛', Spur: '馬刺', Tread: '踏步', Stalker: '潛行者', Greaves: '脛甲', Blazer: '烈焰', Nails: '釘', Trample: '蹂躪', Brogues: '粗皮鞋', Track: '足跡', Slippers: '便鞋', Clasp: '扣鉤', Buckle: '釦帶', Harness: '挽具', Lock: '鎖', Fringe: '邊飾', Winding: '捲繞', Chain: '鏈條', Strap: '皮帶', Lash: '鞭笞', Cord: '繩索', Knot: '繩結', Circle: '環', Loop: '圈', Eye: '之眼', Turn: '迴旋', Spiral: '螺旋', Coil: '盤繞', Gyre: '旋迴', Band: '箍', Whorl: '螺層', Talisman: '護符', Heart: '心', Noose: '套索', Necklace: '項鍊', Collar: '項圈', Beads: '串珠', Torc: '金絲項圈', Gorget: '頸甲', Scarab: '聖甲蟲', Wood: '木', Brand: '烙印', Bludgeon: '棍棒', Cudgel: '木棒', Loom: '織布機', Harp: '豎琴', Master: '專家', Bar: '鐵棒', Hew: '劈砍', Crook: '鉤', Mar: '損毀', Shell: '甲殼', Stake: '棍子', Picket: '尖木', Pale: '尖樁', Flange: '凸緣' }
 },
 text: {
+// 遊戲 20261219.1：天梯紀錄失效提示、術士需要獄火重生檔案的提示、帳號刪除逾時
+"No Warlock: he comes from Diablo II: Resurrected's files": "沒有術士：術士來自暗黑破壞神 II：獄火重生的檔案",
+"Re-extract game files… from the app menu, then Change folder to D2R's": "從程式選單選「重新解壓縮遊戲檔案…」，再用「變更資料夾」改選獄火重生的資料夾",
+"NOT ON THE LADDER": "不會上天梯",
+"Your game is running slower than real time, so this Terror # clear won't go on the Ladder. Lower the settings in VIDEO OPTIONS.": "你的遊戲跑得比實際時間慢，這次恐懼 {0} 的通關不會上天梯。請在影像選項調低設定。",
+"You paused for more than # minutes, so this Terror # clear won't go on the Ladder.": "你暫停超過 {0} 分鐘，這次恐懼 {1} 的通關不會上天梯。",
+"The server didn't see the tier's boss die, so this Terror # clear won't go on the Ladder.": "伺服器沒有看到這一層的首領死亡，這次恐懼 {0} 的通關不會上天梯。",
+"Your hero has an item with stats the game can't roll, so this Terror # clear won't go on the Ladder.": "你的英雄有遊戲骰不出來的能力的物品，這次恐懼 {0} 的通關不會上天梯。",
+"Your hero has stats or skills that can't be reached by playing, so this Terror # clear won't go on the Ladder.": "你的英雄有正常遊玩達不到的屬性或技能，這次恐懼 {0} 的通關不會上天梯。",
+"This Stone of Jordan doesn't count: your hero has no Terror tier open": "這顆喬丹之石不算數：你的英雄還沒開啟恐懼層",
+"DELETE NOT CONFIRMED": "無法確認刪除",
+"The server didn't answer in time. Your account may already be deleted: sign in again to see.": "伺服器沒有及時回應。你的帳號可能已經刪除了：請重新登入確認。",
 // 遊戲 20261216.2～20261216.3：術士職業（技能、改造、魔典與詞綴）、霍拉桑套裝與新符文之語、分裂護符、帳號限制與申訴、獄火重生存檔提示
 "YOUR STANDING": "帳號狀態",
 "Your account has a restriction. See ACCOUNT.": "你的帳號受到限制，請到帳號畫面查看。",
