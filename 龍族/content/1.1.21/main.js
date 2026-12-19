@@ -885,6 +885,11 @@ ipcMain.handle("tower:breath",async(e,id,diff,repeat)=>{
     detail:"龍息躲避戰要開著遊戲視窗，桌寵才偵測得到地上的預警並自動閃避。\n挑戰期間請不要把遊戲視窗藏起來或縮到最小，否則可能閃不掉。"+(repeat?"\n\n已勾「打到通關為止」：沒撐滿會自動回主城再挑戰，每次進場也會再叫出遊戲視窗。":"")}).catch(()=>{});
   return r;
 });
+ipcMain.handle("tower:breathQuota",async(e,id)=>{
+  if(!fromTower(e))return {error:"not allowed"};
+  const p=pets.get(id);if(!p)return {error:"找不到這隻桌寵"};
+  return p.breathQuota();
+});
 ipcMain.handle("tower:breathStop",async(e,id)=>{
   if(!fromTower(e))return {error:"not allowed"};
   const p=pets.get(id);if(!p)return {error:"找不到這隻桌寵"};
@@ -1261,8 +1266,8 @@ function catalog() {
 }
 ipcMain.on("game:catalog", (e, c) => {
   if (!owner(e) || !c || !Array.isArray(c.items) || c.items.length > 5000) return;
-  const items = c.items.filter((r) => Array.isArray(r) && r.length === 4 && Number.isInteger(r[0]) && typeof r[1] === "string" && typeof r[2] === "string" && typeof r[3] === "string")
-    .map((r) => [r[0], r[1].slice(0, 40), r[2].slice(0, 20), r[3].slice(0, 30)]);
+  const items = c.items.filter((r) => Array.isArray(r) && (r.length === 4 || r.length === 5) && Number.isInteger(r[0]) && typeof r[1] === "string" && typeof r[2] === "string" && typeof r[3] === "string")
+    .map((r) => [r[0], r[1].slice(0, 40), r[2].slice(0, 20), r[3].slice(0, 30), r[4] ? 1 : 0]); // r[4]＝獨特（1.1.21）
   const cats = Object.fromEntries(Object.entries(c.cats || {}).filter(([k, v]) => sellRules.SELL_CATS.includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 10)]));
   catalogCache = { cats, items, at: Date.now() };
   try { fs.writeFileSync(catalogFile(), JSON.stringify(catalogCache)); } catch {}

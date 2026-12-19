@@ -1,5 +1,5 @@
 {
-  "version": "1.1.20",
+  "version": "1.1.21",
   "shell": 2,
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "game-hook.js",
-      "size": 364530,
-      "sha256": "3fa64a51951512cd0cfa2a4c269377c6775c75a7f435ee378f509ef47d0cafa7"
+      "size": 365964,
+      "sha256": "bfae14ca45cf0625b5a39fbb8dad434c51ed26a89f4b021f6e4d6dccf15d0641"
     },
     {
       "path": "game-start.js",
@@ -94,8 +94,8 @@
     },
     {
       "path": "ui/idle.js",
-      "size": 30919,
-      "sha256": "751904710ab02427bd303e642b5c0605527070793d00dffa8310563dfbf741db"
+      "size": 30977,
+      "sha256": "9e043c0f2e9c6ad8c0bd3426225c775cde8c32515800a90fea91a09f3c2acc63"
     },
     {
       "path": "ui/mobile-forge.js",

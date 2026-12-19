@@ -66,8 +66,11 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   assert.equal(r.list[1].why, "有強化值或 G2 以上（+3），一律不分解");
   assert.equal(r.list[2].why, "貴重（★／滿值詞綴）");
   assert.equal(r.list[3].why, "鎖定");
-  assert.equal(r.list[4].why, "貴重（獨特）", "稀有度名稱不算貴重原因");
-  assert.deepEqual(dis({ precious: true }).slots, [0, 2, 4], "勾了貴重的也分解（鎖定、+強化的仍不拆）");
+  assert.equal(r.list[4].why, "", "獨特自成一類（1.1.21），不算貴重原因");
+  assert.equal(r.list[4].rarity, 4);
+  assert.deepEqual(dis({ precious: true }).slots, [0, 2], "沒勾獨特：勾了貴重也不拆獨特");
+  assert.deepEqual(dis({ rarities: [true, true, true, true, true] }).slots, [0, 4], "勾獨特才拆");
+  assert.deepEqual(dis({ precious: true, rarities: [true, true, true, true, true] }).slots, [0, 2, 4], "勾了貴重的也分解（鎖定、+強化的仍不拆）");
   gp[4] = ["獨特", "G3"]; assert.deepEqual(dis({ precious: true }).slots, [0, 2], "G2 以上不拆"); gp[4] = ["獨特", "普通"];
   gp[2] = ["滿值"]; assert.equal(dis({}).list[2].why, "貴重（滿值）", "不重複原因"); gp[2] = [];
   assert.deepEqual(dis({}, false).slots, [0, 1, 4], "沒有 sellCheck 時只認 ★詞綴（enhOf 假資料都是 0）");

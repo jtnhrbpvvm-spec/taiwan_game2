@@ -65,7 +65,7 @@ function mockBridge(){
  const result=await forge.run({...cfg,action:'enhance',target:0,max:1});assert(!result.error);assert.equal(forge.status().last.slot,4,'manual action resolves current slot using selected signature');
  bag[4]=[];assert.equal(forge.locate(cfg),null);assert((await forge.run({...cfg,action:'enhance',target:0,max:1})).error);log('PASS actual locator/manual target: sorting, rarity growth and missing-item safety');
  const fa=source.indexOf('  async function fuseTier('),fb=source.indexOf('  // ---------- 世界王',fa);let picked=false;
- const tier=vm.runInNewContext(source.slice(fa,fb)+';fuseTier',{G:()=>({tracked:()=>[],state:()=>({character:{id:'test'}}),fuseExclude:()=>new Set(),fuseCandidates:()=>[0,1,2,3,4],fusePick:()=>{picked=true;return null}}),invNow:()=>({bag:[[],[],[],[],[]]}),AUTO:{fusePriority:{enabled:true,bag:true}},forge:{locate:()=>({bag:true,slot:2})}});
+ const tier=vm.runInNewContext(source.slice(fa,fb)+';fuseTier',{fuseCands:()=>[0,1,2,3,4],G:()=>({tracked:()=>[],state:()=>({character:{id:'test'}}),fuseExclude:()=>new Set(),fuseCandidates:()=>[0,1,2,3,4],fusePick:()=>{picked=true;return null}}),invNow:()=>({bag:[[],[],[],[],[]]}),AUTO:{fusePriority:{enabled:true,bag:true}},forge:{locate:()=>({bag:true,slot:2})}});
  await tier(0,{count:5});assert(!picked,'random fusion must exclude the pinned backpack main item');log('PASS pinned backpack main item is protected from ordinary random fusion');
  fs.writeFileSync(path.join(out,'priority-summary.json'),JSON.stringify({passed:true}));log('ALL PASS');win.destroy();app.exit(0);
 })().catch(e=>{log(e.stack||String(e));app.exit(1)});

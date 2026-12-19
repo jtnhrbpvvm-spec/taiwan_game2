@@ -8,7 +8,8 @@ const rules = require(path.join(project, "content", ver, "sell-rules.js"));
 const a = rules.cleanRule({ kind: "cat", cat: "weapon", sub: "", label: "武器", rar: ["稀有", "普通", "亂寫"] });
 assert.deepEqual(a.rar, ["普通", "稀有"]);
 assert.equal(rules.cleanRule({ kind: "cat", cat: "material", sub: "", label: "材料", rar: ["普通"] }).rar, undefined);
-assert.equal(rules.cleanRule({ kind: "cat", cat: "armor", sub: "", label: "防具", rar: rules.SELL_RARITY }).rar, undefined);
+assert.equal(rules.cleanRule({ kind: "cat", cat: "armor", sub: "", label: "防具", rar: rules.SELL_RARITY }).rar.length, 6); // 1.1.21：販售全勾要留著（才知道勾了獨特）
+assert.equal(rules.cleanRule({ kind: "cat", cat: "armor", sub: "", label: "防具", rar: rules.SELL_RARITY, keep: true }).rar, undefined);
 assert.equal(rules.cleanRules([{ kind: "cat", cat: "weapon", sub: "", rar: ["普通"] }, { kind: "cat", cat: "weapon", sub: "", rar: ["稀有"] }, { kind: "cat", cat: "weapon", sub: "", rar: ["普通"] }]).length, 2);
 // 1.1.17 保留不賣：keep 留著、單件規則可帶品階、跟販售規則不同 key
 const k = rules.cleanRule({ kind: "item", no: 1, name: "劍", rar: ["史詩"], keep: true });

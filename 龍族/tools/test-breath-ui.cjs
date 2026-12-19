@@ -9,6 +9,7 @@ app.whenReady().then(async()=>{
  ipcMain.handle('tower:get',()=>({targetId:2,treasureChain:chainState,pets:[1,2].map(id=>({accountId:id,name:'測試'+id,level:150,town:true,status:'ingame',breath:{available:true,canEnter:true},treasure:{open:true,level:150,inside:false,counts:{unid:2,maps:1},run:null,job:id===1?{phase:'隊員：等隊長 測試2 開藏寶圖',done:0,why:'在隊伍裡當隊員：只有隊長能開藏寶圖',lead:'測試2'}:null,last:null,party:{leader:'測試2',members:['測試2','測試1']}}}))}));
  ipcMain.handle('tower:quota',()=>({open:true}));
  ipcMain.handle('tower:breath',(_,id,diff,repeat)=>{calls.push([id,diff,repeat]);return {ok:true}});
+ ipcMain.handle('tower:breathQuota',(_,id)=>id===2?{boxes:4,bonus:2,diffs:[{name:'普通',got:4,team:2,open:true},{name:'困難',got:3,team:0,open:true},{name:'煉獄',got:0,team:0,open:false}]}:{error:'測試錯誤'});
  ipcMain.handle('tower:treasureParty',(_,id,ms)=>{calls.push(['party',id,ms]);return {ok:true}});
  ipcMain.handle('tower:treasure',(_,id,req)=>{calls.push(['treasure',id,req]);return {ok:true}});
  const w=new BrowserWindow({show:false,width:760,height:840,webPreferences:{preload:path.join(dir,'training-preload.js')}});
@@ -20,6 +21,13 @@ app.whenReady().then(async()=>{
  assert.deepEqual(await run('[document.querySelector("[aria-current=page]").textContent,document.querySelectorAll(".dungeons button").length,towerPanel.hidden,breathPanel.hidden]'),['特殊副本',3,true,true]);
  assert.deepEqual(await run('chooseTower.click();[towerPanel.hidden,breathPanel.hidden,document.querySelectorAll("#pets input").length]'),[false,true,2]);
  assert.deepEqual(await run('chooseBreath.click();[towerPanel.hidden,breathPanel.hidden,breathEnter.disabled,breathDifficulty.options.length]'),[true,false,false,3]);
+ await new Promise(r=>setTimeout(r,200));
+ assert.deepEqual(await run('[...breathQuotaRows.rows].map(r=>[...r.cells].map(c=>c.textContent).join(" "))'),['普通 6／6 4／4 2／2 本週已拿滿','困難 3／6 3／4 0／2 還能補差額','煉獄 0／6 0／4 0／2 未解鎖（先通關困難）']);
+ assert.equal(await run('breathDifficulty.options[1].textContent'),'困難 · 4 心 · 本週已拿 3／6');
+ fs.writeFileSync(path.join(require('os').tmpdir(),'breath-ui.png'),(await w.webContents.capturePage()).toPNG());
+ await run('document.getElementById("breathPet").value="1";document.getElementById("breathPet").dispatchEvent(new Event("change"))');await new Promise(r=>setTimeout(r,200));
+ assert.deepEqual(await run('[breathQuotaNote.textContent,breathQuotaRows.closest("table").hidden,breathDifficulty.options[1].textContent]'),['讀不到本週進度：測試錯誤',true,'困難 · 4 心']);
+ await run('document.getElementById("breathPet").value="2";document.getElementById("breathPet").dispatchEvent(new Event("change"))');
  await run('breathDifficulty.value="2";breathRepeat.checked=true;breathEnter.click();breathEnter.click()');
  await new Promise(r=>setTimeout(r,300));
  assert.deepEqual(calls,[[2,2,true]]);

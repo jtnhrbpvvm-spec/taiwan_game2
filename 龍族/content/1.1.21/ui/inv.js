@@ -168,7 +168,9 @@ function ruleHit(p, no) {
   const c = catMap.get(no);
   const match = (r) => (r.kind === "item" ? r.no === no : !!c && c[1] !== "potion" && r.cat === c[1] && (!r.sub || r.sub === c[2]));
   if (rules.some((r) => r.keep && !r.rar && match(r))) return false; // 保留不賣（不分品階）
-  const hits = rules.filter((r) => !r.keep && match(r));
+  // 獨特（c[3]，1.1.21）：整類規則要明確勾「獨特」才會賣
+  const uniOk = (r) => !c || !c[3] || (r.rar && r.rar.length ? r.rar.includes("獨特") : r.kind === "item");
+  const hits = rules.filter((r) => !r.keep && match(r) && uniOk(r));
   return !hits.length ? 0 : hits.some((r) => r.precious) ? 2 : 1; // 2＝貴重的也會賣
 }
 function cfgNow() {
@@ -295,7 +297,7 @@ $("rules").addEventListener("click", (e) => {
 });
 async function loadCatalog() {
   catalog = await window.invApi.catalog();
-  catMap = new Map((catalog?.items || []).map((r) => [r[0], [r[1], r[2], r[3]]]));
+  catMap = new Map((catalog?.items || []).map((r) => [r[0], [r[1], r[2], r[3], r[4]]]));
   fillCats();
 }
 loadCatalog();

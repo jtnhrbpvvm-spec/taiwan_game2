@@ -272,10 +272,40 @@ $("treasureReset").onclick=async()=>{
 };
 $("treasureStop").onclick=()=>treasureAct("stop");
 const breathPet=()=>pets().find(p=>key(p.accountId)===$("breathPet").value);
+// 本週寶盒（1.1.21）：選的那隻每個難度已拿／可拿；30 秒更新一次，換角色、打完一場馬上更新
+let breathQuota=null,breathQuotaKey="",breathQuotaAt=0;
+async function loadBreathQuota(p){
+  const k=p?.status==="ingame"?[key(p.accountId),p.name,p.breath?.inside?1:0].join("|"):"";
+  if(k&&k===breathQuotaKey&&Date.now()-breathQuotaAt<30000)return;
+  if(!k){breathQuotaKey="";breathQuota=null;return;}
+  if(k.slice(0,-2)!==breathQuotaKey.slice(0,-2))breathQuota=null;
+  breathQuotaKey=k;breathQuotaAt=Date.now();
+  let q;try{q=await window.towerApi.breathQuota(p.accountId);}catch{q={error:"讀取失敗"};}
+  if(breathQuotaKey!==k)return;
+  breathQuota=q||{error:"讀取失敗"};renderBreathQuota();
+}
+function renderBreathQuota(){
+  const p=breathPet(),q=breathQuota,ok=Array.isArray(q?.diffs);
+  $("breathQuotaRows").closest("table").hidden=!ok;
+  $("breathQuotaNote").textContent=!p||p.status!=="ingame"?"進入遊戲後才讀得到":!q?"讀取中…":q.error?"讀不到本週進度："+q.error:
+    (p.name||p.label)+"；每個難度最多 "+(q.boxes+q.bonus)+" 個（通關 "+q.boxes+"＋組隊 "+q.bonus+"），單人最多 "+q.boxes+" 個。每週一 0 點重置，寶盒寄到信箱。";
+  const opts=$("breathDifficulty").options;
+  for(const o of opts){const d=ok&&q.diffs[+o.value];o.dataset.name=o.dataset.name||o.textContent;o.textContent=o.dataset.name+(d?" · 本週已拿 "+(d.got+d.team)+"／"+(q.boxes+q.bonus):"");}
+  if(!ok)return;
+  $("breathQuotaRows").replaceChildren(...q.diffs.map((d,i)=>{
+    const tr=document.createElement("tr"),full=d.got>=q.boxes,all=full&&d.team>=q.bonus;
+    if(String(i)===$("breathDifficulty").value)tr.className="sel";
+    const state=all?"本週已拿滿":full?"已通關，只剩組隊加成":!d.open?"未解鎖（先通關"+q.diffs[i-1].name+"）":d.got||d.team?"還能補差額":"還沒拿";
+    for(const t of [d.name,(d.got+d.team)+"／"+(q.boxes+q.bonus),d.got+"／"+q.boxes,d.team+"／"+q.bonus,state]){const td=document.createElement("td");td.textContent=t;tr.append(td);}
+    tr.lastChild.className=all?"ok":!d.open?"hint":"";
+    return tr;
+  }));
+}
 function renderBreath(){
   const list=pets(), select=$("breathPet");
   fillPetSelect(select);
   const p=breathPet();
+  loadBreathQuota(p);renderBreathQuota();
   $("breathEnter").disabled=entering || !p?.breath?.canEnter || p.status!=="ingame" || !!p.tower?.job || !!p.breath?.repeat || !!p.treasure?.job;
   $("breathStop").hidden=!p?.breath?.repeat;$("breathStop").disabled=entering;
   select.disabled=$("breathDifficulty").disabled=$("breathRepeat").disabled=entering;

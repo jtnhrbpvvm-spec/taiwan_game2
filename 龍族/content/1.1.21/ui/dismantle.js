@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const api = window.dismantleApi;
 const C = window.RajaCodex || {};
 const D = C.dismantle || null;
-const RARITY = ["普通", "稀有", "高級", "史詩"];
+const RARITY = ["普通", "稀有", "高級", "史詩", "獨特"]; // 獨特（1.1.21）：遊戲設定表沒有獨特的數字
 const PARTS = [["weapon", "武器"], ["armor", "防具"], ["acc", "飾品"]];
 const PART_NAME = Object.fromEntries(PARTS);
 let cfg = null, bag = { items: [], free: 0, ok: false };
@@ -40,15 +40,16 @@ function renderStatic() {
   if (!D) { $("tier-hint").textContent = "小百科資料裡沒有分解設定（要用新版遊戲重新產生 codex-data.js）。"; return; }
   // 稀有度表
   $("rarities").replaceChildren(...RARITY.map((name, i) => {
+    const known = D.rarityMaterialMult[i] !== undefined;
     const up = D.upPercentByRarity[i] || [0, 0];
     const lo = Math.round(D.baseMin * D.rarityMaterialMult[i] * 10) / 10, hi = Math.round(D.baseMax * D.rarityMaterialMult[i] * 10) / 10;
     return el("tr", {},
       el("td", {}, el("input", { type: "checkbox", id: `rar${i}` })),
       el("td", {}, el("label", { htmlFor: `rar${i}`, className: `r${i}`, textContent: name })),
-      el("td", { className: "num", textContent: lo === hi ? `${lo} 個` : `${lo}～${hi} 個` }),
+      el("td", { className: "num", textContent: !known ? "—" : lo === hi ? `${lo} 個` : `${lo}～${hi} 個` }),
       el("td", { className: "num", textContent: pct(up[0]) }),
       el("td", { className: "num", textContent: pct(up[1]) }),
-      el("td", { className: "num", textContent: `${D.sealPercentByRarity[i] || 0}%` }),
+      el("td", { className: "num", textContent: known ? `${D.sealPercentByRarity[i] || 0}%` : "—" }),
       el("td", { className: "num", id: `rar-n${i}` }));
   }));
   // 部位

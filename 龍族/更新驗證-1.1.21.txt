@@ -1,0 +1,23 @@
+龍族桌寵 1.1.21　2026-12-19
+只做小檔更新，不出 EXE／APK。
+
+使用者要求：
+1. 獨特等級的裝備不在篩選名單，可能被當成普通或稀有賣掉。
+2. 龍息躲避戰選項要看得到每個難度本週已拿幾個寶盒、可拿幾個。
+
+原因（獨特）：
+- 販售品階、分解稀有度都沒有「獨特」。整類規則不分品階時也包含獨特；分解只看道具格旗標，獨特常沒有旗標，算成普通。
+  原本只靠遊戲的「貴重」標記擋著，勾了「貴重的也賣／也分解」就沒有保護。
+
+修改：
+- game-hook.js（電腦、安卓）：isUnique（遊戲 uniqueOf，找不到時看 sellCheck 的「獨特」）。整類販售規則不含獨特，
+  要勾「獨特」或指定那一件；分解清單獨特＝rarity 4；自動合成、提升稀有度、修理的材料一律不拿獨特。
+- sell-rules.js：SELL_RARITY 加「獨特」，販售規則全勾也保留 rar。companion.js：分解 rarities 5 格。
+- main.js／ui/inv：道具清單第 5 欄標獨特，品階多「獨特」，「會自動賣」標記同步。ui/dismantle：稀有度多「獨特」（預設不勾）。
+- ui/idle.js（電腦、安卓）：遊戲內建自動賣裝的「傳說」改標「傳說（含獨特）」，因為遊戲把獨特歸在橙色。
+- 龍息（電腦版）：__rajaPetBreath.quota 送遊戲的 breathQuota（只查詢），上限由 game-patch breathLimits 讀（通關 4、組隊 2）；
+  tower:breathQuota → ui/tower 顯示三個難度的表，難度選單也標已拿／可拿；30 秒更新，換角色、進出場立即更新。
+
+測試：新增 tools/test-sell-unique.cjs；test-sell-*、test-dismantle-keep、test-android-sell-keep、test-breath、test-breath-ui、
+test-forge-*、test-tower、test-treasure*、test-team-treasure-hold、verify-content 等通過。介面用 Electron 假資料開過。
+接點用 2026-12-16 抓的遊戲檔（v1.3.5307）比對。未裝進使用者桌寵、未實機測。安卓沒在模擬器開。

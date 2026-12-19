@@ -8,6 +8,8 @@
 
 const N = "[\\w$]+"; // 一個名字
 const FINDERS = [
+  // 龍息躲避戰每週寶盒上限 {boxes, bonus}（1.1.21，session-*.js）
+  { keys: ["breathLimits"], optional: true, re: /[,; ]([\w$]+)=\{boxes:([\w$]+)\.boxes\[\2\.boxes\.length-1\],bonus:\2\.team\.max\}/ },
   { keys: ["breathWalkable"], optional: true, re: /\],([\w$]+)=\(e,t\)=>Number\.isInteger\(e\)&&Number\.isInteger\(t\)&&[\w$]+\(e,t\)>=0;function [\w$]+\(e,t,n\)\{if\(!e\)return!1;let r=t-[\w$]+\.dragon\.x,i=n-[\w$]+\.dragon\.y/ },
   // 藏寶圖（v1.3.5307 起，session-*.js）：格內容→{rarity,place,odd}、是不是已鑑定的藏寶圖、出發地圖表；未鑑定的物品號表
   { keys: ["treasureInfo", "treasureIsMap", "treasurePlaces"], optional: true, re: /function ([\w$]+)\(e\)\{if\(!e\|\|!([\w$]+)\(e\[0\]\)\|\|![\w$]+\(e\)\)return;let t=e\[1\],n=Math\.floor\(t\/100\),r=([\w$]+)\[t%100-1\]/ },

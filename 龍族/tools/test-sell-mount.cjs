@@ -15,7 +15,7 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   const posted = [];
   const ctx = { codex: { slots: { 7: "鞋子" }, itemNames: { 8023: "靴子", 8041: "馬鞍" } }, location: { origin: "x" },
     window: { postMessage: (m) => posted.push(m) },
-    G: () => ({ item: (no) => defs[no], itemCat: (d) => "armor", itemSub: () => "" }), Set, Array, Object, Number };
+    isUnique: () => false, G: () => ({ item: (no) => defs[no], itemCat: (d) => "armor", itemSub: () => "" }), Set, Array, Object, Number };
   vm.runInNewContext(src.slice(a0, b0) + "\nthis.cat=itemCatOf;this.post=postCatalog;", ctx);
   assert.deepEqual([...ctx.cat(8023)], ["armor", "鞋子"], "靴子仍是防具＞鞋子");
   assert.deepEqual([...ctx.cat(8041)], ["mount", ""], "馬鞍");

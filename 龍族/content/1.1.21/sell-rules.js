@@ -5,12 +5,12 @@
 "use strict";
 const codex = require("./codex-data");
 const SELL_CATS = ["weapon", "armor", "mount", "potion", "material", "tool", "other"]; // mount＝坐騎鞍（1.1.17）
-const SELL_RARITY = ["普通", "稀有", "高級", "傳說", "史詩"];
+const SELL_RARITY = ["普通", "稀有", "高級", "傳說", "史詩", "獨特"]; // 獨特（1.1.21）：不分品階的整類規則不含獨特，要明確勾
 
 function cleanRule(r) {
   const extra = (out, rarOk) => {
     const rar = rarOk && Array.isArray(r.rar) ? SELL_RARITY.filter((n) => r.rar.includes(n)) : [];
-    if (rar.length && rar.length < SELL_RARITY.length) out.rar = rar;
+    if (rar.length && (rar.length < SELL_RARITY.length || !r.keep)) out.rar = rar; // 販售全勾也要留著，才知道有勾獨特
     if (r.keep) out.keep = true;
     if (r.precious && !r.keep) out.precious = true; // 1.1.20：這條規則來自有勾「允許販售貴重」的設定（主程式合併時加的）
     return out;

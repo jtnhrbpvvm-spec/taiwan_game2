@@ -19,7 +19,7 @@ const RARITY = [[1, "普通"], [2, "稀有"], [4, "高級"]];
 // 新版遊戲（跟遊戲「自動拾取」「背包快滿時自動賣出」一樣）：位元見 game-hook pickupMaskOf；sellExtra 的位元左移 8 跟 sellRarity 分開
 const PICK_KINDS = [[1, "普通"], [2, "稀有"], [4, "高級"], [8, "傳說"], [16, "史詩"], [128, "獨特"]];
 const PICK_EXTRA = [[32, "另外撿 ★ 裝"], [64, "另外撿首領飾品"]];
-const SELL_EXTRA_COLORS = [[256, "傳說"], [512, "史詩"]];
+const SELL_EXTRA_COLORS = [[256, "傳說（含獨特）"], [512, "史詩"]]; // 遊戲把獨特歸在橙色（傳說）
 const SELL_MORE = [[8, "含一般飾品"], [16, "含披風、翅膀"], [1024, "含珍品裝備"]];
 /** 多選按鈕列：choices [[位元, 文字]]，mask 目前的值，onToggle(位元) */
 function bits(el, choices, mask, onToggle) {

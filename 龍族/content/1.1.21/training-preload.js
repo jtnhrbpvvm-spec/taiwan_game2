@@ -68,7 +68,7 @@ contextBridge.exposeInMainWorld("guildApi",{
   answer:(petId,invite,accept)=>ipcRenderer.invoke("guild:answer",{petId,invite,accept}),
 });
 
-contextBridge.exposeInMainWorld("towerApi",{breath:(id,diff,repeat)=>ipcRenderer.invoke("tower:breath",id,diff,!!repeat),breathStop:id=>ipcRenderer.invoke("tower:breathStop",id),treasure:(id,req)=>ipcRenderer.invoke("tower:treasure",id,req), treasureReset: () => ipcRenderer.invoke("tower:treasureReset"), treasureParty: (id, members) => ipcRenderer.invoke("tower:treasureParty", id, members),get:()=>ipcRenderer.invoke("tower:get"),quota:id=>ipcRenderer.invoke("tower:quota",id),start:req=>ipcRenderer.invoke("tower:start",req),stop:ids=>ipcRenderer.invoke("tower:stop",ids)});
+contextBridge.exposeInMainWorld("towerApi",{breath:(id,diff,repeat)=>ipcRenderer.invoke("tower:breath",id,diff,!!repeat),breathQuota:id=>ipcRenderer.invoke("tower:breathQuota",id),breathStop:id=>ipcRenderer.invoke("tower:breathStop",id),treasure:(id,req)=>ipcRenderer.invoke("tower:treasure",id,req), treasureReset: () => ipcRenderer.invoke("tower:treasureReset"), treasureParty: (id, members) => ipcRenderer.invoke("tower:treasureParty", id, members),get:()=>ipcRenderer.invoke("tower:get"),quota:id=>ipcRenderer.invoke("tower:quota",id),start:req=>ipcRenderer.invoke("tower:start",req),stop:ids=>ipcRenderer.invoke("tower:stop",ids)});
 
 contextBridge.exposeInMainWorld("soloApi",{get:()=>ipcRenderer.invoke("solo:get"),select:id=>ipcRenderer.invoke("solo:select",id),start:req=>ipcRenderer.invoke("solo:start",req),onStatus:cb=>ipcRenderer.on("team:status",(_e,state)=>cb(state))});
 

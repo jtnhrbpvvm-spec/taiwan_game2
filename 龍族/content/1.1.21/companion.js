@@ -80,7 +80,7 @@ const DEFAULT_AUTO = {
   // 世界王出來就優先前往（停止練功除外）
   worldBoss: { enabled: true },
   // 自動分解（遊戲 beta-v1.2.2989 背包「分解」）：背包剩 freeSlots 格以下就把普通裝拆成強化素材
-  // rarities＝[普通, 稀有, 高級, 史詩] 要不要拆；parts＝武器／防具／飾品（跟遊戲分解視窗一樣）；設定在分解視窗 ui/dismantle.html
+  // rarities＝[普通, 稀有, 高級, 史詩, 獨特] 要不要拆；parts＝武器／防具／飾品（跟遊戲分解視窗一樣）；設定在分解視窗 ui/dismantle.html
   dismantle: { enabled: false, freeSlots: 10, rarities: [true, false, false, false], parts: { weapon: true, armor: true, acc: true } },
   // 自動配點：有可分配點數就照 ratio（{int:6, wsps:3, con:1}）分，見 stat-alloc.js
   // target＝小百科指定的目標裝備 { itemNo, setAt }：先配到剛好能用它（不管 enabled），達成就清掉；history＝以前的目標紀錄
@@ -167,7 +167,7 @@ function cleanDismantle(d) {
   const r = Array.isArray(d?.rarities) ? d.rarities : [true, false, false, false];
   return {
     enabled: !!d?.enabled, freeSlots: num(d?.freeSlots ?? 10, 0, 90),
-    rarities: [0, 1, 2, 3].map((i) => !!r[i]),
+    rarities: [0, 1, 2, 3, 4].map((i) => !!r[i]), // 4＝獨特（1.1.21）
     parts: { weapon: d?.parts?.weapon !== false, armor: d?.parts?.armor !== false, acc: d?.parts?.acc !== false },
     precious: !!d?.precious, // 1.1.20：貴重的（+強化、升階、★／滿值詞綴…）也分解
   };
@@ -1698,6 +1698,7 @@ function buildMenu() {
     wipeRecall: () => inGame("window.__rajaPetWipe ? window.__rajaPetWipe() : { skip: true }"),
     /** 試煉之塔（使用者 2026-12-09，見 game-hook.js 的 TOWER-BEGIN）：start(job)／stop()／quota()。 */
     breathEnter: (diff, repeat) => inGame("window.__rajaPetBreath?.enter("+JSON.stringify(diff)+","+JSON.stringify(!!repeat)+")"),
+    breathQuota: () => inGame('window.__rajaPetBreath?.quota ? window.__rajaPetBreath.quota() : { error: "遊戲還沒載入" }').then((r) => (r && !("ready" in r) ? r : { error: "遊戲還沒載入" })),
     breathStop: () => inGame("window.__rajaPetBreath?.stop ? window.__rajaPetBreath.stop() : { ok: true }"),
     /** 自動藏寶圖（見 game-hook.js 的 TREASURE-BEGIN）：start({identify})／stop()。 */
     treasureCall(method, opts) {
