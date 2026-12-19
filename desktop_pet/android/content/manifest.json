@@ -1,16 +1,16 @@
 {
-  "version": "0.3.10",
+  "version": "0.3.11",
   "shell": 1,
   "files": [
     {
       "path": "agent.js",
-      "sha256": "e92a7e5d685cda2f83473a19fb9ea137877db62febab74ec736df6255c751dd4",
-      "size": 18724
+      "sha256": "7600b42d1edf1166527d1665b493c1eadc056348499e685de449ec6a1079a4d4",
+      "size": 251991
     },
     {
       "path": "panel/index.html",
-      "sha256": "41af2d8990f84a918a7f61ed43628324169fd46664135679cd15c194e2b4fb0c",
-      "size": 27308
+      "sha256": "e84c569eed8ada31d88ca6d7d7bb894641aba31aaf852b271487f1e8cd0718d5",
+      "size": 27808
     }
   ]
 }

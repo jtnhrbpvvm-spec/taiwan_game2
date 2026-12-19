@@ -2067,9 +2067,27 @@
     close.style.cssText = "border-radius:50%;width:28px;height:28px;padding:0;font-size:15px;";
     var frame = document.createElement("iframe");
     frame.style.cssText = "flex:1;border:0;width:100%;background:#f6ecd8;";
+    var offlineNote = document.createElement("div");
+    offlineNote.textContent = "需要連線";
+    offlineNote.style.cssText = "flex:1;display:none;align-items:center;justify-content:center;font-size:20px;color:#4a3a22;";
+    var loadSeq = 0;
+    // 掉落查詢是網頁，沒網路就只在這個視窗顯示「需要連線」，遊戲和其他功能照常
+    function showFrame(online) {
+      frame.style.display = online ? "" : "none";
+      hint.style.display = online ? "" : "none";
+      offlineNote.style.display = online ? "none" : "flex";
+    }
     function load() {
-      var u = dropQueryUrl();
-      frame.src = u;
+      var u = dropQueryUrl(), seq = ++loadSeq;
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, 10000);
+      fetch(u.split("?")[0], { mode: "no-cors", cache: "no-store", signal: ctl.signal }).then(function () {
+        if (seq !== loadSeq) return;
+        showFrame(true);
+        frame.src = u;
+      }, function () {
+        if (seq === loadSeq) showFrame(false);
+      }).then(function () { clearTimeout(timer); });
       newTab.href = u;
       title.textContent = "📊 掉落查詢　" + dropQueryReadText();
       console.log("[掉落查詢] " + u);
@@ -2087,6 +2105,7 @@
     box.appendChild(bar);
     box.appendChild(hint);
     box.appendChild(frame);
+    box.appendChild(offlineNote);
     backdrop.appendChild(box);
     document.body.appendChild(backdrop);
     load();

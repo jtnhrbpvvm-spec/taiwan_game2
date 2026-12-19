@@ -1,7 +1,12 @@
 {
-  "version": "1.4.12",
+  "version": "1.4.13",
   "shell": 1,
   "files": [
+    {
+      "path": "bookmark-tool.js",
+      "sha256": "a34680f0d1fd8d2b27943f90c7411ad33044607fc0a13b55d4ce626fb4b784c2",
+      "size": 230236
+    },
     {
       "path": "game-data.js",
       "sha256": "d35d25a61b29ff24e44b0551afb240588bd862abeb2afe8a9ea5618317c8da0b",
@@ -29,8 +34,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "8627340d0fa030f6c82090ee98ed8b4632d93fd76ff6c92b4396aabd97c9e408",
-      "size": 66277
+      "sha256": "72b518fabc6e3a0efc3c10a21ee2b97d5c693cbfc16fe561f3930a53e54f503c",
+      "size": 70142
     },
     {
       "path": "mall.js",
@@ -38,9 +43,24 @@
       "size": 4423
     },
     {
+      "path": "offline.js",
+      "sha256": "a1a978f21892a32c2140869e96f472543cab34adbbd66570ec80de4b822fb497",
+      "size": 3886
+    },
+    {
       "path": "pet-preload.js",
       "sha256": "27c1c2f43ddd47896a9b6b157476586fdbbd74453d0fc7ebf06bec0afdbebf54",
       "size": 1714
+    },
+    {
+      "path": "pet/default/t_by.json",
+      "sha256": "f4a0ea8cae60c2a14ce4ca9b39548b545a12bdefbccb5ebe12f7188fd856fd75",
+      "size": 627
+    },
+    {
+      "path": "pet/default/t_by.webp",
+      "sha256": "21d19e1f015794fe17f3295b65a946f198b89f0fc90ffef490acb1ee67abc8cf",
+      "size": 49036
     },
     {
       "path": "pet/index.html",
@@ -49,8 +69,13 @@
     },
     {
       "path": "pet/pet.js",
-      "sha256": "d61f18c22d2d0002d00952c64cfa54ea0e6cffcd797376e768ef8f40486058e0",
-      "size": 24793
+      "sha256": "66ace73b4ba4c5eb57c630c6d40f4016d259f93acceea8c9c1b51113d0b2e388",
+      "size": 24963
+    },
+    {
+      "path": "pet/tray.png",
+      "sha256": "3004ec1e59cd99be16b9d05da1c34902be211ecd6586f9bc3d602bde37ddb48b",
+      "size": 26551
     },
     {
       "path": "petcare.js",
@@ -69,8 +94,8 @@
     },
     {
       "path": "ui/help.html",
-      "sha256": "cfadfb1e9944ec202ae1a9ec4dfdb7c548e9644b77263faf613f3a5e6cb5972a",
-      "size": 6156
+      "sha256": "31349da8738c60fdf637d56d7d0eec007a26bb52f4f201c70583595c868a074f",
+      "size": 6661
     },
     {
       "path": "ui/income.html",
@@ -81,6 +106,11 @@
       "path": "ui/income.js",
       "sha256": "01f09f6b1032143d37b2dc442038714188bc4da026434080b04313e5659669ce",
       "size": 6240
+    },
+    {
+      "path": "ui/offline.html",
+      "sha256": "6803ec0d03c2b9178d9773db09b6691a4e9e722c67b3a9030db97a8861ee28b0",
+      "size": 476
     },
     {
       "path": "ui/picker.html",

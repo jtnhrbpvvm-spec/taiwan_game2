@@ -1,0 +1,39 @@
+{
+  "cell": 160,
+  "cols": 6,
+  "frames": 48,
+  "layout": {
+    "idle": {
+      "from": 0,
+      "count": 12,
+      "duration": 0.9333333373069763
+    },
+    "walk": {
+      "from": 12,
+      "count": 12,
+      "duration": 0.9333333373069763
+    },
+    "attack": {
+      "from": 24,
+      "count": 12,
+      "duration": 0.9333333373069763
+    },
+    "die": {
+      "from": 36,
+      "count": 12,
+      "duration": 1.4666666984558105
+    }
+  },
+  "idleFill": 0.5437,
+  "bodySize": 0.3914,
+  "available": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die",
+    "avoid"
+  ],
+  "solidity": 0.8391,
+  "arenaFill": 0.5437
+}

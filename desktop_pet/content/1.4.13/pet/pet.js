@@ -133,6 +133,8 @@ async function loadModel(p, model) {
     p.sprite = { model, ...sheet, scale: 1 };
     p.action = "idle";
     applySize(p);
+  } else if (!sheet && !p.sprite && model !== "t_by") {
+    loadModel(p, "t_by"); // 沒網路又沒看過這個外觀：先用隨桌寵附的咕咕，不要整隻不見
   }
   pruneSheets();
 }

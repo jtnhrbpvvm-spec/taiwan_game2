@@ -13,6 +13,7 @@ const income = require("./income");
 const gm = require("./gm");
 const { iwPetCareTick } = require("./petcare");
 const { assetRequest } = require("./game-data");
+const offline = require("./offline");
 let gameDataVersions = {};
 
 const GAME_URL = "https://idle-seal.pp771007.workers.dev/";
@@ -256,6 +257,7 @@ async function bootGame() {
   lastRaw = undefined;
   income.rebaseline();
   await gameWin.loadURL(GAME_URL);
+  inGame(offline.WARM_GAME); // 趁有網路把離線要用的遊戲檔案存齊，不用等它
   if (!hasSave) showGame(true); // 還沒有存檔：把遊戲叫出來讓使用者自己建角色或匯入
 }
 
@@ -274,8 +276,11 @@ async function loadGame() {
   } catch (e) {
     console.error(`遊戲載入失敗，${GAME_RETRY_MS / 1000} 秒後再試：`, e.message);
     // 上次不正常結束（當機、斷電、被強制關閉）有可能把遊戲的離線快取弄壞，之後每次載入都失敗。
-    // 把快取清掉讓它重新下載；存檔在 localStorage，不在清除範圍內
-    await gameWin.webContents.session.clearStorageData({ storages: ["serviceworkers", "cachestorage"] }).catch(() => {});
+    // 把快取清掉讓它重新下載；存檔在 localStorage，不在清除範圍內。
+    // 一定要先確認遊戲站連得上才清：沒網路時清掉的話，離線就完全玩不了了
+    if (await offline.siteReachable(GAME_URL)) {
+      await gameWin.webContents.session.clearStorageData({ storages: ["serviceworkers", "cachestorage"] }).catch(() => {});
+    }
     gameRetryTimer = setTimeout(loadGame, gameLoadFailures++ === 0 ? 1000 : GAME_RETRY_MS);
     return;
   }
@@ -377,7 +382,9 @@ async function confirmImport() {
   if (pendingImport === undefined) return { error: "沒有等待匯入的存檔。" };
   pendingSave = pendingImport;
   pendingImport = undefined;
-  await bootGame();
+  await loadGame();
+  // 沒網路又沒有離線快取：存檔還留著，載得進遊戲時（loadGame 會自己重試）就會寫進去
+  if (gameLoadFailures > 0) return { error: "遊戲現在載入不了，連上網路後會自動完成匯入。" };
   return { done: true };
 }
 
@@ -538,24 +545,51 @@ function incomeDetail() {
 // ── 書籤工具 ──────────────────────────────────────────────
 // 把書籤工具（loader.js）載進遊戲視窗，做的事跟玩家在瀏覽器點那顆書籤完全一樣：
 // 鑲嵌石畫面多出「🧮 試算」「🎯 自動洗」和「次數用完自動 +50」，另外還有一鍵強化、自動煉金等書籤工具原本的功能。
-// 直接載線上那一份而不是抄一份進桌寵，這樣書籤工具更新，桌寵這邊重新載入遊戲就會跟著更新。
-const BOOKMARK_TOOL_URL = "https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E5%B8%8C%E6%9C%9B/loader.js";
+// 優先用線上最新的一份（書籤工具更新，桌寵重新載入遊戲就會跟著更新），每次都存一份在本機；
+// 連不上就用本機那份，從來沒連上過就用隨桌寵附的那份（見 offline.js），所以沒網路也能自動煉金。
+const BOOKMARK_TOOL_URL = process.env.HOPE_PET_TOOL_URL || "https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E5%B8%8C%E6%9C%9B/loader.js";
 const BOOKMARK_RETRY_MS = 60000;
 
 // 書籤工具要等進了角色（找得到 session）才能載，不然它會跳「找不到 session」的警告；
 // 遊戲重新載入或換角色後 session 是新的，要再載一次（跟玩家再點一次書籤一樣）。載入失敗隔一陣子再試。
-const LOAD_BOOKMARK_TOOL = `(() => {
+const NEEDS_BOOKMARK_TOOL = `(() => {
   ${FIND_SESSION}
   const session = findSession();
-  if (!session || window.__petToolSession === session || Date.now() < (window.__petToolRetryAt ?? 0)) return false;
+  return !!session && window.__petToolSession !== session && Date.now() >= (window.__petToolRetryAt ?? 0);
+})()`;
+
+const runBookmarkTool = (text, from) => `(() => {
+  ${FIND_SESSION}
+  const session = findSession();
+  if (!session || window.__petToolSession === session) return false;
   window.__petToolSession = session;
-  import(${JSON.stringify(BOOKMARK_TOOL_URL)} + "?v=" + Date.now()).catch((e) => {
+  window.__petToolFrom = ${JSON.stringify(from)};
+  try {
+    (function () {
+${text}
+    })();
+  } catch (e) {
     console.error("書籤工具載入失敗", e);
     window.__petToolSession = undefined;
     window.__petToolRetryAt = Date.now() + ${BOOKMARK_RETRY_MS};
-  });
+  }
   return true;
 })()`;
+
+let loadingBookmarkTool = false;
+async function loadBookmarkTool() {
+  if (loadingBookmarkTool) return;
+  loadingBookmarkTool = true;
+  try {
+    if (!(await inGame(NEEDS_BOOKMARK_TOOL))) return;
+    const { text, from } = await offline.loadToolText(BOOKMARK_TOOL_URL);
+    if (settings.bookmarkTool) await inGame(runBookmarkTool(text, from));
+  } catch (e) {
+    console.error("書籤工具載入失敗：", e.message);
+  } finally {
+    loadingBookmarkTool = false;
+  }
+}
 
 // ── 寵物自動照顧 ──────────────────────────────────────────
 // 規則和書籤工具的「🐾 寵物照顧」同一份（petcare.js），每次讀狀態時順便在遊戲裡跑一次，做了什麼就讓桌寵講出來。
@@ -692,7 +726,13 @@ async function openMapInfo() {
     });
   }
   mapInfoWin.setTitle(`目前地圖資訊　${info.read}`);
-  mapInfoWin.loadURL(`${DROP_SITE_URL}?${info.query}`);
+  const win = mapInfoWin;
+  // 查詢網站一定要有網路。連不上就只在這個視窗顯示「需要連線」，桌寵和遊戲不受影響
+  win.loadURL(`${DROP_SITE_URL}?${info.query}`).catch((e) => {
+    if (e.code === "ERR_ABORTED" || win.isDestroyed()) return; // 又按了一次，換成載新的位置
+    console.log("掉落查詢網站連不上：", e.message);
+    win.loadFile(path.join(__dirname, "ui", "offline.html")).catch(() => {});
+  });
   mapInfoWin.show();
   mapInfoWin.focus();
   return info;
@@ -1134,8 +1174,8 @@ function buildMenu(petIndex = 0) {
 
 // ── 遊戲資料：動畫表、怪物對照 ──────────────────────────────
 
-async function fetchBytes(relPath) {
-  const res = await net.fetch(GAME_URL + assetRequest(relPath, gameDataVersions).url, { cache: "no-store", signal: AbortSignal.timeout(60000) });
+async function fetchBytes(relPath, timeoutMs) {
+  const res = await net.fetch(GAME_URL + assetRequest(relPath, gameDataVersions).url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`${relPath} → HTTP ${res.status}`);
   const bytes = Buffer.from(await res.arrayBuffer());
   if (relPath.endsWith(".json")) JSON.parse(bytes.toString("utf8"));
@@ -1150,27 +1190,59 @@ const SPRITE_KEEP_MS = 7 * 24 * 60 * 60 * 1000; // 圖檔在本機留 7 天，�
 /**
  * 抓遊戲站上的檔案，存一份在本機；之後斷網也拿得到上次那份。
  * keepMs 有給的話：本機那份還沒超過這麼久就直接用，不再連網路下載（圖檔很少改，看過的就留在本機）。
+ * 有版本號的資料檔內容不會變，本機有就直接用。
  */
 async function cachedBytes(relPath, keepMs = 0) {
-  const file = path.join(app.getPath("userData"), "game-cache", assetRequest(relPath, gameDataVersions).cachePath);
+  const root = path.join(app.getPath("userData"), "game-cache");
+  const { cachePath } = assetRequest(relPath, gameDataVersions);
+  const file = path.join(root, cachePath);
+  if (cachePath.startsWith("versions/")) {
+    try {
+      const bytes = fs.readFileSync(file);
+      if (relPath.endsWith(".json")) JSON.parse(bytes.toString("utf8")); // 壞掉的話往下走，重新下載
+      if (bytes.length > 0) return bytes;
+    } catch {}
+  }
   if (keepMs > 0) {
     try {
       if (Date.now() - fs.statSync(file).mtimeMs < keepMs) return fs.readFileSync(file);
     } catch {}
   }
   try {
-    const bytes = await fetchBytes(relPath);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, bytes);
+    // 本機有舊的可以頂著用，就不用為了等網路等太久
+    const bytes = await fetchBytes(relPath, fs.existsSync(file) ? 10000 : 60000);
+    try {
+      offline.writeSafely(file, bytes);
+    } catch (e) {
+      console.error(`${relPath} 存不進這台電腦：`, e.message);
+    }
     return bytes;
   } catch (e) {
     if (fs.existsSync(file)) return fs.readFileSync(file);
+    // 版本清單更新了，但新版還沒下載到就斷網：先用之前的版本（圖集不行，格子位置會對不上）
+    const old = relPath.endsWith(".json") && newestOldVersion(root, relPath);
+    if (old) return fs.readFileSync(old);
     throw e;
   }
 }
 
+/** 本機存過的各個版本裡最新的那一份；都沒有就是 undefined。 */
+function newestOldVersion(root, relPath) {
+  try {
+    return fs.readdirSync(path.join(root, "versions"))
+      .map((version) => path.join(root, "versions", version, relPath))
+      .filter((file) => fs.existsSync(file))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+  } catch {
+    return undefined;
+  }
+}
+
+const GAME_DATA_RETRY_MS = 60000;
+
 /** 載入桌寵用得到的遊戲資料。哪一份失敗就少那一塊功能（顯示不出名字／圖示），其他照常。 */
 async function loadGameData() {
+  let failed = false;
   try {
     const versions = JSON.parse((await cachedBytes("data-manifest.json")).toString("utf8"));
     if (!versions || typeof versions !== "object" || typeof versions["items.json"] !== "string" || typeof versions["icons.json"] !== "string") throw new Error("資料版本清單格式錯誤");
@@ -1182,6 +1254,7 @@ async function loadGameData() {
     try {
       apply(JSON.parse((await cachedBytes(relPath)).toString("utf8")));
     } catch (e) {
+      failed = true;
       console.error(`${relPath} 載入失敗：`, e.message);
     }
   };
@@ -1198,7 +1271,14 @@ async function loadGameData() {
       game.iconAtlas = { cell: d.cell, cols: d.cols };
     }),
   ]);
+  // 物品圖示要等第一次撿到東西才會用到，那時可能已經沒網路了，先存好
+  await cachedBytes("icons/items.webp").catch(() => (failed = true));
+  // 有缺的（第一次用就沒網路）晚點再試，連上網就會補齊
+  if (failed) setTimeout(loadGameData, GAME_DATA_RETRY_MS);
 }
+
+// 還沒看過的外觀沒網路就載不到；桌寵至少要有咕咕可以用（pet.js 載不到別的就用牠），這一張隨桌寵附著
+const bundledSprite = (file) => fs.readFileSync(path.join(__dirname, "pet", "default", file));
 
 ipcMain.handle("pet:sprite", async (_e, model) => {
   if (!/^[\w-]+$/.test(model)) return null;
@@ -1207,7 +1287,8 @@ ipcMain.handle("pet:sprite", async (_e, model) => {
     return { meta: JSON.parse(meta.toString("utf8")), image };
   } catch (e) {
     console.error(`動畫表 ${model} 載入失敗：`, e.message);
-    return null;
+    if (model !== DEFAULT_MODEL) return null;
+    return { meta: JSON.parse(bundledSprite(`${model}.json`).toString("utf8")), image: bundledSprite(`${model}.webp`) };
   }
 });
 // 物品圖示圖集：一張大圖切成 cell×cell 的格子，掉寶冒出來的小圖示從這裡切
@@ -1340,7 +1421,7 @@ async function pollState() {
     if (events.length) petWin?.webContents.send("pet:events", events);
   }
   lastRaw = s;
-  if (settings.bookmarkTool) inGame(LOAD_BOOKMARK_TOOL);
+  if (settings.bookmarkTool) loadBookmarkTool();
   petCareTick();
   if (s.mallRate) checkMallFormula(s.mallRate);
   if (s.income) {
@@ -1361,7 +1442,7 @@ async function pollState() {
 
 async function createTray() {
   try {
-    const icon = nativeImage.createFromBuffer(await cachedBytes("pwa-icon-rabbit-192.png")).resize({ width: 16, height: 16 });
+    const icon = nativeImage.createFromPath(path.join(__dirname, "pet", "tray.png")).resize({ width: 16, height: 16 });
     tray = new Tray(icon);
     tray.setToolTip("放置希望桌寵");
     tray.on("click", toggleGame);
@@ -1385,7 +1466,8 @@ app.whenReady().then(async () => {
     settings.helpSeen = true;
     saveSettings();
   }
-  await Promise.all([loadGameData(), loadGame()]);
+  loadGameData(); // 不等它：網路慢或沒網路時，桌寵照樣要先動起來
+  await loadGame();
   setInterval(pollState, POLL_MS);
   // 電腦睡眠時計時器整個停掉，醒來後重新載入，讓遊戲照自己的離線規則把這段時間補回來
   powerMonitor.on("resume", loadGame);
