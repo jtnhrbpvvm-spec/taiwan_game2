@@ -70,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V88';
+const D2ZH_VERSION = 'V89';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -3329,6 +3329,12 @@ i++;
 if (hi > lo && slots.length) g.rows.push({ lo, hi, idxs, slots, def: Math.trunc((lo + hi) / 2) });
 else g.fixed.push(...idxs.map(k => stats[k]));
 }
+// 遊戲 20261219.1 起：有 D2R 遊戲檔時，遊戲會在物品表之外多給幽魂步「+1 術士技能樹」（param 21～23 三系隨機），接在最後面
+for (; tag === '' && def.rarity === 'unique' && i < stats.length; i++) {
+const s = stats[i];
+if (s.stat === 'item_addskill_tab' && s.param >= 21 && s.param <= 23) g.rows.push({ lo: 21, hi: 23, idxs: [i], slots: [{ i, field: 'param' }], def: s.param });
+else g.fixed.push(s);
+}
 groups.push(g);
 };
 if (def.rarity === 'unique') walk('', t.uniques[def.name].props, item.stats, 'stats');
@@ -4043,6 +4049,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V89', date: '2026-12-20', game: '遊戲 20261219.1', items: [
+'功能優化'] },
 { ver: 'V88', date: '2026-12-19', game: '遊戲 20261219.1', items: [
 '翻譯遊戲 20261219.1 的更新紀錄和新介面文字（怪物血條顯示抗性、物品迴避任何職業都有效、天梯紀錄失效時的原因提示、術士天梯分頁、帳號刪除逾時提示）'] },
 { ver: 'V87', date: '2026-12-17', game: '遊戲 20261217.2', items: [
@@ -4363,6 +4371,17 @@ d2zhReplyLoad()
 const D2ZH_REPLY_SEEN_KEY = 'd2zh:replySeen';
 // ====== 官方繁中推出後的一次性詢問：要不要移除中文化工具（只問一次，確定要再確認一次） ======
 // 只在電腦版、而且主程序 d2zh-inject.cjs 已經是會移除的版本（info().uninstall）時才問；舊版主程序等下次重開更新後再問
+// 【暫停使用】再次通知（2026-12-20 做好並測過，使用者要求先註解）：「只用中文化也不能上排行榜」還沒確認，確認後再啟用。
+// 啟用方法：1. 下面的鍵改成 'd2zh:officialAsk2'（以前按過「繼續使用」的玩家會再看到一次）
+// 2. step1 的內文換成：
+// d2edEl('p', {}, '官方已經正式推出【繁體中文】，並且徹底認定本工具屬於修改程式。'),
+// d2edEl('p', { style: 'color: #ff8a66; font-weight: bold;' }, '就算僅使用繁體中文化（在地化翻譯），也一律無法上排行榜！'),
+// d2edEl('p', {}, '想挑戰排行榜的玩家，請移除本工具，改用遊戲內建的官方繁體中文。只玩離線模式、不在意排行榜的玩家可以繼續使用。'),
+// d2edEl('p', { style: 'color: #f0c94a; font-weight: bold;' }, '請問是否移除本工具？'),
+// d2edEl('p', { class: 'd2ed-note' }, '預設為「否」。這個詢問只會出現一次，之後想移除可以關閉遊戲後執行「移除中文版.cmd」。')),
+// 3. 按鈕改成 btn('是，移除工具', step2, false), noBtn；step1 前面加 const noBtn = btn('否，繼續使用', () => finish('keep'), true);
+// 4. 預設「否」：document.body.append(box) 後面加 noBtn.focus(); step2 最後加 backBtn.focus();
+// 5. 版本號 +1，D2ZH_NEWS 加：'官方排行榜把本工具視為修改程式：就算只使用繁體中文化，也一律無法上榜。開遊戲時會再詢問一次是否移除工具（預設為「否」）'
 const D2ZH_OFFICIAL_ASK_KEY = 'd2zh:officialAsk';
 function d2zhOfficialAsk(after) {
 const desk = window.__D2ZH_DESKTOP;
