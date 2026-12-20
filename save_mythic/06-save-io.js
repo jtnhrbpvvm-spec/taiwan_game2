@@ -97,11 +97,13 @@ function loadSaveObject(parsed, label){
   G.pets = Array.isArray(parsed.pets) ? parsed.pets : [];
   G.diamonds = parsed.pandoraDiamonds ?? 0;
   canonicalizeAttrCodes();
+  hpmpCalibrate(G.p);
   loadAllUI();
   _renderAllPanelsSilently();
   applyAll(true);
   _renderAllPanelsSilently();
   _baselineSave = _currentEditorSave();
+  renderHpMpBreakdown();
   _loadedName = label || '';
   const lab = document.getElementById('loadedFileLabel');
   if(lab) lab.textContent = label ? ('目前檔案：' + label) : '';

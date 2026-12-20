@@ -30,6 +30,20 @@ const EQUIP_CATEGORIES = [{"key":"dagger","name":"匕首","group":"武器"},{"ke
 const MISC_CATEGORIES = [{"key":"pot","name":"藥水"},{"key":"scroll","name":"卷軸"},{"key":"skillbk","name":"技能書"},{"key":"mat","name":"材料"},{"key":"special","name":"其他"}];
 const MISC_BOOK_EXCLUDED = {"new_item_bless_wpn":true,"new_item_bless_arm":true,"new_item_bless_acc":true};
 const WAND_LIGHTARROW_IDS = ["wpn_oakwand","wpn_38","wpn_witchwand","wpn_manawand","wpn_crystalwand","wpn_baless","wpn_wand_rasta","wpn_red_crystalwand","wpn_laia_wand","wpn_icequeen_wand","wpn_demon_scythe","wpn_darkmage_wand","wpn_baphomet_wand","wpn_illu_wand","wpn_demon_wand_hidden","wpn_dark_crystalball","wpn_steel_manawand_blue","relic_amp_staff","relic_elder_thunder","relic_cerberus_wand","relic_evillizard_eye","relic_lightbeam_wand","relic_warlock_grimoire","relic_windking_roar","relic_rockmage_secret","wpn_onmyoji_fan","relic_sr_kyuubi_wand","relic_water_orb","relic_unsealed_baphomet_wand","wpn_angel_wand","relic_echo_iv_blackelder","relic_echo_de_elder_balos","relic_echo_de_elder_balud"];
+// 職業可裝備判定用清單（遊戲 08-items-equip.js）
+const LOAD_UP_EXTRA = {"mage":["shd_gnome","arm_63","arm_64","arm_69"],"elf":["arm_108","hlm_steel","arm_113","arm_79"]};
+const DARK_LOADUP = ["鋼鐵頭盔","鋼鐵金屬盔甲","騎士面甲","青銅盔甲","鋼鐵盾牌"];
+const DARK_BLOCK = ["藤甲","皮甲","死亡騎士盔甲","金屬盔甲","克特盔甲","死亡騎士長靴","克特長靴","黑長者涼鞋","法師長袍","黑長者長袍","西瑪之帽","馬庫爾之帽","巴土瑟之帽","卡士柏之帽","法師之帽","紅騎士頭巾","力量魔法頭盔","敏捷魔法頭盔","治癒魔法頭盔","精靈體質頭盔","精靈敏捷頭盔","艾爾穆的祝福","死亡騎士頭盔","克特頭盔","保護者手套","死亡騎士手套","克特手套","水晶手套","瑪那斗篷","銀騎士之盾","紅騎士之盾","魔法能量之書","塔盾","精靈T恤","神官頭飾","神官法袍","神官長靴","神官斗篷","神官手套","巨蟻女皇的金翅膀"];
+const ILLUSION_WHITELIST = new Set(["黑法師項鍊","蕾雅項鍊","法令軍王之鍊","冥法軍王之戒","古老的皮盔甲","鏈甲","抗魔法鏈甲","鱗甲","黑長者涼鞋","黑暗棲林者長靴","神官長靴","神官頭飾","銀光斗篷","巨蟻女皇的銀翅膀","神官斗篷","馬昆斯斗篷","水晶手套","神官手套","腕甲","抗魔法頭盔","精靈皮盔","古老的長袍","巫妖斗篷","黑長者長袍","神官法袍","拉斯塔巴德長袍","喚獸師長袍","黑法師長袍","蕾雅長袍","伊娃之盾","骷髏盾牌","神官魔法書","魔法能量之書","銀釘皮盾","梅杜莎盾牌","幻象眼魔的心眼","皮盾牌","木盾","小盾牌","阿克海盾牌","惡魔斧頭","牛人斧頭","巨斧","狂戰士斧","戰斧","侏儒鐵斧","銀斧","戰錘","流星錘","木棒","弗萊爾","釘錘","亞連","斧","力量魔法杖","神官魔杖","紅水晶魔杖","巴風特魔杖","瑪那魔杖","美基魔法杖","橡木魔法杖","冰之女王魔杖","拉斯塔巴德魔杖","巫術魔法杖","巴列斯魔杖","惡魔鐮刀","黑法師之杖","蕾雅魔杖","暗黑十字弓","十字弓","幽暗十字弓","尤米弓","古老的弩槍","拉斯塔巴德重十字弓","短弓","歐西斯弓","獵人之弓","精靈弓","拉斯塔巴德弓","黑暗十字弓"]);
+const DRAGON_WHITELIST = new Set(["古老的鱗甲","金屬蜈蚣皮盔甲","死亡盔甲","鏈甲","抗魔法鏈甲","精靈鏈甲","鱗甲","巴列斯長靴","黑暗棲林者長靴","武官長靴","巨蟻女皇的金翅膀","銀光斗篷","武官斗篷","馬昆斯斗篷","水晶手套","巴蘭卡手套","墮落手套","武官手套","腕甲","抗魔法頭盔","巴蘭卡頭盔","武官頭盔","精靈皮盔","伊娃之盾","骷髏盾牌","武官之盾","銀釘皮盾","侏儒圓盾","拉斯塔巴德圓盾","大盾牌","反射之盾","梅杜莎盾牌","皮盾牌","木盾","小盾牌","阿克海盾牌","死亡之盾","巨斧","狂戰士斧","戰斧","侏儒鐵斧","銀斧","戰錘","流星錘","木棒","弗萊爾","釘錘","亞連","斧","古老的劍","惡魔之劍","黑燄之劍","瑟魯基之劍","克特之劍","黑暗之劍","細劍","大馬士革刀","武士刀","拉斯塔巴德長劍","侵略者之劍","精靈短劍","彎刀","長劍","紅騎士之劍","銀長劍","小侏儒短劍","銀劍","奧里哈魯根的劍身","歐西斯短劍","鎖子甲破壞者","闊劍","長劍的劍身","短劍的劍身","屠龍劍","古老的巨劍","騎士范德之劍","復仇之劍","巨劍","武官雙手劍","雙手劍","血色巨劍"]);
+const WARRIOR_WHITELIST = new Set(["勇敢皮帶","古老的金屬盔甲","巴風特盔甲","金屬蜈蚣皮盔甲","巴蘭卡盔甲","死亡盔甲","克特盔甲","金屬盔甲","鋼鐵金屬盔甲","死亡騎士盔甲","武官護鎧","皮甲","藤甲","青銅盔甲","精靈金屬盔甲","鏈甲","抗魔法鏈甲","精靈鏈甲","精靈護胸金屬板","鱗甲","歐西斯鏈甲","小藤甲","克特長靴","死亡騎士長靴","巴列斯長靴","黑暗棲林者長靴","武官長靴","巨蟻女皇的金翅膀","水晶手套","巴蘭卡手套","克特手套","死亡騎士手套","武官手套","腕甲","守護者臂甲","體力臂甲","騎士面甲","鋼鐵頭盔","克特頭盔","死亡騎士頭盔","巴蘭卡頭盔","武官頭盔","治癒魔法頭盔","敏捷魔法頭盔","力量魔法頭盔"]);
+const WARRIOR_WEAPON_WHITELIST = new Set(["古代神之槍","深紅長矛","貝卡合金","露西錘","法丘","吉薩","闊矛","拉斯塔巴德矛","覆上奧里哈魯根的角","精靈之矛","帕提森","槍","覆上米索莉的角","三叉戟","歐西斯之矛","潘的角"]);
+const ROYAL_WHITELIST = new Set(["冥法軍王之戒","小藤甲","歐西斯鏈甲","鱗甲","精靈護胸金屬板","精靈鏈甲","抗魔法鏈甲","鏈甲","青銅盔甲","藤甲","皮甲","金屬盔甲","死亡盔甲","水晶盔甲","古老的鱗甲","墮落長靴","木乃伊王的王冠","紅騎士頭巾","巨蟻女皇的金翅膀","墮落手套","體力臂甲","守護者臂甲","抗魔法頭盔","治癒魔法頭盔","敏捷魔法頭盔","力量魔法頭盔","死亡之盾","阿克海盾牌","小盾牌","木盾","皮盾牌","梅杜莎盾牌","反射之盾","大盾牌","拉斯塔巴德圓盾","侏儒圓盾","銀釘皮盾","骷髏盾牌","伊娃之盾","斧","亞連","釘錘","弗萊爾","木棒","流星錘","戰錘","銀斧","侏儒鐵斧","戰斧","巨斧","牛人斧頭","惡魔斧頭","骰子匕首","歐西斯匕首","拉斯塔巴德短劍","精靈匕首","匕首","魔力短劍","米索莉短劍","奧里哈魯根短劍","小武士刀","水晶短劍","混沌之刺","橡木魔法杖","短劍的劍身","長劍的劍身","闊劍","鎖子甲破壞者","歐西斯短劍","奧里哈魯根的劍身","短劍","銀劍","小侏儒短劍","銀長劍","紅騎士之劍","長劍","彎刀","精靈短劍","侵略者之劍","武士刀","大馬士革刀","細劍","黑暗之劍","克特之劍","死亡騎士的烈炎之劍","惡魔之劍","古老的劍","雙手劍","巨劍","底比斯歐西里斯雙手劍","古老的巨劍","屠龍劍","拉斯塔巴德弓","獵人之弓","歐西斯弓","短弓"]);
+// 遊戲讀檔時會逐一檢查並卸下「目前職業不能裝備」的欄位（13-shop-save.js loadGame）
+const GAME_LOAD_CHECK_SLOTS = ['wpn','arrow','helm','armor','shin','shield','cloak','tshirt','gloves','boots','ring1','ring2','ring3','ring4','amulet','belt'];
+// checkCanEquip 等函式讀全域 player；編輯器以 gameCanEquip(p, item) 暫時指向要檢查的角色
+let player = null;
+function gameCanEquip(p, item){ player = p; try { return checkCanEquip(item); } catch(err) { return true; } finally { player = null; } }
 // 以下函式原樣取自遊戲原始碼（16-equip-book.js / 18-misc-book.js / 10-ui-tabs.js / 01-drops-config.js）
 function equipCatKey(id, d) {
     if (!d) return null;
@@ -133,4 +147,147 @@ function getConGrowth(con, cls) {
 function getWisGrowth(wis) {
     // 精神9 = 0；之後每+1精神 +0.5
     return Math.max(0, wis - 9) * 0.5;
+}
+function isRelic(d) { return !!(d && d.relic); }
+function reqAllowsClass(d, cls) {
+    if (!d || !d.req || d.req === 'all') return true;
+    return typeof d.req === 'string' && d.req.split(',').includes(cls);
+}
+function loadUpAllows(itemId) {
+    return false;   // 🔧 負重改版：負重強化不再開放裝備重甲（改為負重上限增益）
+    /* eslint-disable-next-line */
+    return player.skills.includes('sk_load_up') && LOAD_UP_EXTRA[player.cls] && LOAD_UP_EXTRA[player.cls].includes(itemId);
+}
+function hasMastery(id) { return !!(player && player.mastery === id); }
+function atkSpdFamily(id) {
+    let d = DB.items[id]; if (!d || d.type !== 'wpn') return null;
+    if (d.relicBaseId !== undefined) {
+        const baseId = d.relicBaseId, base = typeof baseId === 'string' && DB.items[baseId];
+        if (!base || base.relic || base.relicBaseId !== undefined || base.type !== 'wpn') return null;
+        id = baseId; d = base;
+    }
+    if (d.isArrow || (!d.isBow && /箭$/.test(d.n || ''))) return null;   // 箭矢（箭/銀箭/米索莉箭/沙哈之箭／🏺 改造便利箭筒 isArrow·type:wpn 但裝於箭矢欄·非揮擊武器）；🏹 v3.5.8 isBow 放行：隱藏的魔族弓箭/艾庫尤卡的吹箭是弓非箭矢·原被「箭」字尾誤殺→動態變空手、攻速/tooltip 掉單手劍 fallback
+    if (d._spdFam) return d._spdFam;
+    let tg = (typeof getWeaponTags === 'function') ? getWeaponTags(id) : [], n = d.n || '', fam = null;
+    if (tg.includes('雙刀')) fam = '雙刀';
+    else if (tg.includes('鋼爪')) fam = '鋼爪';
+    else if (tg.includes('匕首')) fam = '匕首';
+    else if (tg.includes('雙手鈍器')) fam = '雙手鈍器';
+    else if (tg.includes('單手鈍器')) fam = '單手鈍器';
+    else if (tg.includes('雙手劍')) fam = '雙手劍';
+    else if (tg.includes('矛')) fam = d.w2h ? '雙手矛' : '單手矛';
+    else if (tg.includes('單手劍') || tg.includes('武士刀')) fam = '單手劍';
+    else if (d.isBow) fam = /十字弓|弩/.test(n) ? '十字弓' : '弓';
+    else if (d.qigu) fam = '奇古獸';
+    else if (d.chainsword) fam = '鎖鏈劍';
+    else if ((typeof isWandWeapon === 'function' && isWandWeapon(d)) || /水晶球/.test(n)) fam = '魔杖';   // 含 d.isWand（惡魔鐮刀）·排除權杖；漆黑水晶球＝法師/幻術士持握→魔杖
+    else if (/矛|槍|戟/.test(n)) fam = d.w2h ? '雙手矛' : '單手矛';
+    else if (/斧|鎚|錘|槌|棒|棍|鐮/.test(n)) fam = d.w2h ? '雙手鈍器' : '單手鈍器';
+    else if (/匕首|小刀|之刺/.test(n)) fam = '匕首';
+    else fam = d.w2h ? '雙手劍' : '單手劍';
+    d._spdFam = fam; return fam;
+}
+function darkEquipOk(d, id) {
+    if (!d) return false;
+    if (d.type === 'wpn') {
+        if (d.isArrow) return true;
+        if (id === 'wpn_siruge') return false;                          // 瑟魯基：禁用
+        if (id === 'wpn_demon_sword_hidden') return false;              // 👹 隱藏的魔族之劍：適用王族/騎士/妖精/龍騎士（黑暗妖精改用 隱藏的魔族鋼爪）
+        let tags = getWeaponTags(id);
+        if (tags.includes('匕首') || tags.includes('單手劍') || tags.includes('鋼爪') || tags.includes('雙刀') || tags.includes('武士刀')) return true;   // 🔧 黑暗妖精亦可使用武士刀
+        if (d.isBow) {
+            // 🖤 v3.2.4 用戶要求：刪除「十字弓通則」（原 DARK_XBOW_LEGACY 白名單＋更早的名稱含十字弓判斷）——弓具可否使用一律逐把由 req 顯式標示。
+            //    req 必須明確列出 dark 才可用（十字弓 wpn_31 已補 dark 保留現狀）；req:'all' 的一般長弓不可用（黑暗妖精不使用長弓·刻意非疏漏）。
+            //    ⚠️新增弓/十字弓要給黑暗妖精＝req 加 dark；不給＝req 不列 dark（部分十字弓如 拉斯塔巴德重十字弓/惡魔十字弓/寂靜十字弓 即不開放）。
+            return typeof d.req === 'string' && d.req !== 'all' && d.req.split(',').includes('dark');
+        }
+        return false;                                                   // 單手鈍器/雙手鈍器/魔杖/雙手劍/矛 等：禁用
+    }
+    let nm = d.n || '';
+    if (DARK_LOADUP.includes(nm)) return false;   // 🔧 負重改版：負重強化不再開放重甲
+    if (DARK_BLOCK.includes(nm)) return false;
+    if (nm === '水晶盔甲') return true;                                 // 可使用水晶盔甲
+    return reqAllowsClass(d, 'elf') || reqAllowsClass(d, 'dark');   // 其餘比照妖精可用
+}
+function illusionEquipOk(d, id) {
+    if (!d) return false;
+    if (d.type === 'wpn' && getWeaponTags(id).includes('匕首')) return false;   // 🔮 幻術士無法使用任何匕首（含全職業匕首）
+    if (d.type === 'wpn' && ['單手矛', '雙手矛'].includes(atkSpdFamily(id))) return false;   // 🔮 v3.0.90 用戶：幻術士不可使用任何矛（含全職業矛·早退→req:all／開放清單皆擋）
+    if (reqAllowsClass(d, 'illusion')) return true;   // 全職業(req:all/無req·匕首已排除)或 req 含 illusion（奇古獸/幻術士專屬裝備）
+    if (ILLUSION_WHITELIST.has(d.n || '')) return true;   // 開放清單（特定職業限定→開放給幻術士）
+    return false;
+}
+function dragonEquipOk(d, id) {
+    if (!d) return false;
+    if (d.type === 'wpn' && getWeaponTags(id).includes('匕首')) return false;   // 🐉 龍騎士無法使用任何匕首（含全職業匕首）
+    if (d.type === 'wpn' && ['單手矛', '雙手矛'].includes(atkSpdFamily(id))) return false;   // 🐉 v3.0.90 用戶：龍騎士不可使用任何矛（含全職業矛·早退→req:all／開放清單皆擋）
+    if (reqAllowsClass(d, 'dragon')) return true;   // 全職業(req:all/無req·匕首已排除)或 req 含 dragon（龍騎士專屬裝備）
+    if (DRAGON_WHITELIST.has(d.n || '')) return true;   // 開放清單（特定職業限定→開放給龍騎士）
+    return false;
+}
+function warriorEquipOk(d, id) {
+    if (!d) return false;
+    if (d.type === 'wpn') {
+        if (d.isArrow) return false;                                                   // 戰士不用弓箭
+        let tags = getWeaponTags(id);
+        if (tags.includes('單手鈍器') || tags.includes('雙手鈍器')) return true;        // 所有單手／雙手鈍器
+        if (WARRIOR_WEAPON_WHITELIST.has(d.n || '')) return true;                       // ⚔️ 具名開放武器（矛／槍等）
+        return !!(d.req && typeof d.req === 'string' && d.req.split(',').includes('warrior'));   // 戰士專屬武器（保險；古代神之斧等本就具鈍器 tag）
+    }
+    if (WARRIOR_WHITELIST.has(d.n || '')) return true;                                 // 具名開放清單（職業限定防具／臂甲／勇敢皮帶[req:knight]）
+    if (d.type === 'acc' && reqAllowsClass(d, 'warrior')) return true;                 // ⚔️ 標註全職業(req:all)的飾品（戒指／項鍊／腰帶）皆可裝（2026-06 使用者要求）
+    if (d.type === 'arm' && d.slot !== 'shield' && reqAllowsClass(d, 'warrior')) return true;   // 標註全職業的非盾牌防具
+    if (d.type === 'arm' && d.armguard && reqAllowsClass(d, 'warrior')) return true;   // 🛡️ 全職業臂甲（req:all·副手非真盾）：戰士可用（古代鬥士/神射臂甲等；職業限定臂甲仍由 req 擋）
+    return false;
+}
+function royalEquipOk(d, id) {
+    if (!d) return false;
+    if (reqAllowsClass(d, 'royal')) return true;   // 👑 全職業(req:all/無req) 或 req 含 royal（黃金權杖／王族裝備等）
+    if (ROYAL_WHITELIST.has(d.n || '')) return true;   // 具名開放清單（特定職業限定→開放給王族）
+    return false;
+}
+function fencerEquipOk(d, id) {
+    if (!d) return false;
+    if (d.type === 'wpn') {
+        if (d.isArrow || d.isBow || d.ranged) return false;
+        if (d.req && typeof d.req === 'string' && d.req.split(',').includes('fencer')) return true;
+        if (d.req === 'royal' || d.req === 'mage' || d.req === 'illusion') return false;
+        let tags = getWeaponTags(id);
+        if (tags.includes('單手劍') || tags.includes('雙手劍') || tags.includes('匕首')) return true;
+        return false;
+    }
+    if (reqAllowsClass(d, 'fencer')) return true;
+    if (WARRIOR_WHITELIST.has(d.n || '') || ROYAL_WHITELIST.has(d.n || '')) return true;
+    if (d.type === 'arm' && (d.slot === 'shield' || d.armguard) && reqAllowsClass(d, 'knight')) return true;
+    return false;
+}
+function checkCanEquip(item) {
+    let equipId = item.id, d = DB.items[equipId];
+    // 固定遺物變體沿原裝備的完整判定（含具名／ID 例外）；舊手工遺物仍維持 req 規則。
+    if (d && d.relicBaseId !== undefined) {
+        let baseId = d.relicBaseId, base = typeof baseId === 'string' && DB.items[baseId];
+        if (!base || base.relic || base.relicBaseId !== undefined || !['wpn', 'arm', 'acc'].includes(base.type)) return false;
+        equipId = baseId; d = base;
+    }
+    if (d && d.reqAvatar && player && ((d.strictAvatar && player.avatar !== d.reqAvatar) || (!d.strictAvatar && player.avatar && player.avatar !== d.reqAvatar))) return false;   // 👸 性別頭像限定；strictAvatar（純潔少女的憐愛）要求必須明確為女妖精，舊檔缺 avatar 亦不放行
+    // 🏺 遺物：職業限制純以 req 白名單為準＝略過各職業專屬 *EquipOk 武器/防具清單（否則戰士等會被拒）。
+    //    ⚠️ v3.7.83 修：原本這裡是 `return reqAllowsClass(...)` 直接早退，連帶把下方共用尾段的**劍術精通例外**也跳過了
+    //    → 妖精選劍術精通後，一般的騎士限定單手武器借得到、同條件的「遺物」卻裝不上（8 件）。改成只跳過 *EquipOk 分派、
+    //    仍走同一條尾段，遺物與一般裝備的判定路徑就完全一致。
+    if (!isRelic(d)) {
+        if (player.cls === 'dark') return darkEquipOk(d, equipId);   // 🔧 黑暗妖精專屬裝備規則
+        if (player.cls === 'illusion') return illusionEquipOk(d, equipId);   // 🔮 幻術士專屬裝備規則（除匕首外的全職業裝備＋開放清單）
+        if (player.cls === 'dragon') return dragonEquipOk(d, equipId);   // 🐉 龍騎士專屬裝備規則（除匕首外的全職業裝備＋開放清單）
+        if (player.cls === 'warrior') return warriorEquipOk(d, equipId);   // ⚔️ 戰士專屬裝備規則（白名單制：鈍器＋全職非盾防具＋開放清單）
+        if (player.cls === 'royal') return royalEquipOk(d, equipId);   // 👑 王族專屬裝備規則（全職業裝備＋具名開放清單）
+        if (player.cls === 'fencer') return fencerEquipOk(d, equipId);   // ⚔️ 劍士專屬裝備規則（單手劍／雙手劍／匕首＋盾牌臂甲＋通用防具）
+    }
+    // 1. 基本職業判定
+    let canEquip = reqAllowsClass(d, player.cls);
+
+    // 2. 負重強化的擴充判定
+    if (!canEquip && loadUpAllows(equipId)) canEquip = true;
+    // 3. 🏅 劍術精通：妖精可裝備騎士限定的單手武器（非雙手、非弓）——⚠️ 遺物同樣適用（v3.7.83 起遺物也會走到這裡）
+    if (!canEquip && hasMastery('e_sword') && d.type === 'wpn' && !d.w2h && !d.isBow && d.req && d.req.includes('knight')) canEquip = true;
+    return canEquip;
 }

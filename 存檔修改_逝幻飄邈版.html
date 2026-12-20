@@ -464,8 +464,8 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
         <button class="btn btn-sm" onclick="fullRestore()">補滿</button>
       </div>
       <div class="form-row" style="font-size:12px;color:var(--text3);">
-        生命／魔力／等級／經驗值為唯讀，請用「修改等級/經驗值」。本遊戲的經驗值是「目前等級內的進度」（達到升級需求就會升級），最大HP/MP 會在遊戲讀檔時依職業、體質／精神與裝備重新計算。
-      </div>
+        生命／魔力／等級／經驗值為唯讀，請用「修改等級/經驗值」。本遊戲的經驗值是「目前等級內的進度」（達到升級需求就會升級）。最大HP/MP 依遊戲公式逐項計算（職業、等級、最終體質／精神、裝備、套裝、技能、增益）；卡片、收集冊等其他加成沿用原存檔的差額。遊戲讀檔時也會自己重算並補滿，不會因 HP/MP 卡住。
+      <div id="hpmpBreakdown" style="margin-top:6px;color:var(--text2);font-size:12px;line-height:1.6"></div></div>
       <div class="form-row">
         <span class="form-label">金幣</span>
         <input type="number" id="f_gold" style="width:160px" min="0">
@@ -1070,6 +1070,7 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
 <script src="save_mythic/02-save-core-lzstring.js"></script>
 <script src="save_mythic/03-core-state-utils.js"></script>
 <script src="save_mythic/04-basic-and-stats.js"></script>
+<script src="save_mythic/04b-hpmp-calc.js"></script>
 <script src="save_mythic/05-crypto-sig.js"></script>
 <script src="save_mythic/06-save-io.js"></script>
 <script src="save_mythic/07-topbar-menu.js"></script>

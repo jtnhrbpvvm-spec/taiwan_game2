@@ -83,10 +83,10 @@ function saveBasicToG(){
   p.lv               = Math.max(1, Math.min(100, getNum('f_lv', 1)));
   p.exp              = Math.max(0, getNum('f_exp'));
   p.alignmentValue   = Math.max(-32768, Math.min(32767, getNum('f_align', 0)));
-  p.hp               = getNum('f_hp');
-  p.mhp              = getNum('f_mhp');
-  p.mp               = getNum('f_mp');
-  p.mmp              = getNum('f_mmp');
+  p.mhp              = Math.max(1, _getDec('f_mhp', 1));
+  p.mmp              = Math.max(0, _getDec('f_mmp', 0));
+  p.hp               = Math.max(0, Math.min(p.mhp, _getDec('f_hp', 0)));
+  p.mp               = Math.max(0, Math.min(p.mmp, _getDec('f_mp', 0)));
   p.gold             = Math.max(0, getNum('f_gold'));
   p.bonus            = Math.max(0, getNum('f_bonus'));
   p.trialStage       = getNum('f_trial');
@@ -107,8 +107,8 @@ function saveBasicToG(){
 }
 
 function fullRestore(){
-  setVal('f_hp', getNum('f_mhp') || 100);
-  setVal('f_mp', getNum('f_mmp') || 50);
+  setVal('f_hp', _getDec('f_mhp', 1));
+  setVal('f_mp', _getDec('f_mmp', 0));
   toast('已補滿 HP / MP', 'ok');
 }
 
@@ -129,6 +129,7 @@ function onAlignFieldChange(){
 //  ・遊戲的 exp 是「目前等級內的進度」，不是累積經驗：exp >= getExpReq(lv) 就會升級並扣掉需求。
 //  ・最大HP/MP 由遊戲讀檔時依 02-stats-recompute.js 公式重新計算，這裡用相同公式預估（不含裝備加成）。
 // ════════════════════════════════════════════════
+function _getDec(id, def){ const v = parseFloat(document.getElementById(id)?.value); return isFinite(v) ? Math.round(v * 100) / 100 : def; }
 function getExpReq(lv){
   if(lv >= 100) return Infinity;
   return GAME_EXP_REQ[lv] || Infinity;
@@ -161,14 +162,38 @@ function statTotalFromUI(k){
   }, 0);
   return found ? v : statTotalFromP(k);
 }
+// 依畫面上的職業／等級／屬性＋目前裝備、增益、技能，用遊戲公式詳細計算（見 04b-hpmp-calc.js）
+function computeHpMpDetail(lv){
+  const p = Object.assign({}, G.p || {});
+  p.cls = getStr('f_cls') || p.cls || 'mage';
+  p.avatar = getStr('f_avatar') || p.avatar;
+  p.lv  = lv;
+  ['base','panacea','alloc'].forEach(tier => {
+    const o = Object.assign({}, p[tier] || {});
+    ['str','dex','con','int','wis','cha'].forEach(k => {
+      const el = document.getElementById(`stat_${tier}_${k}`);
+      if(el && el.value !== '') o[k] = parseInt(el.value) || 0;
+    });
+    p[tier] = o;
+  });
+  const e = hpmpEstimate(p);
+  const mhp = Math.max(1, Math.round((e.mhp + _hpmpResidual.hp) * 100) / 100);
+  const mmp = Math.max(0, Math.round((e.mmp + _hpmpResidual.mp) * 100) / 100);
+  return { mhp, mmp, est: e };
+}
 function computeHpMpForLevel(lv){
-  const cls = getStr('f_cls') || G.p?.cls || 'mage';
-  const t   = classHpMpTable(cls);
-  const con = statTotalFromUI('con');
-  const wis = statTotalFromUI('wis');
-  const mhp = Math.round((t.hpBase + (lv - 1) * (t.hpInc + getConGrowth(con, cls))) * 100) / 100;
-  const mmp = Math.round((t.mpBase + (lv - 1) * (t.mpInc + getWisGrowth(wis))) * 100) / 100;
-  return { mhp: Math.floor(mhp), mmp: Math.floor(mmp) };
+  const r = computeHpMpDetail(lv);
+  return { mhp: r.mhp, mmp: r.mmp };
+}
+function renderHpMpBreakdown(){
+  const box = document.getElementById('hpmpBreakdown');
+  if(!box || !G.p) return;
+  const r = computeHpMpDetail(getNum('f_lv', 1)), P = r.est.parts;
+  const f = v => (Math.round(v * 100) / 100).toLocaleString();
+  const sg = v => (v >= 0 ? '+' : '') + f(v);
+  box.innerHTML = `HP 上限 ${f(r.mhp)}＝職業公式 ${f(P.base.hp)}（最終體質 ${r.est.con}）${sg(P.gear.hp)} 裝備 ${sg(P.set.hp)} 套裝 ${sg(P.skill.hp)} 技能 ${sg(P.pct.hp)} 百分比加成 ${sg(_hpmpResidual.hp)} 其他<br>`
+    + `MP 上限 ${f(r.mmp)}＝職業公式 ${f(P.base.mp)}（最終精神 ${r.est.wis}）${sg(P.gear.mp)} 裝備 ${sg(P.set.mp)} 套裝 ${sg(P.pct.mp)} 百分比加成 ${sg(_hpmpResidual.mp)} 其他`
+    + (P.dropped.length ? `<br><span style="color:var(--warn,#f59e0b)">⚠️ 目前職業不能裝備：${P.dropped.map(x => x.n).join('、')}。遊戲讀檔時會自動卸到背包，上面的數值已不計入。</span>` : '');
 }
 
 function onClassChange(){
@@ -180,7 +205,8 @@ function onClassChange(){
   setVal('f_mmp', mmp);
   setVal('f_hp',  mhp);
   setVal('f_mp',  mmp);
-  toast(`已依新職業重算：最大HP=${mhp}／最大MP=${mmp}（遊戲讀檔時會再依裝備重算）`, 'ok', 3500);
+  renderHpMpBreakdown();
+  toast(`已依新職業重算：最大HP=${mhp}／最大MP=${mmp}`, 'ok', 3500);
 }
 
 function openLvExpModal(){
@@ -216,6 +242,7 @@ function applyLvExpChange(mode){
   setVal('f_hp',  mhp);
   setVal('f_mp',  mmp);
   closeLvExpModal();
+  renderHpMpBreakdown();
   toast((warn ? '⚠️ 已自動修正到遊戲允許範圍。' : '') + msg + `，最大HP≈${mhp}／最大MP≈${mmp}`, warn ? 'warn' : 'ok', 4500);
 }
 
@@ -299,11 +326,14 @@ function onStatInputChange(tier, k){
 // 依目前等級與畫面上的CON/WIS總和重算HP/MP上限，若目前HP/MP超過新上限則一併夾住
 function recalcHpMpFromStats(){
   const lv = getNum('f_lv', 1);
+  const oldMhp = _getDec('f_mhp', 0), oldMmp = _getDec('f_mmp', 0);
+  const hpFull = _getDec('f_hp', 0) >= oldMhp, mpFull = _getDec('f_mp', 0) >= oldMmp;
   const { mhp, mmp } = computeHpMpForLevel(lv);
-  setVal('f_mhp', mhp);
-  setVal('f_mmp', mmp);
-  if(getNum('f_hp', 0) > mhp) setVal('f_hp', mhp);
-  if(getNum('f_mp', 0) > mmp) setVal('f_mp', mmp);
+  if(mhp !== oldMhp) setVal('f_mhp', mhp);
+  if(mmp !== oldMmp) setVal('f_mmp', mmp);
+  if((hpFull && mhp !== oldMhp) || _getDec('f_hp', 0) > mhp) setVal('f_hp', mhp);   // 原本滿血就維持滿血
+  if((mpFull && mmp !== oldMmp) || _getDec('f_mp', 0) > mmp) setVal('f_mp', mmp);
+  renderHpMpBreakdown();
 }
 
 function saveStatsToG(){

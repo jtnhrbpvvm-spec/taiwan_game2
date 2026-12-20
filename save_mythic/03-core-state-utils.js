@@ -162,6 +162,7 @@ function showPanel(id, el){
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('panel-' + id).classList.add('active');
   el.classList.add('active');
+  if(id === 'basic' && typeof recalcHpMpFromStats === 'function' && G.p) recalcHpMpFromStats();   // 換裝備／增益／技能後回到基本資料：依遊戲公式重算 HP/MP 上限
   if(id === 'skills')     renderSkillPanel();
   if(id === 'buffs')      renderBuffPanel();
   if(id === 'jsonpanel')  syncJsonEditor();
