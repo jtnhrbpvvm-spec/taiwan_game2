@@ -1,0 +1,1 @@
+import{TPL_OF as t}from"./items.js";import{setLureEffects as e}from"./effects.js";const r=new Set([40057,40060]);export function createLure(s){let o=null;return{reset(){o=null,e([])},set(t){o=new Map(t.map((t=>[t.item,t]))),e(t)},block:e=>!(o||!e||!r.has((e=>t.has(e.id)?t.get(e.id):e.tpl?e.tpl.id:0)(e))||(s.toast("伺服器更新中，誘捕道具等一下才能用"),0))}}
