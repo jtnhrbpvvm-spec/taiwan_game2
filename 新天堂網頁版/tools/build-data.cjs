@@ -56,7 +56,8 @@ const zoneOf=s=>{const m=/^\[([^\]]+)\]/.exec(s.zone||'');return m?m[1]:'';};
 // ---------- 怪物與 NPC ----------
 const npcOf=s=>s.npc||templates[s.npcId];
 const monsters=new Map(),residents=new Map();
-const isBoss=(s,n)=>!!s.boss||/BOSS/i.test(n.name)||(s.count===1&&n.hp>=1500);
+// 與遊戲 db-game-rules.js 的判定一致：單獨出現的高血量一般怪不算 BOSS，也沒有 BOSS 專屬掉落。
+const isBoss=(s,n)=>!!s.boss||/BOSS/i.test(n.name);
 for(const s of spawns){
   if(!(s.count>0))continue;
   const n=npcOf(s);if(!n)continue;
@@ -105,7 +106,9 @@ const gear=id=>['weapon','armor'].includes(byId.get(id)?.kind);
 const pct=c=>c/10000; // 百萬分率 → %
 for(const m of monsters.values()){
   m.drops=[];
-  for(const d of drops[m.id]||[]){
+  // 亞丁城堡雙王（aden-castle-bosses.js）：城堡專屬掉落優先，同一道具不再重複計算原本的掉率
+  const castle=spawns.find(s=>s.npcId===m.id&&s.castleDrops)?.castleDrops||[],castleIds=new Set(castle.map(d=>d.id));
+  for(const d of [...castle,...(drops[m.id]||[]).filter(d=>!castleIds.has(d.id))]){
     if(gear(d.id)&&!mobGear.has(m.id+':'+d.id))continue;
     if(blocked(d.id)||!available(d.id)||!(d.chance>0)||!(d.max>0)||!(rates.RateDropItems>0)&&d.id!==40308)continue;
     const coin=d.id===40308;
@@ -398,8 +401,8 @@ if(!gachaRule.checked)console.warn('注意：找不到寵物扭蛋 SQL，機率�
 const shopPets=Mythic.pets.map(pet=>({id:pet.id,name:pet.name,base:pet.base,growth:pet.growth,attackMs:pet.npc.attack,walkMs:pet.npc.walk,ranged:pet.npc.ranged||1,
   skill:{name:pet.npc.petSkill.name,range:pet.npc.petSkill.range,damage:pet.npc.petSkill.damage,color:pet.npc.petSkill.color}}));
 {const s=fs.readFileSync(path.join(GAME,'data/summons.js'),'utf8'),c=fs.readFileSync(path.join(GAME,'data/monster-pet-collars.js'),'utf8');
- if(!s.includes('end:t+1200,skill')||!s.includes('petSkillReady=t+6500')||!c.includes('chance:500,fixedRate:true'))console.warn('注意：寵物技能時間或項圈掉率可能已變更，請更新 build-data.cjs 的寵物規則');}
-const pets={rule:{...petRule,gacha:gachaRule,skillCastMs:1200,skillCooldownMs:6500,critRate:15,collarRate:0.05},shop:shopPets,map:mapPets};
+ if(!s.includes('end:t+1200,skill')||!s.includes('petSkillReady=t+6500')||!c.includes('chance:500,fixedRate:true')||!c.includes('const fixed=steps*(pet.shop?2:1);')||!c.includes('3*Math.floor(at/5)'))console.warn('注意：寵物技能時間或項圈掉率可能已變更，請更新 build-data.cjs 的寵物規則');}
+const pets={rule:{...petRule,gacha:gachaRule,skillCastMs:1200,skillCooldownMs:6500,critMap:PetCollars.calculateStats(mapPets[0],{aptitude:50,xp:0},1).criticalRate,critShop:PetCollars.calculateStats(Mythic.pets[0],{aptitude:50,xp:0},1).criticalRate,critMul:1.5,collarRate:0.05},shop:shopPets,map:mapPets};
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
 const WIKI={
   built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,updateVersion,rates,checkIn,
