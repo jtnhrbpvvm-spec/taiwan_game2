@@ -337,19 +337,19 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
   border-radius:8px; padding:24px; width:560px; max-width:95vw;
 }
 @keyframes fadeIn{ from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:none} }
-/* 📱 手機寬度：側邊選單改成上方可橫向捲動的分頁列，內容區縮小留白 */
+/* 📱 手機寬度：標題獨佔一行，按鈕都在標題正下方；第一個按鈕可開關側邊選單 */
+#sbToggle{ display:none; }
 @media (max-width: 760px){
-  body{ height:auto; min-height:100vh; overflow:auto; }
-  #main{ flex-direction:column; overflow:visible; }
-  #sidebar{ width:auto; display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
-            border-right:none; border-bottom:1px solid var(--border); padding:6px; gap:4px; }
-  .nav-item{ flex:0 0 auto; white-space:nowrap; margin-bottom:0; border-left:none; border-bottom:3px solid transparent; }
-  .nav-item.active{ border-left-color:transparent; border-bottom-color:var(--accent); }
-  .nav-section{ display:none; }
-  #content{ padding:12px; overflow:visible; }
-  #content input[type=text], #content input[type=number], #content select{ max-width:100%; }
   .bar-title{ flex-basis:100%; }
-  table{ display:block; overflow-x:auto; }
+  .bar-sep{ display:none; }
+  #sbToggle{ display:inline-block; }
+  #topbar .btn-danger{ margin-left:0 !important; }
+  body.sb-closed #sidebar{ display:none; }
+  /* 欄位對齊：有標籤的列改成「標籤｜欄位」兩欄，每組各佔一行 */
+  .form-row:has(> .form-label){ display:grid; grid-template-columns:88px minmax(0,1fr); column-gap:10px; row-gap:8px; align-items:center; }
+  .form-row:has(> .form-label) > *{ grid-column:1 / -1; justify-self:start; max-width:100%; }
+  .form-row:has(> .form-label) > .form-label{ grid-column:1; width:auto !important; margin:0 !important; }
+  .form-row:has(> .form-label) > .form-label + *{ grid-column:2; }
 }
 </style>
 <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
@@ -361,6 +361,7 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
 <div id="topbar">
   <span class="bar-title">🌙 逝幻飄邈版(神話開端V4.0) 存檔修改器</span>
   <span class="bar-sep">|</span>
+  <button class="btn" id="sbToggle" onclick="toggleSidebar()">關閉側邊列</button>
 
   <!-- 網頁版（SIG1）：遊戲「匯出存檔」產生的 fable5_save_N_名稱.json -->
   <div class="menu-wrap">
@@ -1085,3 +1086,9 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
 <script src="save_mythic/18-dex.js"></script>
 <script src="save_mythic/19-config-autobuff.js"></script>
 <script src="save_mythic/20-advanced-junk-siege.js"></script>
+<script>
+function toggleSidebar(){
+  var closed = document.body.classList.toggle('sb-closed');
+  document.getElementById('sbToggle').textContent = closed ? '開啟側邊列' : '關閉側邊列';
+}
+</script>
