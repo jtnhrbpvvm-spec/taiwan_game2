@@ -1664,14 +1664,14 @@
     try { tracked = (g.tracked && g.tracked(g.state().character && g.state().character.id)) || []; } catch {}
     const keepNo = new Set([AUTO.supply && AUTO.supply.hpItem, AUTO.supply && AUTO.supply.mpItem].filter(Boolean));
     const keeps = [...rules.filter((r) => r.keep), ...keepRules()];
-    const bag = rawBag(), out = { slots: [], gold: 0, names: [], kept: [] };
+    const bag = rawBag(), out = { slots: [], gold: 0, names: [], kept: [], keptWhy: {} }; // keptWhy（1.1.22）：格子 → 符合規則但不賣的原因，物品欄標記用
     bag.forEach((s, i) => {
       if (!s || !s.length || keepNo.has(s[0])) return;
       const { match, rarOf, skipUnique } = ruleMatcher(s);
       // 保留不賣（1.1.17）：符合任何一條 keep 規則就不賣，優先於販售規則
       if (keeps.some(match)) return;
       const all = rules.filter((r) => !r.keep && match(r)), hits = all.filter((r) => !skipUnique(r));
-      if (!hits.length) { if (all.length) out.kept.push(`${(g.item(s[0]) || {}).name || s[0]}（獨特，規則沒勾「獨特」不賣）`); return; }
+      if (!hits.length) { if (all.length) { out.kept.push(`${(g.item(s[0]) || {}).name || s[0]}（獨特，規則沒勾「獨特」不賣）`); out.keptWhy[i] = "獨特，規則沒勾「獨特」"; } return; }
       let chk;
       try { chk = g.sellCheck(s, tracked); } catch { return; }
       if (!chk || !chk.sell) return;
@@ -1681,7 +1681,7 @@
       const def = g.item(s[0]), name = `${(def && def.name) || s[0]}${s.length === 2 && s[1] > 1 ? ` ×${s[1]}` : ""}`;
       // 貴重（遊戲 sellCheck 標的：稀有、+強化、G 階、追蹤詞綴…）：勾了「允許販售貴重」（這隻的，或規則來自有勾的「全部桌寵」）才賣（1.1.20）
       const hard = hardPrecious(precious);
-      if (hard.length || (precious.length && !(cfg && cfg.sellPrecious) && !hits.some((r) => r.precious))) { out.kept.push(`${name}（${(hard.length ? hard : precious).join("、")}${hard.length ? "，一律不賣" : ""}）`); return; }
+      if (hard.length || (precious.length && !(cfg && cfg.sellPrecious) && !hits.some((r) => r.precious))) { const why = `${(hard.length ? hard : precious).join("、")}${hard.length ? "，一律不賣" : ""}`; out.kept.push(`${name}（${why}）`); out.keptWhy[i] = why; return; }
       out.slots.push(i);
       out.gold += chk.price || 0;
       out.names.push(name);
@@ -5574,6 +5574,7 @@
       if (!catalogSent && S.status === "ingame") catalogSent = postCatalog();
       const p = AUTO && AUTO.sellRules && AUTO.sellRules.length ? sellPlan(AUTO.sell || {}) : null;
       auto.sell = { free: freeSlots(), count: p ? p.slots.length : 0, gold: p ? p.gold : 0, names: p ? p.names.slice(0, 12) : [], precious: p ? p.kept.length : 0, preciousNames: p ? p.kept.slice(0, 12) : [], error: sellError,
+        slots: p ? p.slots : [], keptWhy: (p && p.keptWhy) || {}, // 物品欄的「賣」標記直接用實際販售的判斷（1.1.22）
         next: Date.now() < nextSellAt ? nextSellAt : 0 };
     } catch {}
     auto.trade = tradeStatus;

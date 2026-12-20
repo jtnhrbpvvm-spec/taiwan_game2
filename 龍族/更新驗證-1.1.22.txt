@@ -1,0 +1,11 @@
+龍族桌寵 1.1.22　2026-12-20
+只做小檔更新，不出 EXE／APK。
+
+使用者回報：規則只賣普通、稀有、高級，史詩裝備卻標「賣」「會自動賣」。
+
+原因：物品欄 ui/inv.js 的標記自己比對規則，沒看規則勾的品階。實際販售（game-hook sellPlan）有比對品階，不會賣史詩。
+修改：sellPlan 把要賣的格子、符合規則但不賣的原因送給物品欄，標記直接用這份結果；拿掉 ui/inv.js 的 ruleHit。
+安卓沒有這個標記，內容不變，只同步版號。
+
+測試：新增 tools/test-sell-mark.cjs（真的跑 sellPlan 和 renderInv）；test-sell-*、test-dismantle-keep、test-android-sell-keep、
+test-treasure、test-bag-sort、verify-content 等通過。未裝進使用者桌寵、未實機測。

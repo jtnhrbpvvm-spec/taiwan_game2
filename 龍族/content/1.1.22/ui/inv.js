@@ -77,11 +77,13 @@ function renderInv(p) {
   $("hero-class").textContent = `Lv ${p.level ?? "?"}　${CLASS_NAMES[p.classId] || ""}`;
   renderFigure(p);
   $("bag-count").textContent = `${bag.length}／${p.inv.bag.length} 格・點物品選要做什麼`;
+  const sellSlots = new Set(p.sellNow?.slots || []);
   grids.bag.render(p.accountId, p.inv.bag.map((it, i) => {
     if (!it) return { key: i };
-    const hit = ruleHit(p, it.no), hard = it.tags.some((x) => /^\+\d+$/.test(x) || /^G\d+$/.test(x)), keep = hit && it.tags.length && (hit !== 2 || hard); // +強化、G2 以上一律不賣
+    // 1.1.22：直接用實際販售（game-hook sellPlan）的結果，不在這裡另外判斷；以前沒比對品階，會把不賣的史詩也標成「賣」
+    const hit = sellSlots.has(i), why = p.sellNow?.keptWhy?.[i];
     return { key: i, sig: it.sig, name: it.name, n: it.n, tip: `${itemTip(it)}${it.tags.length ? `\n${it.tags.join("・")}` : ""}`, sel: picked.has(i), focus: focusSlot === i,
-      mark: hit && !keep ? "賣" : "", note: keep ? "符合販售規則，但貴重不賣" : hit ? "會自動賣" : "" };
+      mark: hit ? "賣" : "", note: hit ? "會自動賣" : why ? `符合販售規則，但不賣：${why}` : "" };
   }));
   // 選單開著時那格換了東西：關掉
   if (focusSlot !== null && p.inv.bag[focusSlot]?.sig !== focusSig) closeMenu();
@@ -159,20 +161,6 @@ function renderTrade(st, p) {
 let catalog = null, catMap = new Map(); // 道具編號 → [名稱, 大類, 小類]
 const scope = () => document.querySelector("input[name=scope]:checked").value; // "global" | "pet"
 const curPet = () => latest?.pets.find((x) => key(x.accountId) === current);
-/** 這隻實際會用的規則有沒有包含這種道具（顯示「會自動賣」用；實際賣不賣還要看貴重、鎖定）。 */
-function ruleHit(p, no) {
-  if (!p || !latest) return false;
-  // 規則帶 precious＝來源設定有勾「允許販售貴重」（1.1.20）
-  const mark = (rules, on) => (rules || []).map((r) => (on && !r.keep ? { ...r, precious: true } : r));
-  const rules = [...(p.sell?.enabled ? mark(p.sell.rules, p.sell.sellPrecious) : []), ...(latest.sellGlobal?.enabled && p.sell?.useGlobal ? mark(latest.sellGlobal.rules, latest.sellGlobal.sellPrecious) : [])];
-  const c = catMap.get(no);
-  const match = (r) => (r.kind === "item" ? r.no === no : !!c && c[1] !== "potion" && r.cat === c[1] && (!r.sub || r.sub === c[2]));
-  if (rules.some((r) => r.keep && !r.rar && match(r))) return false; // 保留不賣（不分品階）
-  // 獨特（c[3]，1.1.21）：整類規則要明確勾「獨特」才會賣
-  const uniOk = (r) => !c || !c[3] || (r.rar && r.rar.length ? r.rar.includes("獨特") : r.kind === "item");
-  const hits = rules.filter((r) => !r.keep && match(r) && uniOk(r));
-  return !hits.length ? 0 : hits.some((r) => r.precious) ? 2 : 1; // 2＝貴重的也會賣
-}
 function cfgNow() {
   const p = curPet();
   return scope() === "global" ? latest.sellGlobal : p?.sell;

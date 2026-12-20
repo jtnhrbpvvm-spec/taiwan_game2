@@ -1,5 +1,5 @@
 {
-  "version": "1.1.21",
+  "version": "1.1.22",
   "shell": 1,
   "files": [
     {
@@ -54,8 +54,8 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "8ea8491420fed129a0f502adf456dade55b3c25b6deca69123c87f4d5857f440",
-      "size": 426637
+      "sha256": "e740178460d150267ee3e48bfb68b48fe96dcbf75fc263e5c5777f45e817e691",
+      "size": 426979
     },
     {
       "path": "game-patch.js",
@@ -529,8 +529,8 @@
     },
     {
       "path": "ui/inv.js",
-      "sha256": "c824d99123784b1f9c3cb20f287b30e1bad70709cb76815f2b9ee91b90007d31",
-      "size": 22006
+      "sha256": "d2405eb2a3ba6baef8d49b0845daade20d927fb6ca99e77ce9226e950d8f00f6",
+      "size": 20879
     },
     {
       "path": "ui/item-grid.js",
