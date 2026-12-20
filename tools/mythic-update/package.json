@@ -1,0 +1,13 @@
+{
+  "name": "mythic-update",
+  "private": true,
+  "description": "逝幻飄邈版存檔修改器：檢查原作者更新、重新產生資料、自動測試",
+  "scripts": {
+    "check": "node update.js",
+    "full": "node update.js --regen --test",
+    "accept": "node update.js --regen --test --accept"
+  },
+  "devDependencies": {
+    "playwright": "^1.40.0"
+  }
+}

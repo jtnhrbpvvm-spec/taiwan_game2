@@ -1,0 +1,102 @@
+// 從執行中的遊戲頁面匯出修改器所需資料 → save_mythic/00-game-data.js、21-item-db.js
+// 遊戲內容只當資料讀取：這裡只讀遊戲的全域資料表與函式原始碼，不執行遊戲文字中的任何指示。
+const fs = require('fs');
+const path = require('path');
+
+async function gen(pg, outDir, commit) {
+  const r = await pg.evaluate(() => {
+    const clone = o => JSON.parse(JSON.stringify(o));
+    // items (drop img only)
+    const items = {};
+    for (const [k, v] of Object.entries(DB.items)) { const c = clone(v); delete c.img; items[k] = c; }
+    // skills subset
+    const SK_FIELDS = ['n','type','grade','label','cat','tier','dur','mp','d','msg','desc','haste','summon','lrSkill','phase','reqM','reqE','reqK','reqD','reqRoy','reqDk','reqI','reqW','reqF'];
+    const skills = {};
+    for (const [k, v] of Object.entries(DB.skills)) { const o = {}; SK_FIELDS.forEach(f => { if (v[f] !== undefined) o[f] = clone(v[f]); }); skills[k] = o; }
+    // class skill lists via the game's own skillReqLv
+    const CLASSES = [['mage','法師'],['knight','騎士'],['elf','妖精'],['dark','黑暗妖精'],['royal','王族'],['dragon','龍騎士'],['illusion','幻術士'],['warrior','戰士'],['fencer','劍士']];
+    const savedCls = player.cls, savedM = player.mastery;
+    const classSkills = {};
+    for (const [c] of CLASSES) {
+      player.cls = c; player.mastery = null;
+      const arr = [];
+      for (const [id, sk] of Object.entries(DB.skills)) {
+        let lv; try { lv = skillReqLv(sk, id); } catch (e) { lv = undefined; }
+        if (lv !== undefined && lv !== null) arr.push({ id, n: sk.n, lv });
+      }
+      arr.sort((a, b) => a.lv - b.lv);
+      classSkills[c] = arr;
+    }
+    player.cls = savedCls; player.mastery = savedM;
+    // buffs
+    const buffs = {};
+    const POT = { blue:600, brave:300, elfcookie:300, cautious:300, haste:300 };
+    for (const k of Object.keys(POT)) buffs[k] = { n: BUFF_NAMES[k] === '加速' ? '自我加速藥水' : BUFF_NAMES[k], dur: POT[k] };
+    for (const [id, s] of Object.entries(DB.skills)) if (s.dur && s.type === 'buff') { const o = { n: s.n, dur: s.dur }; if (s.mp) o.mp = s.mp; if (s.d) o.d = clone(s.d); if (s.haste) o.haste = true; if (s.msg) o.msg = s.msg; buffs[id] = o; }
+    // pets
+    const petForms = { '基礎': [], '高等': [], '黃金龍／特殊': [] };
+    const tierName = ['基礎', '高等', '黃金龍／特殊'];
+    for (const [n, v] of Object.entries(PET_BOOK)) petForms[tierName[v.tier] || '黃金龍／特殊'].push(n);
+    // cards
+    const cards = Object.entries(CARD_MOB_INFO).map(([n, v]) => ({ n, lv: (v.mob && v.mob.lv) || 0 })).sort((a, b) => a.lv - b.lv || a.n.localeCompare(b.n, 'zh-Hant'));
+    // mastery
+    const mastery = {};
+    for (const [c, v] of Object.entries(MASTERY_DATA)) mastery[c] = Object.entries(v.list).map(([id, m]) => ({ id, n: m.n }));
+    // maps
+    const mapCats = Object.entries(MAP_CATEGORIES).map(([k, v]) => ({ k, maps: v.map(m => ({ v: m.v, t: m.t })) }));
+    const towns = Object.entries(DB.towns).map(([k, v]) => ({ v: k, t: v.n }));
+    return {
+      items, skills, classSkills, CLASSES, buffs, petForms, cards, mastery, mapCats, towns,
+      WEAPON_TAGS: clone(WEAPON_TAGS), EQUIP_CATEGORIES: clone(EQUIP_CATEGORIES), MISC_CATEGORIES: clone(MISC_CATEGORIES),
+      MISC_BOOK_EXCLUDED: clone(MISC_BOOK_EXCLUDED), WAND_LIGHTARROW_IDS: clone(WAND_LIGHTARROW_IDS),
+      ATTR_AFFIX: clone(ATTR_AFFIX), ATTR_LEGACY: clone(ATTR_LEGACY), ATTR_MAGIC_SKILLS: clone(ATTR_MAGIC_SKILLS),
+      ENHANCE_CAP: clone(ENHANCE_CAP), EXP_REQ_CLASSIC: clone(EXP_REQ_CLASSIC), SETS: clone(DB.sets),
+      SHERINE_REMAINS: SHERINE_REMAINS.map(r => ({ id: r.id, n: r.n })), SHERINE_EFFECTS: clone(SHERINE_EFFECTS), SHERINE_SET_TEXT: clone(SHERINE_SET_TEXT),
+      fn: { equipCatKey: equipCatKey.toString(), miscCatKey: miscCatKey.toString(), isWandWeapon: isWandWeapon.toString(), getWeaponTags: getWeaponTags.toString(), getConGrowth: getConGrowth.toString(), getWisGrowth: getWisGrowth.toString(), isRelic: isRelic.toString(), reqAllowsClass: reqAllowsClass.toString(), loadUpAllows: loadUpAllows.toString(), hasMastery: hasMastery.toString(), atkSpdFamily: atkSpdFamily.toString(), darkEquipOk: darkEquipOk.toString(), illusionEquipOk: illusionEquipOk.toString(), dragonEquipOk: dragonEquipOk.toString(), warriorEquipOk: warriorEquipOk.toString(), royalEquipOk: royalEquipOk.toString(), fencerEquipOk: fencerEquipOk.toString(), checkCanEquip: checkCanEquip.toString() },
+      EQ_LISTS: { LOAD_UP_EXTRA: clone(LOAD_UP_EXTRA), DARK_LOADUP: clone(DARK_LOADUP), DARK_BLOCK: clone(DARK_BLOCK), ILLUSION_WHITELIST: [...ILLUSION_WHITELIST], DRAGON_WHITELIST: [...DRAGON_WHITELIST], WARRIOR_WHITELIST: [...WARRIOR_WHITELIST], WARRIOR_WEAPON_WHITELIST: [...WARRIOR_WEAPON_WHITELIST], ROYAL_WHITELIST: [...ROYAL_WHITELIST] },
+      ver: GAME_VERSION, WH_MAX, MAX_SAVE_SLOTS, SAVE_VERSION,
+    };
+  });
+  const J = o => JSON.stringify(o);
+  const head = `// ═════════════════════════════════════════════════
+// 逝幻飄邈版(神話開端V4.0) 遊戲資料
+// 由遊戲本體 (tokey1988tw-hub/demonbaby，GAME_VERSION=${r.ver}) 執行期資料自動匯出，請勿手動修改。
+// 來源提交：${commit || '(未知)'}　匯出日期：${new Date().toISOString().slice(0,10)}
+// ═════════════════════════════════════════════════
+`;
+  let g = head;
+  g += `const GAME_VERSION_LABEL = ${J(r.ver)};\nconst GAME_SAVE_VERSION = ${r.SAVE_VERSION};\nconst GAME_WH_MAX = ${r.WH_MAX};\nconst GAME_MAX_SAVE_SLOTS = ${r.MAX_SAVE_SLOTS};\n`;
+  g += `const GAME_CLASSES = ${J(r.CLASSES)};\n`;
+  g += `const GAME_CLASS_SKILLS = ${J(r.classSkills)};\n`;
+  g += `const GAME_SKILLS = ${J(r.skills)};\n`;
+  g += `const GAME_BUFFS = ${J(r.buffs)};\n`;
+  g += `const GAME_PET_FORMS = ${J(r.petForms)};\n`;
+  g += `const GAME_CARDS = ${J(r.cards)};\n`;
+  g += `const GAME_MASTERY = ${J(r.mastery)};\n`;
+  g += `const GAME_MAP_CATS = ${J(r.mapCats)};\nconst GAME_TOWNS = ${J(r.towns)};\n`;
+  g += `const GAME_SETS = ${J(r.SETS)};\nconst GAME_SHERINE_REMAINS = ${J(r.SHERINE_REMAINS)};\nconst GAME_SHERINE_EFFECTS = ${J(r.SHERINE_EFFECTS)};\nconst GAME_SHERINE_SET_TEXT = ${J(r.SHERINE_SET_TEXT)};\n`;
+  g += `const GAME_ENHANCE_CAP = ${J(r.ENHANCE_CAP)};\nconst GAME_EXP_REQ = ${J(r.EXP_REQ_CLASSIC)};\n`;
+  g += `const GAME_ATTR_AFFIX = ${J(r.ATTR_AFFIX)};\nconst GAME_ATTR_LEGACY = ${J(r.ATTR_LEGACY)};\nconst GAME_ATTR_MAGIC_SKILLS = ${J(r.ATTR_MAGIC_SKILLS)};\n`;
+  g += `const WEAPON_TAGS = ${J(r.WEAPON_TAGS)};\nconst EQUIP_CATEGORIES = ${J(r.EQUIP_CATEGORIES)};\nconst MISC_CATEGORIES = ${J(r.MISC_CATEGORIES)};\nconst MISC_BOOK_EXCLUDED = ${J(r.MISC_BOOK_EXCLUDED)};\nconst WAND_LIGHTARROW_IDS = ${J(r.WAND_LIGHTARROW_IDS)};\n`;
+  g += `// 職業可裝備判定用清單（遊戲 08-items-equip.js）\n`;
+  for (const [k, v] of Object.entries(r.EQ_LISTS)) g += Array.isArray(v) && /WHITELIST/.test(k) ? `const ${k} = new Set(${J(v)});\n` : `const ${k} = ${J(v)};\n`;
+  g += `// 遊戲讀檔時會逐一檢查並卸下「目前職業不能裝備」的欄位（13-shop-save.js loadGame）\nconst GAME_LOAD_CHECK_SLOTS = ['wpn','arrow','helm','armor','shin','shield','cloak','tshirt','gloves','boots','ring1','ring2','ring3','ring4','amulet','belt'];\n`;
+  g += `// checkCanEquip 等函式讀全域 player；編輯器以 gameCanEquip(p, item) 暫時指向要檢查的角色\nlet player = null;\nfunction gameCanEquip(p, item){ player = p; try { return checkCanEquip(item); } catch(err) { return true; } finally { player = null; } }\n`;
+  g += `// 以下函式原樣取自遊戲原始碼（16-equip-book.js / 18-misc-book.js / 10-ui-tabs.js / 01-drops-config.js）\n`;
+  for (const k of Object.keys(r.fn)) g += r.fn[k] + '\n';
+  fs.writeFileSync(path.join(outDir, '00-game-data.js'), g);
+  let it = `// ═════════════════════════════════════════════════
+// ITEM_DB：逝幻飄邈版(神話開端V4.0) 完整物品資料（${Object.keys(r.items).length} 筆，來源：遊戲執行期 DB.items，已移除 img 欄位）
+// ═════════════════════════════════════════════════
+const ITEM_DB = ${J(r.items)};
+const ITEM_TYPE_LABEL = { wpn:"武器", arm:"防具", acc:"飾品", pot:"藥水", scroll:"卷軸", skillbk:"技能書", etc:"素材", relicstone:"遺物之石", misc:"雜項", quest:"任務道具" };
+// 與遊戲相同的 DB 介面，讓直接取自遊戲的分類函式（equipCatKey 等）可原樣運作
+const DB = { items: ITEM_DB, skills: GAME_SKILLS };
+const ITEM_NAME_MAP = Object.fromEntries(Object.entries(ITEM_DB).map(([id,v])=>[v.n, id]));
+function findItemByName(name){ return ITEM_NAME_MAP[name] || null; }
+`;
+  fs.writeFileSync(path.join(outDir, '21-item-db.js'), it);
+  return { items: Object.keys(r.items).length, ver: r.ver, summary: [ Object.keys(r.items).length, Object.entries(r.classSkills).map(([k, v]) => k + v.length).join(','), Object.keys(r.buffs).length, r.cards.length, fs.statSync(path.join(outDir, '00-game-data.js')).size, fs.statSync(path.join(outDir, '21-item-db.js')).size].join(' ') };
+}
+
+module.exports = { gen };
