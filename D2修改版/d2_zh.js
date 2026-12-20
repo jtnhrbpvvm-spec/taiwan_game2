@@ -70,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V89';
+const D2ZH_VERSION = 'V90';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -4049,6 +4049,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V90', date: '2026-12-20', game: '遊戲 20261219.1', items: [
+'修正部分魔法（藍色）與稀有（黃色）裝備名稱中英混雜的問題（術士的前綴與魔典、部分前後綴、出現在句子裡的稀有裝備名稱）'] },
 { ver: 'V89', date: '2026-12-20', game: '遊戲 20261219.1', items: [
 '功能優化'] },
 { ver: 'V88', date: '2026-12-19', game: '遊戲 20261219.1', items: [
@@ -4705,6 +4707,13 @@ delete D2ZH_EXTRA.skillTags[name];
 // # = 數字、* = 任意文字，{0}{1}… 依序代入（* 代入的文字會再翻譯一次）。words 也會拿來翻句子裡的單字（例如稀有物品名稱的前後綴）。
 const D2ZH_FIX = {
 words: {
+// 魔法物品的前綴、後綴與術士魔典底材：只放在 text 的話，跟別的字組成名稱時（「Stout Ring」「Garnet Codex」）會留下英文
+"Stout": '堅固', "Burly": '魁梧', "Stalwart": '健壯', "Rugged": '凹凸', "Lucky": '好運', "Searing": '灼熱', "Fiendish": '魔鬼的', "Dreadful": '可怖的',
+"Malevolent": '惡毒的', "Sullied": '玷污的', "Forbidden": '禁忌的', "Chaotic": '混沌的', "Erratic": '無常的', "Torrid": '酷熱的', "Arch-Devil's": '大魔鬼的', "of Good Luck": '幸運之',
+"of Sustenance": '維生之', "of Vita": '活力之', "of Inertia": '慣性之', "Old Book": '舊書', "Tome": '典籍', "Codex": '法典', "Compendium": '綱要', "Grimoire": '魔典',
+"Burnt Text": '焦黑文本', "Dark Tome": '黑暗典籍', "Dark Codex": '黑暗法典', "Possessed Compendium": '附身綱要', "Possessed Grimoire": '附身魔典', "Forgotten Volume": '遺忘之卷', "Occult Tome": '秘術典籍', "Occult Codex": '秘術法典',
+"Blasphemous Compendium": '褻瀆綱要', "Blasphemous Grimoire": '褻瀆魔典', "Dun": '暗褐', "Aureolin": '金黃', "Pearl": '珍珠', "of Substinence": '維生之', "of Passion": '熱情之', "of Freedom": '自由之',
+"of Nova": '新星之', "of Nova Shield": '新星盾之',
 // 術士（20261216.2）：技能加成「X: +#% per Level」、傷害字尾、技能樹分頁名是句子裡的片段，要放這裡才翻得到
 'Eldritch': '邪異', 'Summon Goatman': '召喚山羊人', 'Demonic Mastery': '惡魔精通', 'Blood Oath': '鮮血誓約', 'Death Mark': '死亡標記',
 'Summon Tainted': '召喚受污染者', 'Blood Boil': '沸血', 'Summon Defiler': '召喚褻瀆者', 'Engorge': '暴食', 'Bind Demon': '束縛惡魔',
@@ -8148,13 +8157,32 @@ chinese
 }
 fixWild.sort((a, b) => b.fixed - a.fixed);
 for (const [english, chinese] of Object.entries(D2ZH_FIX.iya)) fixExact.set(fixNorm(english), chinese);
+// 稀有物品名稱（前綴＋後綴）：不分大小寫；句子裡的（「Sold Beast Sever for # gold」）由 d2zhRareIn 先換掉
+const d2zhRareKey = s => s[0].toUpperCase() + s.slice(1).toLowerCase();
+const d2zhRare = (a, b) => {
+const p = D2ZH_FIX.rare.prefix[d2zhRareKey(a)], s = D2ZH_FIX.rare.suffix[d2zhRareKey(b)];
+return p && s && !lookup.has((a + ' ' + b).toLowerCase()) ? p + s : null;
+};
+const d2zhRareRe = (() => {
+const alt = o => Object.keys(o).flatMap(k => [k, k.toUpperCase()]).join('|');
+return new RegExp(`(^|[^A-Za-z'-])(${alt(D2ZH_FIX.rare.prefix)})\\s+(${alt(D2ZH_FIX.rare.suffix)})(?=$|[^A-Za-z'-])`, 'g');
+})();
+// 獨特、套裝物品的名稱（Rune Master、The Spirit Shroud）不能被當成稀有名稱拆開
+const d2zhRareIn = text => text.replace(d2zhRareRe, (all, lead, a, b, at) => {
+const name = (a + ' ' + b).toLowerCase(), unique = fixExact.get(name);
+if (unique) return lead + unique;
+if (/\bthe\s*$/i.test(text.slice(0, at + lead.length)) && (lookup.has('the ' + name) || fixExact.has('the ' + name))) return all;
+const t = d2zhRare(a, b);
+return t ? lead + t : all;
+});
 function d2zhFix(source, depth = 0) {
 const text = source.trim();
 const exact = fixExact.get(fixNorm(text));
 if (exact !== undefined) return exact;
 // 稀有物品名稱：字典裡已有同名的（例如獨特物品 Rune Master）照字典
 const rare = /^(\S+) (\S+)$/.exec(text);
-if (rare && D2ZH_FIX.rare.prefix[rare[1]] && D2ZH_FIX.rare.suffix[rare[2]] && !lookup.has(text.toLowerCase())) return D2ZH_FIX.rare.prefix[rare[1]] + D2ZH_FIX.rare.suffix[rare[2]];
+const rareName = rare && d2zhRare(rare[1], rare[2]);
+if (rareName) return rareName;
 // 能力行後面接數值範圍（遊戲選項 STAT RANGES：「+3 to Mana after each Kill [1-5]」）：前面照能力翻，範圍照抄
 const ranged = /^(.+?) (\[-?\d+-{1,2}\d+\])$/.exec(text);
 if (ranged) return translate(ranged[1]) + ' ' + ranged[2];
@@ -8239,7 +8267,7 @@ return result;
 }
 const d2zhViaPattern = d2zhPattern(source);
 if (d2zhViaPattern !== null) { translatedTexts.set(source, d2zhViaPattern); return d2zhViaPattern; }
-const result = source.replace(wordPattern, (_match, lead, word) => lead + wordMap.get(word.toLowerCase())).replace(/([㐀-鿿])\s+(?=[㐀-鿿])/gu, '$1');
+const result = d2zhRareIn(source).replace(wordPattern, (_match, lead, word) => lead + wordMap.get(word.toLowerCase())).replace(/([㐀-鿿])\s+(?=[㐀-鿿])/gu, '$1');
 if (translatedTexts.size >= 12000) translatedTexts.delete(translatedTexts.keys().next().value);
 translatedTexts.set(source, result);
 return result;
