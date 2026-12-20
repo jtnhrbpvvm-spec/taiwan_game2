@@ -10,6 +10,7 @@
   --border:#2e3250; --accent:#5c6bc0; --accent2:#7986cb;
   --text:#e8eaf6; --text2:#9fa8da; --text3:#555a7a;
   --dark:#8b5cf6; --dark2:#a78bfa;   /* 暗黑版專用點綴 */
+  --myth:#2dd4bf; --myth2:#99f6e4;   /* 逝幻飄邈版專用點綴（青月色） */
 }
 *{ box-sizing:border-box; margin:0; padding:0; }
 html,body{ height:100%; }
@@ -40,11 +41,11 @@ body{
 /* 入口按鈕 */
 .gate{
   display:flex; gap:26px; flex-wrap:wrap; justify-content:center;
-  width:100%; max-width:1020px;
+  width:100%; max-width:1100px;
 }
 .portal-btn{
   --c:var(--accent); --c2:var(--accent2);
-  flex:1 1 300px; min-width:260px;
+  flex:1 1 280px; min-width:240px;
   text-decoration:none; color:var(--text);
   background:linear-gradient(180deg, var(--bg3), var(--bg2));
   border:1px solid var(--border); border-radius:16px;
@@ -66,6 +67,7 @@ body{
 }
 .portal-btn .name{ font-size:24px; font-weight:800; letter-spacing:.02em; }
 .portal-btn .hint{ font-size:13px; color:var(--text3); }
+.portal-btn .for{ font-size:12.5px; color:var(--text2); text-align:center; line-height:1.55; }
 .portal-btn .go{
   margin-top:6px; font-size:12px; letter-spacing:.18em; text-transform:uppercase;
   color:var(--c2); display:flex; align-items:center; gap:6px;
@@ -85,6 +87,18 @@ body{
   --c:var(--dark); --c2:var(--dark2);
   background:linear-gradient(180deg, #191723, #121019);
 }
+.portal-btn.mythic{
+  --c:var(--myth); --c2:var(--myth2);
+  background:linear-gradient(180deg, #12201f, #0f1517);
+}
+
+/* 選擇版本提示 */
+.guide{
+  width:100%; max-width:1100px;
+  background:var(--bg2); border:1px solid var(--border); border-radius:12px;
+  padding:14px 18px; font-size:13px; color:var(--text2); line-height:1.75;
+}
+.guide b{ color:var(--text); }
 
 .foot{ font-size:12px; color:var(--text3); text-align:center; }
 
@@ -113,6 +127,7 @@ body{
       <span class="icon" aria-hidden="true">🧩</span>
       <span class="name">秋玥／加掛版</span>
       <span class="hint">加掛版存檔工具</span>
+      <span class="for">玩秋玥／加掛版放置天堂用</span>
       <span class="go">開啟 &rarr;</span>
     </a>
 
@@ -121,9 +136,27 @@ body{
       <span class="icon" aria-hidden="true">🌑</span>
       <span class="name">暗黑版</span>
       <span class="hint">暗黑版存檔工具</span>
+      <span class="for">玩暗黑版（D2R 詞綴、鑲孔）用</span>
+      <span class="go">開啟 &rarr;</span>
+    </a>
+
+    <a class="portal-btn mythic"
+       href="https://jtnhrbpvvm-spec.github.io/taiwan_game2/%E5%AD%98%E6%AA%94%E4%BF%AE%E6%94%B9_%E9%80%9D%E5%B9%BB%E9%A3%84%E9%82%88%E7%89%88.html">
+      <span class="icon" aria-hidden="true">🌙</span>
+      <span class="name">逝幻飄邈版</span>
+      <span class="hint">神話開端 V4.0 存檔工具</span>
+      <span class="for">玩逝幻飄邈版（有劍士職業）用</span>
       <span class="go">開啟 &rarr;</span>
     </a>
   </nav>
+
+  <div class="guide">
+    <b>不知道選哪個？</b>看你玩的遊戲版本：<br>
+    ・遊戲標題或版本寫「逝幻飄邈」「神話開端 V4.0」、職業有<b>劍士</b> → 選 <b>逝幻飄邈版</b>（用遊戲內「匯出存檔」的檔案）。<br>
+    ・裝備有 D2R 式詞綴、鑲孔 → 選 <b>暗黑版</b>。<br>
+    ・其他秋玥／加掛版 → 選 <b>秋玥／加掛版</b>。<br>
+    各版本存檔格式不同，選錯版本可能讀不到或讓遊戲拒絕匯入，修改前請先備份原檔。
+  </div>
 
   <div class="foot">選擇後將前往對應的存檔修改頁面</div>
 
