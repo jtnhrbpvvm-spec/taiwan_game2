@@ -391,7 +391,7 @@
     if (typeof info.mapId === "string") S.mapId = info.mapId;
     if (typeof info.code === "string") S.roomCode = info.code; // 房號：別隻桌寵用 joinRoom(地圖,{code}) 進同一間（交易用）
     S.town = !!info.town;
-    if (!S.town && S.mapId && info.worldBoss === undefined) S.lastHuntMap = { id: S.mapId, name: S.roomName || S.mapId };
+    if (!S.town && S.mapId && info.worldBoss === undefined && info.treasure === undefined) S.lastHuntMap = { id: S.mapId, name: S.roomName || S.mapId };
     readMembers(info.members);
   }
 
@@ -2337,6 +2337,7 @@
     if (wbWant()) { wbRemember(target, autoMode); log(`${what}：世界王進行中，先去世界王`); return; }
     if (LIFE_ONLY) { log(`${what}，練生活技能中：留在主城`); return; }
     try { await topUpInTown(what, supplyCfg); } catch (e) { log(`${what}：喝藥補滿沒有完成（${errText(e)}），照樣回去`, "warn"); }
+    if (treasureJob && treasureRunOpen()) { await humanPause(); await treasureRejoin(`${what}，回藏寶圖`); restoreAuto(autoMode); return; } // 自動藏寶圖還沒打完：回藏寶圖
     const soloRoom = (supplyCfg || AUTO?.supply)?.huntRoom;
     if (!TEAM && soloRoom?.kind === 'private' && target) {
       await humanPause();
@@ -4742,6 +4743,16 @@
     // 生活技能設定剛改過：遊戲視窗開著、遊戲還在做／採舊的也馬上換（不然一直在採，30 秒閒置永遠不會到）
     const lifeChanged = LIFE_ON && !!AUTO.life && lifeKeyOf(AUTO.life) !== lifeKey;
     const lifeWatchNow = watching && LIFE_ON && !resting && !S.dead && S.town && (lifeNext || lifeChanged || lifeIdleFor(LIFE_WATCH_MS));
+    // 自動藏寶圖（1.1.24）：鑑定、出發、清完換下一張；在藏寶圖裡打怪時回 false，照一般練功（補給、復活…）
+    if (treasureJob && (goNow || TEAM || LIFE_ONLY)) treasureEnd(`改成${TEAM ? "組隊練功" : LIFE_ONLY ? "練生活技能" : "別的練功地圖"}了，停止`, false);
+    if (treasureJob && !S.dead && !resting && !resumeNow && !tradeNow) {
+      busy = true;
+      let took = false;
+      try { took = await treasureTick(); }
+      catch (e) { log(`藏寶圖：${errText(e)}`, "warn"); if (treasureJob) treasureJob.waitUntil = Date.now() + 20000; took = true; }
+      finally { busy = false; }
+      if (took) return;
+    }
     if (watching && !reviveNow && !goNow && !pauseNow && !lifeTownNow && !resumeNow && !teamNow && !tradeNow && !lifeWatchNow) return;
     busy = true;
     try {
@@ -4860,6 +4871,308 @@
     }
   }
   setInterval(autoTick, 5000);
+
+  // TREASURE-BEGIN（安卓：單隻，1.1.24；從電腦版移植，沒有拉隊伍、依序用隊友的圖）
+  // 手機沒有自動爬塔、龍息「打到通關」，只要避開正在裡面的時候
+  const towerIn = () => inTowerRoom(roomMetaNow()), towerJob = null, breathRepeat = null;
+  // ---------- 自動藏寶圖（使用者 2026-12-16：放在特殊副本；開了就自動鑑定、出發，打到背包裡的藏寶圖都完成） ----------
+  // 2026-12-16 讀遊戲 v1.3.5307（boot-BTuDAYkR／session-DcCO9Jx3）：
+  //   未鑑定 10279／10281／10282／10283（稀有度 0～3），鑑定＝useItem{from:格,expectedBox:物品號}（同開寶盒，回 ok.boxReward）。
+  //   已鑑定 10990／10277／10276／10278；session 的 Jf(格內容)＝{rarity,place,odd}，place＝出發的地圖。
+  //   出發＝joinRoom(place,{treasure:[格,...格內容]})，要在練功圖或主城、Lv110、ops.treasureMapOpen===1。
+  //   進行中存在 sessionStorage「idle.treasureRun」{state:{run:{no,who,kills,goal,state,endsAt,own}}}，state 0 清怪／1 首領／2 過關／3 時間到／4 放棄。
+  //   離開後回去＝joinRoom(目前地圖,{treasure:[],room:no})；倒下要回主城復活再回去。過關後 60 秒遊戲會送回原地。
+  const TREASURE_LEVEL = 110, TREASURE_UNID = [10279, 10281, 10282, 10283], TREASURE_MAPS = [10990, 10277, 10276, 10278];
+  const TREASURE_RESULT = { 2: "過關", 3: "時間到", 4: "已放棄" };
+  const TREASURE_PREF = "rajaPet.treasure"; // 記住上次的勾選
+  let treasureJob = null, treasureLast = null;
+  const treasureSay = (text, level = "info") => { log(`藏寶圖：${text}`, level); if (treasureJob) treasureJob.note = { text, level, at: Date.now() }; schedulePost(); };
+  /** 自動藏寶圖現在為什麼沒在動（使用者 2026-12-17：組隊後按開始卻不出發，要桌寵列出原因）。沒卡住回空字串。 */
+  function treasureWhy() {
+    const j = treasureJob, now = Date.now();
+    if (!j || treasureInRoom()) return "";
+    const out = [];
+    if (S.status !== "ingame") out.push("遊戲沒連上");
+    if (S.dead) out.push("倒下中，等復活");
+    if (wbIn() || wbWant()) out.push("世界王優先，打完才繼續");
+    if (towerIn() || towerJob) out.push("試煉之塔優先");
+    if (breathRepeat) out.push("龍息躲避戰「打到通關」進行中");
+    try { if (sceneBusy()) out.push("場景還在載入"); } catch {}
+    const lead = treasureLeaderOther();
+    if (lead) out.push(`在隊伍裡當隊員：只有隊長能開藏寶圖，要等隊長「${lead}」開，或把隊長轉給這隻`);
+    if (j.waitUntil > now) out.push(`${Math.ceil((j.waitUntil - now) / 1000)} 秒後再試`);
+    if (!out.length && j.tickAt && now - j.tickAt > 20000) out.push(`${Math.round((now - j.tickAt) / 1000)} 秒沒輪到藏寶圖（正在做別的自動工作，例如補給、販售、合成）`);
+    if (!out.length && j.phase && /出發|鑑定|回藏寶圖/.test(j.phase)) return "";
+    if (j.note && j.note.level === "warn" && now - j.note.at < 120000) out.push(`上次：${j.note.text}`);
+    return out.join("；");
+  }
+  function treasureStore() {
+    try { const r = JSON.parse(sessionStorage.getItem("idle.treasureRun") || "null")?.state?.run; return r && typeof r === "object" ? r : null; } catch { return null; }
+  }
+  function treasureInRoom() { const m = roomMetaNow(); return !!m && m.treasure !== undefined; }
+  /** 自己開的藏寶圖還沒結束（可以「回藏寶圖」）。 */
+  function treasureRunOpen() {
+    const r = treasureStore();
+    return !!r && r.own === true && r.who === myName() && (r.state === 0 || r.state === 1) && Date.now() < (+r.endsAt || 0) && r.no !== treasureJob?.goneNo;
+  }
+  // 使用者 2026-12-16：進藏寶圖的「藏寶圖說明」、結算的「藏寶圖過關／時間到／已放棄」自動按掉
+  const TREASURE_POPUPS = ["藏寶圖說明", "藏寶圖過關", "藏寶圖時間到", "藏寶圖已放棄"];
+  setInterval(() => {
+    try {
+      if (!treasureJob || S.status !== "ingame") return; // 手動玩的時候不替玩家關視窗
+      for (const d of document.querySelectorAll('section[role="dialog"]')) {
+        const t = d.getAttribute("aria-label");
+        if (!TREASURE_POPUPS.includes(t)) continue;
+        const btn = [...d.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "關閉") || [...d.querySelectorAll("button")].find((b) => b.textContent.trim() === "確定");
+        if (btn) { btn.click(); log("藏寶圖：關掉「" + t + "」視窗"); }
+      }
+    } catch {}
+  }, 700);
+  /** 場景載入中（省電時遊戲的 sceneLoading 會一直是 true，不能拿來擋：2026-12-16 隱藏的遊戲視窗不跟進藏寶圖）。 */
+  const sceneBusy = () => { try { const g = G(); return !!g.state().sceneLoading && !g.powerSave?.getState?.().active; } catch { return false; } };
+  let treasureOpened = [];
+  /** 在隊伍裡、隊長是別人：回傳隊長名字（隊員不自己開藏寶圖，跟隊長進）。 */
+  function treasureLeaderOther() { const party = G()?.state?.()?.party, me = myName(); return party && (party.members || []).length > 1 && party.leader && party.leader !== me ? party.leader : null; }
+  const treasureUnid = () => { const l = G()?.treasureUnid; return Array.isArray(l) && l.length ? l : TREASURE_UNID; };
+  const treasureIsMap = (no) => { const f = G()?.treasureIsMap; try { return typeof f === "function" ? !!f(no) : TREASURE_MAPS.includes(no); } catch { return TREASURE_MAPS.includes(no); } };
+  function treasureInfo(stack) {
+    const g = G();
+    try { if (typeof g.treasureInfo === "function") { const i = g.treasureInfo(stack); if (i && i.place) return i; } } catch {}
+    const places = g.treasurePlaces, n = Array.isArray(stack) ? +stack[1] : NaN;
+    if (!Array.isArray(places) || !Number.isInteger(n)) return null;
+    const place = places[(n % 100) - 1];
+    return place ? { place, rarity: Math.max(0, TREASURE_MAPS.indexOf(stack[0])), odd: Math.floor(n / 100) } : null;
+  }
+  const treasureBag = () => { try { const b = G().store.getState().inventory?.b; return Array.isArray(b) ? b : []; } catch { return []; } };
+  const treasureMapName = (id) => G()?.huntMaps?.find((m) => m.id === id)?.name || id;
+  const treasureItemName = (no) => { try { return G().item(no)?.name || String(no); } catch { return String(no); } };
+  function treasureCounts() {
+    const unid = treasureUnid(); let u = 0, m = 0;
+    for (const s of treasureBag()) {
+      if (!Array.isArray(s) || !s.length) continue;
+      if (unid.includes(s[0])) u += Math.max(1, +s[1] || 1);
+      else if (treasureIsMap(s[0]) && treasureInfo(s)) m += 1;
+    }
+    return { unid: u, maps: m };
+  }
+  async function treasureRejoin(why) {
+    const g = G(), r = treasureStore();
+    if (!r) throw new Error("找不到進行中的藏寶圖");
+    const mapId = g.state().room?.mapId || S.mapId;
+    treasureSay(why || "回藏寶圖");
+    const err = await timed(g.joinRoom(mapId, { treasure: [], room: r.no }), 30000, "回藏寶圖");
+    if (err) {
+      if (/已經結束/.test(String(err)) && treasureJob) treasureJob.goneNo = r.no;
+      throw new Error(`回不了藏寶圖（${errText(err)}）`);
+    }
+    if (!(await waitFor(() => treasureInRoom(), 20000))) throw new Error("等太久還沒回到藏寶圖");
+    await sleep(1000);
+  }
+  function treasureEnd(result, ok) {
+    const j = treasureJob;
+    treasureLast = { result, ok: !!ok, at: Date.now(), done: j ? j.done : 0 };
+    if (j && j.backLast) S.lastHuntMap = j.backLast;
+    treasureJob = null;
+    treasureSay(result, ok ? "good" : "warn");
+  }
+  async function treasureStart(opts) {
+    const g = G();
+    if (S.status !== "ingame" || !g || !g.net || typeof g.joinRoom !== "function") return { error: "遊戲還沒準備好" };
+    if (g.state().ops?.treasureMapOpen !== 1) return { error: "遊戲目前沒有開放藏寶圖" };
+    if (treasureJob) return { error: "已經在自動打藏寶圖了" };
+    if (towerJob || towerIn()) return { error: "正在試煉之塔，結束後再開始" };
+    if (breathRepeat || inBreath()) return { error: "正在龍息躲避戰，結束後再開始" };
+    if (TEAM) return { error: "組隊練功中不能自動打藏寶圖，請先到組隊頁按「停止此組」" };
+    if (S.dead) return { error: "倒下中，復活後再開始" };
+    if (PAUSED) return { error: "目前停止練功中，請先到「練功」按「繼續練功」" };
+    if (LIFE_ONLY) return { error: "目前在練生活技能，請先回到「練功」開始練功" };
+    const lv = g.state().character?.level || 0;
+    if (lv < TREASURE_LEVEL) return { error: `等級 ${lv}，Lv${TREASURE_LEVEL} 才能開藏寶圖` };
+    const identify = opts?.identify !== false, c = treasureCounts();
+    if (!c.maps && !(identify && c.unid) && !treasureRunOpen()) return { error: "背包裡沒有可以打的藏寶圖" };
+    let back = null; try { back = huntTarget(AUTO && AUTO.supply); } catch {}
+    const pick = ["low", "high"].includes(opts?.pick) ? opts.pick : "";
+    treasureJob = { identify, pick, ch: g.state().character?.id, startedAt: Date.now(), back, backLast: S.lastHuntMap || null,
+      autoMode: (g.state().auto || {}).mode === "locked" ? "locked" : "auto", done: 0, identified: 0, started: 0, errors: 0, bad: new Set(), phase: "準備中", waitUntil: 0, tickAt: Date.now() };
+    treasureSay(`開始（未鑑定 ${c.unid} 張、可出發 ${c.maps} 張${identify ? "" : "・不鑑定"}${pick === "low" ? "・最低等先用" : pick === "high" ? "・最高等先用" : ""}）`);
+    return { ok: true };
+  }
+  function treasureStop() {
+    if (!treasureJob) return { ok: true };
+    treasureEnd(`已停止（完成 ${treasureJob.done} 張）${treasureInRoom() ? "，人還在藏寶圖裡，沒有放棄" : ""}`, false);
+    return { ok: true };
+  }
+  /** 回 true＝這一輪由藏寶圖處理；false＝在藏寶圖裡打怪，交給一般練功。 */
+  async function treasureTick() {
+    const g = G(), j = treasureJob, now = Date.now();
+    if (!j) return false;
+    j.tickAt = now;
+    if (g.state().character?.id !== j.ch) { treasureEnd("換角色了，停止", false); return true; }
+    const inRoom = treasureInRoom();
+    if (inRoom) {
+      const r = treasureStore();
+      j.entered = true;
+      if (r && r.state >= 2) {
+        if (j.endNo !== r.no) {
+          j.endNo = r.no; j.endAt = now;
+          if (r.state === 2) j.done += 1;
+          j.phase = `這張${TREASURE_RESULT[r.state] || "結束"}`;
+          treasureSay(`第 ${j.started} 張${TREASURE_RESULT[r.state] || "結束"}（${r.kills ?? "?"}／${r.goal ?? "?"} 隻）`, r.state === 2 ? "good" : "warn");
+        }
+        if (now - j.endAt < 1500) return true;
+        // 離開：立刻回主城（使用者 2026-12-16），下一輪從主城開下一張；全部打完才回原本的練功圖
+        j.endAt = now + 30000;
+        const own = (g.towns || []).find((t) => t.nation === S.nation);
+        if (own) { const err = await timed(g.joinRoom(own.mapId, { town: true }), 30000, "回主城"); if (err) treasureSay(`回主城沒有成功（${errText(err)}）`, "warn"); else treasureSay("結算完成，回主城"); }
+        else if (j.back) await backToHunt(j.back, j.autoMode, "藏寶圖結束");
+        return true;
+      }
+      j.phase = r ? (r.state === 1 ? "打守護首領" : `清怪 ${r.kills ?? 0}／${r.goal ?? "?"}`) : "藏寶圖裡";
+      // 一律開著自動戰鬥（玩家剛進來或被打斷時）
+      const mode = (g.state().auto || {}).mode;
+      if (!S.dead && mode && mode !== "auto") {
+        if (!j.autoOffAt) j.autoOffAt = now;
+        else if (now - j.autoOffAt > 800) { j.autoOffAt = 0; autoOn(); }
+      } else j.autoOffAt = 0;
+      return false;
+    }
+    if (j.waitUntil > now) return true;
+    if (sceneBusy()) return true; // 省電時 sceneLoading 一直是 true（2026-12-17 法師接隊長後卡在「準備中」）
+    const lead = treasureLeaderOther();
+    if (lead) { j.phase = `隊員：等隊長 ${lead} 開藏寶圖`; return false; }
+    // 還有沒打完的：先回去
+    if (treasureRunOpen()) {
+      j.phase = "回藏寶圖";
+      await humanPause();
+      if (treasureJob !== j || treasureInRoom() || S.dead) return true;
+      await treasureRejoin("回去打完這張");
+      restoreAuto("auto");
+      return true;
+    }
+    if ((g.state().character?.level || 0) < TREASURE_LEVEL) { treasureEnd(`等級未達 Lv${TREASURE_LEVEL}，停止`, false); return true; }
+    if (g.state().ops?.treasureMapOpen !== 1) { treasureEnd("遊戲關閉了藏寶圖，停止", false); return true; }
+    const bag = treasureBag(), unid = treasureUnid();
+    // 背包滿（2026-12-17 依序使用換到祭司，鑑定 BAG_FULL 三次就停、大家罷工）：先照販售規則賣一次；還是滿就不鑑定，先打已鑑定的
+    const identifyFull = async () => {
+      if (!j.bagSold) {
+        j.bagSold = true;
+        let n = 0;
+        try { const cfg = AUTO.sell || {}, plan = AUTO.sellRules && AUTO.sellRules.length ? sellPlan(cfg) : { slots: [] }; if (plan.slots.length) n = await sellRun(cfg, plan, "鑑定前"); } catch (e2) { log(`藏寶圖：背包滿了，賣東西沒有成功（${errText(e2)}）`, "warn"); }
+        treasureSay(n > 0 ? `背包滿了，先賣掉 ${n} 件再鑑定` : "背包滿了，沒有可以賣的東西", "warn");
+        if (n > 0) { await sleep(900); return; }
+      }
+      j.identify = false; j.bagFull = true;
+      treasureSay("背包滿了，未鑑定的藏寶圖先不鑑定，打已鑑定的", "warn");
+    };
+    // 批量鑑定（遊戲 v1.3.5446 起的「批量鑑定」按鈕，一次最多 100 張）；遊戲不收就改回一張一張鑑定
+    if (j.identify && !j.batchOff && g.trackedItems) {
+      const need = new Map();
+      let total = 0;
+      bag.forEach((s, k) => {
+        if (!Array.isArray(s) || !unid.includes(s[0]) || j.bad.has(`u${k}:${s[0]}`)) return;
+        const n = Math.min(100 - total, s.length === 2 ? s[1] : 1);
+        if (n > 0) { need.set(s[0], (need.get(s[0]) || 0) + n); total += n; }
+      });
+      if (total > 1) {
+        j.phase = "批量鑑定中";
+        try {
+          const r = await timed(g.net.request({ op: "identifyMaps", items: [...need] }), 20000, "批量鑑定藏寶圖");
+          const maps = r && r.op === "identified" && Array.isArray(r.maps) ? r.maps : null;
+          if (!maps) throw new Error(r && r.error ? errText(r.error) : "遊戲沒有回應結果");
+          const got = new Map();
+          for (const m of maps) { const n = treasureItemName(m[0]); got.set(n, (got.get(n) || 0) + 1); }
+          j.identified += maps.length; j.errors = 0;
+          treasureSay(`批量鑑定 ${maps.length} 張 → ${[...got].map(([n, c]) => `${n}${c > 1 ? ` ×${c}` : ""}`).join("、")}`);
+          await sleep(900 + Math.floor(Math.random() * 600));
+          if (maps.length < total) await identifyFull(); // 只鑑定了一部分＝背包放不下
+        } catch (e) {
+          if (/BAG_FULL|背包已滿/.test(errText(e))) await identifyFull();
+          else { j.batchOff = true; treasureSay(`批量鑑定沒有成功（${errText(e)}），改成一張一張鑑定`, "warn"); }
+        }
+        return true;
+      }
+    }
+    // 鑑定：一次一張
+    if (j.identify) {
+      const i = bag.findIndex((s, k) => Array.isArray(s) && unid.includes(s[0]) && !j.bad.has(`u${k}:${s[0]}`));
+      if (i >= 0) {
+        const no = bag[i][0];
+        j.phase = "鑑定中";
+        try {
+          const r = await timed(g.net.request({ op: "useItem", from: i, expectedBox: no }), 15000, "鑑定藏寶圖");
+          const got = r && r.op === "ok" && Array.isArray(r.boxReward) ? r.boxReward : null;
+          j.identified += 1; j.errors = 0;
+          treasureSay(`鑑定${treasureItemName(no)}${got && got[0] ? ` → ${treasureItemName(got[0])}` : ""}`);
+        } catch (e) {
+          if (/BAG_FULL|背包已滿/.test(errText(e))) { await identifyFull(); return true; }
+          j.bad.add(`u${i}:${no}`); j.errors += 1;
+          treasureSay(`鑑定第 ${i + 1} 格沒有成功（${errText(e)}），略過`, "warn");
+          if (j.errors >= 3) { treasureEnd("連續失敗 3 次，停止", false); return true; }
+        }
+        await sleep(900 + Math.floor(Math.random() * 600));
+        return true;
+      }
+    }
+    // 出發：照背包順序一張一張打；j.pick＝low／high 時照稀有度挑最低／最高等的那張（同稀有度照背包順序，1.1.20）
+    let pick = -1, info = null, best = null;
+    const rarOf = (s, inf) => (Number.isInteger(inf.rarity) ? inf.rarity : Math.max(0, TREASURE_MAPS.indexOf(s[0])));
+    for (let k = 0; k < bag.length; k++) {
+      const s = bag[k];
+      if (!Array.isArray(s) || !s.length || !treasureIsMap(s[0]) || j.bad.has(`m${k}:${JSON.stringify(s)}`)) continue;
+      const inf = treasureInfo(s);
+      if (!inf || !inf.place) continue;
+      if (!j.pick) { pick = k; info = inf; break; }
+      const r = rarOf(s, inf);
+      if (best === null || (j.pick === "low" ? r < best : r > best)) { best = r; pick = k; info = inf; }
+    }
+    if (pick < 0) {
+      treasureEnd(`背包裡的藏寶圖都打完了（完成 ${j.done} 張${j.identified ? `、鑑定 ${j.identified} 張` : ""}）${j.bagFull ? "；背包滿了，還有未鑑定的沒打，請整理背包" : ""}`, true);
+      if (j.back && (S.town || S.mapId !== j.back.id) && !PAUSED && !LIFE_ONLY) {
+        try { await backToHunt(j.back, j.autoMode, "藏寶圖打完"); } catch (e) { log(`藏寶圖打完後回練功沒有完成：${errText(e)}`, "warn"); }
+      }
+      return true;
+    }
+    const stack = bag[pick];
+    j.phase = `出發：${treasureMapName(info.place)}`;
+    await humanPause();
+    if (treasureJob !== j || S.dead || treasureInRoom()) return true;
+    const now2 = treasureBag()[pick];
+    if (JSON.stringify(now2) !== JSON.stringify(stack)) return true; // 背包動過，下一輪重找
+    const err = await timed(g.joinRoom(info.place, { treasure: [pick, ...stack] }), 30000, "出發藏寶圖");
+    if (err) {
+      j.bad.add(`m${pick}:${JSON.stringify(stack)}`); j.errors += 1;
+      treasureSay(`第 ${pick + 1} 格出發不了（${errText(err)}），換下一張`, "warn");
+      if (j.errors >= 3) treasureEnd("連續失敗 3 次，停止", false);
+      else j.waitUntil = Date.now() + 5000;
+      return true;
+    }
+    if (!(await waitFor(() => treasureInRoom(), 20000))) { j.waitUntil = Date.now() + 10000; treasureSay("等太久還沒進到藏寶圖，稍後再看", "warn"); return true; }
+    j.started += 1; j.errors = 0;
+    treasureOpened.push({ at: Date.now(), no: stack[0], rarity: TREASURE_MAPS.indexOf(stack[0]), name: treasureItemName(stack[0]), place: info.place });
+    if (treasureOpened.length > 30) treasureOpened.splice(0, treasureOpened.length - 30);
+    treasureSay(`第 ${j.started} 張出發：${treasureMapName(info.place)}（${treasureItemName(stack[0])}）`);
+    await sleep(1000);
+    restoreAuto("auto");
+    return true;
+  }
+  function treasureStatus() {
+    const g = G(), j = treasureJob, r = treasureStore(), inside = treasureInRoom();
+    let counts = { unid: 0, maps: 0 }; try { counts = treasureCounts(); } catch {}
+    return {
+      open: g?.state?.().ops?.treasureMapOpen === 1, level: g?.state?.().character?.level || 0, inside, counts,
+      party: (() => { const pt = g?.state?.().party; return pt && (pt.members || []).length > 1 ? { leader: pt.leader, members: pt.members.map((m) => m[0]) } : null; })(),
+      run: r && r.who === myName() ? { place: (() => { try { return treasureInfo(r.map)?.place || null; } catch { return null; } })(), kills: r.kills, goal: r.goal, state: r.state, left: Math.max(0, Math.ceil(((+r.endsAt || 0) - Date.now()) / 1000)), own: !!r.own, open: treasureRunOpen() } : null,
+      job: j ? { why: (() => { try { return treasureWhy(); } catch { return ""; } })(), lead: (() => { try { return treasureLeaderOther(); } catch { return null; } })(), phase: inside && r && r.who === myName() && r.state < 2 ? (r.state === 1 ? "打守護首領" : `清怪 ${r.kills ?? 0}／${r.goal ?? "?"}`) : j.phase, done: j.done, identified: j.identified, started: j.started, identify: j.identify, startedAt: j.startedAt } : null,
+      opened: treasureOpened.slice(), rarityNames: TREASURE_MAPS.map((no) => treasureItemName(no)),
+      last: treasureLast,
+    };
+  }
+  Object.defineProperty(window, "__rajaPetTreasure", { value: Object.freeze({
+    start: (opts) => { try { localStorage.setItem(TREASURE_PREF, JSON.stringify({ identify: opts?.identify !== false, pick: ["low", "high"].includes(opts?.pick) ? opts.pick : "" })); } catch {} return treasureStart(opts).catch((e) => ({ error: errText(e) })); },
+    stop: () => treasureStop(),
+    status: () => ({ ...treasureStatus(), prefs: (() => { try { return JSON.parse(localStorage.getItem(TREASURE_PREF) || "{}") || {}; } catch { return {}; } })(), ready: S.status === "ingame", revive: !!(AUTO && AUTO.revive && AUTO.revive.enabled) }),
+  }) });
+  // TREASURE-END
 
   // VAULT-BEGIN（安卓只擋金庫；試煉之塔目前只有電腦版）
   // ---------- 警衛的秘密金庫（使用者 2026-12-09：傳送清單最底下那張，只有六日能進） ----------

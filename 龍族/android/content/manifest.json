@@ -1,5 +1,5 @@
 {
-  "version": "1.1.23",
+  "version": "1.1.24",
   "shell": 2,
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "game-hook.js",
-      "size": 375821,
-      "sha256": "8b87edb0cfce6ad23229e5995822315451f0d6143f331c11c7b9777cb80afc80"
+      "size": 397835,
+      "sha256": "13e03374d48d2d067686d40f528a32422af4c3e51e9e6e180bee1ed55cca8794"
     },
     {
       "path": "game-start.js",
@@ -29,8 +29,8 @@
     },
     {
       "path": "mobile-game.js",
-      "size": 3518,
-      "sha256": "dd76f5460ab562b14743d378ad9d280376d4758bd8d59bf50bb50f29a11fa664"
+      "size": 3815,
+      "sha256": "89bfa8471654de581ebcd5943f2c9e736c264821bda69de311c746804bf9cf6a"
     },
     {
       "path": "patch-finders.json",
@@ -109,13 +109,13 @@
     },
     {
       "path": "ui/mobile.html",
-      "size": 1925,
-      "sha256": "257d57ee97bf17a6d821bc10bcb24b61194868f8dcaff03a2aa1cb3cd04497ea"
+      "size": 1967,
+      "sha256": "c0b7ccd0b258116e171e6097e8da69ebf712a046616af010538602d073fc8784"
     },
     {
       "path": "ui/mobile.js",
-      "size": 24005,
-      "sha256": "d7eabcdd4a5abf0b911dc234fc4e9bf01127277379ca25d20b4ca5e46873881e"
+      "size": 24058,
+      "sha256": "d70635b7b108d4e38e143914ce1cddfcadf2eabe46683e53a1900076d87cfc5f"
     },
     {
       "path": "ui/room-difficulty.js",
@@ -126,6 +126,11 @@
       "path": "ui/support-overlap.js",
       "size": 5818,
       "sha256": "110a1ba3472e3503f676c68e090d125ec4ea7b8ad8cb2815e08997a0044aa91c"
+    },
+    {
+      "path": "ui/mobile-treasure.js",
+      "size": 3940,
+      "sha256": "6f242de9be7ee8f65010cdd6687e4b5c71d69e1dc56103d56b7ab8f372d4d134"
     }
   ]
 }

@@ -35,8 +35,9 @@
       case 'targets.set':return call(window.__rajaPetTargets,'set',a.mapId,a.nos);
       case 'dismantle.run':return call(window.__rajaPetDismantle,'run',a);
       // 裝備強化（1.0.86 手機版）：跟電腦版同一套 __rajaPetForge
-      case 'forge.get':return call(window.__rajaPetForge,'get',a.sel||null);
-      case 'forge.run':return call(window.__rajaPetForge,'run',a.job||{});
+      // 自動藏寶圖（1.1.24）：App 外殼只放行固定的指令名稱，借用裝備強化的通道，不必換 APK
+      case 'forge.get':if(a.treasure)return {treasure:call(window.__rajaPetTreasure,'status')};return call(window.__rajaPetForge,'get',a.sel||null);
+      case 'forge.run':if(a.treasure)return call(window.__rajaPetTreasure,a.treasure==='start'?'start':'stop',a.opts||{});return call(window.__rajaPetForge,'run',a.job||{});
       case 'forge.stop':return call(window.__rajaPetForge,'stop');
       case 'guide.pos':return call(window.__rajaPetGuide,'pos');
       case 'guide.set':call(window.__rajaPetGuide,'set',a.list);return {};
