@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261219.1';
+const D2ZH_GAME_BUILD = '20261222.1';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 // 維基頁（電腦版 app://game/wiki/、網站 /wiki/）：官方繁中沒有翻維基，所以官方繁中模式時維基照樣由中文化翻譯（不退讓）
 const D2ZH_IS_WIKI = /^\/wiki(\/|$)/.test(location.pathname);
@@ -70,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V90';
+const D2ZH_VERSION = 'V91';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -384,6 +384,9 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261222.1
+"A quick click on the Forge's Undo, its Confirm or Temper no longer goes unanswered when made just as the anvil updates": "鐵砧剛好在更新的瞬間快速點擊熔爐的復原、確認或淬鍊，不會再沒有反應",
+"Terror, Dim Vision, Confuse and Howl no longer take Uber Tristram's Prime Evils or the Diablo Clone, as in Diablo II": "恐懼、微暗靈視、混亂和嚎叫不會再對超級崔斯特姆的三大魔王和迪亞布羅分身生效，和暗黑破壞神 II 一樣",
 // 20261219.1
 "The monster bar shows its resistances under its immunities, one number per element, after your curses and Lower Resist": "怪物血條會在免疫下方顯示抗性，每個元素一個數字，已算入你的詛咒和降低抵抗",
 "On Windows, the desktop app's setup now waits for a stopped setup's leftover files to be let go, instead of failing on every try": "Windows 電腦版設定現在會等中斷的設定留下的檔案釋放，不會再每次都失敗",
@@ -4049,6 +4052,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V91', date: '2026-12-23', game: '遊戲 20261222.1', items: [
+'翻譯遊戲 20261222.1 的更新紀錄（熔爐快速點擊沒反應的修正、恐懼等詛咒對超級崔斯特姆魔王和迪亞布羅分身無效）'] },
 { ver: 'V90', date: '2026-12-20', game: '遊戲 20261219.1', items: [
 '修正部分魔法（藍色）與稀有（黃色）裝備名稱中英混雜的問題（術士的前綴與魔典、部分前後綴、出現在句子裡的稀有裝備名稱）'] },
 { ver: 'V89', date: '2026-12-20', game: '遊戲 20261219.1', items: [
