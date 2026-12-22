@@ -12,6 +12,7 @@ function loaded() { document.body.dataset.petSettingsReady="true"; window.dispat
 
 const GRAPHICS = [["auto", "推薦"], ["performance", "效能優先"], ["quality", "畫面優先"]];
 const EFFECTS = [["auto", "推薦"], ["high", "高"], ["mid", "中"], ["low", "低"]];
+// 另外可以自己填 0～90（遊戲 v1.3.5446 起）
 const POTION_AT = [[0, "關"], [30, "30%"], [40, "40%"], [50, "50%"], [60, "60%"]];
 const PICKUP = [[0, "全部"], [1, "稀有以上"], [2, "高級以上"]];
 const ALLY_SUPPORT = [["self", "自己"], ["party", "隊伍"], ["nearby", "附近本國"]];
@@ -21,6 +22,11 @@ const PICK_KINDS = [[1, "普通"], [2, "稀有"], [4, "高級"], [8, "傳說"], 
 const PICK_EXTRA = [[32, "另外撿 ★ 裝"], [64, "另外撿首領飾品"]];
 const SELL_EXTRA_COLORS = [[256, "傳說（含獨特）"], [512, "史詩"]]; // 遊戲把獨特歸在橙色（傳說）
 const SELL_MORE = [[8, "含一般飾品"], [16, "含披風、翅膀"], [1024, "含珍品裝備"]];
+// 遊戲 v1.3.5446 起：珍品拆成 ★、滿值、獨特三項，獨特不再跟著傳說；拾取多「滿值」
+const PICK_EXTRA_NEW = [[32, "★"], [256, "滿值"], [64, "首領飾品"]];
+const SELL_COLORS_NEW = [[256, "傳說"], [512, "史詩"]];
+const SELL_MORE_NEW = [[2048, "★ 也賣"], [4096, "滿值也賣"], [8192, "獨特也賣"], [8, "含一般飾品"], [16, "含披風、翅膀"]];
+const GEAR_MODE = [[0, "賣店"], [1, "分解"]];
 /** 多選按鈕列：choices [[位元, 文字]]，mask 目前的值，onToggle(位元) */
 function bits(el, choices, mask, onToggle) {
   const key = choices.map((c) => c[1]).join("|");
@@ -96,6 +102,37 @@ function sw(el, on, onChange) {
   el.setAttribute("aria-checked", String(!!on));
   el.onclick = () => onChange(el.getAttribute("aria-checked") !== "true");
 }
+/** 自訂喝藥門檻：0～90，0＝關 */
+function customPotion(key, value) {
+  const el = $(`${key}Custom`);
+  if (document.activeElement !== el) el.value = String(value ?? 0);
+  el.onchange = () => { const v = Math.max(0, Math.min(90, Math.round(Number(el.value) || 0))); el.value = String(v); set(key, v); };
+}
+let noPickupKey = "";
+function renderNoPickup(np) {
+  $("noPickupRow").hidden = !np;
+  if (!np) return;
+  const key = JSON.stringify(np);
+  if (key === noPickupKey) return;
+  noPickupKey = key;
+  const add = $("noPickupAdd"), old = add.value;
+  add.replaceChildren(...(np.choices.length ? np.choices.map((c) => new Option(`${c.kind}・${c.name}`, String(c.no))) : [new Option("背包裡沒有可以標記的道具", "")]));
+  if (np.choices.some((c) => String(c.no) === old)) add.value = old;
+  $("noPickupGo").disabled = !np.choices.length;
+  $("noPickupList").replaceChildren(...(np.list.length ? np.list.map((c) => {
+    const row = document.createElement("span"), b = document.createElement("button");
+    b.type = "button"; b.className = "small"; b.textContent = "取消"; b.setAttribute("aria-label", `取消不撿 ${c.name}`);
+    b.onclick = () => setNoPickup(c.no, false);
+    row.append(c.name, b);
+    return row;
+  }) : [Object.assign(document.createElement("div"), { className: "hint", textContent: "目前沒有標記不撿的道具" })]));
+}
+async function setNoPickup(no, on) {
+  $("noPickupMsg").textContent = "";
+  const r = await set("noPickup", { no, on });
+  if (r?.error) $("noPickupMsg").textContent = `沒有成功：${r.error}`;
+}
+$("noPickupGo").onclick = () => { const no = Number($("noPickupAdd").value); if (no) setNoPickup(no, true); };
 function slider(id, value) {
   const el = $(id);
   if (document.activeElement !== el) el.value = value;
@@ -136,10 +173,12 @@ function render(s) {
   }
   if (s.shake !== undefined) sw($("shake"), s.shake, (v) => set("shake", v));
   if (s.potionAt !== undefined) seg($("potionAt"), POTION_AT, s.potionAt, (v) => set("potionAt", v));
+  customPotion("potionAt", s.potionAt);
   const splitPotion = s.mpPotionAt !== undefined;
   $("mpPotionRow").style.display = splitPotion ? "" : "none";
   $("hpHint").textContent = splitPotion ? "血量低於門檻時喝紅水。" : "血量低於門檻時喝紅水，魔力不足時喝藍水。";
   if (splitPotion) seg($("mpPotionAt"), POTION_AT, s.mpPotionAt, v => set("mpPotionAt", v));
+  if (splitPotion) customPotion("mpPotionAt", s.mpPotionAt);
   if (s.potionChoices && s.potionPriority) {
     potionSelect($("hpItem"), "hp", s.potionChoices.hp, s.potionPriority.hp);
     potionSelect($("mpItem"), "mp", s.potionChoices.mp, s.potionPriority.mp);
@@ -164,18 +203,35 @@ function render(s) {
     $("pickupMaskRow").hidden = !multi;
     if (multi) {
       bits($("pickupMask"), PICK_KINDS, u.pickupMask, (bit) => set("pickupMask", snap.upkeep.pickupMask ^ bit));
-      bits($("pickupMaskExtra"), PICK_EXTRA, u.pickupMask, (bit) => set("pickupMask", snap.upkeep.pickupMask ^ bit));
+      bits($("pickupMaskExtra"), u.lootNew ? PICK_EXTRA_NEW : PICK_EXTRA, u.pickupMask, (bit) => set("pickupMask", snap.upkeep.pickupMask ^ bit));
     } else seg($("pickupMin"), PICKUP, u.pickupMin, (v) => set("pickupMin", v));
+    $("skipArrowsRow").hidden = typeof u.skipArrows !== "boolean";
+    if (typeof u.skipArrows === "boolean") sw($("skipArrows"), u.skipArrows, (v) => set("skipArrows", v));
+    renderNoPickup(s.noPickup);
     $("potionCapRow").hidden = u.potionCap === null;
     if (u.potionCap !== null && document.activeElement !== $("potionCap")) $("potionCap").value = String(u.potionCap);
     // 自動賣出：顏色（普通／稀有／高級＋新版的傳說／史詩）、飾品、披風翅膀、珍品
     const newSell = u.sellExtra !== null && u.sellExtra !== undefined;
+    // 遊戲內建「背包快滿時分解」：分解只處理普通、稀有，其他選項先收起來
+    const canDismantle = Number.isInteger(u.gearMode), dismantling = canDismantle && u.gearMode === 1;
+    $("sellName").textContent = dismantling ? "背包快滿時自動分解" : "背包快滿時自動賣裝";
+    $("gearModeRow").hidden = !u.sell || !canDismantle;
+    $("gearModeHint").hidden = !u.sell || !dismantling;
+    $("sellHint").hidden = dismantling;
+    if (canDismantle) seg($("gearMode"), GEAR_MODE, u.gearMode, (v) => {
+      if (v === snap.upkeep.gearMode) return;
+      if (v === 1 && !confirm("改成自動分解？\n背包快滿時，有勾的普通、稀有裝備會直接拆成材料，拆掉的不能買回。\n每天有件數上限，同帳號的角色共用。")) return;
+      set("gearMode", v);
+    });
     $("sellRarity").hidden = !u.sell;
-    bits($("sellRarity"), newSell ? [...RARITY, ...SELL_EXTRA_COLORS] : RARITY, newSell ? (u.sellRarity & 7) | ((u.sellExtra & 3) << 8) : u.sellRarity,
+    bits($("sellRarity"), dismantling ? RARITY.slice(0, 2) : newSell ? [...RARITY, ...(u.lootNew ? SELL_COLORS_NEW : SELL_EXTRA_COLORS)] : RARITY, newSell ? (u.sellRarity & 7) | ((u.sellExtra & 3) << 8) : u.sellRarity,
       (bit) => bit >= 256 ? set("sellExtra", snap.upkeep.sellExtra ^ (bit >> 8)) : set("sellRarity", snap.upkeep.sellRarity ^ bit));
-    $("sellMore").hidden = !u.sell || !newSell;
+    $("sellMore").hidden = !u.sell || !newSell || dismantling;
+    $("sellMoreHint").textContent = u.lootNew
+      ? "★、滿值、獨特沒勾就保留。晨鐘、回鴉看上面的開關。鎖定、追蹤詞綴、追蹤的裝備、裝備組、強化、升階與損壞裝備會保留。"
+      : "勾選顏色中的 ★、滿值也會賣出。獨特裝另需勾「傳說」；晨鐘、回鴉看上面的開關。鎖定、追蹤詞綴、裝備組、強化、升階與損壞裝備會保留。";
     if (newSell) {
-      bits($("sellExtra"), SELL_MORE, (u.sellRarity & 24) | ((u.sellExtra & 4) << 8),
+      bits($("sellExtra"), u.lootNew ? SELL_MORE_NEW : SELL_MORE, (u.sellRarity & 24) | ((u.sellExtra & (u.lootNew ? 56 : 4)) << 8),
         (bit) => bit >= 256 ? set("sellExtra", snap.upkeep.sellExtra ^ (bit >> 8)) : set("sellRarity", snap.upkeep.sellRarity ^ bit));
       sw($("sellTrinkets"), u.sellTrinkets, (v) => set("sellTrinkets", v));
       if (u.keepBossRelics !== null) sw($("keepBossRelics"), u.keepBossRelics, (v) => set("keepBossRelics", v));

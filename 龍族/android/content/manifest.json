@@ -1,5 +1,5 @@
 {
-  "version": "1.1.22",
+  "version": "1.1.23",
   "shell": 2,
   "files": [
     {
@@ -9,13 +9,13 @@
     },
     {
       "path": "codex-data.js",
-      "size": 679391,
-      "sha256": "0e5677b1f960b15de77c778e27cfe5ee65666900530ba70b17ba45b679f37381"
+      "size": 704940,
+      "sha256": "e8bc09eee49254c4713a2ea3f3050fdde649d50e9eb80e88f61cfc76b50547d8"
     },
     {
       "path": "game-hook.js",
-      "size": 365964,
-      "sha256": "bfae14ca45cf0625b5a39fbb8dad434c51ed26a89f4b021f6e4d6dccf15d0641"
+      "size": 375821,
+      "sha256": "8b87edb0cfce6ad23229e5995822315451f0d6143f331c11c7b9777cb80afc80"
     },
     {
       "path": "game-start.js",
@@ -34,8 +34,8 @@
     },
     {
       "path": "patch-finders.json",
-      "size": 23251,
-      "sha256": "b440da34860e7801e4d7e63925409f715d205f6096e8c3fa069ee7d3149fb756"
+      "size": 25071,
+      "sha256": "46b1e09d813e70179c5cdf0a5b0c6a4398d0d92018e9628a1cba348f142b10a9"
     },
     {
       "path": "potion-supply.js",
@@ -69,8 +69,8 @@
     },
     {
       "path": "ui/codex.html",
-      "size": 745782,
-      "sha256": "a6d001352c331a1a912d8ca93c257b63440e10c114e4df3e8880ad2f28c244bd"
+      "size": 771437,
+      "sha256": "f55dbf2d8cfa166f2766ad95046c7a34ee13cebc0f4610a59e5fa786c0df90b8"
     },
     {
       "path": "ui/feature-help.css",
@@ -89,18 +89,18 @@
     },
     {
       "path": "ui/idle.html",
-      "size": 19526,
-      "sha256": "5a36d702812ea80d8684984e6f6b82b22526ddd34e13bba89c36e993ee4190c3"
+      "size": 21724,
+      "sha256": "763ec03b360587f42fadb790068e3c15acc97190539f54b6564df731b9ce1e34"
     },
     {
       "path": "ui/idle.js",
-      "size": 30977,
-      "sha256": "9e043c0f2e9c6ad8c0bd3426225c775cde8c32515800a90fea91a09f3c2acc63"
+      "size": 34907,
+      "sha256": "fd0da97b57ea264fec97d4e5a661ac64ccb12eeefd2510302f67b54679243e2b"
     },
     {
       "path": "ui/mobile-forge.js",
-      "size": 23115,
-      "sha256": "9b23426606656335fc6a9bf627a964762eca076fe60714cfa00f6f761063c535"
+      "size": 27451,
+      "sha256": "000432094c998e9591097d4ba2dd8c475f760d8066e3b50201369527700b5890"
     },
     {
       "path": "ui/mobile.css",

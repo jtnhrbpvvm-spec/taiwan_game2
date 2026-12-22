@@ -34,7 +34,7 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   const sell = (sellRules, cfg = {}) => {
     const ctx = { AUTO: { sellRules, supply: {} }, rawBag: () => bag,
       itemCatOf: () => ["weapon", "劍"], itemLabel: (s) => ({ rarityName: s[1] }),
-      G: () => ({ sellCheck: (s) => ({ sell: true, price: 10, precious: precious[bag.indexOf(s)] }), item: (no) => ({ name: "劍" }), state: () => ({ character: { id: 1 } }), tracked: () => [] }),
+      trackedItemsNow: () => [], G: () => ({ sellCheck: (s) => ({ sell: true, price: 10, precious: precious[bag.indexOf(s)] }), item: (no) => ({ name: "劍" }), state: () => ({ character: { id: 1 } }), tracked: () => [] }),
       Set, Array, JSON };
     vm.runInNewContext(src.slice(a0, b0) + "\nthis.plan=sellPlan;", ctx);
     const p = ctx.plan(cfg);
@@ -55,7 +55,7 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   const dis = (cfg, withSellCheck = true) => {
     const ctx = { AUTO: { sellRules: [], keepRules: [] }, rawBag: () => dbag, metaOf: () => 1, enhOf: () => 0,
       itemCatOf: () => ["weapon", "劍"], itemLabel: () => ({ name: "劍", rarityName: "普通" }),
-      G: () => ({ item: () => ({ wearAble: 2 }), state: () => ({ character: { id: 1 } }), tracked: () => [], keepList: () => [], canDismantle: () => true,
+      trackedItemsNow: () => [], G: () => ({ item: () => ({ wearAble: 2 }), state: () => ({ character: { id: 1 } }), tracked: () => [], keepList: () => [], canDismantle: () => true,
         ...(withSellCheck ? { sellCheck: (s) => ({ sell: true, precious: gp[dbag.indexOf(s)] }) } : {}) }),
       Set, Array, JSON };
     vm.runInNewContext(src.slice(a0, b0) + src.slice(c0, d0) + "\nthis.list=dismantleList;this.slots=dismantleSlots;", ctx);

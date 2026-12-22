@@ -27,6 +27,9 @@
       .switch:disabled { opacity: 0.4; cursor: default; }
       input[type="range"] { flex: 1; min-width: 140px; accent-color: #c9973f; }
       select { padding: 3px 6px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: inherit; max-width: 100%; }
+      .pct input { width: 52px; padding: 3px 6px; border-radius: 6px; border: 1px solid #5a4a30; background: #0d0b08; color: #fff; font: inherit; }
+      .nplist { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+      .nplist > span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border: 1px solid #3a2f20; border-radius: 8px; background: #0d0b08; font-size: 13px; }
       .checks { display: flex; gap: 6px; width: 100%; flex-wrap: wrap; }
       .checks + .checks { margin-top: 6px; }
       #sellMore { width: 100%; margin-top: 6px; }
@@ -99,9 +102,9 @@
       <div class="item" id="musicVolumeRow"><span class="name">音樂音量</span><input type="range" id="musicVolume" min="0" max="100" step="5" /><span id="musicVolumeText"></span></div>
       <div class="item"><span class="name">打擊震動</span><button type="button" class="switch" role="switch" id="shake"></button>
         <div class="hint">暴擊、被重擊、首領倒下時鏡頭輕微震動（最多 5 像素）。長時間掛機想要畫面完全不動可以關掉。</div></div>
-      <div class="item"><span class="name">自動喝紅水</span><span class="seg" id="potionAt"></span>
+      <div class="item"><span class="name">自動喝紅水</span><span class="seg" id="potionAt"></span><span class="pct"><input type="number" id="potionAtCustom" min="0" max="90" step="5" aria-label="自訂喝紅水門檻" />%</span>
         <div class="hint" id="hpHint">血量低於門檻時喝紅水。</div></div>
-      <div class="item" id="mpPotionRow" style="display:none"><span class="name">自動喝藍水</span><span class="seg" id="mpPotionAt"></span>
+      <div class="item" id="mpPotionRow" style="display:none"><span class="name">自動喝藍水</span><span class="seg" id="mpPotionAt"></span><span class="pct"><input type="number" id="mpPotionAtCustom" min="0" max="90" step="5" aria-label="自訂喝藍水門檻" />%</span>
         <div class="hint">魔力低於門檻，或不足以施放快捷欄法術、戰技時喝藍水。</div></div>
       <div class="item"><span class="name">優先紅水</span><select id="hpItem"></select></div>
       <div class="item"><span class="name">優先藍水</span><select id="mpItem"></select>
@@ -136,20 +139,29 @@
       <div class="item" id="pickupMaskRow" hidden><span class="name">自動拾取</span>
         <div class="checks" id="pickupMask"></div>
         <div class="checks" id="pickupMaskExtra"></div>
-        <div class="hint" id="pickupMaskHint">勾要撿的裝備種類（全不勾＝不撿裝備）。另外撿 ★ 裝：任何種類只要帶 ★ 都撿，只勾這項時無星裝備一律略過。另外撿首領飾品：龍魂使之戒、食人魔力量鐵手套，任何品質都優先撿取。金幣、材料和藥水另計。</div></div>
+        <div class="hint" id="pickupMaskHint">勾要撿的裝備種類（全不勾＝不撿裝備）。另外撿 ★ 裝：任何種類只要帶 ★ 都撿，只勾這項時無星裝備一律略過。另外撿首領飾品：龍魂使之戒、食人魔力量鐵手套，任何品質都優先撿取。滿值：有任何一條詞綴是滿值就撿。金幣、材料和藥水另計。</div></div>
+      <div class="item" id="skipArrowsRow" hidden><span class="name">不撿箭矢</span><button type="button" class="switch" role="switch" id="skipArrows"></button>
+        <div class="hint">帶詞綴的箭一支佔一格，開啟後自動撿取會略過；帶 ★ 或滿值的箭仍照上面的設定。</div></div>
+      <div class="item" id="noPickupRow" hidden><span class="name">不撿的道具</span>
+        <select id="noPickupAdd" aria-label="選擇之後不撿的道具"></select><button type="button" class="small" id="noPickupGo">加入不撿</button>
+        <div class="nplist" id="noPickupList"></div>
+        <div class="hint">跟遊戲道具卡上的「不撿」一樣，只是不撿地上的；買的、補給的照樣能用。下拉選單列的是背包裡可以標記的裝備與回復藥水。</div>
+        <div class="hint warn" id="noPickupMsg" aria-live="polite"></div></div>
       <div class="item" id="potionCapRow" hidden><span class="name">藥水撿取上限</span>
         <input type="number" id="potionCap" min="0" max="9999" step="1" style="width:90px" aria-label="藥水撿取上限" />
         <div class="hint">身上藥水到這個數量就不再撿；0＝不限。</div></div>
       <div class="item"><span class="name">停止角色升級</span><button type="button" class="switch" role="switch" id="expLock"></button>
         <div class="hint">打怪不加角色經驗，熟練照常加。角色比怪高越多，熟練漲得越慢；想先把熟練練上去可以開著。</div></div>
-      <div class="item"><span class="name">背包快滿時自動賣裝</span><button type="button" class="switch" role="switch" id="sell"></button>
-        <div class="hint">背包剩 20 格以下時，賣掉下面勾選稀有度的裝備（鎖定、★、追蹤詞綴、裝備組、強化或升階過、壞掉的不賣）。</div>
+      <div class="item"><span class="name" id="sellName">背包快滿時自動賣裝</span><button type="button" class="switch" role="switch" id="sell"></button>
+        <div class="subrow" id="gearModeRow" style="width:100%" hidden><span class="name">背包快滿時怎麼處理</span><span class="seg" id="gearMode"></span></div>
+        <div class="hint warn" id="gearModeHint" hidden>分解模式只處理勾選的普通、稀有裝備，直接拆成材料，拆掉的不能買回；高級以上、★、滿值、獨特會留在背包。每天有件數上限，同帳號的角色共用。這是遊戲內建的分解，跟桌寵右鍵選單的「分解」是分開的兩個功能。</div>
+        <div class="hint" id="sellHint">背包剩 20 格以下時，賣掉下面勾選稀有度的裝備（鎖定、★、追蹤詞綴、裝備組、強化或升階過、壞掉的不賣）。</div>
         <div class="checks" id="sellRarity"></div>
         <div id="sellMore" hidden>
           <div class="checks" id="sellExtra"></div>
           <div class="subrow"><span class="name">賣出一般晨鐘、回鴉</span><button type="button" class="switch" role="switch" id="sellTrinkets"></button></div>
           <div class="subrow"><span class="name">保護首領飾品免賣</span><button type="button" class="switch" role="switch" id="keepBossRelics"></button></div>
-          <div class="hint">勾選顏色中的 ★、滿值也會賣出。獨特裝另需勾「傳說」；晨鐘、回鴉看上面的開關。鎖定、追蹤詞綴、裝備組、強化、升階與損壞裝備會保留。</div>
+          <div class="hint" id="sellMoreHint">勾選顏色中的 ★、滿值也會賣出。獨特裝另需勾「傳說」；晨鐘、回鴉看上面的開關。鎖定、追蹤詞綴、裝備組、強化、升階與損壞裝備會保留。</div>
         </div></div>
 
       <div id="comboSection">

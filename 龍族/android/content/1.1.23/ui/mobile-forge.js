@@ -36,6 +36,7 @@ function forgePage() {
   only.onchange = () => { FG.onlyGear = only.checked; fgDraw(); };
   const bagGrid = el('div', null, { className: 'grid fg-grid', id: 'fg-bag' });
   bag.append(el('p', '', { className: 'hint', id: 'fg-bag-count' }), bagGrid);
+  fgChaosSection();
   fgFuseSection();
   const logBox = section('紀錄');
   logBox.append(el('pre', '還沒有紀錄', { id: 'fg-log', className: 'hint' }));
@@ -109,6 +110,7 @@ function fgDraw() {
   $('fg-job').replaceChildren(...(j ? [el('span', j.waiting ? `等待目前的自動工作結束，再${j.label}「${j.name}」（可按停止取消）` : `${j.auto ? '自動合成中：' : ''}正在${j.label}「${j.name}」…（第 ${j.tries + 1} 次）`), button('停止', async () => { await rpc('forge.stop'); message(j.waiting ? '已要求取消等待，不會開始操作' : '做完這一次就停'); })] : []));
   $('fg-log').textContent = (r.log || []).length ? r.log.slice().reverse().join('\n') : '還沒有紀錄';
   fgFuseInfo();
+  fgChaosDraw();
 }
 
 // 自動買印記的試算：印記每週越買越貴（照本週已買數量換價格）
@@ -267,6 +269,50 @@ async function fgRun(job, ask) {
   try { const r = await p; message(r?.error ? `沒有完成：${r.error}` : r?.done || '完成'); }
   catch (e) { message(/逾時/.test(e.message) ? '還在進行中，看「裝備強化」上面的進度。' : e.message); }
   fgRefresh().catch(() => {});
+}
+
+// ── 混沌熔爐（手動，1.1.23）：選 3 件、確認、送一次 ──
+let fgcPicks = [], fgcMode = 0, fgcBusy = false;
+const fgcTag = t => [t.grown ? '強化、升階、★ 或滿值' : '', t.keep].filter(Boolean).join('、');
+function fgChaosSection() {
+  const box = section('混沌熔爐（手動）');
+  box.id = 'fg-chaos'; box.hidden = true; fgcPicks = [];
+  box.append(el('p', '投入 3 件裝備換一份隨機結果，投入的裝備會永久消失。不會自動投入，每次都要自己選、自己按。要在主城才能用。', { className: 'hint' }));
+  const mode = field(box, '熔爐', select([[0, '史詩重鑄爐'], [1, '獨特獻祭爐']], fgcMode));
+  mode.onchange = () => { fgcMode = Number(mode.value); fgcPicks = []; fgChaosDraw(); };
+  box.append(el('p', '', { className: 'hint', id: 'fg-chaos-info' }), el('div', null, { className: 'grid fg-grid', id: 'fg-chaos-grid' }), el('p', '', { className: 'hint', id: 'fg-chaos-picked' }));
+  const row = el('div', null, { className: 'row' });
+  const auto = button('自動選 3 件', () => { const m = FG.info?.chaos?.modes[fgcMode]; if (!m || m.auto.length !== 3) throw Error('沒養成過又不用保留的不到 3 件，請自己選'); fgcPicks = m.auto.map(s => ({ slot: s, sig: m.items.find(t => t.slot === s).sig })); fgChaosDraw(); });
+  const go = button('投入這 3 件', fgChaosGo); go.id = 'fg-chaos-go'; go.className = 'primary';
+  row.append(auto, button('清除選擇', () => { fgcPicks = []; fgChaosDraw(); }), go);
+  const rates = el('details'); rates.append(el('summary', '機率表'), el('p', '', { className: 'hint', id: 'fg-chaos-rates' }));
+  rates.lastChild.style.whiteSpace = 'pre-line';
+  box.append(row, el('p', '「自動選」會避開強化、升階、★、滿值、追蹤、裝備組與保留不賣的。標「貴」「留」的投入前會再確認一次。', { className: 'hint' }), rates);
+}
+function fgChaosDraw() {
+  const c = FG.info?.chaos, box = $('fg-chaos');
+  if (!box) return;
+  box.hidden = !c;
+  if (!c) return;
+  const m = c.modes[fgcMode];
+  fgcPicks = fgcPicks.filter(p => m.items.some(t => t.slot === p.slot && t.sig === p.sig));
+  const picked = fgcPicks.map(p => m.items.find(t => t.slot === p.slot));
+  $('fg-chaos-info').textContent = `${m.mode === 0 ? '放 3 件史詩' : '放 3 件獨特'}（可用 ${m.items.length} 件），每次 ${fgMoney(m.cost)} 金幣${c.town ? '' : '・現在不在主城，要先回主城'}`;
+  fgCells($('fg-chaos-grid'), m.items.map(t => ({ sig: t.sig, name: t.name, on: fgcPicks.some(p => p.slot === t.slot), mark: t.keep ? '留' : t.grown ? '貴' : '',
+    click: () => { const i = fgcPicks.findIndex(p => p.slot === t.slot); if (i >= 0) fgcPicks.splice(i, 1); else if (fgcPicks.length < 3) fgcPicks.push({ slot: t.slot, sig: t.sig }); else { message('已經選了 3 件，要換請先點掉一件'); return; } fgChaosDraw(); } })));
+  $('fg-chaos-picked').textContent = picked.length ? `已選 ${picked.length}／3：${picked.map(t => `${t.name}（${t.part}）${fgcTag(t) ? `【${fgcTag(t)}】` : ''}`).join('、')}` : '還沒選裝備';
+  $('fg-chaos-rates').textContent = m.rates.map(r => `${r.name} ${r.rate}%`).join('\n');
+  $('fg-chaos-go').disabled = fgcBusy || !!FG.info?.job || picked.length !== 3 || !c.town || (FG.info.gold || 0) < m.cost;
+}
+async function fgChaosGo() {
+  const m = FG.info?.chaos?.modes[fgcMode];
+  if (!m || fgcPicks.length !== 3 || fgcBusy) return;
+  const picked = fgcPicks.map(p => m.items.find(t => t.slot === p.slot)), risky = picked.filter(t => fgcTag(t));
+  if (!confirm(`${m.name}：投入這 3 件，付 ${fgMoney(m.cost)} 金幣？\n${picked.map(t => `・${t.name}`).join('\n')}\n裝備會永久消失，結果是隨機的。`)) return;
+  if (risky.length && !confirm(`再確認一次，這幾件是貴重或你標記要留的：\n${risky.map(t => `・${t.name}（${fgcTag(t)}）`).join('\n')}\n真的要投入嗎？`)) return;
+  fgcBusy = true; fgChaosDraw(); message('投入中…');
+  try { const r = await rpc('forge.run', { job: { action: 'chaos', mode: m.mode, picks: fgcPicks, precious: risky.length > 0 } }); message(r?.error ? `沒有完成：${r.error}` : r?.done || '完成'); fgcPicks = []; }
+  finally { fgcBusy = false; await fgRefresh().catch(() => {}); fgChaosDraw(); }
 }
 
 // ── 掛機自動合成：勾了、改了就自動記住 ──

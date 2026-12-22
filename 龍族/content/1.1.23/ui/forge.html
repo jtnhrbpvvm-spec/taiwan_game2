@@ -123,6 +123,20 @@
           <div id="fuse-skip-list" class="hint" style="max-height:200px;overflow:auto"></div></details>
       </section>
 
+      <!-- 混沌熔爐（遊戲 v1.3.5446 起；使用者 2026-12-22：只做手動） -->
+      <section id="chaos" hidden>
+        <h2>混沌熔爐（手動）</h2>
+        <div class="hint">投入 3 件裝備換一份隨機結果，<b class="bad">投入的裝備會永久消失</b>。桌寵不會自動投入，每次都要自己選、自己按。要在主城才能用。</div>
+        <div class="row"><label><input type="radio" name="cf-mode" value="0" checked /> <span id="cf-name0">史詩重鑄爐</span></label> <label><input type="radio" name="cf-mode" value="1" /> <span id="cf-name1">獨特獻祭爐</span></label></div>
+        <div class="hint" id="cf-info"></div>
+        <div id="cf-grid"></div>
+        <div class="hint" id="cf-picked"></div>
+        <div class="row"><button type="button" class="once" id="cf-auto">自動選 3 件</button> <button type="button" class="once" id="cf-clear">清除選擇</button> <button type="button" id="cf-go" disabled>投入這 3 件</button></div>
+        <div class="hint">「自動選」只挑沒養成過的（避開強化、升階、★、滿值）和沒有要保留的（追蹤、裝備組、保留不賣）。標「貴」「留」的要自己點，投入前會再確認一次。</div>
+        <details><summary>機率表</summary><div id="cf-rates" class="hint" style="white-space: pre-line"></div></details>
+        <div class="hint" id="cf-msg" aria-live="polite"></div>
+      </section>
+
       <section>
         <h2>紀錄</h2>
         <div id="log" class="hint">還沒有紀錄</div>

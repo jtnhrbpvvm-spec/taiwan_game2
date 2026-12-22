@@ -282,6 +282,7 @@ function render() {
   fillFuse();
   renderGear();
   renderPanel();
+  renderChaos();
   const job = info?.job;
   $("stop").disabled = !job;
   if (job?.waiting) $("msg").textContent = `等待目前的自動工作結束，再${job.label}「${job.name}」（可按停止取消）`;
@@ -289,6 +290,56 @@ function render() {
   $("log").textContent = (info?.log || []).length ? info.log.slice().reverse().join("\n") : "還沒有紀錄";
   $("status").textContent = info?.name ? `角色：${info.name}` : info?.status === "ingame" ? "" : "桌寵還沒連上遊戲";
 }
+
+// ── 混沌熔爐（手動）：選 3 件、確認、送一次；不重複、不自動 ──
+let cfPicks = []; // [{slot, sig}]，照模式清空
+const cfMode = () => Number(document.querySelector('input[name="cf-mode"]:checked').value);
+const cfGrid = createItemGrid($("cf-grid"), { where: "bag", onClick: (r) => {
+  const i = cfPicks.findIndex((p) => p.sig === r.sig && `c${p.slot}` === r.key);
+  if (i >= 0) cfPicks.splice(i, 1);
+  else if (cfPicks.length < 3) cfPicks.push({ slot: Number(r.key.slice(1)), sig: r.sig });
+  else $("cf-msg").textContent = "已經選了 3 件，要換請先點掉一件";
+  renderChaos();
+} });
+const cfTag = (t) => [t.grown ? "強化、升階、★ 或滿值" : "", t.keep].filter(Boolean).join("、");
+function renderChaos() {
+  const c = info?.chaos;
+  $("chaos").hidden = !c;
+  if (!c) return;
+  c.modes.forEach((m) => { $(`cf-name${m.mode}`).textContent = `${m.name}（可用 ${m.items.length} 件）`; });
+  const m = c.modes[cfMode()];
+  cfPicks = cfPicks.filter((p) => m.items.some((t) => t.slot === p.slot && t.sig === p.sig)); // 背包變了就取消那件
+  const picked = cfPicks.map((p) => m.items.find((t) => t.slot === p.slot));
+  $("cf-info").textContent = `${m.mode === 0 ? "放 3 件史詩（獨特不行；沒有合成材料標記的不列）" : "放 3 件獨特"}，每次 ${money(m.cost)} 金幣（身上 ${money(info.gold)}）${c.town ? "" : "・現在不在主城，要先回主城"}${m.items.length ? "" : "・背包裡沒有可以放的裝備"}`;
+  cfGrid.render(null, m.items.map((t) => ({ key: `c${t.slot}`, sig: t.sig, name: t.name, n: 1, tip: t.name, note: cfTag(t) ? `注意：${cfTag(t)}` : "", sel: cfPicks.some((p) => p.slot === t.slot), mark: t.keep ? "留" : t.grown ? "貴" : "" })));
+  const same = m.mode === 0 && picked.length === 3 && picked.every((t) => t.part === picked[0].part);
+  $("cf-picked").textContent = picked.length ? `已選 ${picked.length}／3：${picked.map((t) => `${t.enhance ? `+${t.enhance} ` : ""}${t.name}（${t.part}）`).join("、")}${same ? "・三件同部位，出裝備時會是同部位" : ""}${picked.some((t) => t.bound) ? "・有綁定的，結果也會綁定" : ""}` : "還沒選裝備";
+  $("cf-rates").textContent = m.rates.map((r) => `${r.name} ${r.rate}%${[r.guard && `守護捲軸 ${r.guard}`, r.agate && `纏絲瑪瑙 ${r.agate}`, r.shard && `破片 ${r.shard}`].filter(Boolean).map((x, i) => (i ? "、" : "：") + x).join("")}`).join("\n");
+  const busy = submitting || !!info?.job;
+  $("cf-auto").disabled = busy || m.auto.length !== 3;
+  $("cf-clear").disabled = busy || !cfPicks.length;
+  $("cf-go").disabled = busy || picked.length !== 3 || !c.town || info.gold < m.cost;
+}
+for (const r of document.querySelectorAll('input[name="cf-mode"]')) r.addEventListener("change", () => { cfPicks = []; $("cf-msg").textContent = ""; renderChaos(); });
+$("cf-auto").addEventListener("click", () => { const m = info?.chaos?.modes[cfMode()]; if (!m) return; cfPicks = m.auto.map((s) => { const t = m.items.find((x) => x.slot === s); return { slot: s, sig: t.sig }; }); $("cf-msg").textContent = ""; renderChaos(); });
+$("cf-clear").addEventListener("click", () => { cfPicks = []; renderChaos(); });
+$("cf-go").addEventListener("click", async () => {
+  const m = info?.chaos?.modes[cfMode()];
+  if (!m || cfPicks.length !== 3 || submitting || info.job) return;
+  const picked = cfPicks.map((p) => m.items.find((t) => t.slot === p.slot)), risky = picked.filter((t) => cfTag(t));
+  if (!confirm(`${m.name}：投入這 3 件，付 ${money(m.cost)} 金幣？\n${picked.map((t) => `・${t.enhance ? `+${t.enhance} ` : ""}${t.name}`).join("\n")}\n裝備會永久消失，結果是隨機的。`)) return;
+  if (risky.length && !confirm(`再確認一次，這幾件是貴重或你標記要留的：\n${risky.map((t) => `・${t.name}（${cfTag(t)}）`).join("\n")}\n真的要投入嗎？`)) return;
+  submitting = true; renderChaos();
+  $("cf-msg").textContent = "投入中…";
+  try {
+    const r = await api.run({ action: "chaos", mode: m.mode, picks: cfPicks, precious: risky.length > 0 });
+    if (r?.stale) { $("cf-msg").textContent = "已切換角色，沒有顯示結果，請看紀錄"; return; }
+    $("cf-msg").textContent = r?.error ? `沒有完成：${r.error}` : r?.done || "完成";
+    cfPicks = [];
+    await refresh();
+  } catch (e) { $("cf-msg").textContent = `無法取得結果：${e?.message || e}，請先到背包確認。`; }
+  finally { submitting = false; render(); }
+});
 
 let refreshing = false;
 async function refresh() {
@@ -367,6 +418,6 @@ $("fp-this").addEventListener("click", selectPriority);
 $("rr-line").addEventListener("change", renderPanel);
 $("rr-star").addEventListener("change", renderPanel);
 $("stop").addEventListener("click", async () => { const waiting = !!info?.job?.waiting; await api.stop(); $("msg").textContent = waiting ? "已要求取消等待，不會開始操作" : "做完這一次就停"; });
-window.addEventListener("petsettings:change", () => { fuseRevision++; info = null; pick = null; filledFor = ""; fp = null; fuseFilled = false; delete $("fuse-skip").dataset.key; $("msg").textContent = ""; refresh(); });
+window.addEventListener("petsettings:change", () => { fuseRevision++; info = null; pick = null; filledFor = ""; fp = null; fuseFilled = false; cfPicks = []; $("cf-msg").textContent = ""; delete $("fuse-skip").dataset.key; $("msg").textContent = ""; refresh(); });
 refresh();
 setInterval(refresh, 1500);

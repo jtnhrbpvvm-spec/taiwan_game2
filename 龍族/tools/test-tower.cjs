@@ -45,13 +45,13 @@ function make(opts = {}) {
 const inTower = (t, name, extra = {}) => { t.st.roomMeta = { name, mapId: "DESERT2", id: 555, host: 99, members: [[99]], ...extra }; };
 
 (async () => {
-  // ── 金庫：平日擋、週末放行、等級不足擋 ──
+  // ── 金庫：平日擋、週五 22:30～週六放行、等級不足擋 ──
   {
     const t = make();
-    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週六、週日/);
+    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週五 22:30～週六 24:00/);
     assert.equal(t.api.vaultBlock("SKY2"), "");
     t.api.vaultWrap();
-    assert.match(await t.game.joinRoom("RELIC_HOLLOW", {}), /週六、週日/);
+    assert.match(await t.game.joinRoom("RELIC_HOLLOW", {}), /週五 22:30～週六 24:00/);
     assert.equal(t.joins.length, 0, "平日不能送進金庫");
     await t.game.joinRoom("SKY2", {});
     assert.equal(t.joins.length, 1);
@@ -60,10 +60,15 @@ const inTower = (t, name, extra = {}) => { t.st.roomMeta = { name, mapId: "DESER
     await t.game.joinRoom("RELIC_HOLLOW", {});
     assert.equal(t.joins.length, 2, "週六可以進金庫");
     t.ctx.now = Date.UTC(2026, 11, 13, 16, 30); // 台灣 12/14（一）00:30
-    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週六、週日/, "週日過午夜（台灣時間）就關");
+    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週五 22:30～週六 24:00/, "週一不開");
+    // v1.3.5446：週五 22:30 開、週日 0:00 關（台灣時間）
+    for (const [d, h, m, open] of [[11, 14, 29, false], [11, 14, 30, true], [12, 15, 59, true], [12, 16, 0, false], [13, 4, 0, false]]) {
+      t.ctx.now = Date.UTC(2026, 11, d, h, m);
+      assert.equal(!t.api.vaultBlock("RELIC_HOLLOW"), open, `12/${d} UTC ${h}:${m}`);
+    }
     const low = make({ now: SAT, level: 100 });
     assert.match(low.api.vaultBlock("RELIC_HOLLOW"), /Lv110/);
-    console.log("PASS 金庫：台灣時間週六、日才放行，平日與 Lv110 以下在 joinRoom 前擋下");
+    console.log("PASS 金庫：台灣時間週五 22:30～週六 24:00 才放行，其他時間與 Lv110 以下在 joinRoom 前擋下");
   }
   // ── 單人：檢查、進場、立即開始、結束離開、接回練功 ──
   {

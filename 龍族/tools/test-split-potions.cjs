@@ -24,7 +24,7 @@ for (const base of ['content','android/content']){
     g[key]=vm.runInNewContext(src,ctx,{timeout:500});
   }
   const hook=read(dir+'game-hook.js');
-  const set=vm.runInNewContext('('+hook.match(/function prefsSet\(key, v\) \{[^]*?\n  \}/)[0]+')',{G:()=>g,prefsSnapshot:()=>[g.potionAtGet(),g.mpPotionAtGet()],POTION_AT:[0,30,40,50,60]});
+  const set=vm.runInNewContext('('+hook.match(/function prefsSet\(key, v\) \{[^]*?\n  \}/)[0]+')',{G:()=>g,prefsSnapshot:()=>[g.potionAtGet(),g.mpPotionAtGet()],potionAtOk:v=>Number.isInteger(v)&&v>=0&&v<=90});
   assert.deepEqual(set('potionAt',30),[30,30]);
   assert.deepEqual(set('mpPotionAt',60),[30,60]);
   assert.deepEqual(set('potionAt',0),[0,60]);

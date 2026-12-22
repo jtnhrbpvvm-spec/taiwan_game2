@@ -198,7 +198,7 @@ function render(st) {
   const mapSig = JSON.stringify(maps.map((m) => m.id));
   const mapWant = mapSel.dataset.user || (team ? team.mapId : changed?st.draft?.mapId:null) || mapSel.value || leader?.huntMap || leader?.lastHuntMap?.id || "";
   if (mapSel.dataset.sig !== mapSig) {
-    mapSel.replaceChildren(...(maps.length ? maps.map((m) => Object.assign(new Option(`${m.name}｜怪物 Lv.${m.levelMin}${m.levelMin === m.levelMax ? "" : `–${m.levelMax}`}${m.vault ? (m.closed ? "（只有週六、日開放）" : "（週六、日限定）") : ""}`, m.id), { disabled: !!m.closed })) : [new Option("（隊長連上遊戲後才會列出地圖）", "")]));
+    mapSel.replaceChildren(...(maps.length ? maps.map((m) => Object.assign(new Option(`${m.name}｜怪物 Lv.${m.levelMin}${m.levelMin === m.levelMax ? "" : `–${m.levelMax}`}${m.vault ? (m.closed ? "（週五 22:30～週六 24:00 才開）" : "（限時開放中）") : ""}`, m.id), { disabled: !!m.closed })) : [new Option("（隊長連上遊戲後才會列出地圖）", "")]));
     mapSel.dataset.sig = mapSig;
   }
   if ([...mapSel.options].some((o) => o.value === mapWant)) mapSel.value = mapWant;

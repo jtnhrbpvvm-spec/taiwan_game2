@@ -14,7 +14,7 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   const run = (AUTO, cfg = { rarities: [true, true, false, false] }) => {
     const ctx = { AUTO, rawBag: () => bag, metaOf: (s) => 1 | (rarIdx[s[1]] << 9), enhOf: () => 0,
       itemCatOf: (no) => (no === 1 ? ["weapon", "劍"] : no === 2 ? ["armor", "頭盔"] : ["armor", "戒指"]), itemLabel: (s) => ({ name: "物" + s[0], rarityName: s[1] }),
-      G: () => ({ item: (no) => ({ wearAble: wear[no] }), state: () => ({ character: { id: 1 } }), tracked: () => [], keepList: () => [], canDismantle: () => true }),
+      trackedItemsNow: () => [], G: () => ({ item: (no) => ({ wearAble: wear[no] }), state: () => ({ character: { id: 1 } }), tracked: () => [], keepList: () => [], canDismantle: () => true }),
       Set, Array, JSON };
     vm.runInNewContext(src.slice(a0, b0) + src.slice(c0, d0) + "\nthis.list=dismantleList;this.slots=dismantleSlots;", ctx);
     return { slots: [...ctx.slots(cfg)], list: ctx.list() };

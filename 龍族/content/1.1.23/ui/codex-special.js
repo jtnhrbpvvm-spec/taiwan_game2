@@ -7,6 +7,8 @@
     9822: ["priest"], 9824: ["priest"], 9826: ["priest"],
     9829: ["warrior"], 9830: ["archer"], 9831: ["rogue"], 9832: ["mage"], 9833: ["priest"],
     9834: ["warrior"], 9835: ["archer"], 9836: ["rogue"], 9837: ["mage"], 9838: ["priest"],
+    9841: ["mage"], 9842: ["mage", "priest"], 9846: ["priest"],
+    9847: ["warrior", "archer", "rogue"],
     9721: ["warrior", "archer", "rogue"],
     9722: ["mage", "priest"], 9723: ["mage", "priest"],
     9724: ["archer"], 9725: ["warrior", "archer", "rogue"],

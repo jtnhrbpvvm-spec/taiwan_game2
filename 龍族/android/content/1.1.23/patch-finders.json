@@ -209,7 +209,10 @@
       "keepList",
       "fuseCandidates"
     ],
-    "re": "function ([\\w$]+)\\(e,t,n\\)\\{let r=new Set\\(([\\w$]+)\\(\\)\\);return new Set\\(([\\w$]+)\\(e,n\\)",
+    "res": [
+      "function ([\\w$]+)\\(e,t,n,r\\)\\{let i=new Set\\(([\\w$]+)\\(\\)\\);return new Set\\(([\\w$]+)\\(e,r\\)",
+      "function ([\\w$]+)\\(e,t,n\\)\\{let r=new Set\\(([\\w$]+)\\(\\)\\);return new Set\\(([\\w$]+)\\(e,n\\)"
+    ],
     "optional": false
   },
   {
@@ -366,7 +369,10 @@
     "keys": [
       "itemTags"
     ],
-    "re": "function ([\\w$]+)\\(e,t=\\[\\]\\)\\{let n=[\\w$]+\\(e\\[0\\]\\);if\\(n&&![\\w$]+\\(n\\)\\)\\{let e=[\\w$]+\\(n\\);return e\\?\\[e\\]:\\[\\]\\}",
+    "res": [
+      "function ([\\w$]+)\\(e,t=\\[\\],n=\\[\\]\\)\\{let r=[\\w$]+\\(e\\[0\\]\\);if\\(r&&![\\w$]+\\(r\\)\\)\\{let e=[\\w$]+\\(r\\);return e\\?\\[e\\]:\\[\\]\\}",
+      "function ([\\w$]+)\\(e,t=\\[\\]\\)\\{let n=[\\w$]+\\(e\\[0\\]\\);if\\(n&&![\\w$]+\\(n\\)\\)\\{let e=[\\w$]+\\(n\\);return e\\?\\[e\\]:\\[\\]\\}"
+    ],
     "optional": false
   },
   {
@@ -417,7 +423,10 @@
     "keys": [
       "sellCheck"
     ],
-    "re": "function ([\\w$]+)\\(e,t=\\[\\]\\)\\{return [\\w$]+\\(e\\)\\?\\{sell:!1,reason:`已鎖定`\\}",
+    "res": [
+      "function ([\\w$]+)\\(e,t=\\[\\],n=\\[\\]\\)\\{return [\\w$]+\\(e\\)\\?\\{sell:!1,reason:`已鎖定`\\}",
+      "function ([\\w$]+)\\(e,t=\\[\\]\\)\\{return [\\w$]+\\(e\\)\\?\\{sell:!1,reason:`已鎖定`\\}"
+    ],
     "optional": false
   },
   {
@@ -444,7 +453,10 @@
     "keys": [
       "upkeepSend"
     ],
-    "re": "function ([\\w$]+)\\(e\\)\\{let\\{targetMonstersByMap:t,\\.\\.\\.n\\}=e,r=",
+    "res": [
+      "function ([\\w$]+)\\(e\\)\\{let\\{targetMonstersByMap:t,gearMode:n,\\.\\.\\.r\\}=e,i=",
+      "function ([\\w$]+)\\(e\\)\\{let\\{targetMonstersByMap:t,\\.\\.\\.n\\}=e,r="
+    ],
     "optional": true
   },
   {
@@ -802,6 +814,44 @@
       "treasureUnid"
     ],
     "re": "([\\w$]+)=\\[\\d+,\\d+,\\d+,\\d+\\],[\\w$]+=e=>\\{let t=\\1\\.indexOf\\(e\\?\\?0\\);return t<0\\?void 0:t\\}",
+    "optional": true
+  },
+  {
+    "keys": [
+      "trackedItems"
+    ],
+    "re": "function ([\\w$]+)\\(e\\)\\{if\\(!e\\)return\\[\\];try\\{let t=JSON\\.parse\\(localStorage\\.getItem\\([\\w$]+\\(e\\)\\)\\?\\?`\\[\\]`\\);if\\(!Array\\.isArray\\(t\\)\\)return\\[\\];let n=\\[\\];for\\(let e of t\\)\\{if\\(typeof e!=`number`\\|\\|n\\.includes\\(e\\)\\)continue;",
+    "optional": true
+  },
+  {
+    "keys": [
+      "chaosPrecious",
+      "chaosCandidates",
+      "chaosAuto"
+    ],
+    "re": "function ([\\w$]+)\\(e\\)\\{if\\(![\\w$]+\\(e\\)\\)return!1;let t=[\\w$]+\\(e\\);return t&&\\(t\\.enhance>0\\|\\|t\\.grade>1\\)\\?!0:[\\w$]+\\(e\\)\\|\\|[\\w$]+\\(e\\)\\}function ([\\w$]+)\\(e,t,n=new Set\\)\\{return e\\.flatMap\\(\\(r,i\\)=>!n\\.has\\(i\\)&&[\\w$]+\\(e,t,i\\)===void 0\\?\\[i\\]:\\[\\]\\)\\}function ([\\w$]+)\\(e,t,n=new Set,r=new Set\\)\\{",
+    "optional": true
+  },
+  {
+    "keys": [
+      "chaosNames",
+      "chaosGold"
+    ],
+    "re": "([\\w$]+)=\\[`史詩重鑄爐`,`獨特獻祭爐`\\],([\\w$]+)=\\[[\\de,]+\\]",
+    "optional": true
+  },
+  {
+    "keys": [
+      "chaosTiers"
+    ],
+    "re": "([\\w$]+)=\\[`淬鍊史詩裝`,",
+    "optional": true
+  },
+  {
+    "keys": [
+      "chaosRates"
+    ],
+    "re": "([\\w$]+)=\\[\\[\\{tier:[\\w$]+\\.epic,weight:",
     "optional": true
   }
 ]

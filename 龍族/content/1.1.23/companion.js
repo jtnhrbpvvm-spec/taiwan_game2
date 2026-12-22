@@ -91,7 +91,7 @@ const DEFAULT_AUTO = {
   life: { enabled: false, skill: 0, mode: "best", recipe: 0, count: 0, buy: false, chain: true },
 };
 // 要記的遊戲掛機設定（localStorage 的鍵），跟 game-preload.js 一樣
-const PREF_RE = /^idle:(upkeep|autoPotion|autoMpPotion|potionPriority|junk:.+|tracked-affixes:.+|skillsets:.+|sound|soundVolume|music|musicVolume|graphics|effects|shake)$/;
+const PREF_RE = /^idle:(upkeep|autoPotion|autoMpPotion|potionPriority|junk:.+|tracked-affixes:.+|tracked-items:.+|skillsets:.+|sound|soundVolume|music|musicVolume|graphics|effects|shake)$/;
 let settings = { size: 100, stay: false, gameBounds: undefined, autoStart: false, auto: DEFAULT_AUTO };
 const num = (v, min, max) => Math.max(min, Math.min(max, Math.floor(Number(v)) || 0));
 // ── 生活技能 ──
@@ -861,7 +861,7 @@ function openIdleSettings() {
 const PREF_KEYS = new Set(["graphics", "effects", "soundOn", "soundVolume", "musicOn", "musicVolume", "shake", "potionAt", "mpPotionAt", "hpItem", "mpItem",
   "targetMonsters", "hold", "allySupport", "repair", "expLock", "sell", "pickupMin", "sellRarity", "rule", "allRulesOff", "allyTarget",
   "castStyle", "follow", "followRange", "followStay", "autoBasic", "spellMelee", "bossPriority", "pickupMask", "potionCap", "keepBossRelics",
-  "sellExtra", "sellTrinkets", "skillSetSave", "skillSetDelete", "skillSetApply", "quickSlot", "combos"]);
+  "sellExtra", "sellTrinkets", "skipArrows", "gearMode", "noPickup", "skillSetSave", "skillSetDelete", "skillSetApply", "quickSlot", "combos"]);
 function inGame(code) {
   if (!game.win || game.win.isDestroyed() || game.loading) return Promise.resolve({ ready: false });
   return game.win.webContents.executeJavaScript(`window.__rajaPetPrefs ? ${code} : { ready: false }`).catch(() => ({ ready: false }));

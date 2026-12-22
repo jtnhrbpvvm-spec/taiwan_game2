@@ -7,7 +7,7 @@ const rules = require(path.join(dir, ver, "sell-rules.js"));
 const bag = [["普通", []], ["史詩", ["史詩"]], ["高級", ["高級"]], ["稀有", ["稀有", "+4"]], ["史詩", ["史詩", "追蹤"]], ["獨特", ["獨特"]], null].map((x, i) => (x ? [i + 1, ...x] : []));
 const ctx = { AUTO: { supply: {}, sellRules: rules.cleanRules(["weapon", "armor"].map((cat) => ({ kind: "cat", cat, sub: "", rar: ["普通", "稀有", "高級"], precious: true }))) },
   rawBag: () => bag, itemCatOf: () => ["armor", "鎧甲"], itemLabel: (s) => ({ rarityName: s[1] }),
-  G: () => ({ uniqueOf: (no) => no === 6, sellCheck: (s) => ({ sell: true, price: 1, precious: s[2] }), item: () => ({ name: "袍" }), state: () => ({ character: { id: 1 } }), tracked: () => [] }) };
+  trackedItemsNow: () => [], G: () => ({ uniqueOf: (no) => no === 6, sellCheck: (s) => ({ sell: true, price: 1, precious: s[2] }), item: () => ({ name: "袍" }), state: () => ({ character: { id: 1 } }), tracked: () => [] }) };
 const a = hook.indexOf("  function ruleMatcher(s) {");
 vm.runInNewContext(hook.slice(a, hook.indexOf("  const freeSlots =", a)) + "\nthis.plan=sellPlan;", ctx);
 const render = (sellNow) => {

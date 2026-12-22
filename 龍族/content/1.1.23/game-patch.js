@@ -62,7 +62,11 @@ const FINDERS = [
   // 合成一次（主件、4 件材料）
   { keys: ["fuse"], re: /async function ([\w$]+)\(e,t,n\)\{try\{let r=await [\w$]+\.request\(\{op:\x60fuseRare\x60,from:e,use:t,/ },
   // 預設不勾的裝備（追蹤詞綴、裝備組、壞掉、強化或升階過）、保留清單、某稀有度可合的裝備
-  { keys: ["fuseExclude", "keepList", "fuseCandidates"], re: new RegExp(`function (${N})\\(e,t,n\\)\\{let r=new Set\\((${N})\\(\\)\\);return new Set\\((${N})\\(e,n\\)`) },
+  // v1.3.5446 起多一個參數「追蹤的裝備」：(背包, 追蹤詞綴, 追蹤裝備, 稀有度)；舊版沒有。呼叫一律走 game-hook 的 fuseSkipOf。
+  { keys: ["fuseExclude", "keepList", "fuseCandidates"], res: [
+    /function ([\w$]+)\(e,t,n,r\)\{let i=new Set\(([\w$]+)\(\)\);return new Set\(([\w$]+)\(e,r\)/,
+    /function ([\w$]+)\(e,t,n\)\{let r=new Set\(([\w$]+)\(\)\);return new Set\(([\w$]+)\(e,n\)/,
+  ] },
   // 快速補給：紅水／藍水要買哪一種、幾份、在哪間店；目前有幾瓶
   { keys: ["quickPotion", "potionKinds", "countHp", "countMp"], re: new RegExp(`function (${N})\\(e,t,n,r,i\\)\\{let a=r===(${N})\\[2\\]\\?${N}:${N},o=e=>[^,]*?,s=r===${N}\\[2\\]\\?(${N})\\(e\\):(${N})\\(e\\)`) },
   // 商店商品清單及每次可購上限，指定藥水時沿用遊戲的販售與單價資料。
@@ -114,7 +118,10 @@ const FINDERS = [
     // 新版在物品查詢與箭矢判定中間插入材料清單；限制在同段宣告，不靠相鄰位置。
     new RegExp(`(${N})=e=>${N}\\.get\\(e\\),[^;]{0,500}?,${N}=e=>(?:!!e|e!==void 0)&&\\(e\\.itemKind===16`),
   ] },
-  { keys: ["itemTags"], re: new RegExp(`function (${N})\\(e,t=\\[\\]\\)\\{let n=${N}\\(e\\[0\\]\\);if\\(n&&!${N}\\(n\\)\\)\\{let e=${N}\\(n\\);return e\\?\\[e\\]:\\[\\]\\}`) },
+  { keys: ["itemTags"], res: [
+    /function ([\w$]+)\(e,t=\[\],n=\[\]\)\{let r=[\w$]+\(e\[0\]\);if\(r&&![\w$]+\(r\)\)\{let e=[\w$]+\(r\);return e\?\[e\]:\[\]\}/, // v1.3.5446 起多第三個參數：追蹤的裝備
+    /function ([\w$]+)\(e,t=\[\]\)\{let n=[\w$]+\(e\[0\]\);if\(n&&![\w$]+\(n\)\)\{let e=[\w$]+\(n\);return e\?\[e\]:\[\]\}/,
+  ] },
   // ── 遊戲「設置」頁（桌寵的「掛機設置」視窗用遊戲自己的這些函式讀寫，跟在遊戲裡按一樣） ──
   // 音效（enabled、volume、setEnabled、setVolume）、背景音樂（musicEnabled、musicVolume、setMusicEnabled、setMusicVolume）
   { keys: ["sound", "music"], re: new RegExp(`let\\[e,t\\]=\\(0,${N}\\.useState\\)\\((${N})\\.enabled\\),\\[n,r\\]=\\(0,${N}\\.useState\\)\\((${N})\\.musicEnabled\\)`) },
@@ -128,7 +135,10 @@ const FINDERS = [
   { keys: ["itemCat"], re: new RegExp(`function (${N})\\(e\\)\\{return (?:${N}\\(e\\.itemNo\\)\\?\`back\`:)?e\\.type===6\\|\\|${N}\\(e\\)\\|\\|${N}\\(e\\)\\?\`weapon\``) },
   { keys: ["itemSub"], re: new RegExp(`function (${N})\\(e\\)\\{return ${N}\\(e\\)\\?\`箭矢\``) },
   // 商店「賣」能不能賣、價錢、貴重標籤（{sell, price, precious:[稀有、+強化、追蹤詞綴…]}；鎖定的不能賣）
-  { keys: ["sellCheck"], re: new RegExp(`function (${N})\\(e,t=\\[\\]\\)\\{return ${N}\\(e\\)\\?\\{sell:!1,reason:\`已鎖定\`\\}`) },
+  { keys: ["sellCheck"], res: [
+    /function ([\w$]+)\(e,t=\[\],n=\[\]\)\{return [\w$]+\(e\)\?\{sell:!1,reason:\x60已鎖定\x60\}/, // v1.3.5446 起多第三個參數：追蹤的裝備
+    /function ([\w$]+)\(e,t=\[\]\)\{return [\w$]+\(e\)\?\{sell:!1,reason:\x60已鎖定\x60\}/,
+  ] },
   // 自動喝藥門檻：讀、優先藥水倉庫、寫門檻
   { keys: ["potionAtGet", "potionPriority", "potionAtSet"], res: [
     /let\[e,t\]=\(0,[\w$]+\.useState\)\(([\w$]+)\),\[n,r\]=\(0,[\w$]+\.useState\)\([\w$]+\),i=([\w$]+)\(\),a=e=>\{t\(e\),([\w$]+)\(e\),r\([\w$]+\(\)\)\},o=e=>\{r\(e\),[\w$]+\(e\)\}/,
@@ -141,7 +151,17 @@ const FINDERS = [
   // 正式版 v1.3.3058 在讀取設定與更新回呼之間加入賣裝預覽狀態。
   // 用設定倉庫及正規化寫入函式找讀寫介面，避免 UI 新增欄位造成失效。
   // 暫時只送伺服器的選怪設定，不寫入玩家永久勾選清單（首領優先）。
-  { keys: ["upkeepSend"], optional: true, re: /function ([\w$]+)\(e\)\{let\{targetMonstersByMap:t,\.\.\.n\}=e,r=/ },
+  { keys: ["upkeepSend"], optional: true, res: [
+    /function ([\w$]+)\(e\)\{let\{targetMonstersByMap:t,gearMode:n,\.\.\.r\}=e,i=/, // v1.3.5446 起多了 gearMode（賣店／分解）
+    /function ([\w$]+)\(e\)\{let\{targetMonstersByMap:t,\.\.\.n\}=e,r=/,
+  ] },
+  // 追蹤的裝備（v1.3.5446 起，圖鑑裡「追蹤」某種裝備）：角色 id → [道具號]，最多 20 種
+  { keys: ["trackedItems"], optional: true, re: /function ([\w$]+)\(e\)\{if\(!e\)return\[\];try\{let t=JSON\.parse\(localStorage\.getItem\([\w$]+\(e\)\)\?\?\x60\[\]\x60\);if\(!Array\.isArray\(t\)\)return\[\];let n=\[\];for\(let e of t\)\{if\(typeof e!=\x60number\x60\|\|n\.includes\(e\)\)continue;/ },
+  // 混沌熔爐（v1.3.5446 起，session-*.js）：是不是養成過／★／滿值、可放的背包格、自動放入 3 件；名稱、費用、結果名稱、機率表
+  { keys: ["chaosPrecious", "chaosCandidates", "chaosAuto"], optional: true, re: /function ([\w$]+)\(e\)\{if\(![\w$]+\(e\)\)return!1;let t=[\w$]+\(e\);return t&&\(t\.enhance>0\|\|t\.grade>1\)\?!0:[\w$]+\(e\)\|\|[\w$]+\(e\)\}function ([\w$]+)\(e,t,n=new Set\)\{return e\.flatMap\(\(r,i\)=>!n\.has\(i\)&&[\w$]+\(e,t,i\)===void 0\?\[i\]:\[\]\)\}function ([\w$]+)\(e,t,n=new Set,r=new Set\)\{/ },
+  { keys: ["chaosNames", "chaosGold"], optional: true, re: /([\w$]+)=\[\x60史詩重鑄爐\x60,\x60獨特獻祭爐\x60\],([\w$]+)=\[[\de,]+\]/ },
+  { keys: ["chaosTiers"], optional: true, re: /([\w$]+)=\[\x60淬鍊史詩裝\x60,/ },
+  { keys: ["chaosRates"], optional: true, re: /([\w$]+)=\[\[\{tier:[\w$]+\.epic,weight:/ },
   { keys: ["upkeepGet"], re: /\{on:([\w$]+)\(\)\.expLock\}/ },
   { keys: ["upkeepSet"], re: /function ([\w$]+)\(e\)\{e=\{\.\.\.e,lootFilter:[\w$]+\(e\.lootFilter\)\},[\w$]+\(e\),[\w$]+\(\)&&[\w$]+\(e\)\}/ },
   // 自動施放：遊戲功能開關（quickAutoOff）、技能名稱、技能圖示、能不能指定隊友

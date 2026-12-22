@@ -32,9 +32,9 @@ function make(source, options={}) {
  const ui=fs.readFileSync(process.env.RAJA_FORGE_STAGE?path.join(process.env.RAJA_FORGE_STAGE,'forge.js'):path.join(base,version,'ui/forge.js'),'utf8');
  const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)};
  let pending,runCalls=0;
- const ctx={$,info:{ok:true,name:'warrior',job:{waiting:true,label:'強化',name:'sword',tries:0},log:[]},submitting:false,pick:{bag:false,slot:0},fillFuse(){},renderGear(){},renderPanel(){},gearAt:()=>({}),confirm:()=>true,setTimeout:()=>0,refresh(){},api:{run(){runCalls++;return new Promise((resolve,reject)=>pending={resolve,reject})}}};
+ const ctx={$,info:{ok:true,name:'warrior',job:{waiting:true,label:'強化',name:'sword',tries:0},log:[]},submitting:false,pick:{bag:false,slot:0},fillFuse(){},renderGear(){},renderPanel(){},renderChaos(){},gearAt:()=>({}),confirm:()=>true,setTimeout:()=>0,refresh(){},api:{run(){runCalls++;return new Promise((resolve,reject)=>pending={resolve,reject})}}};
  vm.createContext(ctx);
- vm.runInContext(ui.slice(ui.indexOf('function render() {'),ui.indexOf('let refreshing = false;'))+ui.slice(ui.indexOf('async function go(job, ask) {'),ui.indexOf('\n$("en-go")')),ctx);
+ vm.runInContext(ui.slice(ui.indexOf('function render() {'),ui.indexOf('// ── 混沌熔爐（手動）'))+ui.slice(ui.indexOf('async function go(job, ask) {'),ui.indexOf('\n$("en-go")')),ctx);
  ctx.render();assert.match($('msg').textContent,/等待目前/);assert.equal($('stop').disabled,false);assert(!/第 1 次/.test($('msg').textContent));
  ctx.info.job=null;let task=ctx.go({action:'enhance'});await ctx.go({action:'enhance'});assert.equal(runCalls,1);pending.resolve({done:'test complete'});await task;assert(!ctx.submitting);assert.equal($('msg').textContent,'test complete');
  task=ctx.go({action:'enhance'});pending.reject(new Error('IPC disconnected'));await task;assert(!ctx.submitting);assert.match($('msg').textContent,/無法取得操作結果/);
