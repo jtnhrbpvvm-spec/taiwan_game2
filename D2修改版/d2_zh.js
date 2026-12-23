@@ -70,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V91';
+const D2ZH_VERSION = 'V92';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -4052,6 +4052,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V92', date: '2026-12-23', game: '遊戲 20261222.1', items: [
+'修正鐵砧淬鍊成功和復原的結果文字中英混雜的問題'] },
 { ver: 'V91', date: '2026-12-23', game: '遊戲 20261222.1', items: [
 '翻譯遊戲 20261222.1 的更新紀錄（熔爐快速點擊沒反應的修正、恐懼等詛咒對超級崔斯特姆魔王和迪亞布羅分身無效）'] },
 { ver: 'V90', date: '2026-12-20', game: '遊戲 20261219.1', items: [
@@ -8184,6 +8186,9 @@ function d2zhFix(source, depth = 0) {
 const text = source.trim();
 const exact = fixExact.get(fixNorm(text));
 if (exact !== undefined) return exact;
+// 鐵砧結果「Raised: 能力行」「Taken back: 能力行」：先拆開再翻能力，不然「10% Chance to cast…」這類句型會把開頭吃進去
+const forged = /^(Raised:|Taken back:)\s+(.+)$/s.exec(text);
+if (forged) return fixExact.get(fixNorm(forged[1])) + translate(forged[2]);
 // 稀有物品名稱：字典裡已有同名的（例如獨特物品 Rune Master）照字典
 const rare = /^(\S+) (\S+)$/.exec(text);
 const rareName = rare && d2zhRare(rare[1], rare[2]);
