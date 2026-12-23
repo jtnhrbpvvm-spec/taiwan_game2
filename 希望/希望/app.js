@@ -1957,7 +1957,9 @@
   }
   var SKILL_KIND_LABEL = { attack: "攻擊", support: "輔助", passive: "被動", heal: "恢復", life: "生活" };
   var SKILL_ELEMENT_LABEL = { none: "無", fire: "火", water: "水", tree: "木", steel: "金", earth: "土", sun: "光", dark: "闇" };
-  var SKILL_ASSOC_LABEL = { atk: "攻擊力", mag: "魔法力", magAtk: "魔法力＋攻擊力", atkMag: "攻擊力＋魔法力" };
+  var SKILL_ASSOC_LABEL = { atk: "攻擊力", mag: "魔法力", magAtk: "魔法力＋攻擊力×0.6", atkMag: "攻擊力＋魔法力×0.6",
+    // 2026-12-23 改版：部分職業改用 0.5 倍的版本（bundle qy()）
+    magAtk50: "魔法力＋攻擊力×0.5", atkMag50: "攻擊力＋魔法力×0.5" };
   var SKILL_GEM_LABEL = { attack: "攻擊", heal: "恢復", support: "輔助" };
   var SKILL_STAT_LABEL = {
     atk: "攻擊", def: "防禦", hit: "命中", crit: "必殺", eva: "迴避", mag: "魔法力", maxHp: "最大 HP", maxAp: "最大 AP", atkSpeed: "攻速",
@@ -2086,8 +2088,13 @@
       lines.push('☠️ 依目標 HP 計算傷害：' + h.successPct + '% 機率打掉 ' + h.onSuccessPct + '%，其餘打掉 ' + h.onFailPct + '%' +
         (h.capAboveHp ? '；目標 HP 超過 ' + fmtNum(h.capAboveHp) + ' 時固定 ' + fmtNum(h.cappedDamage) : ''));
     }
-    if (s.mark) lines.push('🎯 打中後在目標身上留下印記' + (s.mark.chancePct != null ? '，機率 ' + skillPerLevelText(s.mark.chancePct, skillPct) : '') +
-      '，持續 ' + skillPerLevelText(s.mark.durationMs, skillSec) + '（給其他技能接續用）' + skillNeedText(jobId, s.mark));
+    // 2026-12-23 改版：mark（一個）改成 marks（陣列），印記可以算在別的技能名下（給那個技能的接續技用）
+    (s.marks || (s.mark ? [s.mark] : [])).forEach(function (m) {
+      lines.push('🎯 打中後在目標身上留下' + (m.skillId != null && String(m.skillId) !== String(s.id) ? ' ' + skillLinkHtml(jobId, m.skillId) + ' 的' : '') + '印記' +
+        (m.chancePct != null ? '，機率 ' + skillPerLevelText(m.chancePct, skillPct) : '') +
+        '，持續 ' + skillPerLevelText(m.durationMs, skillSec) + '（給其他技能接續用）' + skillNeedText(jobId, m));
+    });
+    if (s.line) lines.push('📏 直線攻擊：從自己往目標方向，寬 ' + s.line.width + ' 碼、長 ' + s.line.length + ' 碼內的敵人都會打到');
     (s.triggers || []).forEach(function (tr) {
       var t = '⚡ ' + (SKILL_TRIGGER_LABEL[tr.when] || tr.when);
       if (tr.skillIds) t += '（' + tr.skillIds.map(function (id) { return skillLinkHtml(jobId, id); }).join('') + '）';
@@ -2105,7 +2112,8 @@
       if (tr.durationMs) t += '，持續 ' + skillPerLevelText(tr.durationMs, skillSec);
       lines.push(t);
     });
-    if (s.resetsSkill) lines.push('🔁 ' + skillPerLevelText(s.resetsSkill.chancePct, skillPct) + ' 機率重置 ' + skillLinkHtml(jobId, s.resetsSkill.skillId) + ' 的冷卻');
+    if (s.resetsSkill) lines.push('🔁 ' + skillPerLevelText(s.resetsSkill.chancePct, skillPct) + ' 機率重置 ' + skillLinkHtml(jobId, s.resetsSkill.skillId) + ' 的冷卻' +
+      (s.resetsSkill.notWhileUp ? '（那個技能的效果還在身上時不會重置）' : ''));
     if (s.noStackWith) lines.push('⚠️ 不能跟 ' + s.noStackWith.map(function (id) { return skillLinkHtml(jobId, id); }).join('') + ' 同時生效');
     if (s.requiresBuff != null) lines.push('⚠️ 自己身上要有 ' + skillLinkHtml(jobId, s.requiresBuff) + ' 的效果才能用');
     if (s.requiresEquip) lines.push('⚠️ 要裝備 ' + (s.requiresEquip.equip || []).map(function (e) { return SKILL_EQUIP_LABEL[e] || e; }).join('、') + ' 才能用');
@@ -2118,7 +2126,7 @@
   }
   var SKILL_LEVEL_COLS = [
     ["reqLv", "角色等級"], ["pts", "SP"], ["dmg", null], ["ap", "AP"], ["cdMs", "冷卻"], ["castMs", "詠唱"], ["recMs", "收招"],
-    ["durMs", "持續"], ["area", "目標數"], ["range", "射程"], ["crit", "必殺加成"], ["hate", "仇恨"], ["stagger", "破綻值"]
+    ["durMs", "持續"], ["area", "範圍"], ["range", "射程"], ["hit", "命中加成"], ["crit", "必殺加成"], ["hate", "仇恨"], ["stagger", "破綻值"]
   ];
   function skillListKey(jobId, tree) { return jobId + (tree ? ':' + tree : ''); }
   // 技能分頁 tree：1 一轉本職、2／3 二轉分支、4／5 三轉分支（10-16 新增）
@@ -2218,6 +2226,10 @@
             if (c[0] === "reqLv") return '<td>Lv' + v + '</td>';
             if (c[0] === "dmg") return '<td>' + fmtNum(v) + (s.kind === "attack" ? '%' : '') + '</td>';
             if (c[0] === "crit") return '<td>+' + (Math.round(v * (i + 1) * 100) / 100) + '</td>';   // 遊戲 sC()：crit × 技能等級
+            // area 是範圍直徑（碼），1＝單體；直線技能用 line 的寬×長（跟遊戲技能頁同樣寫法）
+            if (c[0] === "area") return '<td>' + (v <= 1 ? '單體' : s.line ? s.line.width + '×' + s.line.length + ' 碼直線' : v + '×' + v + ' 碼') + '</td>';
+            if (c[0] === "range") return '<td>' + fmtNum(v) + ' 碼</td>';
+            if (c[0] === "hit") return '<td>+' + fmtNum(v) + '</td>';
             if (msCols[c[0]]) return '<td>' + (v ? skillSec(v) : '0') + '</td>';
             return '<td>' + fmtNum(v) + '</td>';
           }).join("") + '</tr>';
@@ -2233,6 +2245,7 @@
             : '攻速越高越短：實際時間＝表上的時間 ×（1 − 0.0053 × 攻速），攻速最多算到 150（剩約 20%）。'));
         }
         if (has("hate")) notes.push('<b>仇恨</b>：打中時額外加在怪物對你的仇恨值上（平常仇恨＝造成的傷害），怪會去打仇恨最高的人。');
+        if (has("hit")) notes.push('<b>命中加成</b>：只有用這個技能時額外加的命中值，對迴避高的怪比較不會打空。');
         if (has("crit")) notes.push('<b>必殺加成</b>：用這個技能時額外加的必殺值。');
         if (has("stagger")) notes.push('<b>破綻值</b>：打中時累積在怪物破綻量表上的量，集滿怪物會暫時無法行動、防禦下降。');
         if (notes.length) html += '<div style="font-size:11.5px;color:var(--text-faint);margin-top:8px;line-height:1.9;">' + notes.join('<br>') + '</div>';
