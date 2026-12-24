@@ -292,6 +292,100 @@ async function relicRoundTrip(browser, gameUrl, editorUrl, log) {
   return fail.map(f => label + '：' + f);
 }
 
+// 全帳號完整備份：遊戲建兩個角色（第 1 格帶傭兵＝第 2 格）→ 全帳號備份 → 修改器改第 1 格（金幣、倉庫、寵物、龍之鑽石）
+// 與第 2 格（金幣）→ 寫回備份 → 新瀏覽器用遊戲「還原全帳號備份」讀回檢查
+async function fullBackupRoundTrip(browser, gameUrl, editorUrl, log) {
+  const fail = [], label = '全帳號備份';
+  const { ctx, pg, errs } = await newGamePage(browser, gameUrl);
+  const setup = await pg.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    currentSlot = 2; curCreate.cls = 'mage'; curCreate.rawCls = 'f_mage'; startGame(); await wait(2500);
+    player.gold = 222; calcStats(); saveGame();
+    currentSlot = 1; curCreate.cls = 'knight'; curCreate.rawCls = 'm_knight'; startGame(); await wait(2500);
+    player.gold = 111;
+    ['potion_heal', 'scroll_teleport'].forEach(id => { try { if (DB.items[id]) gainItem(id, 3, true); } catch (e) {} });
+    try { whDeposit(player.inv[player.inv.length - 1].uid, 1); } catch (e) {}
+    try { Object.keys(PET_BOOK).slice(0, 2).forEach(f => petStoreAdd(f, 'test')); } catch (e) {}
+    let ally = false; try { const a = buildAlly('2'); if (a) { player.allies.push(a); ally = true; } } catch (e) {}
+    calcStats(); saveGame();
+    let diamonds = 0; try { diamonds = window.pandoraGetSharedDiamonds(); } catch (e) {}
+    return { backup: JSON.stringify(window.FullBackup.collectFullBackupObject()), ally, diamonds };
+  });
+  await ctx.close();
+  errs.forEach(e => fail.push('遊戲建角錯誤：' + e));
+  const E = await newEditorPage(browser, editorUrl);
+  const ed = await E.pg.evaluate(async (text) => {
+    const res = {}, w = () => new Promise(r => setTimeout(r, 60));
+    const bk = JSON.parse(text);
+    fbOpenBackup(bk, 'backup.json');
+    res.modal = document.getElementById('fbSlotModal').classList.contains('show');
+    fbPickSlot(1); await w();
+    res.name1 = G.p.cls; res.allies = (G.p.allies || []).length;
+    res.whN = G.wh.items.length; res.petN = G.pets.length;
+    const r0 = fbBuildBackupText();
+    res.unchanged = r0.changed.length === 0 && r0.text === JSON.stringify(bk);
+    for (const el of document.querySelectorAll('.nav-item')) { if (el.style.display === 'none') continue; el.click(); await new Promise(r => setTimeout(r, 40)); }
+    document.querySelector('.nav-item').click();
+    res.unchangedPanels = fbBuildBackupText().changed;
+    // 改第 1 格
+    document.getElementById('f_gold').value = '1234567';
+    document.getElementById('f_diamonds').value = '777';
+    applyAll(true);
+    if (G.wh.items[0]) G.wh.items[0].cnt = 9;
+    if (G.pets[0]) G.pets[0].lv = 30;
+    res.single = buildExportText().slice(0, 5);
+    fbExportBackup();
+    // 切到第 2 格
+    fbOpenBackup(_fullBackup.backup, 'backup.json'); fbPickSlot(2); await w();
+    res.name2 = G.p.cls;
+    document.getElementById('f_gold').value = '7654321'; applyAll(true);
+    const r2 = fbBuildBackupText();
+    res.step2 = r2.changed; res.text = r2.text;
+    res.changed = Object.keys(r2.out.entries).filter(k => r2.out.entries[k] !== bk.entries[k]);   // 與最原始備份相比
+    res.wh0 = G.wh.items[0] ? G.wh.items[0].id : null;
+    return res;
+  }, setup.backup);
+  await E.ctx.close();
+  E.errs.forEach(e => fail.push('修改器錯誤：' + e));
+  if (!ed.modal) fail.push('沒有跳出選角色視窗');
+  if (ed.name1 !== 'knight' || ed.name2 !== 'mage') fail.push(`讀到的角色不對：${ed.name1}／${ed.name2}`);
+  if (setup.ally && ed.allies !== 1) fail.push('傭兵沒有保留：' + ed.allies);
+  if (!ed.unchanged) fail.push('不修改直接寫回，備份與原檔不同');
+  if (ed.unchangedPanels.length) fail.push('點過所有頁籤後寫回，有條目被改：' + ed.unchangedPanels.join('、'));
+  if (!ed.whN || !ed.petN) fail.push(`倉庫／寵物沒有讀到：${ed.whN}／${ed.petN}`);
+  const expect = ['lineage_idle_save_1', 'lineage_idle_save_2', 'lineage_idle_warehouse', 'lineage_idle_warehouse_rm', 'fb5_pet_roster', 'fb5_pandora_relic_market_v1'];
+  if (ed.changed.slice().sort().join() !== expect.slice().sort().join()) fail.push('寫回的條目不對：' + ed.changed.join('、'));
+  if (ed.step2.join() !== 'lineage_idle_save_2') fail.push('切換角色後第二次寫回的條目不對：' + ed.step2.join('、'));
+  // 遊戲還原
+  const G2 = await newGamePage(browser, gameUrl);
+  const ok = await G2.pg.evaluate(t => window.FullBackup.restoreFullBackupFromJson(t), ed.text);
+  if (!ok || !ok.ok) fail.push('遊戲還原失敗：' + JSON.stringify(ok));
+  await G2.pg.reload({ waitUntil: 'load' }); await G2.pg.waitForTimeout(2500);
+  const g = await G2.pg.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const out = {};
+    for (const n of [2, 1]) {
+      currentSlot = n; loadGame(); await wait(2500);
+      out['s' + n] = { cls: player.cls, gold: player.gold, allies: (player.allies || []).length };
+    }
+    let wh = null; try { wh = JSON.parse(_saveUnwrap(_lzGet(whKey(player))).payload || 'null'); } catch (e) {}
+    out.wh = wh && wh.items ? wh.items.map(i => i.id + 'x' + i.cnt) : [];
+    try { out.pets = petRoster().map(p => p.lv); } catch (e) {}
+    try { out.diamonds = window.pandoraGetSharedDiamonds(); } catch (e) {}
+    return out;
+  });
+  await G2.ctx.close();
+  G2.errs.forEach(e => fail.push('遊戲錯誤：' + e));
+  if (g.s1.cls !== 'knight' || g.s1.gold !== 1234567) fail.push('第 1 格金幣：' + JSON.stringify(g.s1));
+  if (g.s2.cls !== 'mage' || g.s2.gold !== 7654321) fail.push('第 2 格金幣：' + JSON.stringify(g.s2));
+  if (setup.ally && g.s1.allies !== 1) fail.push('傭兵不見了：' + g.s1.allies);
+  if (ed.wh0 && !g.wh.includes(ed.wh0 + 'x9')) fail.push('倉庫數量沒有生效：' + g.wh.join(','));
+  if (!(g.pets || []).includes(30)) fail.push('寵物等級沒有生效：' + JSON.stringify(g.pets));
+  if (g.diamonds !== 777) fail.push('龍之鑽石沒有生效：' + g.diamonds);
+  log(`  ${fail.length ? '✗' : '✓'} 全帳號備份：第1格金幣 ${g.s1.gold}、第2格金幣 ${g.s2.gold}、倉庫 ${g.wh.join(',')}、寵物等級 ${(g.pets || []).join(',')}、龍之鑽石 ${g.diamonds}${setup.ally ? '、傭兵保留' : ''}`);
+  return fail.map(f => label + '：' + f);
+}
+
 async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
   const fails = [];
   log('▶ HP/MP 公式比對（隨機角色）');
@@ -313,6 +407,8 @@ async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
   }
   log('▶ 遺物石鑲嵌來回');
   fails.push(...await relicRoundTrip(browser, gameUrl, editorUrl, log));
+  log('▶ 全帳號完整備份來回');
+  fails.push(...await fullBackupRoundTrip(browser, gameUrl, editorUrl, log));
   return fails;
 }
 

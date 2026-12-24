@@ -83,6 +83,7 @@ function loadSaveObject(parsed, label){
   if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('不是有效的存檔物件');
   if(parsed.format === 'idle-lineage-desktop-save') throw new Error('這是安裝版存檔，本工具只支援網頁版遊戲匯出的存檔');
   if(parsed.format === 'idle-lineage-full') throw new Error('這是其他版本（加掛版）的完整備份格式，本遊戲不支援');
+  if(fbIsBackup(parsed)) throw new Error('這是全帳號完整備份，請從「📁 存檔」選單匯入');
   if(!_isPlainObj(parsed.p)) throw new Error('找不到角色資料（p）');
   if(!_isPlainObj(parsed.ms)) throw new Error('找不到地圖資料（ms），遊戲會拒絕匯入此檔');
   const known = GAME_CLASSES.map(c => c[0]);
@@ -127,8 +128,10 @@ function importJsonFile(evt){
   reader.onload = e => {
     try{
       const r = parseSaveText(e.target.result);
+      if(fbIsBackup(r.data)){ fbOpenBackup(r.data, file.name); return; }   // 📦 全帳號完整備份：先選角色
       if(r.signed && !r.sigOk) toast('⚠️ 簽章不符，資料可能已被修改，仍嘗試載入（匯出時會重新簽章）', 'warn', 5000);
       loadSaveObject(r.data, file.name);
+      fbReset();
       toast('✅ 存檔已匯入：' + (G.p.name || '(未命名)') + '　Lv.' + (G.p.lv || 1), 'ok');
     }catch(err){
       toast('❌ 解析失敗：' + err.message, 'err', 5000);
@@ -140,7 +143,7 @@ function importJsonFile(evt){
 
 function _exportFileName(){
   const m = /^fable5_save_(\d+)_/.exec(_loadedName || '');
-  const slot = m ? m[1] : '1';
+  const slot = (typeof _fullBackup !== 'undefined' && _fullBackup) ? String(_fullBackup.slot) : (m ? m[1] : '1');
   const nm = String((G.p && G.p.name) || ('slot' + slot)).replace(/[\\/:*?"<>|]/g, '_');
   return `fable5_save_${slot}_${nm}_修改.json`;
 }

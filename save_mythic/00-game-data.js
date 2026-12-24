@@ -1,9 +1,9 @@
 // ═════════════════════════════════════════════════
 // 逝幻飄邈版(神話開端V4.0) 遊戲資料
-// 由遊戲本體 (tokey1988tw-hub/demonbaby，GAME_VERSION=v4.58-神話開端) 執行期資料自動匯出，請勿手動修改。
-// 來源提交：a522cc46aa415364e3af0963a2fb1f352060f050　匯出日期：2026-12-24
+// 由遊戲本體 (tokey1988tw-hub/demonbaby，GAME_VERSION=v4.59d-神話開端) 執行期資料自動匯出，請勿手動修改。
+// 來源提交：eb580cd3e82230a3078abb54f05cd93ebbfef94f　匯出日期：2026-12-24
 // ═════════════════════════════════════════════════
-const GAME_VERSION_LABEL = "v4.58-神話開端";
+const GAME_VERSION_LABEL = "v4.59d-神話開端";
 const GAME_SAVE_VERSION = 2;
 const GAME_WH_MAX = 5000;
 const GAME_MAX_SAVE_SLOTS = 12;

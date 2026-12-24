@@ -44,6 +44,7 @@ function loadAllUI(){
 // ════════════════════════════════════════════════
 function clearAll(){
   if(!confirm('確定清除所有資料？')) return;
+  fbReset();
   _rawSave = null;
   _origSave = null;
   _baselineSave = null;

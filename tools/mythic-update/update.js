@@ -37,8 +37,8 @@ const KEY_FILES = {
   'js/10-ui-tabs.js': '武器分類、巨靈願望（需 --regen）',
   'js/11-world-map.js': '地圖清單（需 --regen）',
   'js/45-endgame-affixes.js': '遠古銘刻等終局詞綴（需 --test 確認 HP/MP 公式）',
-  'js/44-relic-stones.js': '遺物石欄位（修改器目前只原樣保留，需人工確認欄位沒有改名）',
-  'js/49-backup-storage.js': '全帳號完整備份格式（修改器目前不支援讀取，需人工確認）',
+  'js/44-relic-stones.js': '遺物石欄位、孔數、啟靈詞綴（需 --regen --test，並確認遺物石欄位沒有改名）',
+  'js/49-backup-storage.js': '全帳號完整備份格式（需 --test，並人工確認 save_mythic/06b-full-backup.js 的讀寫）',
 };
 
 const args = process.argv.slice(2);

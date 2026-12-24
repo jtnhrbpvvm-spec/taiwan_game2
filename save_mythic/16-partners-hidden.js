@@ -444,14 +444,15 @@ function _refreshPRemSummary(idx){
   if(el) el.innerHTML = remSetSummaryHTML(G.p.allies[idx] && G.p.allies[idx].eq);
 }
 
+// 傭兵可學技能：傭兵職業的技能清單（遊戲資料 GAME_CLASS_SKILLS）；職業不明時列出全部職業
+function _partnerSkillList(p){
+  const lists = (p && GAME_CLASS_SKILLS[p.cls]) ? [GAME_CLASS_SKILLS[p.cls]] : Object.values(GAME_CLASS_SKILLS);
+  return [...new Map(lists.flat().map(s => [s.id, s])).values()];
+}
 // ── 同伴技能 HTML
 function renderPartnerSkills(p, i){
   const learned = new Set(p.skills || []);
-  const allSkills = [...new Map(
-    [...SKILL_MAGE,...SKILL_KNIGHT,...SKILL_ELF,...SKILL_DARK,
-     ...SKILL_ROYAL,...SKILL_DRAGON,...SKILL_ILLUSION,...SKILL_WARRIOR]
-    .map(s=>[s.id,s])
-  ).values()];
+  const allSkills = _partnerSkillList(p);
 
   return `
   <div class="form-row">
@@ -638,10 +639,7 @@ function pToggleSkill(idx, el, id){
 }
 function pSkillAll(idx){
   if(!G.p.allies[idx]) return;
-  const allIds = [...new Set([
-    ...SKILL_MAGE,...SKILL_KNIGHT,...SKILL_ELF,...SKILL_DARK,
-    ...SKILL_ROYAL,...SKILL_DRAGON,...SKILL_ILLUSION,...SKILL_WARRIOR
-  ].map(s=>s.id))];
+  const allIds = _partnerSkillList(G.p.allies[idx]).map(s => s.id);
   G.p.allies[idx].skills = allIds;
   // 刷新卡片狀態
   const sec = document.getElementById(`psec_${idx}_skills`);

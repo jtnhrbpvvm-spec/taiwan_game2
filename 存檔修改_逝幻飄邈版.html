@@ -366,10 +366,12 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
   <div class="menu-wrap">
     <button class="btn" onclick="toggleTopMenu('web', this)">📁 存檔 ▾</button>
     <div id="menu-web" class="menu-pop">
-      <label class="menu-item">📂 匯入遊戲匯出的存檔
+      <label class="menu-item" title="可讀：遊戲「匯出進度」的單一角色存檔，或 v4.42 起的「全帳號完整備份」">📂 匯入遊戲匯出的存檔／全帳號備份
         <input type="file" accept=".json" style="display:none" onchange="importJsonFile(event); closeTopMenus();">
       </label>
       <button class="menu-item" onclick="closeTopMenus(); exportJson();">💾 匯出存檔（可匯回遊戲）</button>
+      <button class="menu-item" id="fbExportItem" style="display:none" onclick="closeTopMenus(); fbExportBackup();" title="把修改寫回原本的全帳號備份；其他角色與資料不變。遊戲登入畫面用「還原全帳號備份」讀回">📦 匯出全帳號備份（寫回目前角色）</button>
+      <button class="menu-item" id="fbSwitchItem" style="display:none" onclick="closeTopMenus(); fbSwitchSlot();">🔁 改備份裡的其他角色</button>
       <button class="menu-item" onclick="closeTopMenus(); showSig1SourceModal();">📋 檢視／複製存檔原始碼</button>
     </div>
   </div>
@@ -1075,6 +1077,7 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
 <script src="save_mythic/04b-hpmp-calc.js"></script>
 <script src="save_mythic/05-crypto-sig.js"></script>
 <script src="save_mythic/06-save-io.js"></script>
+<script src="save_mythic/06b-full-backup.js"></script>
 <script src="save_mythic/07-topbar-menu.js"></script>
 <script src="save_mythic/10-json-editor.js"></script>
 <script src="save_mythic/11-apply-load-clear.js"></script>

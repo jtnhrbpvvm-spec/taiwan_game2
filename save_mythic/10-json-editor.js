@@ -39,8 +39,10 @@ function loadFromPaste(){
   if(!raw){ toast('內容為空', 'err'); return; }
   try{
     const r = parseSaveText(raw);
+    if(fbIsBackup(r.data)){ closePasteModal(); document.getElementById('pasteInput').value = ''; fbOpenBackup(r.data, '貼上的全帳號備份'); return; }
     if(r.signed && !r.sigOk) toast('⚠️ 簽章不符，資料可能已被修改，仍嘗試載入', 'warn', 4000);
     loadSaveObject(r.data, '貼上的存檔');
+    fbReset();
     closePasteModal();
     document.getElementById('pasteInput').value = '';
     toast('✅ 存檔已載入', 'ok');
