@@ -117,6 +117,7 @@ function fbPickSlot(slot){
     const diamonds = mk && Number.isFinite(Number(mk.diamonds)) ? Math.max(0, Math.floor(Number(mk.diamonds))) : 0;
     // 圖鑑：併入同模式共用進度（同遊戲 _mergePortableCollections，讓圖鑑頁顯示正確）
     _fbMergeCollections(d.p, E, sfx);
+    const prev = (_fullBackup && _fullBackup.backup === backup) ? _fullBackup : null;   // 同一份備份換角色：保留「已改過的條目」記錄
     const obj = Object.assign({}, d, { wh, pets, pandoraDiamonds: diamonds });
     const slotKeysOrig = Object.keys(d);
     fbCloseSlotModal();
@@ -125,7 +126,8 @@ function fbPickSlot(slot){
     const ex0 = buildExportObject(), loadedSlot = {};
     for(const k of Object.keys(ex0)) if(!['wh','pets','pandoraDiamonds','clanState'].includes(k) || slotKeysOrig.includes(k)) loadedSlot[k] = ex0[k];
     _fullBackup = { backup, label, slot, keys, slotKeysOrig, loadedSlot, hadWh: keys.wh in E, hadPet: keys.pet in E, hadMarket: keys.market in E,
-      loaded: _deepClone({ wh: ex0.wh, pets: ex0.pets, diamonds: Number(ex0.pandoraDiamonds) }), whFiltered: whAll - wh.items.length };
+      loaded: _deepClone({ wh: ex0.wh, pets: ex0.pets, diamonds: Number(ex0.pandoraDiamonds) }), whFiltered: whAll - wh.items.length,
+      dirty: prev ? prev.dirty : new Set(), leader: prev ? prev.leader : null };
     _fbUpdateMenu();
     toast(`✅ 已讀入全帳號備份的存檔 ${slot}：${G.p.name || '(未命名)'}　Lv.${G.p.lv || 1}`, 'ok');
   } catch(e) {
@@ -177,20 +179,26 @@ function fbBuildBackupText(){
   if(changed.length) out.exportedAt = new Date().toISOString();
   return { text: JSON.stringify(out), changed, out, slotObj, ex };
 }
+// 把目前角色的修改收進記憶體裡的備份（還沒下載）；之後的修改或切換到其他角色都以它為基礎
+function _fbStash(){
+  const r = fbBuildBackupText(), fb = _fullBackup;
+  r.changed.forEach(k => fb.dirty.add(k));
+  fb.backup = r.out; fb.loadedSlot = _deepClone(r.slotObj);
+  fb.loaded = _deepClone({ wh: r.ex.wh, pets: r.ex.pets, diamonds: Number(r.ex.pandoraDiamonds) });
+  return r;
+}
 function fbExportBackup(){
   let r;
-  try { r = fbBuildBackupText(); } catch(e) { toast('❌ 匯出失敗：' + e.message, 'err', 5000); return; }
+  try { r = _fbStash(); } catch(e) { toast('❌ 匯出失敗：' + e.message, 'err', 5000); return; }
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 15);
   const blob = new Blob([r.text], { type: 'application/json' });
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = `神話放置天堂_全帳號完整備份_修改_${stamp}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  // 之後的修改（或切換到其他角色）都以這份新備份為基礎，前面的修改不會遺失
-  const fb = _fullBackup;
-  fb.backup = r.out; fb.loadedSlot = _deepClone(r.slotObj);
-  fb.loaded = _deepClone({ wh: r.ex.wh, pets: r.ex.pets, diamonds: Number(r.ex.pandoraDiamonds) });
-  toast(r.changed.length ? `✅ 已匯出全帳號備份（更新 ${r.changed.length} 個條目）；請到遊戲登入畫面「還原全帳號備份」讀回` : '✅ 已匯出全帳號備份（沒有修改，與原檔相同）', 'ok', 6000);
+  const n = _fullBackup.dirty.size;
+  _fullBackup.dirty = new Set();
+  toast(n ? `✅ 已匯出全帳號備份（更新 ${n} 個條目）；請到遊戲登入畫面「還原全帳號備份」讀回` : '✅ 已匯出全帳號備份（沒有修改，與原檔相同）', 'ok', 6000);
 }
 function fbReset(){ _fullBackup = null; _fbUpdateMenu(); }
 function _fbUpdateMenu(){
@@ -198,9 +206,41 @@ function _fbUpdateMenu(){
   if(el) el.style.display = _fullBackup ? '' : 'none';
   const sw = document.getElementById('fbSwitchItem');
   if(sw) sw.style.display = _fullBackup ? '' : 'none';
+  renderAllyBar();
 }
 function fbSwitchSlot(){
   if(!_fullBackup) return;
-  if(!confirm('切換到備份裡的其他角色？目前角色的修改若還沒匯出會遺失。')) return;
+  try { _fbStash(); } catch(e) { toast('❌ 無法切換：' + e.message, 'err', 5000); return; }
+  _fullBackup.leader = null;
   fbOpenBackup(_fullBackup.backup, _fullBackup.label);
+}
+
+// ── 傭兵：身上的裝備來自「來源角色」的存檔（傭兵只是快照，隊長進安全區時遊戲會重建），所以直接跳去改來源角色 ──
+function fbGotoSlot(slot, back){
+  if(!_fullBackup) return;
+  slot = +slot;
+  const leader = back ? null : (_fullBackup.leader || _fullBackup.slot);
+  if(!fbSlotList(_fullBackup.backup).some(s => s.slot === slot && s.ok)){ toast(`備份裡沒有存檔 ${slot}，無法編輯`, 'err', 4000); return; }
+  try { _fbStash(); } catch(e) { toast('❌ 無法切換：' + e.message, 'err', 5000); return; }
+  _fbPending = { backup: _fullBackup.backup, label: _fullBackup.label };
+  fbPickSlot(slot);
+  if(_fullBackup && _fullBackup.slot === slot){ _fullBackup.leader = leader; renderAllyBar(); }
+}
+function renderAllyBar(){
+  const el = document.getElementById('allyBar');
+  if(!el) return;
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  if(!_fullBackup){
+    el.innerHTML = '<span style="color:var(--text3)">⚔️ 要改傭兵身上的裝備：從「📁 存檔」匯入遊戲的「全帳號完整備份」，這裡就會列出傭兵。單一角色存檔不含傭兵。</span>';
+    return;
+  }
+  const allies = ((G.p && G.p.allies) || []).filter(a => a && a._slot != null), out = [];
+  if(_fullBackup.leader) out.push(`<button class="btn btn-sm btn-accent" onclick="fbGotoSlot(${+_fullBackup.leader},true)">← 返回隊長（存檔 ${+_fullBackup.leader}）</button>`);
+  if(allies.length) out.push('<b>⚔️ 傭兵</b>', ...allies.map(a => {
+    const cls = (GAME_CLASSES.find(x => x[0] === a.cls) || [0, a.cls])[1], n = Object.values(a.eq || {}).filter(Boolean).length;
+    return `<button class="btn btn-sm" onclick="fbGotoSlot(${+a._slot})" title="切到存檔 ${+a._slot} 編輯裝備；目前的修改會保留">${esc(a.name || a._allyName || cls)}（${esc(cls)} Lv.${+a.lv || 1}，${n} 件裝備）→ 編輯</button>`;
+  }));
+  if(!out.length) out.push('<span style="color:var(--text3)">⚔️ 這個角色目前沒有帶傭兵。</span>');
+  else out.push('<span style="color:var(--text3)">切換時修改會自動保留；全部改完再「匯出全帳號備份」。隊長登入或回到安全區時，遊戲會用新裝備更新傭兵。</span>');
+  el.innerHTML = out.join(' ');
 }

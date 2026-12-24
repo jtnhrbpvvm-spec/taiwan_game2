@@ -65,6 +65,38 @@ function petFormOptionsHtml(cur){
     </optgroup>`).join('');
 }
 
+// 寵物身上的裝備：pets[].eq = { wpn, arm }，只存 { id, uid, en, 祝福／遠古／屬性／鎖定 }；eqV 是裝備最後變更時間（遊戲用它判斷哪份較新）
+const PET_GEAR = { wpn: { slot:'petwpn', n:'寵物武器' }, arm: { slot:'petarm', n:'寵物防具' } };
+function petGearChange(idx, key, field, val){
+  const p = G.pets[idx]; if(!p) return;
+  const cur = p.eq && p.eq[key];
+  if(field === 'id'){
+    if(!val){ if(cur) delete p.eq[key]; else return; }
+    else { if(!p.eq) p.eq = {}; p.eq[key] = { id: val, uid: genUID(), en: cur ? cur.en || 0 : 0 }; }
+  } else {
+    if(!cur) return;
+    cur.en = Math.max(0, Math.min(99, parseInt(val) || 0));
+  }
+  p.eqV = Math.max(Date.now() * 1024, (Number(p.eqV) || 0) + 1);   // 與遊戲 _petNowStamp 同單位
+  renderPetList();
+}
+function petGearHtml(p, i){
+  return Object.entries(PET_GEAR).map(([k, g]) => {
+    const cur = p.eq && p.eq[k], ids = Object.keys(ITEM_DB).filter(id => ITEM_DB[id].slot === g.slot);
+    if(cur && !ids.includes(cur.id)) ids.unshift(cur.id);
+    return `
+        <div class="form-row">
+          <span class="form-label">${g.n}</span>
+          <span><select id="pt_${i}_eq_${k}" style="width:150px" onchange="petGearChange(${i},'${k}','id',this.value)">
+            <option value="">── 無 ──</option>
+            ${ids.map(id => `<option value="${id}" ${cur && cur.id === id ? 'selected' : ''}>${getItemName(id)}</option>`).join('')}
+          </select>
+          + <input type="number" id="pt_${i}_eq_${k}_en" value="${cur ? cur.en || 0 : 0}" min="0" max="99" style="width:52px" ${cur ? '' : 'disabled'}
+                 onchange="petGearChange(${i},'${k}','en',this.value)"></span>
+        </div>`;
+  }).join('');
+}
+
 // ── 寵物列表渲染
 function renderPetList(){
   const container = document.getElementById('petList');
@@ -146,6 +178,7 @@ function renderPetList(){
                  placeholder="留空=未出戰" style="width:100px"
                  onchange="petFieldChange(${i},'outSlot',this.value===''?null:this.value)">
         </div>
+        ${petGearHtml(p, i)}
         <div class="form-row">
           <label class="eq-flag">
             <input type="checkbox" id="pt_${i}_locked" ${p.locked?'checked':''}

@@ -30,6 +30,8 @@ function loadAllUI(){
   renderDexEquip();
   renderDexCard();
   renderJunkPrefsSummary();
+  renderProgressPrefs();
+  renderAllyBar();
   setVal('f_whgold', G.wh?.gold || 0);
   if(document.getElementById('panel-skills').classList.contains('active'))
     renderSkillPanel();

@@ -5,8 +5,8 @@
 //  存檔欄位（都在裝備物件上，沒有做過的裝備不會有這些欄位）：
 //   · qualityTier：0 普通～4 大師；武器依階級有上限
 //   · reforgeAffixes = [{ key, name, tier, val, val2, val3, coef, pierce, text }]；槽數依裝備，同一件不重複
-//  亞丁城「遺物突破」（裝備的 relicStar／relicAffixKey）不提供編輯：遺物裝備已全部改成遺物石（14b-relic-stones.js 處理），
-//  只剩箭筒／箭矢與寵物裝備還帶遺物標記，而遊戲計算能力時不讀它們的星級；存檔裡既有的欄位會原樣保留。
+//   · relicStar（1~3）＋relicAffixKey：亞丁城遺物突破。遺物裝備大多已改成遺物石（14b-relic-stones.js 處理），
+//     只剩箭筒／箭矢與寵物裝備能設（GAME_FORGE.relic.items），而目前遊戲計算能力時不讀它們的星級，畫面上會註明。
 //  規則資料 GAME_FORGE 由遊戲自己的函式算出（tools/mythic-update/lib/gen.js）：
 //   items[id] = 種類字母（w 武器／a 防具／c 飾品）＋品質上限＋重鑄槽數；不在表裡的不能鍛造
 //  對 HP/MP 上限的影響（品質倍率、重鑄的 HP/MP 詞綴）已算進 04b-hpmp-calc.js。
@@ -26,6 +26,14 @@ function fgAffixDef(key){
 function fgBuildAffix(def, tier){
   const t = def[tier];
   return { key: def.key, name: def.name, tier, val: t.val || 0, val2: t.val2 || 0, val3: t.val3 || 0, coef: t.coef || 0, pierce: t.pierce || 0, text: t.text };
+}
+function fgRelicType(id){ return (id && GAME_FORGE.relic.items[id]) || null; }   // weapon／armor／accessory
+function fgRelicText(id, star, key){
+  if(!star) return '';
+  const t = fgRelicType(id);
+  if(t === 'weapon') return `武器傷害 +${Math.round((GAME_FORGE.relic.wpn[star] || 0) * 100)}%`;
+  const def = (GAME_FORGE.relic.pools[t] || []).find(a => a.key === key);
+  return def ? def.texts[star - 1] : '沒有綁定詞綴';
 }
 function fgAffixes(it){ return Array.isArray(it && it.reforgeAffixes) ? it.reforgeAffixes.filter(a => a && a.key) : []; }
 
@@ -63,11 +71,12 @@ function fgSanitize(it){
 }
 function _fgEsc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 function _fgHas(it){ return !!(it && !rsIsStoneId(it.id) && ((it.qualityTier || 0) > 0 || fgAffixes(it).length)); }
-function fgEditable(it){ return !!(it && !rsIsStoneId(it.id) && (fgRule(it.id) || _fgHas(it))); }
+function fgEditable(it){ return !!(it && !rsIsStoneId(it.id) && (fgRule(it.id) || fgRelicType(it.id) || _fgHas(it))); }
 
 // 裝備頁的簡短說明
 function fgSummaryHTML(it){
   if(!fgEditable(it)) return '';
+  if(!fgRule(it.id) && !_fgHas(it)) return '遺物突破 ' + GAME_FORGE.relic.stars[it.relicStar || 0];
   const q = it.qualityTier || 0, af = fgAffixes(it), out = [];
   out.push(`<span style="color:${GAME_FORGE.qColors[q] || ''}">${GAME_FORGE.qNames[q] || q}</span>`);
   const slots = (fgRule(it.id) || {}).slots || 0;
@@ -87,12 +96,13 @@ function fgRefreshEqSummary(slotId){
 function fgListCellHTML(type, i, it){
   if(!fgEditable(it)) return '<span style="color:var(--text3)">—</span>';
   const q = it.qualityTier || 0, af = fgAffixes(it);
+  if(!fgRule(it.id) && !_fgHas(it)) return `<button class="btn" style="padding:1px 6px;font-size:12px;white-space:nowrap" title="遺物突破" onclick="fgOpenListModal('${type}',${i})">👑 ${GAME_FORGE.relic.stars[it.relicStar || 0]}</button>`;
   const tip = [GAME_FORGE.qNames[q], ...af.map(a => a.text || a.name || a.key)].join('\n');
   return `<button class="btn" style="padding:1px 6px;font-size:12px;white-space:nowrap" title="${_fgEsc(tip)}" onclick="fgOpenListModal('${type}',${i})">⚒️ <span style="color:${GAME_FORGE.qColors[q] || ''}">${GAME_FORGE.qNames[q] || q}</span>${af.length ? '·' + af.length + '詞' : ''}${fgValidate(it).length ? ' ⚠️' : ''}</button>`;
 }
 
 // ── 編輯視窗 ──────────────────────────────
-let _fgCtx = null;   // { host, draft:{ q, affixes:[物件或 null] }, onDone }
+let _fgCtx = null;   // { host, draft:{ q, affixes:[物件或 null], star, key }, onDone }
 
 function fgOpenModal(host, onDone){
   if(!host || !host.id){ toast('這一格沒有裝備', 'warn'); return; }
@@ -101,7 +111,7 @@ function fgOpenModal(host, onDone){
   const r = fgRule(host.id) || { slots: 0 };
   const affixes = _deepClone(fgAffixes(host));
   while(affixes.length < r.slots) affixes.push(null);
-  _fgCtx = { host, onDone, draft: { q: host.qualityTier || 0, affixes } };
+  _fgCtx = { host, onDone, draft: { q: host.qualityTier || 0, affixes, star: host.relicStar || 0, key: host.relicAffixKey || '' } };
   _fgEnsureModal();
   fgRender();
   document.getElementById('fgModal').classList.add('show');
@@ -116,7 +126,7 @@ function _fgEnsureModal(){
   wrap.className = 'modal-overlay';
   wrap.onclick = e => { if(e.target === wrap) fgClose(); };
   wrap.innerHTML = `<div class="modal-box" style="width:640px;max-height:90vh;overflow-y:auto">
-    <div style="font-weight:bold;margin-bottom:8px;color:var(--text2)">⚒️ 鍛造（品質／重鑄詞綴）</div>
+    <div style="font-weight:bold;margin-bottom:8px;color:var(--text2)">⚒️ 鍛造（品質／重鑄詞綴／遺物突破）</div>
     <div id="fgBody" style="font-size:13px"></div>
     <div class="form-row" style="margin-top:12px;gap:8px">
       <button class="btn" onclick="fgDraftMax()">全部拉滿</button>
@@ -163,9 +173,25 @@ function fgRender(){
     const res = getReforgeResonance(draft.affixes.filter(Boolean));
     h += box(`重鑄詞綴（最多 ${r ? r.slots : 0} 條，不可重複）`, rows + `<div style="font-size:12px;margin-top:6px;color:${res.color || 'var(--text3)'}">${res.level ? res.label : '3 條神話以上＋10%；3 條創世或 4 條神話以上＋20%'}</div>`);
   }
+  const rt = fgRelicType(host.id);
+  if(rt){
+    const rp = GAME_FORGE.relic.pools[rt] || [];
+    h += box('遺物突破', ` <select id="fg_star" onchange="fgDraftRelic('star',this.value)">${GAME_FORGE.relic.stars.map((n, i) => `<option value="${i}" ${sel(i, draft.star)}>${n}</option>`).join('')}</select>
+      ${rp.length ? `<select id="fg_key" ${draft.star ? '' : 'disabled'} onchange="fgDraftRelic('key',this.value)">${draft.key ? '' : '<option value="" selected>── 無 ──</option>'}${rp.map(d => `<option value="${d.key}" ${sel(d.key, draft.key)}>${d.name}</option>`).join('')}</select>` : ''}
+      <span style="font-size:12px;color:var(--text3)">${_fgEsc(fgRelicText(host.id, draft.star, draft.key))}</span>
+      <div style="font-size:12px;color:var(--warn,#f59e0b);margin-top:4px">⚠️ 目前遊戲版本計算能力時不讀這件的突破星級，只會留在存檔裡。</div>`);
+  }
   h += `<div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.6">能力由遊戲讀檔時重新計算；基本資料頁的 HP/MP 預估已包含品質與重鑄的 HP/MP。</div>`;
   h += fgValidate(_fgDraftItem()).map(e => `<div style="font-size:12px;color:var(--warn,#f59e0b)">⚠️ ${_fgEsc(e)}</div>`).join('');
   document.getElementById('fgBody').innerHTML = h;
+}
+function fgDraftRelic(f, v){
+  if(!_fgCtx) return;
+  const d = _fgCtx.draft, rp = GAME_FORGE.relic.pools[fgRelicType(_fgCtx.host.id)] || [];
+  if(f === 'key') d.key = v; else d.star = parseInt(v) || 0;
+  if(!d.star) d.key = '';
+  else if(rp.length && !d.key) d.key = rp[0].key;   // 遊戲首次突破時會綁定 1 條
+  fgRender();
 }
 function fgDraftQuality(v){
   if(!_fgCtx) return;
@@ -187,6 +213,7 @@ function fgDraftAffix(i, f, v){
 function fgDraftMax(){
   if(!_fgCtx) return;
   const { host, draft: d } = _fgCtx, r = fgRule(host.id);
+  if(fgRelicType(host.id)) fgDraftRelic('star', 3);
   if(!r) return;
   d.q = r.maxQ;
   const pool = GAME_FORGE.pools[r.kind], used = new Set();
@@ -201,7 +228,7 @@ function fgDraftMax(){
 function fgDraftClear(){
   if(!_fgCtx) return;
   const d = _fgCtx.draft;
-  d.q = 0;
+  d.q = 0; d.star = 0; d.key = '';
   d.affixes = Array((fgRule(_fgCtx.host.id) || {}).slots || 0).fill(null);
   fgRender();
 }
@@ -215,6 +242,10 @@ function fgApply(){
   put('qualityTier', d.q, !d.q);
   const af = d.affixes.filter(Boolean);
   put('reforgeAffixes', af, !af.length);
+  if(fgRelicType(host.id)){
+    put('relicStar', d.star, !d.star);
+    if(d.key) host.relicAffixKey = d.key; else delete host.relicAffixKey;
+  }
   fgClose();
   if(onDone) onDone();
   toast('已更新鍛造', 'ok');

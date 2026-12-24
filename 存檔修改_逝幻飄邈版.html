@@ -549,6 +549,7 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
     <!-- ══ 裝備 ══ -->
     <div class="panel" id="panel-eq">
       <div class="panel-title">🛡️ 裝備</div>
+      <div id="allyBar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin-bottom:10px"></div>
       <div style="color:var(--red); font-size:13px; font-weight:bold; margin-bottom:12px;">
         ⚠️ 備註：屬性魔法在防具欄位可能不會發揮作用！
       </div>
@@ -912,6 +913,12 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
 
       </div>
 
+      <!-- 進度與偏好（20b-progress-prefs.js） -->
+      <div class="adv-card">
+        <div class="adv-card-title">🎯 進度與偏好</div>
+        <div id="progressPrefs"></div>
+      </div>
+
       <!-- Pandora 市場（已隱藏） -->
       <div class="adv-card" style="display:none">
         <div class="adv-card-title">🎰 Pandora 市場</div>
@@ -1095,6 +1102,7 @@ input[readonly]{ opacity:.65; cursor:not-allowed; background:var(--bg1, #1a1a1a)
 <script src="save_mythic/18-dex.js"></script>
 <script src="save_mythic/19-config-autobuff.js"></script>
 <script src="save_mythic/20-advanced-junk-siege.js"></script>
+<script src="save_mythic/20b-progress-prefs.js"></script>
 <script>
 function toggleSidebar(){
   var closed = document.body.classList.toggle('sb-closed');

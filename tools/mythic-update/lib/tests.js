@@ -18,6 +18,10 @@ function diff(a, b, p = '', acc = []) {
   return acc;
 }
 
+// 測試中由遊戲匯出的角色檔；--save-chars 會存到 fixtures/，之後每次測試都拿來確認「舊存檔仍可用」
+const MADE = {};
+const FIX_DIR = require('path').join(__dirname, '..', 'fixtures');
+
 async function newGamePage(browser, gameUrl) {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const pg = await ctx.newPage();
@@ -64,7 +68,38 @@ async function makeCharExport(browser, gameUrl, cls, rawCls, opt = {}) {
   const fs = require('fs');
   const text = fs.readFileSync(await dl.path(), 'utf8');
   await ctx.close();
+  MADE[cls + '.json'] = text;
   return { text, errs };
+}
+
+// 把（舊版本的）存檔匯入目前遊戲、讀檔、存檔後再匯出，得到目前版本的存檔
+async function gameUpgrade(browser, gameUrl, text) {
+  const { ctx, pg, errs } = await newGamePage(browser, gameUrl);
+  const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.evaluate(() => importSave(1))]);
+  await fc.setFiles({ name: 'fable5_save_1_test.json', mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') });
+  await pg.waitForTimeout(2000);
+  const info = await pg.evaluate(async () => {
+    currentSlot = 1; loadGame(); await new Promise(r => setTimeout(r, 2500));
+    calcStats(); saveGame(); delete window.showSaveFilePicker;
+    return { cls: player.cls, lv: player.lv };
+  });
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.evaluate(() => exportSave(1))]);
+  const out = require('fs').readFileSync(await dl.path(), 'utf8');
+  await ctx.close();
+  return { text: out, info, errs };
+}
+// 保存的測試角色：修改器讀原檔不改要能原樣匯出 → 目前遊戲能讀 → 再跑一次完整的修改來回
+async function savedCharTest(browser, gameUrl, editorUrl, file, log) {
+  const text = require('fs').readFileSync(require('path').join(FIX_DIR, file), 'utf8'), label = '保存的角色 ' + file, fail = [];
+  const orig = parseSig1(text), E = await newEditorPage(browser, editorUrl);
+  const un = await E.pg.evaluate(t => { loadSaveObject(parseSaveText(t).data, 'x.json'); return buildExportText(); }, text);
+  await E.ctx.close();
+  const d = diff(orig, parseSig1(un));
+  if (d.length) fail.push(label + '：原檔不修改直接匯出不同：' + d.join('；'));
+  const up = await gameUpgrade(browser, gameUrl, text);
+  up.errs.forEach(e => fail.push(label + '：遊戲讀舊檔錯誤：' + e));
+  if (up.info.cls !== orig.p.cls || up.info.lv !== orig.p.lv) fail.push(`${label}：遊戲讀出來不是同一個角色：${up.info.cls} Lv${up.info.lv}`);
+  return [...fail, ...await roundTrip(browser, gameUrl, editorUrl, label, up.text, log)];
 }
 
 // 把檔案匯入遊戲存檔格 2、讀檔，回傳讀檔後的角色狀態
@@ -153,6 +188,7 @@ async function hpCompare(browser, gameUrl, editorUrl, N, mode) {
     const R = a => a[Math.floor(Math.random() * a.length)];
     const ids = Object.keys(DB.items);
     const bySlot = {}; ids.forEach(k => { const d = DB.items[k]; const s = d.type === 'wpn' ? 'wpn' : ((d.type === 'arm' || d.type === 'acc') ? d.slot : null); if (s) (bySlot[s] = bySlot[s] || []).push(k); });
+    const hpStones = RELIC_STONE_IDS.filter(id => { const m = RELIC_STONE_META[id], o = m.origProps || {}; return o.mhp || o.mmp || o.con || o.wis || (m.baseStatBonus && /con|wis/.test(m.baseStatBonus.key)); }).slice(0, 25);
     const setItems = ids.filter(k => DB.items[k].set);
     const clss = ['royal', 'knight', 'elf', 'mage', 'dark', 'dragon', 'warrior', 'illusion', 'fencer'];
     const avatars = ['男騎士', '女騎士', '王子', '公主', '女法師', '男劍士', '女劍士', '男幻術士', '女黑暗妖精'];
@@ -187,6 +223,17 @@ async function hpCompare(browser, gameUrl, editorUrl, N, mode) {
         }
         const rt = getRelicPoolType(e);
         if (rt && Math.random() < 0.5) { e.relicStar = 1 + Math.floor(Math.random() * 3); if (rt !== 'weapon') e.relicAffixKey = R(RELIC_AFFIX_POOLS[rt]).key; }
+      });
+      // 遺物石（約一半優先放專屬石，讓「古物昇華」也測到；故意讓同種石頭重複出現）
+      Object.values(player.eq).forEach(e => {
+        const n = e ? rsGetMaxSockets(e) : 0; if (!n || Math.random() < 0.4) return;
+        e.relicStones = Array.from({ length: 1 + Math.floor(Math.random() * n) }, (_, j) => {
+          const ex = RELIC_STONE_IDS.filter(id => (RELIC_STONE_META[id].exclusiveTargets || []).includes(e.id));
+          const id = ex.length && Math.random() < 0.6 ? R(ex) : R(Math.random() < 0.3 ? hpStones : RELIC_STONE_IDS), pw = 10 + Math.floor(Math.random() * 41);
+          const st = { id, uid: 'rs' + i + j, relicPowerPct: Math.random() < 0.4 ? 50 : pw, relicStar: Math.floor(Math.random() * 4), relicRefines: 0, lock: false };
+          if (rsIsT12SubEligible(st)) st.relicSubKey = Math.random() < 0.5 ? 'all_stats' : R(RELIC_T12_SUB_KEYS);
+          return st;
+        });
       });
       if (Math.random() < 0.2 && DB.items.relic_genie_wishes) player.eq.ring4 = { id: 'relic_genie_wishes', uid: 'gw', cnt: 1, en: 0, gw: ['hp60', 'con1', 'mp30'].slice(0, 1 + Math.floor(Math.random() * 3)) };
       buffIds.forEach(k => { if (Math.random() < 0.15) player.buffs[k] = 100; });
@@ -233,6 +280,7 @@ async function relicRoundTrip(browser, gameUrl, editorUrl, log) {
   const text = require('fs').readFileSync(await dl.path(), 'utf8');
   await ctx.close();
   errs.forEach(e => fail.push('遊戲建角錯誤：' + e));
+  MADE['knight-遺物石.json'] = text;
   if (!setup.wid || !setup.pick.every(Boolean) || !setup.sock) { fail.push('遊戲裡準備遺物石失敗：' + JSON.stringify(setup)); return fail.map(f => label + '：' + f); }
   const orig = parseSig1(text);
   const E = await newEditorPage(browser, editorUrl);
@@ -324,6 +372,7 @@ async function fullBackupRoundTrip(browser, gameUrl, editorUrl, log) {
   });
   await ctx.close();
   errs.forEach(e => fail.push('遊戲建角錯誤：' + e));
+  MADE['全帳號備份-騎士帶法師傭兵.json'] = setup.backup;
   const E = await newEditorPage(browser, editorUrl);
   const ed = await E.pg.evaluate(async (text) => {
     const res = {}, w = () => new Promise(r => setTimeout(r, 60));
@@ -412,7 +461,8 @@ async function forgeRoundTrip(browser, gameUrl, editorUrl, log) {
       low: find((d, k) => d.type === 'wpn' && !d.isArrow && getQualityMaxTier({ id: k }) === 1),
       helm: find((d, k) => d.type === 'arm' && d.slot === 'helm' && d.mhp && !d.relic),
       amulet: find((d, k) => d.type === 'acc' && d.slot === 'amulet' && !d.relic),
-      arrow: find(d => d.isArrow),   // 不能鍛造
+      arrow: find(d => d.isArrow && !d.relic),   // 不能鍛造
+      quiver: find((d, k) => getRelicPoolType({ id: k }) === 'weapon'),   // 只能遺物突破
     };
     Object.keys(ids).forEach(k => { if (!ids[k]) ids[k] = null; });
     if (Object.values(ids).some(v => !v)) { saveGame(); delete window.showSaveFilePicker; return ids; }
@@ -421,7 +471,7 @@ async function forgeRoundTrip(browser, gameUrl, editorUrl, log) {
     const P = REFORGE_AFFIX_POOLS, B = (c, k, t) => _buildAffixObj(P[c].find(a => a.key === k), t);
     player.eq.wpn.qualityTier = 2; player.eq.wpn.reforgeAffixes = [B('weapon', 'vampPct', 'blue'), B('weapon', 'physDmgPct', 'gold')];
     const ar = mk(ids.arrow); ar.relicStar = 1; player.inv.push(ar);   // 既有的突破欄位要原樣保留
-    player.inv.push(mk(ids.low));
+    player.inv.push(mk(ids.low), mk(ids.quiver));
     calcStats(); saveGame(); delete window.showSaveFilePicker;
     return ids;
   });
@@ -429,6 +479,7 @@ async function forgeRoundTrip(browser, gameUrl, editorUrl, log) {
   const text = require('fs').readFileSync(await dl.path(), 'utf8');
   await ctx.close();
   errs.forEach(e => fail.push('遊戲建角錯誤：' + e));
+  MADE['knight-鍛造.json'] = text;
   const miss = Object.keys(setup).filter(k => !setup[k]);
   if (miss.length) { fail.push('遊戲裡找不到測試用裝備：' + miss.join('、')); return fail.map(f => label + '：' + f); }
   const E = await newEditorPage(browser, editorUrl);
@@ -449,6 +500,7 @@ async function forgeRoundTrip(browser, gameUrl, editorUrl, log) {
     fgOpenEqModal('wpn'); _fgCtx.draft.affixes[0] = _deepClone(_fgCtx.draft.affixes[1]); fgApply(); res.dupBlocked = !!_fgCtx; fgClose();
     nav('inv'); await w();
     const at = id => G.p.inv.findIndex(i => i.id === id);
+    fgOpenListModal('inv', at(ids.quiver)); fgDraftMax(); fgApply();
     res.arrowBlocked = !fgEditable(G.p.inv[at(ids.arrow)]);
     fgOpenListModal('inv', at(ids.low)); fgDraftMax(); fgApply();
     const d = computeHpMpDetail(G.p.lv); res.mhp = d.mhp; res.mmp = d.mmp;
@@ -490,15 +542,85 @@ async function forgeRoundTrip(browser, gameUrl, editorUrl, log) {
       return { bad, v: [it.qualityTier || 0, af.map(a => a.key + ':' + a.tier).join('+')].join('|') };
     };
     const inv = id => player.inv.find(i => i.id === id);
-    return { mhp: player.mhp, mmp: player.mmp, r: { wpn: chk(player.eq.wpn), helm: chk(player.eq.helm), amulet: chk(player.eq.amulet), low: chk(inv(ids.low)) } };
+    return { mhp: player.mhp, mmp: player.mmp, r: { wpn: chk(player.eq.wpn), helm: chk(player.eq.helm), amulet: chk(player.eq.amulet), low: chk(inv(ids.low)) }, quiver: (inv(ids.quiver) || {}).relicStar };
   }, setup);
   await G2.ctx.close();
   G2.errs.forEach(e => fail.push('遊戲錯誤：' + e));
+  if (g.quiver !== 3) fail.push('箭筒的突破星級沒有生效：' + g.quiver);
   Object.entries(g.r).forEach(([k, v]) => v.bad.forEach(b => fail.push(`${k}：${b}`)));
   const want = { wpn: /^4\|vampPct:blue\+physDmgPct:genesis\+bossSlayer:genesis$/, helm: /^3\|mhp:genesis\+dr:genesis\+ac:genesis$/, amulet: /^4\|mpFlow:genesis\+.+\+.+$/, low: /^1\|[^+]+$/ };
   Object.entries(want).forEach(([k, re]) => { if (g.r[k].v && !re.test(g.r[k].v)) fail.push(`${k} 沒有照修改器設定：${g.r[k].v}`); });
   if (g.mhp !== ed.mhp || g.mmp !== ed.mmp) fail.push(`HP/MP 上限 遊戲 ${g.mhp}/${g.mmp}，修改器 ${ed.mhp}/${ed.mmp}`);
   log(`  ${fail.length ? '✗' : '✓'} 鍛造：武器 ${g.r.wpn.v}；頭盔 ${g.r.helm.v}；HP ${g.mhp} MP ${g.mmp}`);
+  return fail.map(f => label + '：' + f);
+}
+
+// 傭兵裝備、寵物裝備、進度與偏好：讀保存的全帳號備份 → 隊長改偏好與寵物裝備 → 跳到傭兵來源角色換頭盔 → 返回隊長 → 遊戲還原後檢查
+async function partyRoundTrip(browser, gameUrl, editorUrl, log) {
+  const fail = [], label = '傭兵／寵物裝備／偏好', file = '全帳號備份-騎士帶法師傭兵.json';
+  const text = require('fs').readFileSync(require('path').join(FIX_DIR, file), 'utf8');
+  const E = await newEditorPage(browser, editorUrl);
+  const ed = await E.pg.evaluate(async text => {
+    const res = {}, w = () => new Promise(r => setTimeout(r, 60));
+    const nav = n => [...document.querySelectorAll('.nav-item')].find(e => (e.getAttribute('onclick') || '').includes("'" + n + "'")).click();
+    fbOpenBackup(JSON.parse(text), 'b.json'); fbPickSlot(1); await w();
+    res.pristine = fbBuildBackupText().changed;
+    nav('advanced'); await w();
+    const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    const box = () => document.getElementById('progressPrefs'), nums = () => [...box().querySelectorAll('input[type=number]')];
+    set(nums()[0], '8'); set(nums()[1], '99'); set(nums()[2], '9'); set(nums()[3], '4'); set(nums()[4], '2');
+    res.poly = GAME_MISC.poly[3]; set(document.getElementById('pp_poly'), res.poly);
+    set(document.getElementById('pp_dis'), '30'); set(document.getElementById('pp_keep'), '2'); document.getElementById('pp_first').click();
+    const fb = GAME_MISC.fixedBoss; G.p.bossRespawnAt = { [fb[0].v]: Date.now() + 9e5, [fb[1].v]: Date.now() + 9e5 }; renderProgressPrefs(); ppClearBoss(fb[0].v);
+    res.boss = [fb[0].v, fb[1].v];
+    const bm = GAME_MISC.bossMaps.find(m => m.b.length > 1); set(document.getElementById('pp_bossMap'), bm.v);
+    [...box().querySelectorAll('input[type=checkbox]')].find(c => (c.getAttribute('onchange') || '').includes(bm.b[0][0])).click();
+    res.avoid = [bm.v, bm.b[0][0], bm.b[1][0]];
+    nav('pets'); await w();
+    const opt = k => [...document.getElementById('pt_0_eq_' + k).options].map(o => o.value).filter(Boolean)[0];
+    res.gear = [opt('wpn'), opt('arm')]; res.petUid = G.pets[0].uid;
+    set(document.getElementById('pt_0_eq_wpn'), res.gear[0]); set(document.getElementById('pt_0_eq_wpn_en'), '5'); set(document.getElementById('pt_0_eq_arm'), res.gear[1]);
+    document.getElementById('f_gold').value = '24680';
+    nav('eq'); await w();
+    res.allyBtns = document.querySelectorAll('#allyBar button').length;
+    document.querySelector('#allyBar button').click(); await w();
+    res.at = [_fullBackup.slot, G.p.cls];
+    res.helm = Object.keys(ITEM_DB).find(k => ITEM_DB[k].slot === 'helm' && ITEM_DB[k].mmp && !ITEM_DB[k].relic && gameCanEquip(G.p, { id: k })) || Object.keys(ITEM_DB).find(k => ITEM_DB[k].slot === 'helm' && gameCanEquip(G.p, { id: k }));
+    nav('eq'); await w();
+    document.getElementById('eq_helm_id').value = res.helm; onEqFieldChange('helm');
+    fgOpenEqModal('helm'); fgDraftMax(); fgApply();
+    document.querySelector('#allyBar button').click(); await w();
+    res.back = [_fullBackup.slot, G.p.cls, G.p.gold];
+    const r = fbBuildBackupText(); res.text = r.text; res.dirty = [..._fullBackup.dirty].sort();
+    return res;
+  }, text);
+  await E.ctx.close();
+  E.errs.forEach(e => fail.push('修改器錯誤：' + e));
+  if (ed.pristine.length) fail.push('不修改就有條目被改：' + ed.pristine);
+  if (ed.allyBtns !== 1) fail.push('裝備頁沒有列出傭兵');
+  if (ed.at.join() !== '2,mage') fail.push('沒有切到傭兵來源角色：' + ed.at);
+  if (ed.back.join() !== '1,knight,24680') fail.push('返回隊長後修改沒有保留：' + ed.back);
+  if (ed.dirty.join() !== 'fb5_pet_roster,lineage_idle_save_1,lineage_idle_save_2') fail.push('改到的條目不對：' + ed.dirty);
+  const G2 = await newGamePage(browser, gameUrl);
+  const ok = await G2.pg.evaluate(t => window.FullBackup.restoreFullBackupFromJson(t), ed.text);
+  if (!ok || !ok.ok) fail.push('遊戲還原失敗：' + JSON.stringify(ok));
+  await G2.pg.reload({ waitUntil: 'load' }); await G2.pg.waitForTimeout(2500);
+  const g = await G2.pg.evaluate(async ({ avoid, petUid }) => {
+    currentSlot = 1; loadGame(); await new Promise(r => setTimeout(r, 2500));
+    const h = ((player.allies || [])[0] || { eq: {} }).eq.helm || {}, pet = petRoster().find(p => p.uid === petUid) || { eq: {} };
+    return { quality: player.qualityPityCounter, relic: player.relicPityCounter, rf: [_getReforgePity('tier3'), _getReforgePity('tier4')], gift: _wcGetDailyReturnGiftState().cnt,
+      poly: player.lastPolyChoice, polyOk: !!findPolyForm(player.lastPolyChoice), dis: player.rsAutoDismantleBelow, keep: rsGetAutoKeepTier(), first: rsGetAutoKeepFirst(),
+      boss: Object.keys(player.bossRespawnAt || {}), avoid: [shouldAutoAvoidBoss(avoid[0], { id: avoid[1], boss: true }), shouldAutoAvoidBoss(avoid[0], { id: avoid[2], boss: true })],
+      helm: [h.id, h.qualityTier, (h.reforgeAffixes || []).length], pet: [(pet.eq.wpn || {}).id, (pet.eq.wpn || {}).en, (pet.eq.arm || {}).id] };
+  }, ed);
+  await G2.ctx.close();
+  G2.errs.forEach(e => fail.push('遊戲錯誤：' + e));
+  const eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) fail.push(`${n}：遊戲 ${JSON.stringify(a)}，應為 ${JSON.stringify(b)}`); };
+  eq('品質保底', g.quality, 8); eq('突破保底', g.relic, 10); eq('重鑄保底', g.rf, [9, 4]); eq('每日回禮', g.gift, 2);
+  eq('自動變身', [g.poly, g.polyOk], [ed.poly, true]); eq('自動分解', [g.dis, g.keep, g.first], [30, 2, false]);
+  eq('首領冷卻', g.boss, [ed.boss[1]]); eq('首領迴避', g.avoid, [false, true]);
+  eq('傭兵頭盔', [g.helm[0], g.helm[1] > 0, g.helm[2] > 0], [ed.helm, true, true]); eq('寵物裝備', g.pet, [ed.gear[0], 5, ed.gear[1]]);
+  log(`  ${fail.length ? '✗' : '✓'} ${label}：傭兵頭盔 ${g.helm.join('/')}、寵物 ${g.pet.join('/')}、變身 ${g.poly}`);
   return fail.map(f => label + '：' + f);
 }
 
@@ -523,6 +645,9 @@ async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
     ['鍛造', L => forgeRoundTrip(browser, gameUrl, editorUrl, L)],
     ['全帳號備份', L => fullBackupRoundTrip(browser, gameUrl, editorUrl, L)],
   ];
+  const fs = require('fs'), saved = fs.existsSync(FIX_DIR) ? fs.readdirSync(FIX_DIR).filter(f => f.endsWith('.json')).sort() : [];
+  saved.filter(f => !f.startsWith('全帳號備份')).forEach(f => all.push(['保存的角色 ' + f, L => savedCharTest(browser, gameUrl, editorUrl, f, L)]));
+  if (saved.some(f => f.startsWith('全帳號備份'))) all.push(['傭兵', L => partyRoundTrip(browser, gameUrl, editorUrl, L)]);
   const jobs = opt.only ? all.filter(([n]) => n.includes(opt.only)) : all;
   if (!jobs.length) return ['--only 沒有符合的測試：' + opt.only];
   const par = Math.max(1, Math.min(3, require('os').cpus().length - 1));
@@ -538,7 +663,12 @@ async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
     }
   };
   await Promise.all(Array.from({ length: par }, worker));
-  return out.flatMap(o => o.fails);
+  const fails = out.flatMap(o => o.fails);
+  if (opt.saveChars) {
+    if (fails.length) log('  有測試失敗，不保存測試角色。');
+    else { fs.mkdirSync(FIX_DIR, { recursive: true }); Object.entries(MADE).forEach(([f, t]) => fs.writeFileSync(require('path').join(FIX_DIR, f), t)); log(`  ✓ 已保存 ${Object.keys(MADE).length} 份測試角色到 tools/mythic-update/fixtures/`); }
+  }
+  return fails;
 }
 
 module.exports = { runAll, parseSig1 };

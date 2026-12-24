@@ -127,7 +127,7 @@ async function main() {
         log(`  ✓ ${r.ver}：物品 ${r.items} 筆（${r.summary}）`);
       }
       if (flag('--test')) {
-        const fails = await require('./lib/tests').runAll(browser, gameSrv.url, edSrv.url, log, { hpCases: +opt('--hp-cases', 400), only: opt('--only', '') });
+        const fails = await require('./lib/tests').runAll(browser, gameSrv.url, edSrv.url, log, { hpCases: +opt('--hp-cases', 400), only: opt('--only', ''), saveChars: flag('--save-chars') });
         testsOk = !fails.length;
         log(testsOk ? '\n✓ 全部測試通過' : `\n✗ ${fails.length} 項失敗：`);
         fails.forEach(f => log('  - ' + f));

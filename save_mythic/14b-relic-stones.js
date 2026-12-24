@@ -11,7 +11,7 @@
 //   · 身上已裝備的裝備，同一種遺物石全身只能鑲 1 顆
 //   · 威力 10~50%，各階有保底（T1 10／T2 18／T3 26／T4 35）；星級只在威力 50% 時有效
 //   · 啟靈詞綴只有 T1/T2 遺物石有；遊戲鑲嵌時會自動骰一個，修改器鑲嵌時也幫忙補上
-//  遺物石對 HP/MP 等能力的加成由遊戲讀檔時重新計算；基本資料頁的 HP/MP 預估不含遺物石的變動。
+//  遺物石的能力由遊戲讀檔時重新計算；對 HP/MP 上限的影響已算進 04b-hpmp-calc.js。
 // ════════════════════════════════════════════════
 const RS_SLOT_NAMES = { wpn:'武器', helm:'頭盔', tshirt:'內衣', armor:'盔甲', cloak:'斗篷', gloves:'手套', boots:'長靴',
   shin:'脛甲', shield:'盾牌／臂甲', amulet:'項鍊', ear:'耳環', ring:'戒指', belt:'腰帶' };
@@ -142,7 +142,7 @@ function _rsEnsureModal(){
     <div id="rsSocketErr" style="font-size:12px;color:var(--warn,#f59e0b);margin-top:8px;line-height:1.6"></div>
     <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.6">
       威力 10~50%（各階保底：T1 10%、T2 18%、T3 26%、T4 35%）；威力 50% 才能設定突破星級（★55%／★★62%／★★★70%）。
-      啟靈詞綴只有 T1/T2 遺物石有。遺物石的能力（含 HP/MP）由遊戲讀檔時重新計算，基本資料頁的 HP/MP 預估不含遺物石的變動。
+      啟靈詞綴只有 T1/T2 遺物石有。遺物石的能力由遊戲讀檔時重新計算；基本資料頁的 HP/MP 明細已包含遺物石。
     </div>
     <div class="form-row" style="margin-top:12px;gap:8px">
       <button class="btn" id="rsAddBtn" onclick="rsDraftAdd()">＋ 新增一孔</button>

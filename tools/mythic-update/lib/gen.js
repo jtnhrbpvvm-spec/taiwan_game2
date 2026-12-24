@@ -47,18 +47,35 @@ async function gen(pg, outDir, commit) {
     const towns = Object.entries(DB.towns).map(([k, v]) => ({ v: k, t: v.n }));
     // 遺物石（44-relic-stones.js）：每顆石頭的階級／部位／專屬裝備、每件裝備的孔數（用遊戲自己的 rsGetMaxSockets 算）、T1/T2 啟靈詞綴
     const relic = { stones: {}, sockets: {}, sub: {}, starPcts: clone(RELIC_STONE_STAR_PCTS), tierMin: clone(RELIC_TIER_MIN_POWER_PCT) };
-    for (const id of RELIC_STONE_IDS) { const m = RELIC_STONE_META[id]; relic.stones[id] = { t: m.tier, s: m.origSlot, sl: m.slotLabel, ex: m.exclusiveTargets ? clone(m.exclusiveTargets) : null }; }
+    for (const id of RELIC_STONE_IDS) { const m = RELIC_STONE_META[id]; relic.stones[id] = { t: m.tier, s: m.origSlot, sl: m.slotLabel, ex: m.exclusiveTargets ? clone(m.exclusiveTargets) : null };
+      const hm = {}; ['mhp', 'mmp', 'con', 'wis'].forEach(k => { const v = (m.origProps || {})[k]; if (typeof v === 'number' && v) hm[k] = v; });
+      if (m.baseStatBonus && ['con', 'wis'].includes(m.baseStatBonus.key)) hm.b = [m.baseStatBonus.key, m.baseStatBonus.val];
+      if (Object.keys(hm).length) relic.stones[id].hm = hm; }
     for (const id of Object.keys(DB.items)) { let n = 0; try { n = rsGetMaxSockets({ id }); } catch (e) {} if (n > 0) relic.sockets[id] = n; }
     for (const [k, v] of Object.entries(RELIC_T12_SUB_AFFIXES)) relic.sub[k] = { name: v.name, label: v.label, cat: v.cat, t1: v.t1, t2: v.t2, unit: v.unit };
     // 鍛造（33 重鑄、35 品質）：上限與槽數用遊戲自己的函式算
-    const forge = { qNames: clone(QUALITY_TIER_NAMES), qColors: clone(QUALITY_TIER_COLORS), qBonus: clone(QUALITY_TIER_BONUS), tiers: {}, pools: clone(REFORGE_AFFIX_POOLS), items: {} };
+    const forge = { qNames: clone(QUALITY_TIER_NAMES), qColors: clone(QUALITY_TIER_COLORS), qBonus: clone(QUALITY_TIER_BONUS), tiers: {}, pools: clone(REFORGE_AFFIX_POOLS), items: {},
+      relic: { items: {}, stars: clone(RELIC_STAR_LABELS), wpn: clone(RELIC_WEAPON_STAR_BONUS), pools: {} } };
+    for (const [c, l] of Object.entries(RELIC_AFFIX_POOLS)) forge.relic.pools[c] = l.map(a => ({ key: a.key, name: a.name, texts: a.val.map(v => a.text(v)) }));
     for (const k of REFORGE_TIER_ORDER) forge.tiers[k] = { label: REFORGE_TIER_META[k].label, color: REFORGE_TIER_META[k].color };
     for (const id of Object.keys(DB.items)) {
       const kind = getItemReforgeType({ id });
       if (kind) forge.items[id] = { weapon: 'w', armor: 'a', accessory: 'c' }[kind] + getQualityMaxTier({ id }) + getReforgeMaxSlots({ id });
+      const rk = getRelicPoolType({ id }); if (rk && rk !== 'relicstone') forge.relic.items[id] = rk;
+    }
+    // 進度與偏好：變身名單、固定冷卻首領地圖、可指定不迴避的首領（同遊戲 _collectBossAvoidMaps 的篩選）、保底門檻
+    const mapName = {}; mapCats.forEach(c => c.maps.forEach(m => { if (m.v) mapName[m.v] = m.t; }));
+    const misc = { poly: [], fixedBoss: [], bossMaps: [], qualityPity: QUALITY_PITY_THRESHOLD, relicPity: RELIC_PITY_THRESHOLD, reforgePity: {}, giftCap: WC_DAILY_RETURN_GIFT_CAP };
+    const seenPoly = {}; [...LR_SPECIAL_POLY_FORMS, ...POLY_TIERS.flatMap(t => t.forms), ...CONTROL_ONLY_POLY_FORMS].forEach(f => { if (f && f.n && !seenPoly[f.n] && findPolyForm(f.n)) { seenPoly[f.n] = 1; misc.poly.push(f.n); } });
+    for (const t of Object.values(REFORGE_TIERS)) if (t.pityKey) misc.reforgePity[t.pityKey] = { name: t.name, max: t.pityMax, tier: t.pityTier };
+    for (const id of PURE_BOSS_MAPS) if (isFixedCooldownBossMap(id)) misc.fixedBoss.push({ v: id, t: mapName[id] || (typeof MAP_NAMES !== 'undefined' && MAP_NAMES[id]) || id });
+    for (const id of Object.keys(DB.maps)) {
+      if (id.startsWith('town_') || PURE_BOSS_MAPS.includes(id) || id === 'story_boss_arena' || isSiegeArea(id) || !mapName[id] || !Array.isArray(DB.maps[id])) continue;
+      const b = [...new Set(DB.maps[id])].filter(m => DB.mobs[m] && DB.mobs[m].boss).map(m => [m, DB.mobs[m].n || m, DB.mobs[m].lv || 1]);
+      if (b.length) misc.bossMaps.push({ v: id, t: mapName[id], b });
     }
     return {
-      items, skills, classSkills, relic, forge, CLASSES, buffs, petForms, cards, mastery, mapCats, towns,
+      items, skills, classSkills, relic, forge, misc, CLASSES, buffs, petForms, cards, mastery, mapCats, towns,
       WEAPON_TAGS: clone(WEAPON_TAGS), EQUIP_CATEGORIES: clone(EQUIP_CATEGORIES), MISC_CATEGORIES: clone(MISC_CATEGORIES),
       MISC_BOOK_EXCLUDED: clone(MISC_BOOK_EXCLUDED), WAND_LIGHTARROW_IDS: clone(WAND_LIGHTARROW_IDS),
       ATTR_AFFIX: clone(ATTR_AFFIX), ATTR_LEGACY: clone(ATTR_LEGACY), ATTR_MAGIC_SKILLS: clone(ATTR_MAGIC_SKILLS),
@@ -91,6 +108,7 @@ async function gen(pg, outDir, commit) {
   g += `const GAME_ATTR_AFFIX = ${J(r.ATTR_AFFIX)};\nconst GAME_ATTR_LEGACY = ${J(r.ATTR_LEGACY)};\nconst GAME_ATTR_MAGIC_SKILLS = ${J(r.ATTR_MAGIC_SKILLS)};\n`;
   g += `// 遺物石：stones[id]={t:階級,s:可鑲部位,sl:部位名稱,ex:專屬裝備ID或null}；sockets[裝備ID]=孔數；sub=T1/T2 啟靈詞綴；starPcts=突破星級效能；tierMin=各階威力保底\nconst GAME_RELIC = ${J(r.relic)};\n`;
   g += `// 鍛造：品質、重鑄詞綴池；items[id]＝種類（w武器/a防具/c飾品）＋品質上限＋重鑄槽數\nconst GAME_FORGE = ${J(r.forge)};\n`;
+  g += `// 進度與偏好：poly=變身名單；fixedBoss=30分鐘冷卻首領地圖；bossMaps=各地圖首領 [id,名稱,等級]；*Pity=保底門檻；giftCap=每日回禮上限\nconst GAME_MISC = ${J(r.misc)};\n`;
   g += `const WEAPON_TAGS = ${J(r.WEAPON_TAGS)};\nconst EQUIP_CATEGORIES = ${J(r.EQUIP_CATEGORIES)};\nconst MISC_CATEGORIES = ${J(r.MISC_CATEGORIES)};\nconst MISC_BOOK_EXCLUDED = ${J(r.MISC_BOOK_EXCLUDED)};\nconst WAND_LIGHTARROW_IDS = ${J(r.WAND_LIGHTARROW_IDS)};\n`;
   g += `// 職業可裝備判定用清單（遊戲 08-items-equip.js）\n`;
   for (const [k, v] of Object.entries(r.EQ_LISTS)) g += Array.isArray(v) && /WHITELIST/.test(k) ? `const ${k} = new Set(${J(v)});\n` : `const ${k} = ${J(v)};\n`;
