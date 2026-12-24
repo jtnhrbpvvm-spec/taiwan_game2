@@ -177,9 +177,8 @@ function computeHpMpDetail(lv){
     p[tier] = o;
   });
   const e = hpmpEstimate(p);
-  const mhp = Math.max(1, Math.round((e.mhp + _hpmpResidual.hp) * 100) / 100);
-  const mmp = Math.max(0, Math.round((e.mmp + _hpmpResidual.mp) * 100) / 100);
-  return { mhp, mmp, est: e };
+  const w = hpmpWithResidual(e);
+  return { mhp: w.mhp, mmp: w.mmp, over: w.over, est: e };
 }
 function computeHpMpForLevel(lv){
   const r = computeHpMpDetail(lv);
@@ -191,8 +190,8 @@ function renderHpMpBreakdown(){
   const r = computeHpMpDetail(getNum('f_lv', 1)), P = r.est.parts;
   const f = v => (Math.round(v * 100) / 100).toLocaleString();
   const sg = v => (v >= 0 ? '+' : '') + f(v);
-  box.innerHTML = `HP 上限 ${f(r.mhp)}＝職業公式 ${f(P.base.hp)}（最終體質 ${r.est.con}）${sg(P.gear.hp)} 裝備 ${sg(P.set.hp)} 套裝 ${sg(P.skill.hp)} 技能 ${sg(P.pct.hp)} 百分比加成 ${sg(_hpmpResidual.hp)} 其他<br>`
-    + `MP 上限 ${f(r.mmp)}＝職業公式 ${f(P.base.mp)}（最終精神 ${r.est.wis}）${sg(P.gear.mp)} 裝備 ${sg(P.set.mp)} 套裝 ${sg(P.pct.mp)} 百分比加成 ${sg(_hpmpResidual.mp)} 其他`
+  box.innerHTML = `HP 上限 ${f(r.mhp)}＝職業公式 ${f(P.base.hp)}（最終體質 ${r.est.con}）${sg(P.gear.hp)} 裝備 ${sg(P.set.hp)} 套裝 ${sg(P.skill.hp)} 技能 ${sg(P.pct.hp)} 百分比加成 ${sg(_hpmpResidual.hp)} 其他${P.over.hpPct ? ` ${sg(r.over.hp)} 體質超越紅利（+${P.over.hpPct}%）` : ''}<br>`
+    + `MP 上限 ${f(r.mmp)}＝職業公式 ${f(P.base.mp)}（最終精神 ${r.est.wis}）${sg(P.gear.mp)} 裝備 ${sg(P.set.mp)} 套裝 ${sg(P.pct.mp)} 百分比加成 ${sg(_hpmpResidual.mp)} 其他${P.over.mpPct ? ` ${sg(r.over.mp)} 精神超越紅利（+${P.over.mpPct}%）` : ''}`
     + (P.dropped.length ? `<br><span style="color:var(--warn,#f59e0b)">⚠️ 目前職業不能裝備：${P.dropped.map(x => x.n).join('、')}。遊戲讀檔時會自動卸到背包，上面的數值已不計入。</span>` : '');
 }
 

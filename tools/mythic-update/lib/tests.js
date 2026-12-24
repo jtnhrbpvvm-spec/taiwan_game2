@@ -1,7 +1,7 @@
 // 逝幻飄邈版存檔修改器的自動測試（遊戲本體 ↔ 修改器）
 //  1. HP/MP 公式：隨機角色＋全部「套裝×職業」組合，修改器 hpmpEstimate 必須與遊戲 recomputeStats 完全相同
 //  2. 存檔來回：遊戲建角→匯出 → 修改器讀入不改直接匯出（必須與原檔完全相同）
-//     → 修改等級／金幣／強化／倉庫／寵物／頭盔／體質 → 匯出 → 遊戲匯入讀檔，數值必須正確
+//     → 修改等級／金幣／強化／倉庫／寵物／頭盔（含遠古銘刻）／體質 → 匯出 → 遊戲匯入讀檔，數值必須正確
 const EDITOR_PAGE = encodeURIComponent('存檔修改_逝幻飄邈版.html');
 
 function parseSig1(text) {
@@ -55,6 +55,7 @@ async function makeCharExport(browser, gameUrl, cls, rawCls, opt = {}) {
       try { whDeposit(player.inv[player.inv.length - 1].uid, 1); } catch (e) {}
       try { const forms = Object.keys(PET_BOOK).slice(0, 2); forms.forEach(f => petStoreAdd(f, 'test')); } catch (e) {}
     }
+    if (opt.over) { player.base.con = 130; player.base.wis = 125; }   // v4.59 體質/精神超過 100 的超越紅利
     if (opt.cards) { player.cardDex = player.cardDex || {}; Object.keys(CARD_MOB_INFO).forEach(n => player.cardDex[n] = 100); }
     calcStats(); saveGame();
     delete window.showSaveFilePicker;
@@ -78,7 +79,7 @@ async function gameImport(browser, gameUrl, text) {
     let pets = null; try { pets = petRoster().map(p => p.form + ':' + p.lv); } catch (e) {}
     let wh = null; try { wh = JSON.parse(_saveUnwrap(_lzGet(whKey(player))).payload || 'null'); } catch (e) {}
     return { cls: player.cls, lv: player.lv, gold: player.gold, mhp: player.mhp, mmp: player.mmp, hp: player.hp,
-      inv: player.inv.map(i => i.id + '+' + i.en), helm: player.eq.helm ? player.eq.helm.id : null,
+      inv: player.inv.map(i => i.id + '+' + i.en), helm: player.eq.helm ? player.eq.helm.id : null, helmAnc: player.eq.helm ? player.eq.helm.anc : null,
       whItems: wh && wh.items ? wh.items.map(i => i.id + 'x' + i.cnt) : [], pets };
   });
   await ctx.close();
@@ -111,6 +112,8 @@ async function roundTrip(browser, gameUrl, editorUrl, label, text, log) {
     nav('eq'); await w();
     const h = document.getElementById('eq_helm_id');
     if (h && helm) { h.value = helm; onEqFieldChange('helm'); }
+    const ha = document.getElementById('eq_helm_anc');   // 遠古銘刻：防具遠古 HP+120
+    if (ha && helm) { ha.value = 'true'; onEqFieldChange('helm'); }
     nav('stats'); await w();
     const c = document.getElementById('stat_alloc_con');
     if (c) { c.value = String((parseInt(c.value) || 0) + 5); c.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -135,6 +138,7 @@ async function roundTrip(browser, gameUrl, editorUrl, label, text, log) {
   if (orig.wh && orig.wh.items && orig.wh.items[0] && !r.whItems.includes(orig.wh.items[0].id + 'x2')) fail.push('倉庫數量沒有生效');
   if (orig.pets && orig.pets[0] && !(r.pets || []).includes(orig.pets[0].form + ':20')) fail.push('寵物等級沒有生效');
   if (ex.helm && (r.helm === ex.helm) === ex.helmDropped) fail.push(`頭盔裝備狀態與修改器預告不同（遊戲：${r.helm}，修改器預告卸下：${ex.helmDropped}）`);
+  if (ex.helm && r.helm === ex.helm && r.helmAnc !== true && r.helmAnc !== 'ancient') fail.push(`頭盔遠古詞綴沒有生效（${r.helmAnc}）`);
   if (r.mhp !== ex.mhp || r.mmp !== ex.mmp) fail.push(`HP/MP 上限 遊戲 ${r.mhp}/${r.mmp}，修改器 ${ex.mhp}/${ex.mmp}`);
   log(`  ${fail.length ? '✗' : '✓'} ${label}：遊戲 Lv${r.lv} HP${r.mhp} MP${r.mmp}　修改器預估 HP${ex.mhp} MP${ex.mmp}` + (ex.helmDropped ? '（頭盔此職業不能裝，已預告卸下）' : ''));
   return fail.map(f => label + '：' + f);
@@ -165,8 +169,10 @@ async function hpCompare(browser, gameUrl, editorUrl, N, mode) {
       player.avatar = R(avatars);
       player.lv = 1 + Math.floor(Math.random() * 100);
       ['base', 'alloc', 'panacea'].forEach(t => { player[t] = {}; ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach(k => player[t][k] = t === 'base' ? 8 + Math.floor(Math.random() * 15) : Math.floor(Math.random() * 12)); });
+      if (Math.random() < 0.35) ['con', 'wis'].forEach(k => { player.base[k] = 60 + Math.floor(Math.random() * 480); });   // v4.59 最終六維超過 100（含超過 500 封頂）
+      const ANC = [false, false, true, 'ancient', 'eternal', 'immortal', 'primordial'];
       player.eq = {}; player.buffs = {}; player.skills = []; player.mastery = null;
-      if (mode !== 'sets') slots.forEach(([k, s]) => { if (Math.random() < 0.7 && bySlot[s]) player.eq[k] = { id: R(bySlot[s]), uid: 'x' + i + k, cnt: 1, en: Math.floor(Math.random() * 12), bless: false, anc: false, attr: false, seteff: false, lock: false, junk: false, qualityTier: Math.random() < 0.3 ? Math.floor(Math.random() * 5) : 0 }; });
+      if (mode !== 'sets') slots.forEach(([k, s]) => { if (Math.random() < 0.7 && bySlot[s]) player.eq[k] = { id: R(bySlot[s]), uid: 'x' + i + k, cnt: 1, en: Math.floor(Math.random() * 12), bless: false, anc: R(ANC), attr: false, seteff: false, lock: false, junk: false, qualityTier: Math.random() < 0.3 ? Math.floor(Math.random() * 5) : 0 }; });
       if (mode === 'sets' || Math.random() < 0.5) {
         const s = mode === 'sets' ? combos[i][0] : DB.items[R(setItems)].set;
         setItems.filter(k => DB.items[k].set === s).forEach((id, j) => { const d = DB.items[id]; const sl = d.slot === 'ring' ? 'ring3' : d.slot === 'ear' ? 'ear2' : d.slot; if (d.type !== 'wpn' && sl) player.eq[sl] = { id, uid: 's' + j, cnt: 1, en: 0 }; });
@@ -205,7 +211,8 @@ async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
   h2.bad.slice(0, 5).forEach(b => fails.push(`套裝 HP/MP 不一致：${b.cls} 遊戲 ${b.g} 修改器 ${b.e} 裝備 ${b.eq}`));
   log('▶ 存檔來回（遊戲匯出 → 修改器 → 遊戲匯入）');
   const chars = [['knight', 'm_knight', { rich: true }, '騎士（背包／倉庫／寵物）'], ['fencer', 'f_fencer', { rich: true }, '劍士（背包／倉庫／寵物）'],
-                 ['illusion', 'm_illusionist', {}, '幻術士'], ['dark', 'f_dark', { cards: true }, '黑暗妖精（全卡片加成）']];
+                 ['illusion', 'm_illusionist', {}, '幻術士'], ['dark', 'f_dark', { cards: true }, '黑暗妖精（全卡片加成）'],
+                 ['mage', 'f_mage', { cards: true, over: true }, '法師（體質/精神超過100＋全卡片）']];
   for (const [cls, raw, o, label] of chars) {
     const ex = await makeCharExport(browser, gameUrl, cls, raw, o);
     ex.errs.forEach(e => fails.push(label + '：遊戲建角錯誤：' + e));

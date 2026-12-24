@@ -4,12 +4,15 @@
 //  計入（與遊戲相同順序與規則）：
 //   1. 六維最終值：基礎＋配點＋萬能藥、裝備六維（含品質倍率 qualityTier）、增益技能六維、
 //      套裝提前屬性（寒冰體質+3、歐林西瑪全屬性+1…）、淨化／詛咒耳環、巨靈願望六維、
-//      百變的透明內衣（最高屬性+1），最後夾到 100
-//   2. 職業基礎值＋(等級-1)×(職業成長＋體質/精神成長)
-//   3. 裝備固定 HP/MP（含品質倍率）、臂甲強化 HP、巨靈願望 HP+60/MP+30、套裝 HP/MP、
+//      百變的透明內衣（最高屬性+1），最後夾到 500（v4.59 起）
+//   2. 職業基礎值＋(等級-1)×(職業成長＋體質/精神成長)；體質/精神成長只算到 100
+//   3. 裝備固定 HP/MP（含品質倍率）、臂甲強化 HP、巨靈願望 HP+60/MP+30、
+//      遠古銘刻（防具遠古 HP+120／太初 MP+100、飾品遠古 HP+80；武器不加 HP/MP）、套裝 HP/MP、
 //      劍士被動「無限：血魂」、安塔瑞斯覺醒
 //   0. 先比照遊戲讀檔：目前職業不能裝備的欄位不計（遊戲會自動卸到背包）
 //   4. 百分比：靈魂昇華 ×1.2、體能強化、劍士生存 ×1.1、魔力精通 MP×2
+//   5. v4.59 超越紅利：最終體質/精神超過 100，每 10 點最大 HP/MP +1%（最多 +40%）。
+//      遊戲在所有加成（含下面說的「其他」差額來源）之後才乘，所以差額記在乘之前。
 //  無法只靠存檔逐項重現的來源（卡片收集、收集冊、主線劇情獎勵、天堂R技能、遺物石、重鑄詞綴、
 //  變身、席琳套裝…）以「讀入時遊戲存下的上限 − 本程式算出的值」當作固定差額保留，
 //  因此沒改任何東西時算出來會跟原存檔完全一樣；改等級／屬性／裝備時差額維持不變。
@@ -17,7 +20,20 @@
 // ════════════════════════════════════════════════
 const _HPMP_QUALITY_BONUS = [0, 0.50, 1.00, 2.00, 5.00];
 const _HPMP_QUALITY_FIELDS = ['str','dex','con','int','wis','cha','mhp','mmp'];
-let _hpmpResidual = { hp: 0, mp: 0 };
+const _HPMP_ATTR_CAP = 500;   // v4.59 最終六維上限（配點＋萬能藥仍是 60）
+const _HPMP_ACC_SLOTS = ['ring','amulet','belt','ear'];
+let _hpmpResidual = { hp: 0, mp: 0 };   // 超越紅利之前的差額
+
+// 遊戲 applyAncStats（js/08-items-equip.js）中會改 HP/MP 上限的部分；anc===true 視為 ancient
+function _hpmpAnc(anc, ed){
+  if(!anc) return { hp: 0, mp: 0 };
+  const v = anc === true ? 'ancient' : anc;
+  if(_HPMP_ACC_SLOTS.includes(ed.slot)) return { hp: v === 'ancient' ? 80 : 0, mp: 0 };
+  return { hp: v === 'ancient' ? 120 : 0, mp: v === 'primordial' ? 100 : 0 };
+}
+// 遊戲 recomputeStats 的 _overStep：超過 100 的部分每 10 點 1%
+function _hpmpOverStep(v){ return Math.floor(Math.max(0, Math.min(_HPMP_ATTR_CAP, v || 0) - 100) / 10); }
+function _hpmpOverApply(v, pct){ return pct > 0 ? Math.round(v * (1 + pct / 100) * 100) / 100 : v; }
 
 function _hpmpDef(inst){
   if(!inst || !inst.id) return null;
@@ -91,7 +107,7 @@ function hpmpEstimate(p){
     const mx = Math.max(d.str, d.dex, d.con, d.int, d.wis, d.cha);
     ['str','dex','con','int','wis','cha'].forEach(k => { if(d[k] === mx) d[k] += 1; });
   }
-  ['str','dex','con','int','wis','cha'].forEach(k => d[k] = Math.min(100, d[k]));
+  ['str','dex','con','int','wis','cha'].forEach(k => d[k] = Math.min(_HPMP_ATTR_CAP, d[k]));
 
   // Phase 2：職業公式
   const lv = p.lv || 1, cls = p.cls;
@@ -107,6 +123,9 @@ function hpmpEstimate(p){
     if(ed.mhp){ mhp += ed.mhp; parts.gear.hp += ed.mhp; }
     if(ed.mmp){ mmp += ed.mmp; parts.gear.mp += ed.mmp; }
     if(k === 'wpn') continue;
+    const an = _hpmpAnc(e.anc, ed);
+    if(an.hp){ mhp += an.hp; parts.gear.hp += an.hp; }
+    if(an.mp){ mmp += an.mp; parts.gear.mp += an.mp; }
     if(Array.isArray(e.gw)) e.gw.forEach(w => { if(w === 'hp60'){ mhp += 60; parts.gear.hp += 60; } else if(w === 'mp30'){ mmp += 30; parts.gear.mp += 30; } });
     if(ed.armguard){
       const ag = ed.armguard, en = _hpmpCapEn(e.en, ed);
@@ -141,14 +160,28 @@ function hpmpEstimate(p){
   parts.pct.hp = mhp - hp0; parts.pct.mp = mmp - mp0;
   if(buffs.sk_dragon_awaken_antares > 0){ mhp += 2 * lv; parts.skill.hp += 2 * lv; }
 
-  return { mhp: Math.round(mhp * 100) / 100, mmp: Math.round(mmp * 100) / 100, con: d.con, wis: d.wis, parts };
+  // 超越紅利（遊戲在所有加成之後才乘）
+  const overHp = _hpmpOverStep(d.con), overMp = _hpmpOverStep(d.wis);
+  parts.over = { hpPct: overHp, mpPct: overMp };
+  return { mhpPre: mhp, mmpPre: mmp, mhp: Math.round(_hpmpOverApply(mhp, overHp) * 100) / 100, mmp: Math.round(_hpmpOverApply(mmp, overMp) * 100) / 100,
+           con: d.con, wis: d.wis, parts };
+}
+
+// 加上讀檔時反推的差額，得到修改器預估的上限；over＝超越紅利實際加了多少
+function hpmpWithResidual(e){
+  const P = e.parts.over;
+  const hpPre = e.mhpPre + _hpmpResidual.hp, mpPre = e.mmpPre + _hpmpResidual.mp;
+  const mhp = Math.max(1, Math.round(_hpmpOverApply(hpPre, P.hpPct) * 100) / 100);
+  const mmp = Math.max(0, Math.round(_hpmpOverApply(mpPre, P.mpPct) * 100) / 100);
+  return { mhp, mmp, over: { hp: Math.round((mhp - hpPre) * 100) / 100, mp: Math.round((mmp - mpPre) * 100) / 100 } };
 }
 
 // 讀檔時呼叫：以遊戲存下的上限反推「本程式無法逐項重現的加成」差額
 function hpmpCalibrate(p){
   _hpmpResidual = { hp: 0, mp: 0 };
   if(!p) return;
-  const e = hpmpEstimate(p);
-  if(typeof p.mhp === 'number' && isFinite(p.mhp) && p.mhp > 0) _hpmpResidual.hp = Math.round((p.mhp - e.mhp) * 100) / 100;
-  if(typeof p.mmp === 'number' && isFinite(p.mmp) && p.mmp >= 0) _hpmpResidual.mp = Math.round((p.mmp - e.mmp) * 100) / 100;
+  const e = hpmpEstimate(p), P = e.parts.over;
+  // 差額記在超越紅利之前：存檔上限 ÷ (1+紅利%) − 本程式算出的紅利前數值（不四捨五入，未修改時乘回去與原檔相同）
+  if(typeof p.mhp === 'number' && isFinite(p.mhp) && p.mhp > 0) _hpmpResidual.hp = p.mhp / (1 + P.hpPct / 100) - e.mhpPre;
+  if(typeof p.mmp === 'number' && isFinite(p.mmp) && p.mmp >= 0) _hpmpResidual.mp = p.mmp / (1 + P.mpPct / 100) - e.mmpPre;
 }
