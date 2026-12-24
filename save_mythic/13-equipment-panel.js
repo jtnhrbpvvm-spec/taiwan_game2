@@ -137,6 +137,12 @@ function renderEqPanel(){
         <span class="rs-sum" style="flex:1;font-size:12px;line-height:1.4">${rs}</span>
         <button class="btn" style="padding:1px 8px;font-size:12px" onclick="rsOpenEqSocketModal('${sl.id}')">編輯</button>
       </div>`; })()}
+      ${(() => { const fg = fgSummaryHTML(G.p.eq && G.p.eq[sl.id]); return `
+      <div class="affix-row" id="eq_${sl.id}_fg" style="${fg ? '' : 'display:none'}">
+        <span class="affix-label">鍛造</span>
+        <span class="fg-sum" style="flex:1;font-size:12px;line-height:1.4">${fg}</span>
+        <button class="btn" style="padding:1px 8px;font-size:12px" onclick="fgOpenEqModal('${sl.id}')">編輯</button>
+      </div>`; })()}
       <div class="eq-slot-row" style="margin-top:6px">
         <label class="eq-flag">
           <input type="checkbox" id="eq_${sl.id}_lock"
@@ -279,6 +285,9 @@ function onEqFieldChange(slotId){
     junk:   orig.junk  ?? false,
   });
 
+  // 換成別的裝備：原本的品質／重鑄不適用時調整（沒換裝備就完全不動）
+  if(orig.id && orig.id !== idVal && fgSanitize(G.p.eq[slotId])) toast('⚠️ 新裝備不適用原本的部分鍛造（品質／重鑄），已自動調整', 'warn', 4000);
+
   const ancChk = document.getElementById(`eq_${slotId}_ancchk`);
   if(ancChk) ancChk.checked = !!G.p.eq[slotId].anc;
 
@@ -294,6 +303,7 @@ function _refreshEqPreview(slotId, db, eq){
   const preview = slot.querySelector('div[style*="min-height"]');
   if(preview) preview.innerHTML = getEqDisplayName(db, eq);
   _rsRefreshEqSummary(slotId);
+  fgRefreshEqSummary(slotId);
 }
 
 function onEqAncChk(slotId){

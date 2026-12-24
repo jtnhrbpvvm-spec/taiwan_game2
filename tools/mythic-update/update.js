@@ -38,6 +38,9 @@ const KEY_FILES = {
   'js/11-world-map.js': '地圖清單（需 --regen）',
   'js/45-endgame-affixes.js': '遠古銘刻等終局詞綴（需 --test 確認 HP/MP 公式）',
   'js/44-relic-stones.js': '遺物石欄位、孔數、啟靈詞綴（需 --regen --test，並確認遺物石欄位沒有改名）',
+  'js/33-reforge-system.js': '重鑄詞綴池、槽數（需 --regen --test）',
+  'js/35-quality-upgrade.js': '品質名稱、上限（需 --regen --test）',
+  'js/36-relic-breakthrough.js': '遺物突破（目前只剩箭矢與寵物裝備帶遺物標記且不影響能力；有變動要人工確認修改器是否該支援裝備突破）',
   'js/49-backup-storage.js': '全帳號完整備份格式（需 --test，並人工確認 save_mythic/06b-full-backup.js 的讀寫）',
 };
 
@@ -124,7 +127,7 @@ async function main() {
         log(`  ✓ ${r.ver}：物品 ${r.items} 筆（${r.summary}）`);
       }
       if (flag('--test')) {
-        const fails = await require('./lib/tests').runAll(browser, gameSrv.url, edSrv.url, log, { hpCases: +opt('--hp-cases', 400) });
+        const fails = await require('./lib/tests').runAll(browser, gameSrv.url, edSrv.url, log, { hpCases: +opt('--hp-cases', 400), only: opt('--only', '') });
         testsOk = !fails.length;
         log(testsOk ? '\n✓ 全部測試通過' : `\n✗ ${fails.length} 項失敗：`);
         fails.forEach(f => log('  - ' + f));
@@ -136,6 +139,7 @@ async function main() {
   }
 
   if (flag('--accept')) {
+    if (opt('--only', '')) { log('\n--only 只跑部分測試，不更新基準。'); process.exitCode = 1; return; }
     if (flag('--test') && !testsOk) { log('\n測試沒有全部通過，不更新基準。'); process.exitCode = 1; return; }
     if (keyHits.length && !flag('--regen')) { log('\n有影響修改器的改動，請先 --regen --test，不更新基準。'); process.exitCode = 1; return; }
     fs.writeFileSync(BASE_FILE, JSON.stringify({ repo: UPSTREAM_URL, commit: target, gameVersion: gameVersionAt(target), checked: new Date().toISOString().slice(0, 10) }, null, 2) + '\n');

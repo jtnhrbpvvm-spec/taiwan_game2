@@ -50,14 +50,21 @@ async function gen(pg, outDir, commit) {
     for (const id of RELIC_STONE_IDS) { const m = RELIC_STONE_META[id]; relic.stones[id] = { t: m.tier, s: m.origSlot, sl: m.slotLabel, ex: m.exclusiveTargets ? clone(m.exclusiveTargets) : null }; }
     for (const id of Object.keys(DB.items)) { let n = 0; try { n = rsGetMaxSockets({ id }); } catch (e) {} if (n > 0) relic.sockets[id] = n; }
     for (const [k, v] of Object.entries(RELIC_T12_SUB_AFFIXES)) relic.sub[k] = { name: v.name, label: v.label, cat: v.cat, t1: v.t1, t2: v.t2, unit: v.unit };
+    // 鍛造（33 重鑄、35 品質）：上限與槽數用遊戲自己的函式算
+    const forge = { qNames: clone(QUALITY_TIER_NAMES), qColors: clone(QUALITY_TIER_COLORS), qBonus: clone(QUALITY_TIER_BONUS), tiers: {}, pools: clone(REFORGE_AFFIX_POOLS), items: {} };
+    for (const k of REFORGE_TIER_ORDER) forge.tiers[k] = { label: REFORGE_TIER_META[k].label, color: REFORGE_TIER_META[k].color };
+    for (const id of Object.keys(DB.items)) {
+      const kind = getItemReforgeType({ id });
+      if (kind) forge.items[id] = { weapon: 'w', armor: 'a', accessory: 'c' }[kind] + getQualityMaxTier({ id }) + getReforgeMaxSlots({ id });
+    }
     return {
-      items, skills, classSkills, relic, CLASSES, buffs, petForms, cards, mastery, mapCats, towns,
+      items, skills, classSkills, relic, forge, CLASSES, buffs, petForms, cards, mastery, mapCats, towns,
       WEAPON_TAGS: clone(WEAPON_TAGS), EQUIP_CATEGORIES: clone(EQUIP_CATEGORIES), MISC_CATEGORIES: clone(MISC_CATEGORIES),
       MISC_BOOK_EXCLUDED: clone(MISC_BOOK_EXCLUDED), WAND_LIGHTARROW_IDS: clone(WAND_LIGHTARROW_IDS),
       ATTR_AFFIX: clone(ATTR_AFFIX), ATTR_LEGACY: clone(ATTR_LEGACY), ATTR_MAGIC_SKILLS: clone(ATTR_MAGIC_SKILLS),
       ENHANCE_CAP: clone(ENHANCE_CAP), EXP_REQ_CLASSIC: clone(EXP_REQ_CLASSIC), SETS: clone(DB.sets),
       SHERINE_REMAINS: SHERINE_REMAINS.map(r => ({ id: r.id, n: r.n })), SHERINE_EFFECTS: clone(SHERINE_EFFECTS), SHERINE_SET_TEXT: clone(SHERINE_SET_TEXT),
-      fn: { equipCatKey: equipCatKey.toString(), miscCatKey: miscCatKey.toString(), isWandWeapon: isWandWeapon.toString(), getWeaponTags: getWeaponTags.toString(), getConGrowth: getConGrowth.toString(), getWisGrowth: getWisGrowth.toString(), isRelic: isRelic.toString(), reqAllowsClass: reqAllowsClass.toString(), loadUpAllows: loadUpAllows.toString(), hasMastery: hasMastery.toString(), atkSpdFamily: atkSpdFamily.toString(), darkEquipOk: darkEquipOk.toString(), illusionEquipOk: illusionEquipOk.toString(), dragonEquipOk: dragonEquipOk.toString(), warriorEquipOk: warriorEquipOk.toString(), royalEquipOk: royalEquipOk.toString(), fencerEquipOk: fencerEquipOk.toString(), checkCanEquip: checkCanEquip.toString() },
+      fn: { getReforgeResonance: getReforgeResonance.toString(), _detectDefaultWeaponFocus: _detectDefaultWeaponFocus.toString(), equipCatKey: equipCatKey.toString(), miscCatKey: miscCatKey.toString(), isWandWeapon: isWandWeapon.toString(), getWeaponTags: getWeaponTags.toString(), getConGrowth: getConGrowth.toString(), getWisGrowth: getWisGrowth.toString(), isRelic: isRelic.toString(), reqAllowsClass: reqAllowsClass.toString(), loadUpAllows: loadUpAllows.toString(), hasMastery: hasMastery.toString(), atkSpdFamily: atkSpdFamily.toString(), darkEquipOk: darkEquipOk.toString(), illusionEquipOk: illusionEquipOk.toString(), dragonEquipOk: dragonEquipOk.toString(), warriorEquipOk: warriorEquipOk.toString(), royalEquipOk: royalEquipOk.toString(), fencerEquipOk: fencerEquipOk.toString(), checkCanEquip: checkCanEquip.toString() },
       EQ_LISTS: { LOAD_UP_EXTRA: clone(LOAD_UP_EXTRA), DARK_LOADUP: clone(DARK_LOADUP), DARK_BLOCK: clone(DARK_BLOCK), ILLUSION_WHITELIST: [...ILLUSION_WHITELIST], DRAGON_WHITELIST: [...DRAGON_WHITELIST], WARRIOR_WHITELIST: [...WARRIOR_WHITELIST], WARRIOR_WEAPON_WHITELIST: [...WARRIOR_WEAPON_WHITELIST], ROYAL_WHITELIST: [...ROYAL_WHITELIST] },
       ver: GAME_VERSION, WH_MAX, MAX_SAVE_SLOTS, SAVE_VERSION,
     };
@@ -83,6 +90,7 @@ async function gen(pg, outDir, commit) {
   g += `const GAME_ENHANCE_CAP = ${J(r.ENHANCE_CAP)};\nconst GAME_EXP_REQ = ${J(r.EXP_REQ_CLASSIC)};\n`;
   g += `const GAME_ATTR_AFFIX = ${J(r.ATTR_AFFIX)};\nconst GAME_ATTR_LEGACY = ${J(r.ATTR_LEGACY)};\nconst GAME_ATTR_MAGIC_SKILLS = ${J(r.ATTR_MAGIC_SKILLS)};\n`;
   g += `// 遺物石：stones[id]={t:階級,s:可鑲部位,sl:部位名稱,ex:專屬裝備ID或null}；sockets[裝備ID]=孔數；sub=T1/T2 啟靈詞綴；starPcts=突破星級效能；tierMin=各階威力保底\nconst GAME_RELIC = ${J(r.relic)};\n`;
+  g += `// 鍛造：品質、重鑄詞綴池；items[id]＝種類（w武器/a防具/c飾品）＋品質上限＋重鑄槽數\nconst GAME_FORGE = ${J(r.forge)};\n`;
   g += `const WEAPON_TAGS = ${J(r.WEAPON_TAGS)};\nconst EQUIP_CATEGORIES = ${J(r.EQUIP_CATEGORIES)};\nconst MISC_CATEGORIES = ${J(r.MISC_CATEGORIES)};\nconst MISC_BOOK_EXCLUDED = ${J(r.MISC_BOOK_EXCLUDED)};\nconst WAND_LIGHTARROW_IDS = ${J(r.WAND_LIGHTARROW_IDS)};\n`;
   g += `// 職業可裝備判定用清單（遊戲 08-items-equip.js）\n`;
   for (const [k, v] of Object.entries(r.EQ_LISTS)) g += Array.isArray(v) && /WHITELIST/.test(k) ? `const ${k} = new Set(${J(v)});\n` : `const ${k} = ${J(v)};\n`;

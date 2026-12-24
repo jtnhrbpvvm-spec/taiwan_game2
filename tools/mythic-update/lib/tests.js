@@ -177,6 +177,17 @@ async function hpCompare(browser, gameUrl, editorUrl, N, mode) {
         const s = mode === 'sets' ? combos[i][0] : DB.items[R(setItems)].set;
         setItems.filter(k => DB.items[k].set === s).forEach((id, j) => { const d = DB.items[id]; const sl = d.slot === 'ring' ? 'ring3' : d.slot === 'ear' ? 'ear2' : d.slot; if (d.type !== 'wpn' && sl) player.eq[sl] = { id, uid: 's' + j, cnt: 1, en: 0 }; });
       }
+      // 重鑄詞綴（含舊版數值與品階共鳴）、遺物突破
+      Object.values(player.eq).forEach(e => {
+        const kind = e && getItemReforgeType(e); if (!kind) return;
+        if (Math.random() < 0.6) {
+          const pool = REFORGE_AFFIX_POOLS[kind].slice().sort(() => Math.random() - 0.5), hi = Math.random() < 0.5;
+          e.reforgeAffixes = pool.slice(0, 1 + Math.floor(Math.random() * getReforgeMaxSlots(e))).map(d => _buildAffixObj(d, hi ? R(['mythic', 'genesis']) : R(REFORGE_TIER_ORDER)));
+          if (Math.random() < 0.2) e.reforgeAffixes.forEach(x => { x.val = Math.floor(x.val * 0.37); });
+        }
+        const rt = getRelicPoolType(e);
+        if (rt && Math.random() < 0.5) { e.relicStar = 1 + Math.floor(Math.random() * 3); if (rt !== 'weapon') e.relicAffixKey = R(RELIC_AFFIX_POOLS[rt]).key; }
+      });
       if (Math.random() < 0.2 && DB.items.relic_genie_wishes) player.eq.ring4 = { id: 'relic_genie_wishes', uid: 'gw', cnt: 1, en: 0, gw: ['hp60', 'con1', 'mp30'].slice(0, 1 + Math.floor(Math.random() * 3)) };
       buffIds.forEach(k => { if (Math.random() < 0.15) player.buffs[k] = 100; });
       if (Math.random() < 0.3) player.skills = ['sk_fencer_inf_blood'];
@@ -386,30 +397,148 @@ async function fullBackupRoundTrip(browser, gameUrl, editorUrl, log) {
   return fail.map(f => label + '：' + f);
 }
 
+// 鍛造：遊戲裡先有品質＋重鑄的裝備匯出 → 修改器用視窗改 → 遊戲匯入，用遊戲自己的上限／詞綴表檢查
+async function forgeRoundTrip(browser, gameUrl, editorUrl, log) {
+  const fail = [], label = '鍛造';
+  const { ctx, pg, errs } = await newGamePage(browser, gameUrl);
+  const setup = await pg.evaluate(async () => {
+    currentSlot = 1; curCreate.cls = 'knight'; curCreate.rawCls = 'm_knight'; startGame();
+    await new Promise(r => setTimeout(r, 2500));
+    player.lv = 80;
+    const ok = k => { try { return checkCanEquip({ id: k }); } catch (e) { return false; } };
+    const find = f => Object.keys(DB.items).find(k => f(DB.items[k], k) && ok(k));
+    const ids = {
+      wpn: find((d, k) => d.type === 'wpn' && !d.isArrow && getQualityMaxTier({ id: k }) === 4 && getReforgeMaxSlots({ id: k }) === 3 && !d.relic),
+      low: find((d, k) => d.type === 'wpn' && !d.isArrow && getQualityMaxTier({ id: k }) === 1),
+      helm: find((d, k) => d.type === 'arm' && d.slot === 'helm' && d.mhp && !d.relic),
+      amulet: find((d, k) => d.type === 'acc' && d.slot === 'amulet' && !d.relic),
+      arrow: find(d => d.isArrow),   // 不能鍛造
+    };
+    Object.keys(ids).forEach(k => { if (!ids[k]) ids[k] = null; });
+    if (Object.values(ids).some(v => !v)) { saveGame(); delete window.showSaveFilePicker; return ids; }
+    const mk = id => ({ id, uid: uid(), cnt: 1, en: 0, bless: false, anc: false, attr: false, seteff: false, lock: false, junk: false });
+    ['wpn', 'helm', 'amulet'].forEach(k => { player.eq[k] = mk(ids[k]); });
+    const P = REFORGE_AFFIX_POOLS, B = (c, k, t) => _buildAffixObj(P[c].find(a => a.key === k), t);
+    player.eq.wpn.qualityTier = 2; player.eq.wpn.reforgeAffixes = [B('weapon', 'vampPct', 'blue'), B('weapon', 'physDmgPct', 'gold')];
+    const ar = mk(ids.arrow); ar.relicStar = 1; player.inv.push(ar);   // 既有的突破欄位要原樣保留
+    player.inv.push(mk(ids.low));
+    calcStats(); saveGame(); delete window.showSaveFilePicker;
+    return ids;
+  });
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.evaluate(() => exportSave(1))]);
+  const text = require('fs').readFileSync(await dl.path(), 'utf8');
+  await ctx.close();
+  errs.forEach(e => fail.push('遊戲建角錯誤：' + e));
+  const miss = Object.keys(setup).filter(k => !setup[k]);
+  if (miss.length) { fail.push('遊戲裡找不到測試用裝備：' + miss.join('、')); return fail.map(f => label + '：' + f); }
+  const E = await newEditorPage(browser, editorUrl);
+  const ed = await E.pg.evaluate(async ([text, ids]) => {
+    const res = {}, w = () => new Promise(r => setTimeout(r, 60));
+    const nav = n => [...document.querySelectorAll('.nav-item')].find(e => (e.getAttribute('onclick') || '').includes("'" + n + "'")).click();
+    loadSaveObject(parseSaveText(text).data, 'fable5_save_1_test.json');
+    nav('eq'); await w(); nav('inv'); await w(); nav('eq'); await w();
+    res.summary = document.querySelector('#eq_wpn_fg .fg-sum').textContent;
+    // 開視窗直接按確定：不能改到存檔
+    ['wpn', 'helm', 'amulet'].forEach(k => { fgOpenEqModal(k); fgApply(); });
+    res.unmod = buildExportText();
+    // 武器：品質大師、第 2 條改創世、第 3 條加弒神威壓
+    fgOpenEqModal('wpn'); fgDraftQuality('4'); fgDraftAffix(1, 'tier', 'genesis'); fgDraftAffix(2, 'key', 'bossSlayer'); fgApply();
+    fgOpenEqModal('helm'); fgDraftQuality('3'); fgDraftAffix(0, 'key', 'mhp'); fgDraftAffix(1, 'key', 'dr'); fgDraftAffix(2, 'key', 'ac'); fgApply();
+    fgOpenEqModal('amulet'); fgDraftMax(); fgDraftAffix(0, 'key', 'mpFlow'); fgApply();
+    // 重複的詞綴必須被擋下
+    fgOpenEqModal('wpn'); _fgCtx.draft.affixes[0] = _deepClone(_fgCtx.draft.affixes[1]); fgApply(); res.dupBlocked = !!_fgCtx; fgClose();
+    nav('inv'); await w();
+    const at = id => G.p.inv.findIndex(i => i.id === id);
+    res.arrowBlocked = !fgEditable(G.p.inv[at(ids.arrow)]);
+    fgOpenListModal('inv', at(ids.low)); fgDraftMax(); fgApply();
+    const d = computeHpMpDetail(G.p.lv); res.mhp = d.mhp; res.mmp = d.mmp;
+    res.mod = buildExportText();
+    // 換成低階武器：品質與詞綴數要自動降到上限（只檢查，不匯出）
+    nav('eq'); await w();
+    document.getElementById('eq_wpn_id').value = ids.low; onEqFieldChange('wpn');
+    res.swap = [G.p.eq.wpn.qualityTier, G.p.eq.wpn.reforgeAffixes.length];
+    // 全部清除
+    fgOpenEqModal('helm'); fgDraftClear(); fgApply();
+    res.clear = [G.p.eq.helm.qualityTier, G.p.eq.helm.reforgeAffixes.length];
+    return res;
+  }, [text, setup]);
+  await E.ctx.close();
+  E.errs.forEach(e => fail.push('修改器錯誤：' + e));
+  const d1 = diff(parseSig1(text), parseSig1(ed.unmod));
+  if (d1.length) fail.push('開視窗不改直接確定，匯出與原檔不同：' + d1.join('；'));
+  if (!/精良/.test(ed.summary) || !/重鑄 2\/3/.test(ed.summary)) fail.push('裝備頁摘要不對：' + ed.summary);
+  if (!ed.dupBlocked) fail.push('重複詞綴沒有擋下');
+  if (ed.swap.join() !== '1,1') fail.push('換成低階武器後品質／詞綴數沒有降到上限：' + ed.swap);
+  if (!ed.arrowBlocked) fail.push('箭矢不該能鍛造');
+  if (ed.clear.join() !== '0,0') fail.push('全部清除沒有生效：' + ed.clear);
+  const G2 = await newGamePage(browser, gameUrl);
+  const [fc] = await Promise.all([G2.pg.waitForEvent('filechooser'), G2.pg.evaluate(() => importSave(2))]);
+  await fc.setFiles({ name: 'fable5_save_2_test.json', mimeType: 'application/json', buffer: Buffer.from(ed.mod, 'utf8') });
+  await G2.pg.waitForTimeout(2000);
+  const g = await G2.pg.evaluate(async (ids) => {
+    currentSlot = 2; loadGame();
+    await new Promise(r => setTimeout(r, 2500));
+    const chk = it => {
+      if (!it) return { bad: ['裝備不見了'] };
+      const bad = [], kind = getItemReforgeType(it), af = it.reforgeAffixes || [];
+      if ((it.qualityTier || 0) > getQualityMaxTier(it)) bad.push('品質超過上限');
+      if (af.length > getReforgeMaxSlots(it)) bad.push('詞綴超過槽數');
+      af.forEach(a => {
+        const def = REFORGE_AFFIX_POOLS[kind].find(d => d.key === a.key);
+        if (!def || JSON.stringify(_buildAffixObj(def, a.tier)) !== JSON.stringify(a)) bad.push('詞綴內容與遊戲不同 ' + a.key);
+      });
+      return { bad, v: [it.qualityTier || 0, af.map(a => a.key + ':' + a.tier).join('+')].join('|') };
+    };
+    const inv = id => player.inv.find(i => i.id === id);
+    return { mhp: player.mhp, mmp: player.mmp, r: { wpn: chk(player.eq.wpn), helm: chk(player.eq.helm), amulet: chk(player.eq.amulet), low: chk(inv(ids.low)) } };
+  }, setup);
+  await G2.ctx.close();
+  G2.errs.forEach(e => fail.push('遊戲錯誤：' + e));
+  Object.entries(g.r).forEach(([k, v]) => v.bad.forEach(b => fail.push(`${k}：${b}`)));
+  const want = { wpn: /^4\|vampPct:blue\+physDmgPct:genesis\+bossSlayer:genesis$/, helm: /^3\|mhp:genesis\+dr:genesis\+ac:genesis$/, amulet: /^4\|mpFlow:genesis\+.+\+.+$/, low: /^1\|[^+]+$/ };
+  Object.entries(want).forEach(([k, re]) => { if (g.r[k].v && !re.test(g.r[k].v)) fail.push(`${k} 沒有照修改器設定：${g.r[k].v}`); });
+  if (g.mhp !== ed.mhp || g.mmp !== ed.mmp) fail.push(`HP/MP 上限 遊戲 ${g.mhp}/${g.mmp}，修改器 ${ed.mhp}/${ed.mmp}`);
+  log(`  ${fail.length ? '✗' : '✓'} 鍛造：武器 ${g.r.wpn.v}；頭盔 ${g.r.helm.v}；HP ${g.mhp} MP ${g.mmp}`);
+  return fail.map(f => label + '：' + f);
+}
+
+// 每項測試各用自己的瀏覽器環境，互不影響，所以同時跑（數量依 CPU，避免過載使固定等待時間不夠）；結果仍照順序印出
 async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
-  const fails = [];
-  log('▶ HP/MP 公式比對（隨機角色）');
-  const h1 = await hpCompare(browser, gameUrl, editorUrl, opt.hpCases || 400, 'random');
-  log(`  ${h1.bad.length ? '✗' : '✓'} ${h1.total} 組，不一致 ${h1.bad.length} 組`);
-  h1.bad.slice(0, 5).forEach(b => fails.push(`HP/MP 不一致：${b.cls} Lv${b.lv} 遊戲 ${b.g} 修改器 ${b.e} ${b.err || ''} 裝備 ${b.eq}`));
-  log('▶ HP/MP 公式比對（每種套裝×每個職業）');
-  const h2 = await hpCompare(browser, gameUrl, editorUrl, 0, 'sets');
-  log(`  ${h2.bad.length ? '✗' : '✓'} ${h2.total} 組，不一致 ${h2.bad.length} 組`);
-  h2.bad.slice(0, 5).forEach(b => fails.push(`套裝 HP/MP 不一致：${b.cls} 遊戲 ${b.g} 修改器 ${b.e} 裝備 ${b.eq}`));
-  log('▶ 存檔來回（遊戲匯出 → 修改器 → 遊戲匯入）');
+  const hp = async (mode, title, L) => {
+    const h = await hpCompare(browser, gameUrl, editorUrl, mode === 'sets' ? 0 : (opt.hpCases || 400), mode);
+    L(`  ${h.bad.length ? '✗' : '✓'} ${title}：${h.total} 組，不一致 ${h.bad.length} 組`);
+    return h.bad.slice(0, 5).map(b => `${title} 不一致：${b.cls} Lv${b.lv} 遊戲 ${b.g} 修改器 ${b.e} ${b.err || ''} 裝備 ${b.eq}`);
+  };
   const chars = [['knight', 'm_knight', { rich: true }, '騎士（背包／倉庫／寵物）'], ['fencer', 'f_fencer', { rich: true }, '劍士（背包／倉庫／寵物）'],
                  ['illusion', 'm_illusionist', {}, '幻術士'], ['dark', 'f_dark', { cards: true }, '黑暗妖精（全卡片加成）'],
                  ['mage', 'f_mage', { cards: true, over: true }, '法師（體質/精神超過100＋全卡片）']];
-  for (const [cls, raw, o, label] of chars) {
-    const ex = await makeCharExport(browser, gameUrl, cls, raw, o);
-    ex.errs.forEach(e => fails.push(label + '：遊戲建角錯誤：' + e));
-    fails.push(...await roundTrip(browser, gameUrl, editorUrl, label, ex.text, log));
-  }
-  log('▶ 遺物石鑲嵌來回');
-  fails.push(...await relicRoundTrip(browser, gameUrl, editorUrl, log));
-  log('▶ 全帳號完整備份來回');
-  fails.push(...await fullBackupRoundTrip(browser, gameUrl, editorUrl, log));
-  return fails;
+  const all = [
+    ['HP/MP 隨機', L => hp('random', 'HP/MP 公式（隨機角色）', L)],
+    ['HP/MP 套裝', L => hp('sets', 'HP/MP 公式（每種套裝×每個職業）', L)],
+    ...chars.map(([cls, raw, o, label]) => ['存檔來回 ' + label, async L => {
+      const ex = await makeCharExport(browser, gameUrl, cls, raw, o);
+      return [...ex.errs.map(e => label + '：遊戲建角錯誤：' + e), ...await roundTrip(browser, gameUrl, editorUrl, label, ex.text, L)];
+    }]),
+    ['遺物石', L => relicRoundTrip(browser, gameUrl, editorUrl, L)],
+    ['鍛造', L => forgeRoundTrip(browser, gameUrl, editorUrl, L)],
+    ['全帳號備份', L => fullBackupRoundTrip(browser, gameUrl, editorUrl, L)],
+  ];
+  const jobs = opt.only ? all.filter(([n]) => n.includes(opt.only)) : all;
+  if (!jobs.length) return ['--only 沒有符合的測試：' + opt.only];
+  const par = Math.max(1, Math.min(3, require('os').cpus().length - 1));
+  log(`▶ 自動測試 ${jobs.length} 項（同時 ${par} 項）`);
+  const out = jobs.map(() => ({ lines: [], fails: [], done: false }));
+  let next = 0, shown = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      try { out[i].fails = await jobs[i][1](s => out[i].lines.push(s)); } catch (e) { out[i].fails = [`${jobs[i][0]}：測試中斷：${e.message}`]; }
+      out[i].done = true;
+      while (shown < jobs.length && out[shown].done) out[shown++].lines.forEach(log);
+    }
+  };
+  await Promise.all(Array.from({ length: par }, worker));
+  return out.flatMap(o => o.fails);
 }
 
 module.exports = { runAll, parseSig1 };

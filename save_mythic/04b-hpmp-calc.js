@@ -7,13 +7,14 @@
 //      百變的透明內衣（最高屬性+1），最後夾到 500（v4.59 起）
 //   2. 職業基礎值＋(等級-1)×(職業成長＋體質/精神成長)；體質/精神成長只算到 100
 //   3. 裝備固定 HP/MP（含品質倍率）、臂甲強化 HP、巨靈願望 HP+60/MP+30、
+//      重鑄詞綴「氣血蓬勃」「魔源湧動」（含共鳴）、
 //      遠古銘刻（防具遠古 HP+120／太初 MP+100、飾品遠古 HP+80；武器不加 HP/MP）、套裝 HP/MP、
 //      劍士被動「無限：血魂」、安塔瑞斯覺醒
 //   0. 先比照遊戲讀檔：目前職業不能裝備的欄位不計（遊戲會自動卸到背包）
 //   4. 百分比：靈魂昇華 ×1.2、體能強化、劍士生存 ×1.1、魔力精通 MP×2
 //   5. v4.59 超越紅利：最終體質/精神超過 100，每 10 點最大 HP/MP +1%（最多 +40%）。
 //      遊戲在所有加成（含下面說的「其他」差額來源）之後才乘，所以差額記在乘之前。
-//  無法只靠存檔逐項重現的來源（卡片收集、收集冊、主線劇情獎勵、天堂R技能、遺物石、重鑄詞綴、
+//  無法只靠存檔逐項重現的來源（卡片收集、收集冊、主線劇情獎勵、天堂R技能、遺物石、
 //  變身、席琳套裝…）以「讀入時遊戲存下的上限 − 本程式算出的值」當作固定差額保留，
 //  因此沒改任何東西時算出來會跟原存檔完全一樣；改等級／屬性／裝備時差額維持不變。
 //  ※ 遊戲每次讀檔都會用自己的公式重算 HP/MP 上限並補滿，存檔裡的 HP/MP 不會造成讀檔失敗。
@@ -30,6 +31,18 @@ function _hpmpAnc(anc, ed){
   const v = anc === true ? 'ancient' : anc;
   if(_HPMP_ACC_SLOTS.includes(ed.slot)) return { hp: v === 'ancient' ? 80 : 0, mp: 0 };
   return { hp: v === 'ancient' ? 120 : 0, mp: v === 'primordial' ? 100 : 0 };
+}
+// 遊戲 applyReforgeAffixes 中會改 HP/MP 上限的詞綴（含品階共鳴加成）；「全六維」詞綴在職業公式與超越紅利之後才加，不影響上限
+function _hpmpReforge(affixes){
+  const r = { hp: 0, mp: 0 };
+  if(!Array.isArray(affixes) || !affixes.length) return r;
+  const rm = 1 + (getReforgeResonance(affixes).bonusPct || 0) / 100;
+  affixes.forEach(a => {
+    if(!a) return;
+    const v = Math.round((Number(a.val) || 0) * rm);
+    if(a.key === 'mhp') r.hp += v; else if(a.key === 'mpFlow') r.mp += v;
+  });
+  return r;
 }
 // 遊戲 recomputeStats 的 _overStep：超過 100 的部分每 10 點 1%
 function _hpmpOverStep(v){ return Math.floor(Math.max(0, Math.min(_HPMP_ATTR_CAP, v || 0) - 100) / 10); }
@@ -118,7 +131,11 @@ function hpmpEstimate(p){
 
   // Phase 3：裝備固定值
   for(const k in eq){
-    const e = eq[k]; if(!e || k === 'offwpn') continue;
+    const e = eq[k]; if(!e) continue;
+    const rf = _hpmpReforge(e.reforgeAffixes);   // 主手、副手、防具、飾品都算
+    if(rf.hp){ mhp += rf.hp; parts.gear.hp += rf.hp; }
+    if(rf.mp){ mmp += rf.mp; parts.gear.mp += rf.mp; }
+    if(k === 'offwpn') continue;
     const ed = _hpmpDef(e); if(!ed) continue;
     if(ed.mhp){ mhp += ed.mhp; parts.gear.hp += ed.mhp; }
     if(ed.mmp){ mmp += ed.mmp; parts.gear.mp += ed.mmp; }

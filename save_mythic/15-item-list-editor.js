@@ -154,6 +154,7 @@ function renderItemTable(type){
       <td><input type="checkbox" ${it.lock?'checked':''}
                  onchange="updateItemField('${type}',${i},'lock',this.checked)"></td>
       <td>${rsListCellHTML(type, i, it)}</td>
+      <td>${fgListCellHTML(type, i, it)}</td>
       <td style="text-align:center"><input type="checkbox" class="del-check"
              ${_delSel[type].has(i)?'checked':''}
              onchange="toggleDelSel('${type}',${i},this.checked)" title="勾選以刪除此物品"></td>
