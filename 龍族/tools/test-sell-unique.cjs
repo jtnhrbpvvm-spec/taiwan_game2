@@ -12,7 +12,7 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   for (const hooked of [true, false]) {
     const ctx = { AUTO: {}, rawBag: () => bag, itemCatOf: () => ["weapon", "劍"], enhOf: () => 0,
       itemLabel: (s) => (s.length === 2 ? {} : { rarityName: "普通" }), // 模擬判斷不出獨特
-      G: () => ({ ...(hooked ? { uniqueOf: (no) => no === 9 } : {}), fuseCandidates: () => [0, 1, 2, 3],
+      trackedItemsNow: () => [], G: () => ({ ...(hooked ? { uniqueOf: (no) => no === 9 } : {}), fuseCandidates: () => [0, 1, 2, 3],
         sellCheck: (s) => ({ sell: true, price: 1, precious: s[0] === 9 ? ["獨特"] : [] }), item: () => ({ name: "劍" }), state: () => ({ character: { id: 1 } }), tracked: () => [] }) };
     vm.runInNewContext(src.slice(a0, b0) + src.slice(p0, p1) + src.slice(m0, m1) + "\nthis.plan=sellPlan;this.cands=fuseCands;this.plain=plainMaterial;", ctx);
     const sell = (r, precious = true) => { ctx.AUTO = { sellRules: rules.cleanRules(r), supply: {} }; return [...ctx.plan({ sellPrecious: precious }).slots]; };

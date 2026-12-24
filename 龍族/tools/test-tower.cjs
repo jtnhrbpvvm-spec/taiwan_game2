@@ -1,9 +1,10 @@
-// 試煉之塔＋金庫限制（game-hook.js 的 TOWER-BEGIN～TOWER-END）離線測試：node tools/test-tower.cjs
+// 試煉之塔＋金庫限制（game-hook.js 的 TOWER-BEGIN～TOWER-END）離線測試：node tools/test-tower.cjs（安卓版：加參數 android/content）
 // 用假的遊戲函式跑：單人進塔、組隊集合（隊長發起、自動確認、enter 補送）、立即開始、打到指定層數離開、結束接回練功、取消、金庫平日擋住。
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("node:assert/strict");
 const project = path.resolve(__dirname, "..");
-const version = JSON.parse(fs.readFileSync(path.join(project, "content/manifest.json"))).version;
-const src = fs.readFileSync(path.join(project, "content", version, "game-hook.js"), "utf8");
+const base = process.argv[2] || "content";
+const version = JSON.parse(fs.readFileSync(path.join(project, base, "manifest.json"))).version;
+const src = fs.readFileSync(path.join(project, base, version, "game-hook.js"), "utf8");
 const seg = src.slice(src.indexOf("  // TOWER-BEGIN"), src.indexOf("  // TOWER-END"));
 assert.ok(seg.length > 1000, "找不到 TOWER 段落");
 // autoTick 有接塔、onMessage 有接 towerMatch、金庫在 huntMaps 有標記
@@ -20,7 +21,7 @@ function make(opts = {}) {
   const st = { character: { id: 7, name: opts.name || "隊長", level: opts.level ?? 137 }, ops: { trialTowerOpen: 1 }, auto: { mode: "auto" },
     party: opts.party || null, room: { status: "in" }, roomMeta: { name: "毒洞窟", mapId: "SKY2" } };
   const ctx = {
-    now: opts.now || WED, S: { status: "ingame", dead: false, selfId: 99, lastHuntMap: { id: "SKY2", name: "錫克之塔" } }, AUTO: { supply: {} }, PAUSED: false, LIFE_ONLY: false,
+    now: opts.now || WED, S: { status: "ingame", dead: false, selfId: 99, lastHuntMap: { id: "SKY2", name: "錫克之塔" } }, AUTO: { supply: {} }, PAUSED: false, LIFE_ONLY: false, treasureJob: null, breathRepeat: null, inBreath: () => false, TEAM: null,
     console, Promise, JSON, Math, Number, String, Array, Object, Error, Infinity, setTimeout, clearTimeout,
   };
   ctx.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ctx.now])); } static now() { return ctx.now; } };
@@ -45,13 +46,13 @@ function make(opts = {}) {
 const inTower = (t, name, extra = {}) => { t.st.roomMeta = { name, mapId: "DESERT2", id: 555, host: 99, members: [[99]], ...extra }; };
 
 (async () => {
-  // ── 金庫：平日擋、週末放行、等級不足擋 ──
+  // ── 金庫：平日擋、週五 22:30～週六放行、等級不足擋 ──
   {
     const t = make();
-    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週六、週日/);
+    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週五 22:30～週六 24:00/);
     assert.equal(t.api.vaultBlock("SKY2"), "");
     t.api.vaultWrap();
-    assert.match(await t.game.joinRoom("RELIC_HOLLOW", {}), /週六、週日/);
+    assert.match(await t.game.joinRoom("RELIC_HOLLOW", {}), /週五 22:30～週六 24:00/);
     assert.equal(t.joins.length, 0, "平日不能送進金庫");
     await t.game.joinRoom("SKY2", {});
     assert.equal(t.joins.length, 1);
@@ -60,10 +61,15 @@ const inTower = (t, name, extra = {}) => { t.st.roomMeta = { name, mapId: "DESER
     await t.game.joinRoom("RELIC_HOLLOW", {});
     assert.equal(t.joins.length, 2, "週六可以進金庫");
     t.ctx.now = Date.UTC(2026, 11, 13, 16, 30); // 台灣 12/14（一）00:30
-    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週六、週日/, "週日過午夜（台灣時間）就關");
+    assert.match(t.api.vaultBlock("RELIC_HOLLOW"), /週五 22:30～週六 24:00/, "週一不開");
+    // v1.3.5446：週五 22:30 開、週日 0:00 關（台灣時間）
+    for (const [d, h, m, open] of [[11, 14, 29, false], [11, 14, 30, true], [12, 15, 59, true], [12, 16, 0, false], [13, 4, 0, false]]) {
+      t.ctx.now = Date.UTC(2026, 11, d, h, m);
+      assert.equal(!t.api.vaultBlock("RELIC_HOLLOW"), open, `12/${d} UTC ${h}:${m}`);
+    }
     const low = make({ now: SAT, level: 100 });
     assert.match(low.api.vaultBlock("RELIC_HOLLOW"), /Lv110/);
-    console.log("PASS 金庫：台灣時間週六、日才放行，平日與 Lv110 以下在 joinRoom 前擋下");
+    console.log("PASS 金庫：台灣時間週五 22:30～週六 24:00 才放行，其他時間與 Lv110 以下在 joinRoom 前擋下");
   }
   // ── 單人：檢查、進場、立即開始、結束離開、接回練功 ──
   {
@@ -168,5 +174,5 @@ const inTower = (t, name, extra = {}) => { t.st.roomMeta = { name, mapId: "DESER
     assert.ok(P.sent.some((b) => b.op === "setAuto"), "玩家自己進的塔也維持自動戰鬥");
     console.log("PASS 取消：集合被取消、停止取消集合、進場逾時、塔裡停止離開、玩家自己進的塔不干涉");
   }
-  console.log("ALL PASS test-tower");
+  console.log(`ALL PASS test-tower ${base}/${version}`);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -7,8 +7,8 @@
 <title>攻略｜新天堂網頁版</title>
 <meta name="description" content="新天堂網頁版攻略：創角、新手背包、操作、輔助掛機、練功路線、技能、等級任務、變身卡、魔法娃娃、武魂、BOSS 與賺錢。">
 <link rel="stylesheet" href="assets/site.css">
-<script src="data/wiki-data.js?v=20261220f" defer></script>
-<script src="assets/guide.js?v=20261220f" defer></script>
+<script src="data/wiki-data.js?v=20261224c" defer></script>
+<script src="assets/guide.js?v=20261224c" defer></script>
 <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classList.add('loaded');},true);</script>
@@ -38,6 +38,9 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <a href="#pets">寵物與召喚物</a>
     <a href="#wuhun">武魂與魂槽</a>
     <a href="#enchant">BOSS 附魔</a>
+    <a href="#sockets">裝備打洞</a>
+    <a href="#mcards">怪物卡片</a>
+    <a href="#awaken">喚醒石與覺醒</a>
     <a href="#sets">套裝與開圖</a>
     <a href="#craft">製作</a>
     <a href="#boss">BOSS 一覽</a>
@@ -52,7 +55,28 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
   <article class="article">
     <p class="small muted">資料更新：<span data-built></span><span data-source-version></span>．本攻略只介紹遊戲裡目前開放、拿得到的內容。</p>
 
-    <h2 id="news">這奇怪的天堂（v20261220f）</h2>
+    <h2 id="news">這奇怪的天堂（v20261224c）</h2>
+    <p>整理 v20261220f 之後到 v20261224c 的更新。</p>
+    <div class="grid2">
+      <div class="box"><h4>怪物卡片</h4><p>200 種怪物會掉自己的卡片，鑲在裝備的孔上就有能力加成。另有閃光與鑽石版，多一項加成。<a href="#mcards">看掉率與鑲嵌規則</a></p></div>
+      <div class="box"><h4>裝備打洞</h4><p>新掉落或新製作的裝備隨機有 1～3 洞。舊裝備可以用五種打洞器補洞，每件最多 3 洞。<a href="#sockets">看打洞器成功率</a></p></div>
+      <div class="box"><h4>喚醒石</h4><p>+6 以上的武器、防具與飾品，可以到奇岩村找喚醒師覺醒，四種結果各 25%。<a href="#awaken">看四種結果</a></p></div>
+      <div class="box"><h4>寵物晉級</h4><p>滿級寵物可以升星，最高 6 星、80 級。3 星起會自動施放星級技能，也能改名字。<a href="#petstar">看材料與技能</a></p></div>
+      <div class="box"><h4>首領油傘追加傷害</h4><p>四把首領油傘普攻有 10～15% 機率追加魔法傷害，三把還會回魔、補盾或回血。<a href="#bossparasol">看各把效果</a></p></div>
+      <div class="box"><h4>套裝只留 22 組</h4><p>其他組合的套裝效果已移除，開過的圖不受影響。霸王全套多了遠程傷害 +5。<a href="#sets">看套裝表</a></p></div>
+    </div>
+    <ul>
+      <li>召喚物可以自動喝綠水：「輔助 → 召喚物照護」開啟，每隻每次 200 金幣，移動與普攻加快 5 分鐘。</li>
+      <li>賦予祝福卷軸與毀損修復捲可以一次選多件裝備，每件消耗一張。</li>
+      <li>帳號倉庫由 250 格增加到 300 格，角色背包仍是 200 格。</li>
+      <li>王族與戰士戴力量、敏捷或治癒魔法頭盔時，也能使用對應魔法並減少魔力消耗。</li>
+      <li>冰之侍女、海洋飛龍、屠夫武魂的抗魔（+1、+10、+20）和屍王武魂的 AC −5，現在會正確生效。</li>
+      <li>寶物的碎片、勇者變身石、變身石穩定劑與死神獄所（變身卡2層）不再掉落，也不能新寄賣，已持有的保留。</li>
+      <li>狩獵場搜尋可以跨分類找怪物、掉落物、地點或編號。</li>
+    </ul>
+    <p class="small muted">依遊戲內「更新內容」與 v20261224c 程式資料整理，未逐項在遊戲中實測。</p>
+
+    <h3>v20261220f 更新</h3>
     <p>整理 v20261215b～v20261220f 的更新。</p>
     <div class="grid2">
       <div class="box"><h4>新地圖：海賊島</h4><p>狩獵場傳送「島嶼」新增海賊島前半部、後半部與地監 1～3 樓，有曼波兔、庫曼、德雷克三隻 BOSS，可湊藍海賊套裝。<a href="#pirate">看海賊島攻略</a></p></div>
@@ -160,6 +184,15 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>混沌娃娃護盾：</b>召喚<a href="wiki.html#dolls:39149">混沌大羅天后</a>或<a href="wiki.html#dolls:39150">混沌大羅天帝</a>時，護盾上限在原公式與傘心不破倍率算完後再加 500。持傘普攻命中時，以目標實際扣血的三分之一回補（捨去小數、不超過上限）；不用等破盾，也不走一般破盾回補的 4 秒限制。</li>
       <li>可以喝綠水（自我加速藥水）、藍色藥水，也能吃巧克力蛋糕。</li>
     </ul>
+    <h3 id="bossparasol">首領油傘的追加傷害</h3>
+    <p>普攻命中有 10% 機率發動，每強化 +1 增加 0.5 個百分點，最高 15%。追加傷害是「基礎值＋敏捷的一半（捨去小數）＋魔攻」，會受怪物魔防與屬性影響，離線掛機也會計算。</p>
+    <div class="tbl-wrap"><table><thead><tr><th>油傘</th><th>效果</th><th>屬性</th><th class="num">基礎值</th><th>附帶</th></tr></thead><tbody>
+      <tr><td><a href="wiki.html#items:980024">朱雀焚羽傘</a></td><td>朱雀烈焰</td><td>火</td><td class="num">80</td><td>—</td></tr>
+      <tr><td><a href="wiki.html#items:980029">滄龍聚潮傘</a></td><td>滄龍汲魔</td><td>水</td><td class="num">50</td><td>回復 10 MP</td></tr>
+      <tr><td><a href="wiki.html#items:980034">玄武鎮岳傘</a></td><td>玄武守護</td><td>地</td><td class="num">50</td><td>回復 30 護盾</td></tr>
+      <tr><td><a href="wiki.html#items:980039">日月同輝傘</a></td><td>日月吞噬</td><td>風</td><td class="num">60</td><td>回復 20 HP</td></tr>
+    </tbody></table></div>
+    <h3>油傘女技能</h3>
     <div data-gen="oil"></div>
 
     <h2 id="starter">新手背包與第一步</h2>
@@ -194,7 +227,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <div class="box"><h4>自動購買</h4><p>瞬移卷軸、回家卷軸、紅水、綠水、勇水、藍水、箭等身上歸零時，自動用金幣以全遊戲最低的商店價買回來（×1～×1000 自訂）。</p></div>
       <div class="box"><h4>魔法</h4><p>開怪技能、攻擊技能、治癒魔法、洗魔與自身輔助魔法。範圍技能可選已學會且支援的範圍攻擊或控場技；戰鬥中以角色或目標為中心（依技能），取技能實際半徑與設定格數的較小值。範圍內敵人達設定數量（可選 2～10 隻）、魔力達設定百分比才會嘗試施放。</p></div>
       <div class="box"><h4>名單</h4><p>每張地圖可以設「不打」的怪，或「看到就瞬移」的危險怪。「首領靠近」只會因 BOSS 觸發，血多的一般怪不算。</p></div>
-      <div class="box"><h4>召喚</h4><p>法師、妖精 AUTO 時身邊沒有召喚物會自動召喚。可自動召喚出戰寵物，也能分別設定寵物與召喚物的補血門檻和治癒術，寵物還能自動喝補血藥水與綠水（扣玩家金幣）。死亡後也會自動再變身。</p></div>
+      <div class="box"><h4>召喚</h4><p>法師、妖精 AUTO 時身邊沒有召喚物會自動召喚。可自動召喚出戰寵物，也能分別設定寵物與召喚物的補血門檻和治癒術，寵物還能自動喝補血藥水與綠水，召喚物也能自動喝綠水（都扣玩家金幣）。死亡後也會自動再變身。</p></div>
     </div>
 
     <h2 id="leveling">練功路線</h2>
@@ -219,7 +252,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li>在<b>同一張地圖</b>開 AUTO <b>連續 5 分鐘</b>，等到出現「可下線」提示，確認紀錄已儲存再離開。</li>
       <li>直接關掉網頁就開始算離線時間，最多 <b>12 小時</b>，不到 1 分鐘不算。</li>
       <li>系統按<b>最近 5 分鐘</b>的擊殺速度和箭矢、藥水、食物用量結算。補給不足會縮短狩獵時間。開啟自動購買後，會依設定用天幣補貨，結算可查購買量和花費。補血藥水依下線時兩個自動補血欄位的設定購買。</li>
-      <li>出戰寵物也會拿離線經驗，每次有效擊殺 1 點，最高 50 級；倒地冷卻中的寵物從冷卻結束後才算。隊友的輔助次數與魔力消耗也會估算進去。</li>
+      <li>出戰寵物也會拿離線經驗，每次有效擊殺 1 點，最高到該星級的等級上限；倒地冷卻中的寵物從冷卻結束後才算。隊友的輔助次數與魔力消耗也會估算進去。</li>
       <li>經驗藥水按剩餘時間分段計算。想讓效果延續，請先開「自動經驗藥水」並備好藥水。</li>
       <li>雲端帳號換裝置後，請用原角色領取。下線前先留背包空間，若提示收益已保留，整理背包後按「重試」。</li>
     </ol>
@@ -280,11 +313,17 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>出戰</b>：在寵物欄勾選「出戰」。寵物最多 3 隻、召喚物最多 5 隻，合計 8 隻，共用「角色魅力＋6」的額度；寵物每隻占 6 點，所以帶滿 3 隻要 12 點魅力。</li>
       <li><b>重複養</b>：同種寵物可重複登記或抽取，每隻各自保存資質、經驗與冷卻。</li>
       <li><b>吸收資質</b>：消耗一隻同種、未出戰且資質更高的寵物，主寵換成較高資質，等級與經驗保留。來源寵物會永久消失。</li>
-      <li><b>成長</b>：每協助擊殺一隻得 1 點經驗，最高 50 級。地圖寵物每級普攻、命中各 +1，商城寵物各 +2，兩類都再隨機 +1 到其中一項，並依資質放大。商城寵物每 5 級再各 +3。</li>
+      <li><b>成長</b>：每協助擊殺一隻得 1 點經驗，0～2 星最高 50 級，之後隨星級提高。地圖寵物每級普攻、命中各 +1，商城寵物各 +2，兩類都再隨機 +1 到其中一項，並依資質放大。商城寵物每 5 級再各 +3。</li>
       <li><b>暴擊</b>：地圖寵物 5%、商城寵物 8%，傷害都是 1.5 倍。</li>
       <li><b>倒地</b>：冷卻 10 分鐘。開啟「輔助 → 召喚 → 自動召喚寵物」，時間到會自己叫出來。</li>
       <li><b>放生</b>：先取消出戰並收回。確認後會永久移除，沒有辦法救回。</li>
+      <li><b>改名</b>：名字最多 12 個字，清空就恢復原名。</li>
     </ul>
+    <h3 id="petstar">寵物晉級與星級技能</h3>
+    <p>寵物練到該星級的等級上限後，可以消耗同星級的滿級寵物來升星。材料不限種類，項圈寵物與商城寵物可以混用，但不能正在出戰。晉級保留等級、經驗與資質，每星最大 HP、命中 +5%，普攻 +2%。</p>
+    <div data-gen="petStars"></div>
+    <p>寵物分成戰鬥型和補助型，到小百科點寵物可以看是哪一型。最大 MP 是 50＋等級＋星級 × 20，每秒回 2。技能會自動施放。補助型的技能全隊共用冷卻，效果不疊加。</p>
+    <div data-gen="petSkills"></div>
     <p>「召喚物管理」可看血量與剩餘時間，逐隻或全部下達攻擊、跟隨、待命、解除召喚。手動解除會關掉自動召喚，要到輔助系統重新開啟。戴召喚控制戒指時，可以設定本次最多召喚幾隻。迷魅術不能馴服 BOSS，造屍術也不能用 BOSS 屍體。</p>
     <p><a class="btn" href="wiki.html#pets">查每隻寵物的能力與試算 →</a></p>
 
@@ -306,21 +345,48 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <ul>
       <li><b>取得</b>：60 級以上的怪物固定 0.3% 掉 1 張，60 級以上 BOSS 為 1%。</li>
       <li><b>唯一來源</b>：裝備不再天生祝福，只有用這張卷軸成功才會得到祝福。</li>
-      <li><b>使用</b>：全職業可用。可用在武器、防具、盾牌與飾品，每次消耗 1 張。成功、不變、毀損各 1/3。</li>
+      <li><b>使用</b>：全職業可用。可用在武器、防具、盾牌與飾品，可以一次選多件，每件消耗 1 張。成功、不變、毀損各 1/3。</li>
       <li><b>成功</b>：名稱加上「祝福的」，武器傷害 +3、命中 +1；防具與飾品 AC −1、MR +3。每件限成功一次，精煉值不變，已精煉的裝備也能用。</li>
       <li><b>毀損</b>：裝備保留但強制卸下，不能再裝備或使用。用<b>毀損修復捲</b>（鑽石商店 300 鑽石、傭兵團點數商店 500 點）可以解除毀損，精煉、屬性強化與 BOSS 附魔都會保留。</li>
     </ul>
     <p><a class="btn" href="wiki.html#enchant">查看全部附魔石效果 →</a></p>
 
+    <h2 id="sockets">裝備打洞</h2>
+    <ul>
+      <li><b>新裝備</b>：製作成功或打怪掉落的武器、防具與飾品，隨機有 1～3 洞。</li>
+      <li><b>舊裝備</b>：更新前就有的裝備沒有洞，要用打洞器。每次成功加 1 洞，最多 3 洞。</li>
+      <li><b>失敗</b>：只消耗打洞器，裝備與原有的洞都保留。</li>
+      <li><b>取得</b>：一般怪物與 BOSS 都會掉，五種各自判定，離線掛機也算。打洞器可以堆疊和寄賣。</li>
+    </ul>
+    <div data-gen="drills"></div>
+
+    <h2 id="mcards">怪物卡片</h2>
+    <p>200 種怪物各有一般卡，另外 100 種有閃光版、100 種有鑽石版，共 400 張。打倒那種怪物才會掉牠的卡，<b>要登入雲端帳號</b>才會掉。卡片放在卡片冊，不佔背包。</p>
+    <div data-gen="mcardRates"></div>
+    <ul>
+      <li><b>鑲嵌</b>：在背包點有孔的裝備，按「鑲嵌卡片」。卡片要符合部位：武器、頭盔、盔甲、盾牌、斗篷、長靴、飾品。手套、內衣和褲子算盔甲，臂甲算盾牌。</li>
+      <li><b>限制</b>：同一種怪物的卡全身只能鑲 1 張，BOSS 卡最多 3 張。閃光與鑽石的額外加成最多算 6 張，超過的只有原本的能力。</li>
+      <li><b>取下</b>：要用卡片移除道具，傭兵商店 50 傭兵點數換 1 個。每次取下 1 張，卡片回到卡片冊。</li>
+      <li><b>買賣</b>：在「收藏 → 卡片收藏」點持有的卡，按「用鑽石寄賣」。鑲著卡片的裝備要先取下卡片才能寄賣。</li>
+      <li><b>收藏</b>：點亮圖鑑不會加能力，要鑲在裝備上才有效果。</li>
+      <li><b>入帳上限</b>：每個帳號 24 小時內，普通到英雄的一般卡合計 50 張、BOSS 一般卡 10 張、閃光 10 張、鑽石 5 張。超過的會留著，之後再入帳。</li>
+    </ul>
+    <p><a class="btn" href="wiki.html#mcards">查 200 種卡片的能力 →</a></p>
+
+    <h2 id="awaken">喚醒石與覺醒</h2>
+    <p><a href="wiki.html#items:990203">喚醒石</a>由所有怪物以 0.005% 機率掉落，BOSS 也一樣。帶到奇岩村（33459, 32791）找喚醒師，可以覺醒 +6 以上的武器、防具與飾品，每次消耗 1 顆。</p>
+    <div class="tbl-wrap"><table><thead><tr><th>結果（各 25%）</th><th>武器</th><th>防具與飾品</th></tr></thead><tbody>
+      <tr><td>醒靈</td><td>命中 +1</td><td>最大 HP +20</td></tr>
+      <tr><td>蛻變</td><td>傷害 +2、命中 +1</td><td>AC −1、最大 HP +40</td></tr>
+      <tr><td>不詳</td><td>傷害 +5、命中 −2</td><td>AC −3、最大 HP −30</td></tr>
+      <tr><td>超脫</td><td>傷害 +6、命中 +3</td><td>AC −3、最大 HP +100</td></tr>
+    </tbody></table></div>
+    <p class="small muted">再次覺醒會蓋掉原本的結果，可能變差。毀損、未鑑定或不能強化的裝備不能覺醒。</p>
+
     <h2 id="sets">套裝與開圖</h2>
     <p>在「目錄 → 收藏」把未穿戴的裝備加入圖鑑（消耗 1 件）就是「開圖」。一組裝備全部開圖後，配對加成<b>永久生效，不用穿戴</b>。</p>
-    <div class="tbl-wrap"><table><thead><tr><th>套裝</th><th>需要</th><th>加成</th></tr></thead><tbody>
-      <tr><td>藍海賊套裝</td><td>藍海賊頭巾、皮盔甲、手套、長靴</td><td>AC −1、HP +10、精神 +3、魅力 +3</td></tr>
-      <tr><td>反王套裝</td><td>反王頭盔、盔甲、手套、長靴</td><td>AC −3、HP 自然恢復 +12</td></tr>
-      <tr><td>賽尼斯套裝</td><td>賽尼斯頭箍、斗篷、手套、長靴</td><td>AC −2、MP +100、MP 自然恢復 +12</td></tr>
-      <tr><td>紅色／藍色／綠色詛咒飾品</td><td>詛咒的紅／藍／綠色耳環＋淨化之耳環</td><td>力量／智力／敏捷 +2（不再扣其他屬性）</td></tr>
-      <tr><td>單件開圖</td><td>變形怪首領之戒（左）／（右）、變形怪首領項鍊、軍馬頭盔</td><td>魅力 +1／精神 +1、體質 +1、體質 +1</td></tr>
-    </tbody></table></div>
+    <p>遊戲保留 22 組套裝配對，下表列出目前湊得齊的，標「單件開圖」的只要那一件。</p>
+    <div data-gen="sets"></div>
 
     <h2 id="craft">製作</h2>
     <p>可輸入次數或選最大次數，批次製作仍逐次判定成功率。</p>
@@ -359,12 +425,12 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <div class="box"><h4>玩家攤位</h4><p>奇岩村、銀騎士村常有其他玩家擺攤，賣藥水、卷軸、強化裝備，也有人收購施法卷軸。開服越久，攤位上的強化裝備等級越高。</p></div>
       <div class="box"><h4>社交交易</h4><p>看到別人喊收購，可以密語（<kbd>/密 名字 內容</kbd>）約地點交易；在社交視窗確認數量與金額才成交。</p></div>
       <div class="box"><h4>打紅名</h4><p>打倒野外紅名 PK 玩家可以拿到 等級×40 的金幣。</p></div>
-      <div class="box"><h4>倉庫</h4><p>倉庫是整個帳號共用的，可以把東西轉給同帳號的其他角色。</p></div>
+      <div class="box"><h4>倉庫</h4><p>倉庫是整個帳號共用的，可以把東西轉給同帳號的其他角色，容量 300 格。</p></div>
     </div>
 
     <h3 id="exchange">鑽石交易所</h3>
     <ul>
-      <li>角色 30 等開放，要登入伺服器。可買賣可交易的武器、防具、飾品與道具，裝備要先卸下。</li>
+      <li>角色 30 等開放，要登入伺服器。可買賣可交易的武器、防具、飾品、道具與怪物卡片，裝備要先卸下，鑲著的卡片要先取下。</li>
       <li>每個帳號同時限寄賣 1 筆。待售區最多 10 筆，滿了就依登記順序遞補，正式上架滿 3 小時自動下架。</li>
       <li>登記費 5 鑽石，下架或到期都不退。成交再扣 5% 稅（小數捨去）。例如賣 100 鑽，扣稅領 95，減登記費淨賺 90。</li>
       <li>可堆疊道具填的是<b>整筆總價</b>，不是單價。成交款與到期商品到左側「寄賣道具」領取。</li>
@@ -377,6 +443,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>次數</b>：每日免費 10 次，用完後每筆消耗 1 枚傭兵任務令牌，05:00 重置。</li>
       <li><b>自動接取</b>：開啟後，角色在線時會自動領獎並補滿 3 筆。它會在免費次數用完後繼續扣令牌，想留令牌就記得關掉。</li>
       <li><b>紅點</b>：「傭兵團」圖示亮紅點表示有任務獎勵可領。</li>
+      <li><b>卡片移除道具</b>：點數商店 50 點換 1 個，用來取下裝備上的<a href="#mcards">怪物卡片</a>。</li>
     </ul>
 
     <h2 id="checkin">每日簽到</h2>

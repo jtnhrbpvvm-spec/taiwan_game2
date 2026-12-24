@@ -1,5 +1,5 @@
 {
-  "version": "1.1.22",
+  "version": "1.1.25",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "codex-data.js",
-      "sha256": "0e5677b1f960b15de77c778e27cfe5ee65666900530ba70b17ba45b679f37381",
-      "size": 679391
+      "sha256": "9adcb194c8fc7561b59fe8e63e4c3a2e73fa7dbfdff19afb3b1d3a94f7e93195",
+      "size": 705184
     },
     {
       "path": "codex-preload.js",
@@ -44,8 +44,8 @@
     },
     {
       "path": "companion.js",
-      "sha256": "63494ff50d3f9bff59f190c561362194c3f2adc682300f78a74d7a2b535b89f2",
-      "size": 107084
+      "sha256": "91251af7c91457611407dcc0122d221eed0a38a42333ca2deb70907cd7ba1280",
+      "size": 107139
     },
     {
       "path": "dismantle-preload.js",
@@ -54,18 +54,18 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "e740178460d150267ee3e48bfb68b48fe96dcbf75fc263e5c5777f45e817e691",
-      "size": 426979
+      "sha256": "b16fe1f903d9998e8165e26916491a6c9eb0b9abc1675fe8d27e98e91450c2db",
+      "size": 438900
     },
     {
       "path": "game-patch.js",
-      "sha256": "2e927cb94adde26216f38ed0c3a4065e86b296f4da090c859474c02433b4e392",
-      "size": 30150
+      "sha256": "5e34709d3998af9253134c7af049f573bd9b7fcfe00f2ba58065c4df1d69d209",
+      "size": 32273
     },
     {
       "path": "game-preload.js",
-      "sha256": "231fcdc5e80755f2ff5cbe6565706f7ef1bddd360528f37204fbcbf9fe48197b",
-      "size": 11025
+      "sha256": "d17b9e1844e0871ed90b844884a1c9e4c2a30e8ee01845458fb5c6060bdb9ee6",
+      "size": 11042
     },
     {
       "path": "guild-auto.js",
@@ -104,7 +104,7 @@
     },
     {
       "path": "main.js",
-      "sha256": "1e6e0f01d04afc32c5c55cf556a5ef38446531006e6185f717542e914b064855",
+      "sha256": "e9699c7056a3e62659398835f285a7ec855b3c7d77919260980106df12277137",
       "size": 99895
     },
     {
@@ -434,8 +434,8 @@
     },
     {
       "path": "ui/auto.js",
-      "sha256": "93f0199b699b73d5a01b55e8c9046ffdfe32901e3867fb2c3abd100b54525813",
-      "size": 17241
+      "sha256": "07aa4854e99472808b137c897c44fa872cc4d25bdffbd0bd6d39cb2f61ad7810",
+      "size": 17248
     },
     {
       "path": "ui/chat.html",
@@ -454,8 +454,8 @@
     },
     {
       "path": "ui/codex-special.js",
-      "sha256": "f1538eca2faa5ba5f50a6478f2d1f60053c9fa6b75edc67253dca68d394135e2",
-      "size": 1724
+      "sha256": "f0ea99e9feb6937e1fbb8cb3adbaaeb767ea6b9c610e15a3b7fb19c8f1a9d206",
+      "size": 1830
     },
     {
       "path": "ui/codex.html",
@@ -494,13 +494,13 @@
     },
     {
       "path": "ui/forge.html",
-      "sha256": "b867acd7caa0b163e734980abfbe599fe8c93c43c9f468b15e65bcecf917533d",
-      "size": 11204
+      "sha256": "936f26ade845f8a2589a4527e08f4da813ec712a86bd24c63fba1e15c498ab9c",
+      "size": 12655
     },
     {
       "path": "ui/forge.js",
-      "sha256": "dcac57edcc2fc0c65f522d36807569d8d297e91d391def9a1e1035f7c8b5390c",
-      "size": 25168
+      "sha256": "a32bc2af5319b480c3bb707d8a415061815da5dc2bce56d21a16e38039325e42",
+      "size": 29731
     },
     {
       "path": "ui/guild.html",
@@ -514,13 +514,13 @@
     },
     {
       "path": "ui/idle.html",
-      "sha256": "f41037b81f20f93b28ab45938d33bcc9418c8b196339484190285acfc93237de",
-      "size": 19576
+      "sha256": "b9be30ce86fc927a6a4bf38803962f9d7f85483605e67360cad3c85b8c37d5f8",
+      "size": 21774
     },
     {
       "path": "ui/idle.js",
-      "sha256": "9e043c0f2e9c6ad8c0bd3426225c775cde8c32515800a90fea91a09f3c2acc63",
-      "size": 30977
+      "sha256": "fd0da97b57ea264fec97d4e5a661ac64ccb12eeefd2510302f67b54679243e2b",
+      "size": 34907
     },
     {
       "path": "ui/inv.html",
@@ -579,8 +579,8 @@
     },
     {
       "path": "ui/solo.js",
-      "sha256": "c3f9121fdf55697ba5cbadd5d0c103e2d419427259855ca857cc2c9506e42790",
-      "size": 5122
+      "sha256": "8427196fd4814a31fabc427ed73afbf09688d7216df7580bdeb762ec3d24b0c1",
+      "size": 5129
     },
     {
       "path": "ui/support-overlap.js",
@@ -594,8 +594,8 @@
     },
     {
       "path": "ui/team.js",
-      "sha256": "4797b345528d9b23aee178250bd12ba2829e0a372c9767192ff88fd05780fd85",
-      "size": 25486
+      "sha256": "ad58b06feec0d4310ba9f5f43d64e9eefc258771a41ea17eb40c7a51d1d04475",
+      "size": 25493
     },
     {
       "path": "ui/tower.html",

@@ -14,6 +14,7 @@ const maps=new Map(W.maps.map(m=>[m.id,m]));
 const recipes=new Map(W.recipes.map(r=>[r.id,r]));
 const quests=new Map(W.quests.map(q=>[q.id,q]));
 const skills=new Map(W.skills.map(s=>[s.id,s]));
+const cardsByMob=new Map();for(const c of W.monsterCards||[])for(const id of c.mobs)cardsByMob.set(id,c);
 const dolls=new Map(W.dolls.map(d=>[d.id,d]));
 const teleByMap=new Map();for(const t of W.teleports)if(!teleByMap.has(t.map))teleByMap.set(t.map,t);
 const mapName=id=>id==='all'?'全部地圖':maps.get(id)?.name||W.npcs[Object.keys(W.npcs).find(k=>W.npcs[k].places.some(p=>p.map===id))]?.places.find(p=>p.map===id)?.mapName||('地圖 '+id);
@@ -98,6 +99,13 @@ const TABS=[
   rows:f=>W.cards.filter(c=>(!f.g||c.g===f.g)&&match(f.q,c.n+c.fx.join())).sort((a,b)=>b.gi-a.gi||a.lv-b.lv),
   row:c=>[c.icon,c.n,`<span class="g-${c.g}">${c.g}</span> · ${c.fx.filter(x=>!/\+0%$/.test(x)).slice(0,2).join('、')}`,'cards:'+encodeURIComponent(c.n),'',true],
   detail:cardDetail},
+ {id:'mcards',name:'怪物卡片',count:(W.monsterCards||[]).length,
+  filters:()=>`<select data-f="slot"><option value="">全部部位</option>${['武器','頭盔','盔甲','盾牌','斗篷','長靴','飾品'].map(s=>`<option>${s}</option>`).join('')}</select>
+   <select data-f="tier"><option value="">全部等級</option>${['普通','稀有','英雄','BOSS'].map(s=>`<option>${s}</option>`).join('')}</select>
+   <select data-f="fin"><option value="">閃光與鑽石</option><option value="閃光">有閃光版</option><option value="鑽石">有鑽石版</option></select>`,
+  rows:f=>(W.monsterCards||[]).filter(c=>(!f.slot||c.slot===f.slot)&&(!f.tier||c.tier===f.tier)&&(!f.fin||c.fin===f.fin)&&match(f.q,c.name+c.race+c.fx.join()+c.finFx)),
+  row:c=>[c.img,c.name+'卡',`${c.slot} · ${c.tier} · ${esc(c.fx.join('、'))}`,'mcards:'+c.no,'🃏'],
+  detail:mcardDetail,head:()=>`<div class="note"><b>怪物卡片：</b>擊敗怪物有機會掉落，鑲在裝備的孔上才有能力。卡片要符合裝備部位，同一種全身只能鑲 1 張，BOSS 卡最多 3 張，閃光與鑽石的加成最多算 6 張。搜尋可以直接打能力，例如「經驗」「中毒」。<a class="lnk" href="guide.html#mcards">看打洞與鑲嵌教學 →</a></div>`},
  {id:'dolls',name:'魔法娃娃',count:W.dolls.length,
   filters:()=>`<select data-f="tier"><option value="">全部稀有度</option>${['一般','高級','稀有','英雄','傳說','神話','超越'].map(g=>`<option>${g}</option>`).join('')}</select>`,
   rows:f=>W.dolls.filter(d=>(!f.tier||d.tier===f.tier)&&match(f.q,d.name+d.fx.join())),
@@ -106,8 +114,12 @@ const TABS=[
  {id:'pets',name:'寵物',count:(W.pets?.shop.length||0)+(W.pets?.map.length||0),
   filters:()=>`<select data-f="kind"><option value="">全部寵物</option><option value="shop">商城寵物（扭蛋）</option><option value="map">地圖寵物（項圈）</option></select>`,
   rows:f=>[...(W.pets?.shop||[]).map(p=>({...p,kind:'shop'})),...(W.pets?.map||[]).map(p=>({...p,kind:'map'}))].filter(p=>(!f.kind||p.kind===f.kind)&&match(f.q,p.name)),
-  row:p=>{const s=petStats(p,50,p.kind==='shop'?100:100);return ['',p.name,(p.kind==='shop'?'商城扭蛋 · 技能 '+p.skill.name:'地圖項圈 · 打'+p.name+'掉')+' · Lv50 資質100：HP '+num(s.hp)+'／普攻 '+num(s.atk),'pets:'+p.kind+'-'+p.id,p.kind==='shop'?'🐉':'🐾'];},
+  row:p=>{const s=petStats(p,50,100);return ['',p.name,p.type+' · '+(p.kind==='shop'?'商城扭蛋 · 技能 '+p.skill.name:'地圖項圈 · 打'+p.name+'掉')+' · Lv50 資質100：HP '+num(s.hp)+'／普攻 '+num(s.atk),'pets:'+p.kind+'-'+p.id,p.kind==='shop'?'🐉':'🐾'];},
   detail:petDetail,head:petHead},
+ {id:'sets',name:'套裝',count:(W.sets||[]).length,
+  filters:()=>'',rows:f=>(W.sets||[]).map((s,i)=>({...s,i})).filter(s=>match(f.q,s.name+s.keys.map(k=>k.name).join()+bonusText(s.bonus))),
+  row:s=>[items.get(s.keys[0].id)?.icon,s.name,(s.only?'單件開圖 · ':s.keys.length+' 件 · ')+esc(bonusText(s.bonus)),'sets:'+s.i,'🛡'],
+  detail:setDetail},
  {id:'wuhun',name:'武魂',count:W.wuhun.length,
   filters:()=>'',rows:f=>W.wuhun.filter(w=>match(f.q,w.name+w.fx.join())),
   row:w=>['',w.name,`<span class="t-${w.tier}">${w.tier}</span> · ${w.fx.join('、')}`,'wuhun:'+w.id,'👻'],
@@ -118,6 +130,7 @@ const TABS=[
   detail:enchantDetail},
  {id:'exp',name:'經驗表',count:W.expTable.length,filters:()=>'',rows:()=>[],custom:expTable}
 ];
+function bonusText(b){const L={...STAT,ac:'AC',hpr:'HP 自然恢復',mpr:'MP 自然恢復',mr:'魔防',modifier_dmg:'近戰傷害',bow_modifier_dmg:'遠程傷害',hit_modifier:'近戰命中',reduction_dmg:'傷害減免'};return Object.entries(b).map(([k,v])=>(L[k]||k)+' '+(v>0?'+':'')+v).join('、');}
 const tabById=new Map(TABS.map(t=>[t.id,t]));
 function match(q,text){if(!q)return true;q=q.trim().toLowerCase();return String(text).toLowerCase().includes(q);}
 
@@ -169,6 +182,7 @@ function itemDetail(id){
  const stats=[['種類',KIND[i.kind]+' · '+(TYPE[i.type]||i.type)],i.dmg&&['傷害（小／大）',i.dmg.join(' / ')],i.two&&['雙手','是'],i.kind==='armor'&&['防禦',-(i.ac||0)],i.w&&['重量',i.w],
   ...Object.entries(i.r||{}).map(([k,v])=>[RULE[k]||k,v]),...Object.entries(i.b||{}).map(([k,v])=>[STAT[k]||k,(v>0?'+':'')+v])];
  let html=`<div class="dhead"><div class="ic">${icon(i.icon,true)}</div><div><h2>${esc(i.name)}</h2><div class="muted small">#${i.id}${i.cls?' · 限 '+i.cls.join('、'):''}</div></div></div>`+kv(stats);
+ if(i.drill)html+=section('用途',`<p>武器、防具或飾品加 1 洞，成功率 ${i.drill}%，每件最多 3 洞。失敗只消耗打洞器，裝備與原有的孔保留。</p>`);
  const same=i.kind==='etcitem'?[]:W.items.filter(x=>x!==i&&x.kind===i.kind&&x.name===i.name);
  if(same.length)html+=section('同名裝備（掉落來源不同）',chips(same.map(x=>itemChip(x.id,'#'+x.id))));
  html+=section('怪物掉落',s.drop?chips(s.drop.map(([m,p])=>mobChip(m,pct(p))))+(s.dropMore?`<p class="small muted">另有 ${s.dropMore} 種怪物會掉，機率較低。</p>`:''):'');
@@ -189,6 +203,8 @@ function mobDetail(id){
  html+=section('出現地點',chips(m.places.map(p=>mapChip(p.map,(p.zone&&p.zone!=='任務'?p.zone+' · ':'')+(p.quest?'任務期間 ':'')+'×'+p.count+(m.boss&&p.respawn?' · 重生 '+respawnText(p.respawn):'')))));
  const q=W.quests.filter(q=>q.targets.some(t=>t.mobs.includes(m.id)));
  html+=section('相關等級任務',q.length?chips(q.map(x=>chip('quests:'+x.id,x.name,x.roles.join('、')+' Lv'+x.level))):'');
+ const mc=cardsByMob.get(m.id);
+ html+=section('怪物卡片',mc?chips([chip('mcards:'+mc.no,mc.name+'卡',pct(mc.p[0])),chip('mcards:'+mc.no,mc.name+mc.fin+'卡',pct(mc.p[1]))]):'');
  html+=section('掉落物',m.drops.length?chips(m.drops.map(d=>itemChip(d.id,(d.max>1?range(d.min,d.max)+' 個 · ':'')+(d.kill?'擊殺獎勵':pct(d.p))))):'<p class="muted">沒有掉落物。</p>');
  return html;
 }
@@ -262,6 +278,23 @@ function cardDetail(n){
  const r=W.cardRates[c.g];html+=`<p class="small muted">取得：鑽石百貨公司「造型一番賞」（單抽 300 鑽，十連 2,800 鑽，可用抽獎卷折抵）。${r?`${c.g}卡合計機率 ${r.rate}%（${r.count} 張平分）。`:''}</p>`;
  return html;
 }
+function mcardDetail(no){
+ const c=(W.monsterCards||[]).find(x=>x.no===+no);if(!c)return null;
+ let html=`<div class="dhead"><div class="ic">${icon(c.img,true)}</div><div><h2>${esc(c.name)}卡</h2><div class="muted small">No.${c.no} · ${c.tier} · ${c.race}</div></div></div>`;
+ html+=kv([['鑲嵌部位',c.slot],['一般卡機率',pct(c.p[0])],[c.fin+'卡機率',pct(c.p[1])]]);
+ html+=section('能力',`<ul class="fx">${c.fx.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+ html+=section(c.fin+'卡多加',`<ul class="fx"><li>${esc(c.finFx)}</li></ul>`);
+ html+=section('掉落怪物',chips(c.mobs.map(id=>mobChip(id))));
+ html+='<p class="small muted">要登入雲端帳號才會掉卡片。卡片可以在鑽石交易所買賣，鑲著的要先用卡片移除道具（傭兵商店 50 點）取下。</p>';
+ return html;
+}
+function setDetail(i){
+ const s=(W.sets||[])[+i];if(!s)return null;
+ let html=`<h2>${esc(s.name)}</h2>`+section('加成',`<p>${esc(bonusText(s.bonus))}</p>`);
+ html+=section('需要的裝備',chips(s.keys.map(k=>items.has(k.id)?itemChip(k.id):`<span class="chip">${esc(k.name)} <em>目前沒有取得方式</em></span>`)));
+ html+=`<p class="small muted">${s.only?'要加入圖鑑（開圖）才有加成，只穿戴沒有。':'整組加入圖鑑（開圖）後永久生效，不用穿戴。'}</p>`;
+ return html;
+}
 function dollDetail(id){
  const d=dolls.get(+id);if(!d)return null;
  let html=`<div class="dhead"><div class="ic">${icon(d.img,true)}</div><div><h2>${esc(d.name)}</h2><div class="small"><span class="g-${d.tier}">${d.tier}</span>${d.stage>1?' · 第 '+d.stage+' 階':''}</div></div></div>`;
@@ -274,31 +307,32 @@ function dollDetail(id){
 }
 // ---------- 寵物（monster-pet-collars.js calculateStats）----------
 // 每級固定加普攻、命中（地圖 1、商城 2），另有 1 點隨機落在普攻或命中；這裡列平均值，min／max 是隨機點全沒中／全中
-function petStats(p,level,apt){const shop=!!p.skill,steps=level-1,sc=v=>Math.floor(v*(150+apt)/200),fixed=steps*(shop?2:1),bonus=shop?3*Math.floor(level/5):0;
- const at=(i,r)=>p.base[i]+sc(fixed+r)+bonus;
- return {hp:p.base[0]+sc(p.growth[0]*steps),atk:at(1,steps/2),hit:at(2,steps/2),atkR:[at(1,0),at(1,steps)],hitR:[at(2,0),at(2,steps)]};}
+function petStats(p,level,apt,star=0){const shop=!!p.skill,steps=level-1,sc=v=>Math.floor(v*(150+apt)/200),fixed=steps*(shop?2:1),bonus=shop?3*Math.floor(level/5):0;
+ const up=(v,per)=>Math.floor(v*(100+per*star)/100),at=(i,r)=>up(p.base[i]+sc(fixed+r)+bonus,i===1?2:5);
+ return {hp:up(p.base[0]+sc(p.growth[0]*steps),5),mp:50+level+star*20,atk:at(1,steps/2),hit:at(2,steps/2),atkR:[at(1,0),at(1,steps)],hitR:[at(2,0),at(2,steps)]};}
 const petLevelXp=lv=>5*lv*(lv-1);
 function petHead(){
  const P=W.pets;if(!P)return '';const g=P.rule.gacha;
- return `<div class="note"><b>商城寵物扭蛋：</b>鑽石百貨公司 → 寵物，每抽 ${num(g.price)} 鑽石，要登入帳號並連上伺服器。${g.count} 種寵物各 ${(+(100/g.count).toFixed(2))}%；資質 ${g.aptMin}～${g.aptMax} 平均抽（每個數值約 ${(+(100/(g.aptMax-g.aptMin+1)).toFixed(2))}%）。${g.keepHigher?'抽到已有的寵物只保留較高資質，等級與經驗不變。':'重複抽到會多一隻，各自保存資質與經驗。'}沒有保底。<br><b>地圖寵物：</b>名字旁有 🥚 的怪物每隻 ${P.rule.collarRate}% 掉寵物項圈，資質隨機 1～100；雙擊項圈登記到寵物欄，同種可重複登記。「吸收資質」會消耗一隻同種、未出戰且資質更高的寵物，主寵保留等級與經驗。<br><b>出戰：</b>地圖與商城寵物合計最多 3 隻，每隻占 6 點魅力，與召喚物共用「魅力＋6」的額度。<br>寵物協助擊殺一隻怪得 1 點經驗，最高 ${P.rule.maxLevel} 級（${num(P.rule.maxXp)} 經驗）；倒地後 ${P.rule.cooldownMs/60000} 分鐘不能召喚。</div>`;
+ return `<div class="note"><b>商城寵物扭蛋：</b>鑽石百貨公司 → 寵物，每抽 ${num(g.price)} 鑽石，要登入帳號並連上伺服器。${g.count} 種寵物各 ${(+(100/g.count).toFixed(2))}%；資質 ${g.aptMin}～${g.aptMax} 平均抽（每個數值約 ${(+(100/(g.aptMax-g.aptMin+1)).toFixed(2))}%）。${g.keepHigher?'抽到已有的寵物只保留較高資質，等級與經驗不變。':'重複抽到會多一隻，各自保存資質與經驗。'}沒有保底。<br><b>地圖寵物：</b>名字旁有 🥚 的怪物每隻 ${P.rule.collarRate}% 掉寵物項圈，資質隨機 1～100；雙擊項圈登記到寵物欄，同種可重複登記。「吸收資質」會消耗一隻同種、未出戰且資質更高的寵物，主寵保留等級與經驗。<br><b>出戰：</b>地圖與商城寵物合計最多 3 隻，每隻占 6 點魅力，與召喚物共用「魅力＋6」的額度。<br>寵物協助擊殺一隻怪得 1 點經驗，0～2 星最高 ${P.rule.maxLevel} 級（${num(P.rule.maxXp)} 經驗），3～6 星最高 ${P.rule.starCaps.slice(3).join('、')} 級；倒地後 ${P.rule.cooldownMs/60000} 分鐘不能召喚。<br><b>晉級：</b>滿級後可升星，最高 ${P.rule.starCaps.length-1} 星。<a class="lnk" href="guide.html#petstar">看晉級材料與星級技能 →</a></div>`;
 }
 function petDetail(key){
  const [kind,id]=String(key).split('-');const list=kind==='shop'?W.pets.shop:W.pets.map;const p=list.find(x=>x.id===+id);if(!p)return null;
  const R=W.pets.rule;
  let html=`<h2>${esc(p.name)}</h2><div class="muted small">${kind==='shop'?'商城寵物（扭蛋）':'地圖寵物（寵物項圈）'}</div>`;
- html+=kv([['普攻間隔',(p.attackMs/1000)+' 秒'],['攻擊距離',p.ranged>1?p.ranged+' 格':'近戰'],kind==='shop'&&['技能',esc(p.skill.name)],kind==='shop'&&['技能傷害',p.skill.damage+'（固定）'],kind==='shop'&&['技能距離',p.skill.range+' 格'],kind==='shop'&&['技能冷卻',R.skillCooldownMs/1000+' 秒（施放 '+R.skillCastMs/1000+' 秒）']]);
+ html+=kv([['類型',p.type],['普攻間隔',(p.attackMs/1000)+' 秒'],['攻擊距離',p.ranged>1?p.ranged+' 格':'近戰'],kind==='shop'&&['技能',esc(p.skill.name)],kind==='shop'&&['技能傷害',p.skill.damage+'（固定）'],kind==='shop'&&['技能距離',p.skill.range+' 格'],kind==='shop'&&['技能冷卻',R.skillCooldownMs/1000+' 秒（施放 '+R.skillCastMs/1000+' 秒）']]);
  if(kind==='map')html+=`<p>取得：打倒 <a href="#monsters:${p.id}">${esc(p.name)}</a>，${R.collarRate}% 掉 <a href="#items:${p.collar}">${esc(items.get(p.collar)?.name||p.name+'寵物項圈')}</a>（資質 1～100 隨機）。</p>`;
  else html+=`<p>取得：寵物扭蛋，每抽 ${num(R.gacha.price)} 鑽石，抽中機率 ${(+(100/R.gacha.count).toFixed(2))}%，資質 ${R.gacha.aptMin}～${R.gacha.aptMax}。</p>`;
  const apts=kind==='shop'?[R.gacha.aptMin,Math.round((R.gacha.aptMin+R.gacha.aptMax)/2),R.gacha.aptMax]:[1,50,100];const rows=[1,10,20,30,40,50].map(lv=>{const [a,b,c]=apts.map(x=>petStats(p,lv,x));
   return `<tr><td class="num">${lv}</td><td class="num">${num(petLevelXp(lv))}</td><td class="num">${a.hp}／${a.atk}／${a.hit}</td><td class="num">${b.hp}／${b.atk}／${b.hit}</td><td class="num">${c.hp}／${c.atk}／${c.hit}</td></tr>`;}).join('');
  html+=section('能力（HP／普攻／命中，普攻與命中為平均值）',`<div class="tbl-wrap"><table><thead><tr><th class="num">等級</th><th class="num">累積經驗</th>${apts.map(x=>`<th class="num">資質 ${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`);
- html+=section('試算',`<div class="calc pet-calc" data-kind="${kind}" data-id="${p.id}"><div class="filters"><label>等級 <input type="number" data-k="lv" value="50" min="1" max="${R.maxLevel}" style="width:70px"></label><label>資質 <input type="number" data-k="apt" value="${kind==='shop'?75:50}" min="1" max="100" style="width:70px"></label></div><p class="calc-out"></p></div>`);
- html+=section('公式',`<ul class="fx formula"><li>Lv1：HP ${p.base[0]}、普攻 ${p.base[1]}、命中 ${p.base[2]}；每級成長 HP ${p.growth[0]}</li><li>每級固定普攻、命中各 ＋${kind==='shop'?2:1}，再隨機給普攻或命中其中一項 ＋1（各 50%）</li><li>升級加成 ＝ ⌊累計成長 ×（150 ＋ 資質）÷ 200⌋，資質 100 的成長是資質 50 的 1.25 倍</li>${kind==='shop'?'<li>等級每達 5 的倍數，普攻、命中各再 ＋3，不受資質影響</li>':''}<li>等級 ＝ ⌊(1 ＋ √(1 ＋ 4 × 經驗 ÷ 5)) ÷ 2⌋；升到 N 級要累積 5 × N ×（N − 1）經驗</li><li>普攻傷害 ＝ 普攻數值，${kind==='shop'?R.critShop:R.critMap}% 機率暴擊 × ${R.critMul}，再扣怪物防禦減傷</li><li>命中：擲 1～20（擲到 1 必失手），擲骰 ＋ 命中 − 3 要大於怪物防禦骰</li>${kind==='shop'?'<li>技能傷害固定 '+p.skill.damage+'，打 '+p.skill.range+' 格內目標；高等級時普攻比技能高</li>':''}</ul>`);
+ html+=section('星級技能（'+p.type+'）',`<div class="tbl-wrap"><table><thead><tr><th class="num">星級</th><th>技能</th><th class="num">MP</th><th class="num">冷卻</th><th>效果</th></tr></thead><tbody>${R.starSkills[p.type].map(s=>`<tr><td class="num">${s.star}</td><td>${esc(s.name)}</td><td class="num">${s.mp}</td><td class="num">${s.cd} 秒</td><td>${esc(s.text)}</td></tr>`).join('')}</tbody></table></div>`);
+ html+=section('試算',`<div class="calc pet-calc" data-kind="${kind}" data-id="${p.id}"><div class="filters"><label>星級 <input type="number" data-k="star" value="0" min="0" max="${R.starCaps.length-1}" style="width:60px"></label><label>等級 <input type="number" data-k="lv" value="50" min="1" max="${R.starCaps.at(-1)}" style="width:70px"></label><label>資質 <input type="number" data-k="apt" value="${kind==='shop'?75:50}" min="1" max="100" style="width:70px"></label></div><p class="calc-out"></p></div>`);
+ html+=section('公式',`<ul class="fx formula"><li>Lv1：HP ${p.base[0]}、普攻 ${p.base[1]}、命中 ${p.base[2]}；每級成長 HP ${p.growth[0]}</li><li>每級固定普攻、命中各 ＋${kind==='shop'?2:1}，再隨機給普攻或命中其中一項 ＋1（各 50%）</li><li>升級加成 ＝ ⌊累計成長 ×（150 ＋ 資質）÷ 200⌋，資質 100 的成長是資質 50 的 1.25 倍</li>${kind==='shop'?'<li>等級每達 5 的倍數，普攻、命中各再 ＋3，不受資質影響</li>':''}<li>每升 1 星，最大 HP 與命中 ＋5%、普攻 ＋2%；最大 MP ＝ 50 ＋ 等級 ＋ 星級 × 20，每秒回 2</li><li>等級 ＝ ⌊(1 ＋ √(1 ＋ 4 × 經驗 ÷ 5)) ÷ 2⌋；升到 N 級要累積 5 × N ×（N − 1）經驗</li><li>普攻傷害 ＝ 普攻數值，${kind==='shop'?R.critShop:R.critMap}% 機率暴擊 × ${R.critMul}，再扣怪物防禦減傷</li><li>命中：擲 1～20（擲到 1 必失手），擲骰 ＋ 命中 − 3 要大於怪物防禦骰</li>${kind==='shop'?'<li>技能傷害固定 '+p.skill.damage+'，打 '+p.skill.range+' 格內目標；高等級時普攻比技能高</li>':''}</ul>`);
  return html;
 }
 function petCalc(){const box=pane.querySelector('.pet-calc');if(!box)return;const list=box.dataset.kind==='shop'?W.pets.shop:W.pets.map,p=list.find(x=>x.id===+box.dataset.id);
- const v=k=>Number(box.querySelector(`[data-k=${k}]`).value)||1,lv=Math.max(1,Math.min(W.pets.rule.maxLevel,v('lv'))),apt=Math.max(1,Math.min(100,v('apt'))),s=petStats(p,lv,apt);
- box.querySelector('.calc-out').innerHTML=`Lv${lv}、資質 ${apt} → HP <b>${num(s.hp)}</b>、普攻平均 <b>${num(s.atk)}</b>（範圍 ${num(s.atkR[0])}～${num(s.atkR[1])}，暴擊約 ${num(Math.floor(s.atk*W.pets.rule.critMul))}）、命中平均 <b>${num(s.hit)}</b>（範圍 ${num(s.hitR[0])}～${num(s.hitR[1])}）`;}
+ const v=k=>Number(box.querySelector(`[data-k=${k}]`).value)||1,caps=W.pets.rule.starCaps,star=Math.max(0,Math.min(caps.length-1,Math.floor(Number(box.querySelector('[data-k=star]').value)||0))),lv=Math.max(1,Math.min(caps[star],v('lv'))),apt=Math.max(1,Math.min(100,v('apt'))),s=petStats(p,lv,apt,star);
+ box.querySelector('.calc-out').innerHTML=`${star} 星（上限 Lv${caps[star]}）、Lv${lv}、資質 ${apt} → HP <b>${num(s.hp)}</b>、MP <b>${s.mp}</b>、普攻平均 <b>${num(s.atk)}</b>（範圍 ${num(s.atkR[0])}～${num(s.atkR[1])}，暴擊約 ${num(Math.floor(s.atk*W.pets.rule.critMul))}）、命中平均 <b>${num(s.hit)}</b>（範圍 ${num(s.hitR[0])}～${num(s.hitR[1])}）`;}
 function wuhunDetail(id){
  const w=W.wuhun.find(x=>x.id===+id);if(!w)return null;
  let html=`<h2>${esc(w.name)}</h2><div class="small"><span class="t-${w.tier}">${w.tier}</span></div>`;

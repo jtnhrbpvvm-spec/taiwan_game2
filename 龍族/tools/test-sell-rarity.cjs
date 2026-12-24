@@ -27,7 +27,7 @@ for (const file of ["content/" + ver + "/game-hook.js", "android/content/" + ver
   const make = (sellRules) => {
     const ctx = { AUTO: { sellRules, supply: {} }, rawBag: () => bag,
       itemCatOf: (no) => (no === 1 ? ["weapon", "劍"] : ["armor", "頭盔"]), itemLabel: (s) => ({ rarityName: s[1] }),
-      G: () => ({ sellCheck: (s, t) => ({ sell: true, price: 10, precious: precious[bag.indexOf(s)] }), item: (no) => ({ name: "物" + no }), state: () => ({ character: { id: 1 } }), tracked: () => [] }),
+      trackedItemsNow: () => [], G: () => ({ sellCheck: (s, t) => ({ sell: true, price: 10, precious: precious[bag.indexOf(s)] }), item: (no) => ({ name: "物" + no }), state: () => ({ character: { id: 1 } }), tracked: () => [] }),
       Set, Array };
     vm.runInNewContext(src.slice(a0, b0) + "\nthis.plan=sellPlan;", ctx);
     return (cfg) => [...ctx.plan(cfg || {}).slots];

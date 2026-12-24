@@ -184,7 +184,7 @@ const tick = () => new Promise(r => setImmediate(r));
   windows.length=0;handlers.clear();listeners.clear();
   fs.writeFileSync(path.join(temp,'active-pets.json'),savedRoster);
   load('main.js'); manager=windows.find(w=>w.file?.endsWith('accounts.html'));
-  assert.equal(info().pets.length,1,'restart opens only the first account as configured');
+  assert.equal(info().pets.length,5,'restart reopens every pet that was open (1.0.97)');
   for (const id of ['a1','a2','a3','a4']) invoke('accounts:use',id);
   assert.equal(invoke('auto:get',undefined,game('a0').webContents).settings.supply.enabled,true,'restart preserves account auto settings');
   assert.equal(invoke('auto:get',undefined,game('a0').webContents).settings.supply.mpItem,4010,'restart preserves selected potion');

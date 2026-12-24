@@ -63,13 +63,20 @@ const GEN={
   const list=W.monsters.filter(m=>m.boss&&!m.quest).sort((a,b)=>a.level-b.level);
   return table(['BOSS','等級','HP','地點','重生'],list.map(m=>{const p=m.places[0];return `<tr><td><a href="wiki.html#monsters:${m.id}">${esc(m.name)}</a></td><td class="num">${m.level}</td><td class="num">${num(m.hp)}</td><td>${[...new Set(m.places.map(p=>maps.get(p.map)?.name||p.map))].map(esc).join('、')}</td><td class="num">${p?.respawn?(p.respawn[0]===p.respawn[1]?f(p.respawn[0]):f(p.respawn[0])+'～'+f(p.respawn[1])):'—'}</td></tr>`;}));
  },
+ // 打洞器與掉落
+ drills(){return table(['打洞器','成功率','一般怪掉落機率','BOSS 掉落機率'],W.items.filter(i=>i.drill).sort((a,b)=>a.drill-b.drill).map(i=>`<tr><td>${itemLink(i.id)}</td><td class="num">${i.drill}%</td><td class="num">${i.src.map[0][1]}%</td><td class="num">${(i.src.other||[]).join('').replace('BOSS ','')}</td></tr>`));},
+ mcardRates(){return table(['卡片等級','種類數量','一般卡機率','閃光或鑽石機率'],['普通','稀有','英雄','BOSS'].map(t=>{const l=W.monsterCards.filter(c=>c.tier===t);return `<tr><td>${t}</td><td class="num">${l.length}</td><td class="num">${l[0].p[0]}%</td><td class="num">${l[0].p[1]}%</td></tr>`;}));},
+ petStars(){const r=W.pets.rule;return table(['晉級','材料數量','金幣數量','成長藥劑數量','晉級後等級上限'],r.promotions.map((p,i)=>`<tr><td>${i} → ${i+1} 星</td><td class="num">${p.count} 隻 ${i} 星滿級${p.minAptitude?'，資質 '+p.minAptitude+' 以上':''}</td><td class="num">${num(p.gold)}</td><td class="num">${num(p.potions)}</td><td class="num">${r.starCaps[i+1]}</td></tr>`));},
+ petSkills(){return table(['類型','星級','技能','效果'],Object.entries(W.pets.rule.starSkills).flatMap(([k,l])=>l.map(s=>`<tr><td>${k}</td><td>${s.star} 星</td><td>${esc(s.name)}</td><td>${esc(s.text)}（MP ${s.mp}，冷卻 ${s.cd} 秒）</td></tr>`)));},
+ sets(){const L={ac:'AC',hp:'HP',mp:'MP',hpr:'HP 自然恢復',mpr:'MP 自然恢復',str:'力量',dex:'敏捷',con:'體質',int:'智力',wis:'精神',cha:'魅力',mr:'魔防',modifier_dmg:'近戰傷害',bow_modifier_dmg:'遠程傷害',hit_modifier:'近戰命中',reduction_dmg:'傷害減免'};
+  return table(['套裝','需要','加成'],W.sets.map(s=>`<tr><td>${esc(s.name)}${s.only?'（單件開圖）':''}</td><td>${s.keys.map(k=>itemLink(k.id)).join('、')}</td><td>${Object.entries(s.bonus).map(([k,v])=>(L[k]||k)+' '+(v>0?'+':'−')+Math.abs(v)).join('、')}</td></tr>`));},
  // 機率
  dollRates(){return table(['稀有度','合計機率','數量'],W.dollRates.map(r=>`<tr><td class="g-${r.tier}">${r.tier}</td><td class="num">${r.rate}%</td><td class="num">${r.count}</td></tr>`));},
  wuhunRates(){return table(['品階','合計機率','數量'],W.wuhunRates.map(r=>`<tr><td class="t-${r.tier}">${r.tier}</td><td class="num">${r.rate}%</td><td class="num">${r.count}</td></tr>`));},
  cardRates(){return table(['稀有度','合計機率','張數'],Object.entries(W.cardRates).map(([g,r])=>`<tr><td class="g-${g}">${g}</td><td class="num">${r.rate}%</td><td class="num">${r.count}</td></tr>`));},
  globalDrops(){return W.globalDrops.map(d=>`${itemLink(d.id)}（${d.p}%）`).join('、');},
  counts(){
-  const n=[['道具',W.items.length],['怪物',W.monsters.length],['BOSS',W.monsters.filter(m=>m.boss).length],['地圖',W.maps.length],['技能',W.skills.length],['製作配方',W.recipes.length],['變身卡',W.cards.length],['魔法娃娃',W.dolls.length]];
+  const n=[['道具',W.items.length],['怪物',W.monsters.length],['BOSS',W.monsters.filter(m=>m.boss).length],['地圖',W.maps.length],['技能',W.skills.length],['製作配方',W.recipes.length],['變身卡',W.cards.length],['怪物卡片',W.monsterCards.length],['魔法娃娃',W.dolls.length]];
   return n.map(([k,v])=>`<div class="stat"><b>${num(v)}</b><span>${k}</span></div>`).join('');
  }
 };
