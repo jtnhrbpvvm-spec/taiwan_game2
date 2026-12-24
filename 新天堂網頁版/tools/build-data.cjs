@@ -308,6 +308,13 @@ const teleports=routes.map(r=>({id:r.id,name:r.name,group:r.group||'',cat:r.cate
   mobs:(r.monsterDetails||[]).map(d=>({id:d.id,name:d.name,level:d.level,count:d.count})),drops:(r.drops||[]).filter(n=>obtainableNames.has(n))}));
 
 // ---------- 道具輸出 ----------
+// 打洞器（awakening.js drillRate）與喚醒石：一般怪與 BOSS 都會掉，不逐隻列出，改寫成通用來源
+const DRILLS=new Map(CATALOG.filter(i=>i.drillRate).map(i=>[i.id,i.drillRate])),AWAKEN_ID=R('Awakening.id');
+const universalDrop=new Map();
+for(const id of [...DRILLS.keys(),AWAKEN_ID]){
+  const rate=boss=>{const list=[...monsters.values()].filter(m=>m.boss===boss&&!m.quest).map(m=>m.drops.find(d=>d.id===id)?.p);if(!list.length||list.some(p=>p!==list[0]||!(p>0)))throw new Error('打洞器／喚醒石不再是全部怪物同機率，請更新 build-data.cjs（ID '+id+'）');return list[0];};
+  universalDrop.set(id,{mob:rate(false),boss:rate(true)});
+}
 const usedMobs=new Set();
 const items=[];
 for(const id of obtain){
@@ -317,13 +324,16 @@ for(const id of obtain){
   if(it.kind==='armor'||it.ac)o.ac=it.ac;
   if(it.kind==='weapon'||it.kind==='armor'){const eq=CLASS_NAMES.filter(c=>{try{return canEquip(c,it)}catch{return false}});if(eq.length<CLASS_NAMES.length)o.eq=eq;}
   // 賦予祝福卷軸、毀損修復捲：遊戲說明少列油傘女，但實測全職業可用（2026-12-02）
-  else if(it.allowed&&![990201,990202].includes(it.id)&&CLASS_NAMES.some(c=>!it.allowed.includes(c)))o.cls=it.allowed.filter(c=>CLASS_NAMES.includes(c));
+  else if(it.allowed&&![990201,990202,AWAKEN_ID].includes(it.id)&&CLASS_NAMES.some(c=>!it.allowed.includes(c)))o.cls=it.allowed.filter(c=>CLASS_NAMES.includes(c));
+  if(DRILLS.has(id)){o.kind='etcitem';o.type='material';delete o.ac;delete o.eq;o.drill=DRILLS.get(id);}
   const b=Object.entries(it.bonuses||{}).filter(([,v])=>v);if(b.length)o.b=Object.fromEntries(b);
   const sr=it.sourceRules||{};const keep={};for(const k of ['safenchant','range','hitmodifier','dmgmodifier','m_def','damage_reduction','sp','hpr','mpr','exp_point','min_lvl','max_lvl','defense_water','defense_wind','defense_fire','defense_earth','regist_stone','regist_sleep','regist_freeze','regist_sustain','regist_stun','regist_blind','bowhitrate','bowdmgrate','double_dmg_chance','magicdmgmodifier','haste_item','weight_reduction'])if(sr[k]!==undefined&&sr[k]!==0&&sr[k]!=='')keep[k]=sr[k];
   if(Object.keys(keep).length)o.r=keep;
   o.src={};
-  if(s.drop.length){o.src.drop=s.drop.sort((a,b)=>b.p-a.p).slice(0,40).map(d=>[d.mob,d.p]);for(const d of o.src.drop)usedMobs.add(d[0]);if(s.drop.length>40)o.src.dropMore=s.drop.length-40;}
-  if(s.mapdrop.length)o.src.map=s.mapdrop.map(d=>[d.map,d.p]);
+  const uni=universalDrop.get(id);
+  if(uni){o.src.map=[['all',uni.mob]];if(uni.boss!==uni.mob)s.other.push({text:'BOSS '+uni.boss+'%'});}
+  else if(s.drop.length){o.src.drop=s.drop.sort((a,b)=>b.p-a.p).slice(0,40).map(d=>[d.mob,d.p]);for(const d of o.src.drop)usedMobs.add(d[0]);if(s.drop.length>40)o.src.dropMore=s.drop.length-40;}
+  if(s.mapdrop.length&&!uni)o.src.map=s.mapdrop.map(d=>[d.map,d.p]);
   if(s.shop.length){const best=new Map();for(const d of s.shop){const u=d.price/(d.pack||1);if(!best.has(d.npc)||u<best.get(d.npc))best.set(d.npc,u);}o.src.shop=[...best].sort((a,b)=>a[1]-b[1]).map(([npc,u])=>[npc,Math.round(u*100)/100]);}
   if(s.craft.length)o.src.craft=[...new Set(s.craft.map(d=>d.recipe))];
   if(s.box.length)o.src.box=s.box.map(d=>[d.box,d.p??100]);
@@ -358,6 +368,15 @@ for(const it of items)if(it.icon)icons.add(it.icon.split('?')[0]);
 for(const s of skills)if(s.icon)icons.add(s.icon.split('?')[0]);
 for(const c of cards)if(c.icon)icons.add(c.icon.split('?')[0]);
 for(const d of dollList)if(d.img)icons.add(d.img);
+// 怪物卡片（monster-cards.js）：200 種怪物各一般卡，另有閃光（F）或鑽石（D）版；掉落機率只寫在程式裡，直接從原始碼讀
+const MC=R('MonsterCards');
+const mcRates=(()=>{const m=/const dropRate=(\{[^;]+\});/.exec(fs.readFileSync(path.join(GAME,'data/monster-cards.js'),'utf8'));if(!m)throw new Error('找不到怪物卡片掉落機率');return new Function('return '+m[1])();})();
+const npcIdsByName=new Map();
+for(const s of spawns){const n=npcOf(s);if(!n||!monsters.has(s.npcId)||s.resident||s.ally||s.bot||s.decoration)continue;if(!npcIdsByName.has(n.name))npcIdsByName.set(n.name,new Set());npcIdsByName.get(n.name).add(s.npcId);}
+const monsterCards=MC.defs.map(c=>{const f=R('CARD_FINISH').of(c),mobIds=[...(npcIdsByName.get(c.mob)||[])];
+  if(!mobIds.length)throw new Error('怪物卡片找不到出現的怪物：'+c.mob);
+  return {no:c.no,name:c.name,slot:c.slot,tier:MC.tierName[c.tier],race:c.race,fx:c.eff.map(e=>e.t),fin:MC.finishName[f],finFx:MC.bonusText(c.no+f),mobs:mobIds,p:mcRates[c.tier].map(pct),img:'assets/'+c.no+'.webp'};});
+for(const c of monsterCards)icons.add(c.img);
 // 圖示不放進百科（避免 GitHub 容量爆掉）：直接連作者公開的 Supabase Storage（遊戲 asset-storage-sw.js 的 storageRoot），
 // 物件名稱編碼照 asset-storage-sw.js objectKey()。產生資料時逐一 HEAD 檢查，連不到的圖示留空（網頁顯示 ◆）。
 const STORAGE_ROOT='https://bzozxhkalyuijsrqkmto.supabase.co/storage/v1/object/public/tianmo-assets/';
@@ -365,9 +384,10 @@ const objectKey=rel=>rel.split('/').map(name=>/^[A-Za-z0-9._-]+$/.test(name)&&!n
 const remoteUrl=rel=>STORAGE_ROOT+objectKey(rel);
 const iconRel=p=>p?decodeURIComponent(p.split('?')[0]):'';
 const iconList=[...new Set([...icons].map(iconRel).filter(Boolean))];
-const checker=`const urls=JSON.parse(require('fs').readFileSync(0,'utf8'));const ok=[];let i=0;
-async function w(){while(i<urls.length){const u=urls[i++];for(let n=0;n<3;n++){try{const r=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(15000)});if(r.ok)ok.push(u);break;}catch{}}}}
-Promise.all(Array.from({length:24},w)).then(()=>process.stdout.write(JSON.stringify(ok)));`;
+const checker=`const all=JSON.parse(require('fs').readFileSync(0,'utf8'));const ok=new Set();
+const pass=(urls,workers)=>{let i=0;return Promise.all(Array.from({length:workers},async()=>{while(i<urls.length){const u=urls[i++];try{const r=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(8000)});if(r.ok)ok.add(u);}catch{}}}));};
+// 大量連線時偶爾會瞬間失敗，沒過的降低連線數再查，避免誤判成沒有圖
+(async()=>{await pass(all,24);for(let n=0;n<3;n++){const left=all.filter(u=>!ok.has(u));if(!left.length)break;await new Promise(r=>setTimeout(r,1000));await pass(left,6);}process.stdout.write(JSON.stringify([...ok]));})();`;
 let okSet=new Set();
 if(!process.env.NO_REMOTE_CHECK){
   const out=require('node:child_process').execFileSync(process.execPath,['-e',checker],{input:JSON.stringify(iconList.map(remoteUrl)),maxBuffer:64*1024*1024});
@@ -379,6 +399,7 @@ for(const it of items)it.icon=fixIcon(it.icon);
 for(const s of skills)s.icon=fixIcon(s.icon);
 for(const c of cards)c.icon=fixIcon(c.icon);
 for(const d of dollList)d.img=fixIcon(d.img);
+for(const c of monsterCards)c.img=fixIcon(c.img);
 
 // 版本
 const ver=(fs.readFileSync(path.join(GAME,'index.html'),'utf8').match(/\?v=([\w.-]+)/)||[])[1]||'';
@@ -390,19 +411,25 @@ if(typeof updateVersion!=='string')throw new Error('entry-updates.json 的 versi
 // ---------- 寵物 ----------
 // 地圖寵物（monster-pet-collars.js）：打怪掉項圈；商城寵物（mythic-pets.js）：鑽石扭蛋，機率在伺服器 SQL（tools/supabase/tianmo-shop-pets.sql）
 const PetCollars=R('MonsterPetCollars'),Mythic=R('MythicPets');
-const petRule=R('({maxLevel:50,maxXp:MonsterPetCollars.maxXp,cooldownMs:MonsterPetCollars.deathCooldownMs})');
-const mapPets=[...PetCollars.byNpc.values()].filter(pet=>obtain.has(pet.id)).map(pet=>{const n=templates[pet.npcId]||{};return {id:pet.npcId,collar:pet.id,name:pet.name,base:pet.base,growth:pet.growth,attackMs:n.attack||1000,ranged:n.ranged||1};});
+const petRule=R('({starCaps:MonsterPetCollars.starCaps,promotions:MonsterPetCollars.promotions,cooldownMs:MonsterPetCollars.deathCooldownMs})');
+petRule.maxLevel=petRule.starCaps[0];petRule.maxXp=5*petRule.maxLevel*(petRule.maxLevel-1);
+const petType=pet=>PetCollars.calculateStats(pet,{aptitude:50,xp:0},1).type;
+const petSkillRow=s=>({star:s.star,name:s.name,mp:s.mp,cd:s.cooldown/1000,text:s.text});
+petRule.starSkills={戰鬥型:R('PetSkills.skills').map(petSkillRow),補助型:R('PetSkills.supportSkills').map(petSkillRow)};
+const mapPets=[...PetCollars.byNpc.values()].filter(pet=>obtain.has(pet.id)).map(pet=>{const n=templates[pet.npcId]||{};return {id:pet.npcId,collar:pet.id,name:pet.name,type:petType(pet),base:pet.base,growth:pet.growth,attackMs:n.attack||1000,ranged:n.ranged||1};});
 let gachaRule={price:500,count:Mythic.pets.length,aptMin:50,aptMax:100,checked:false};
 try{const sql=fs.readFileSync(path.join(GAME,'tools/supabase/tianmo-shop-pets.sql'),'utf8');
   const pick=/pet_id:=(\d+)\+floor\(public\.tm_shop_pet_random\(\)\*(\d+)\)/.exec(sql),apt=/aptitude:=(\d+)\+floor\(public\.tm_shop_pet_random\(\)\*(\d+)\)/.exec(sql),price=/balance<(\d+)/.exec(sql);
   if(pick&&apt&&price)gachaRule={price:+price[1],count:+pick[2],aptMin:+apt[1],aptMax:+apt[1]+(+apt[2])-1,keepHigher:/greatest\(pets\.aptitude/.test(sql),checked:true};
 }catch{}
 if(!gachaRule.checked)console.warn('注意：找不到寵物扭蛋 SQL，機率沿用預設值');
-const shopPets=Mythic.pets.map(pet=>({id:pet.id,name:pet.name,base:pet.base,growth:pet.growth,attackMs:pet.npc.attack,walkMs:pet.npc.walk,ranged:pet.npc.ranged||1,
+const shopPets=Mythic.pets.map(pet=>({id:pet.id,name:pet.name,type:petType(pet),base:pet.base,growth:pet.growth,attackMs:pet.npc.attack,walkMs:pet.npc.walk,ranged:pet.npc.ranged||1,
   skill:{name:pet.npc.petSkill.name,range:pet.npc.petSkill.range,damage:pet.npc.petSkill.damage,color:pet.npc.petSkill.color}}));
 {const s=fs.readFileSync(path.join(GAME,'data/summons.js'),'utf8'),c=fs.readFileSync(path.join(GAME,'data/monster-pet-collars.js'),'utf8');
- if(!s.includes('end:t+1200,skill')||!s.includes('petSkillReady=t+6500')||!c.includes('chance:500,fixedRate:true')||!c.includes('const fixed=steps*(pet.shop?2:1);')||!c.includes('3*Math.floor(at/5)'))console.warn('注意：寵物技能時間或項圈掉率可能已變更，請更新 build-data.cjs 的寵物規則');}
+ if(!s.includes('end:t+1200,skill')||!s.includes('petSkillReady=t+6500')||!c.includes('chance:500,fixedRate:true')||!c.includes('const fixed=steps*(pet.shop?2:1);')||!c.includes('3*Math.floor(at/5)')||!c.includes('[5,2,5].map(percent=>100+percent*star)')||!c.includes('maxMp:50+level+star*20'))console.warn('注意：寵物技能時間或項圈掉率可能已變更，請更新 build-data.cjs 的寵物規則');}
 const pets={rule:{...petRule,gacha:gachaRule,skillCastMs:1200,skillCooldownMs:6500,critMap:PetCollars.calculateStats(mapPets[0],{aptitude:50,xp:0},1).criticalRate,critShop:PetCollars.calculateStats(Mythic.pets[0],{aptitude:50,xp:0},1).criticalRate,critMul:1.5,collarRate:0.05},shop:shopPets,map:mapPets};
+// ---------- 套裝（equipment-sets.js：開圖或穿戴配對）----------
+const sets=R('EquipmentSets.definitions').filter(s=>s.keys.every(k=>obtain.has(+k.split(':')[1]))).map(s=>({name:s.name,only:!!s.collectionOnly,bonus:s.bonus,keys:s.keys.map(k=>{const id=+k.split(':')[1];return {id,name:nameOf(id)};})}));
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
 const WIKI={
   built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,updateVersion,rates,checkIn,
@@ -410,7 +437,7 @@ const WIKI={
   starterKit,expTable,
   items,monsters:monsterList,maps:Object.values(maps).sort((a,b)=>a.id-b.id),globalDrops,npcs,shops,
   recipes:okRecipes.map(({ok,...r})=>r),skills,quests,cards,cardRates,dolls:dollList,dollRates:DOLL_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),
-  pets,wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports
+  pets,monsterCards,sets,wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports
 };
 // 公開資料中的每個道具參照都必須有正常取得來源；檢查失敗時保留上次資料。
 // 從玩家能取得的獎勵向外推導，避免未開放的材料或循環配方讓裝備曝光。
