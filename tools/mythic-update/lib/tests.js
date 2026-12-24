@@ -199,6 +199,99 @@ async function hpCompare(browser, gameUrl, editorUrl, N, mode) {
   return { total: res.length, bad: res.filter(r => !r.ok) };
 }
 
+// 遺物石：遊戲裡鑲嵌後匯出 → 修改器改威力／星級／啟靈、加一孔、新增遺物石 → 遊戲匯入，用遊戲自己的規則檢查
+async function relicRoundTrip(browser, gameUrl, editorUrl, log) {
+  const fail = [], label = '遺物石';
+  const { ctx, pg, errs } = await newGamePage(browser, gameUrl);
+  const setup = await pg.evaluate(async () => {
+    currentSlot = 1; curCreate.cls = 'knight'; curCreate.rawCls = 'm_knight'; startGame();
+    await new Promise(r => setTimeout(r, 2500));
+    // 找一把騎士能用、至少 2 孔的武器，與 3 顆能鑲在武器上的一般遺物石
+    const wid = Object.keys(DB.items).find(k => DB.items[k].type === 'wpn' && rsGetMaxSockets({ id: k }) >= 2 && (() => { try { return checkCanEquip({ id: k }); } catch (e) { return false; } })());
+    const sids = RELIC_STONE_IDS.filter(id => !RELIC_STONE_META[id].exclusiveTargets && RELIC_STONE_META[id].origSlot === 'wpn');
+    const t12 = sids.find(id => RELIC_STONE_META[id].tier <= 2), t4 = sids.find(id => RELIC_STONE_META[id].tier === 4);
+    const pick = [t12, t4, sids.find(id => id !== t12 && id !== t4)];
+    player.eq.wpn = { id: wid, uid: uid(), cnt: 1, en: 0, bless: false, anc: false, attr: false, seteff: false, lock: false, junk: false };
+    window._egStonePowerOverride = 30; pick.forEach(id => gainItem(id, 1, true)); window._egStonePowerOverride = 0;
+    const st = player.inv.find(i => i.id === pick[0]);
+    const r = rsSocketStone(player.eq.wpn.uid, st.uid);
+    calcStats(); saveGame(); delete window.showSaveFilePicker;
+    return { wid, pick, sock: r.ok };
+  });
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.evaluate(() => exportSave(1))]);
+  const text = require('fs').readFileSync(await dl.path(), 'utf8');
+  await ctx.close();
+  errs.forEach(e => fail.push('遊戲建角錯誤：' + e));
+  if (!setup.wid || !setup.pick.every(Boolean) || !setup.sock) { fail.push('遊戲裡準備遺物石失敗：' + JSON.stringify(setup)); return fail.map(f => label + '：' + f); }
+  const orig = parseSig1(text);
+  const E = await newEditorPage(browser, editorUrl);
+  const ed2 = await E.pg.evaluate(async ([text, pick]) => {
+    const res = {};
+    loadSaveObject(parseSaveText(text).data, 'fable5_save_1_test.json');
+    res.unmod = buildExportText();
+    const nav = n => [...document.querySelectorAll('.nav-item')].find(e => (e.getAttribute('onclick') || '').includes("'" + n + "'")).click();
+    const w = () => new Promise(r => setTimeout(r, 60));
+    nav('eq'); await w();
+    res.eqSummary = (document.querySelector('#eq_wpn_rs .rs-sum') || {}).textContent || '';
+    rsOpenEqSocketModal('wpn');
+    rsDraftSet(0, 'relicPowerPct', '45');
+    rsDraftSet(0, 'relicSubKey', 'gold');
+    rsDraftAdd();
+    const last = _rsCtx.draft.length - 1;
+    rsDraftSet(last, 'id', pick[1]); rsDraftSet(last, 'relicPowerPct', '50'); rsDraftSet(last, 'relicStar', '3');
+    rsDraftSet(last, 'relicPowerPct', '20');   // T4 保底 35%，且低於 50% 星級要歸零
+    res.clamped = { pct: _rsCtx.draft[last].relicPowerPct, star: _rsCtx.draft[last].relicStar };
+    rsDraftSet(last, 'relicPowerPct', '50'); rsDraftSet(last, 'relicStar', '2');
+    rsApplySocketModal();
+    nav('inv'); await w();
+    const si = G.p.inv.findIndex(i => i.id === pick[2]);
+    rsListSet('inv', si, 'relicPowerPct', '50'); rsListSet('inv', si, 'relicStar', '1');
+    document.getElementById('invSelId').value = pick[0]; document.getElementById('invCnt').value = '2'; addItem('inv');
+    res.mod = buildExportText();
+    return res;
+  }, [text, setup.pick]);
+  await E.ctx.close();
+  E.errs.forEach(e => fail.push('修改器錯誤：' + e));
+  const d1 = diff(orig, parseSig1(ed2.unmod));
+  if (d1.length) fail.push('不修改直接匯出與原檔不同：' + d1.join('；'));
+  if (!/💎 1\/\d/.test(ed2.eqSummary)) fail.push('裝備頁沒有顯示鑲嵌：' + ed2.eqSummary);
+  if (ed2.clamped.pct !== 35 || ed2.clamped.star !== 0) fail.push('T4 威力保底／星級歸零沒有生效：' + JSON.stringify(ed2.clamped));
+  // 匯入遊戲，用遊戲自己的規則檢查
+  const G2 = await newGamePage(browser, gameUrl);
+  const [fc] = await Promise.all([G2.pg.waitForEvent('filechooser'), G2.pg.evaluate(() => importSave(2))]);
+  await fc.setFiles({ name: 'fable5_save_2_test.json', mimeType: 'application/json', buffer: Buffer.from(ed2.mod, 'utf8') });
+  await G2.pg.waitForTimeout(2000);
+  const g = await G2.pg.evaluate(async (pick) => {
+    const scan = scanAndRepairLegacySave(2, true);
+    currentSlot = 2; loadGame();
+    await new Promise(r => setTimeout(r, 2500));
+    const w = player.eq.wpn, socks = (w && w.relicStones) || [];
+    const okAll = socks.map((s, i) => rsCanSocketStone(w, s, i));
+    const inv2 = player.inv.find(i => i.id === pick[2]);
+    const added = player.inv.filter(i => i.id === pick[0]);
+    let sub = null; try { sub = rsComputeSubAffixBonus(socks[0]); } catch (e) {}
+    // 遊戲自己撿到同種遺物石也會疊成一疊（rsPushOrStackStone），但「修復舊存檔」會把數量>1 的遺物石算成舊版堆疊，這部分不算錯
+    const stacked = player.inv.filter(i => isRelicStoneItem(i) && i.relicPowerPct != null && (i.cnt || 1) > 1).reduce((a, i) => a + i.cnt, 0);
+    const st = scan.stats || {};
+    return { scanBad: scan.ok ? (st.uidFixed + st.ghostSlots + st.badSockets) + '/' + (st.legacyRelics - stacked) : scan.error, wpn: w && w.id, socks: socks.map(s => [s.id, s.relicPowerPct, s.relicStar, rsEffectivePowerPct(s), s.relicSubKey || null]),
+      okAll: okAll.map(r => r.ok ? 'ok' : r.reason), inv2: inv2 && [inv2.relicPowerPct, inv2.relicStar, rsEffectivePowerPct(inv2)],
+      added: added.map(i => [i.cnt, i.relicPowerPct, i.relicStar]), sub: sub && sub.text, dexBest: player.relicDexBest && player.relicDexBest[pick[1]] };
+  }, setup.pick);
+  await G2.ctx.close();
+  G2.errs.forEach(e => fail.push('遊戲錯誤：' + e));
+  if (g.scanBad !== '0/0') fail.push('遊戲的「修復舊存檔」檢查到問題（UID＋幽靈槽＋鑲嵌孔／舊版遺物）：' + g.scanBad);
+  if (g.wpn !== setup.wid) fail.push('武器被卸下：' + g.wpn);
+  const s = g.socks;
+  if (s.length !== 2 || s[0][0] !== setup.pick[0] || s[0][1] !== 45 || s[0][4] !== 'gold' || s[1][0] !== setup.pick[1] || s[1][1] !== 50 || s[1][2] !== 2 || s[1][3] !== 62) fail.push('武器鑲嵌與修改器不同：' + JSON.stringify(s));
+  if (g.okAll.some(x => x !== 'ok')) fail.push('遊戲判定鑲嵌不合法：' + g.okAll.join('；'));
+  if (!g.sub) fail.push('遊戲沒有算出啟靈詞綴');
+  if (!g.inv2 || g.inv2[0] !== 50 || g.inv2[1] !== 1 || g.inv2[2] !== 55) fail.push('背包遺物石威力／星級沒有生效：' + JSON.stringify(g.inv2));
+  if (!g.added.some(a => a[0] === 2 && a[1] === 50)) fail.push('修改器新增的遺物石在遊戲裡不對：' + JSON.stringify(g.added));
+  if (g.dexBest !== 50) fail.push('遺物圖鑑最佳效能沒有更新：' + g.dexBest);
+  log(`  ${fail.length ? '✗' : '✓'} 遺物石：武器 ${s.map(x => x[3] + '%' + (x[2] ? '★' + x[2] : '')).join('＋')}${g.sub ? '（' + g.sub + '）' : ''}，背包石 ${g.inv2 ? g.inv2[2] + '%' : '?'}`);
+  return fail.map(f => label + '：' + f);
+}
+
 async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
   const fails = [];
   log('▶ HP/MP 公式比對（隨機角色）');
@@ -218,6 +311,8 @@ async function runAll(browser, gameUrl, editorUrl, log, opt = {}) {
     ex.errs.forEach(e => fails.push(label + '：遊戲建角錯誤：' + e));
     fails.push(...await roundTrip(browser, gameUrl, editorUrl, label, ex.text, log));
   }
+  log('▶ 遺物石鑲嵌來回');
+  fails.push(...await relicRoundTrip(browser, gameUrl, editorUrl, log));
   return fails;
 }
 

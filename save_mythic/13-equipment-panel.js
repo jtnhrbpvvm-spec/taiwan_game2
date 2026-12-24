@@ -131,6 +131,12 @@ function renderEqPanel(){
         <select class="affix-select" id="eq_${sl.id}_bless"
                 onchange="onEqFieldChange('${sl.id}')">${blessOptHTML}</select>
       </div>
+      ${(() => { const rs = rsHostSummaryHTML(G.p.eq && G.p.eq[sl.id], G.p.eq, sl.id); return `
+      <div class="affix-row" id="eq_${sl.id}_rs" style="${rs ? '' : 'display:none'}">
+        <span class="affix-label">遺物石</span>
+        <span class="rs-sum" style="flex:1;font-size:12px;line-height:1.4">${rs}</span>
+        <button class="btn" style="padding:1px 8px;font-size:12px" onclick="rsOpenEqSocketModal('${sl.id}')">編輯</button>
+      </div>`; })()}
       <div class="eq-slot-row" style="margin-top:6px">
         <label class="eq-flag">
           <input type="checkbox" id="eq_${sl.id}_lock"
@@ -287,6 +293,7 @@ function _refreshEqPreview(slotId, db, eq){
   if(!slot) return;
   const preview = slot.querySelector('div[style*="min-height"]');
   if(preview) preview.innerHTML = getEqDisplayName(db, eq);
+  _rsRefreshEqSummary(slotId);
 }
 
 function onEqAncChk(slotId){

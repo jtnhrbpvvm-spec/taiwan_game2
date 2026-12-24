@@ -45,8 +45,13 @@ async function gen(pg, outDir, commit) {
     // maps
     const mapCats = Object.entries(MAP_CATEGORIES).map(([k, v]) => ({ k, maps: v.map(m => ({ v: m.v, t: m.t })) }));
     const towns = Object.entries(DB.towns).map(([k, v]) => ({ v: k, t: v.n }));
+    // 遺物石（44-relic-stones.js）：每顆石頭的階級／部位／專屬裝備、每件裝備的孔數（用遊戲自己的 rsGetMaxSockets 算）、T1/T2 啟靈詞綴
+    const relic = { stones: {}, sockets: {}, sub: {}, starPcts: clone(RELIC_STONE_STAR_PCTS), tierMin: clone(RELIC_TIER_MIN_POWER_PCT) };
+    for (const id of RELIC_STONE_IDS) { const m = RELIC_STONE_META[id]; relic.stones[id] = { t: m.tier, s: m.origSlot, sl: m.slotLabel, ex: m.exclusiveTargets ? clone(m.exclusiveTargets) : null }; }
+    for (const id of Object.keys(DB.items)) { let n = 0; try { n = rsGetMaxSockets({ id }); } catch (e) {} if (n > 0) relic.sockets[id] = n; }
+    for (const [k, v] of Object.entries(RELIC_T12_SUB_AFFIXES)) relic.sub[k] = { name: v.name, label: v.label, cat: v.cat, t1: v.t1, t2: v.t2, unit: v.unit };
     return {
-      items, skills, classSkills, CLASSES, buffs, petForms, cards, mastery, mapCats, towns,
+      items, skills, classSkills, relic, CLASSES, buffs, petForms, cards, mastery, mapCats, towns,
       WEAPON_TAGS: clone(WEAPON_TAGS), EQUIP_CATEGORIES: clone(EQUIP_CATEGORIES), MISC_CATEGORIES: clone(MISC_CATEGORIES),
       MISC_BOOK_EXCLUDED: clone(MISC_BOOK_EXCLUDED), WAND_LIGHTARROW_IDS: clone(WAND_LIGHTARROW_IDS),
       ATTR_AFFIX: clone(ATTR_AFFIX), ATTR_LEGACY: clone(ATTR_LEGACY), ATTR_MAGIC_SKILLS: clone(ATTR_MAGIC_SKILLS),
@@ -77,6 +82,7 @@ async function gen(pg, outDir, commit) {
   g += `const GAME_SETS = ${J(r.SETS)};\nconst GAME_SHERINE_REMAINS = ${J(r.SHERINE_REMAINS)};\nconst GAME_SHERINE_EFFECTS = ${J(r.SHERINE_EFFECTS)};\nconst GAME_SHERINE_SET_TEXT = ${J(r.SHERINE_SET_TEXT)};\n`;
   g += `const GAME_ENHANCE_CAP = ${J(r.ENHANCE_CAP)};\nconst GAME_EXP_REQ = ${J(r.EXP_REQ_CLASSIC)};\n`;
   g += `const GAME_ATTR_AFFIX = ${J(r.ATTR_AFFIX)};\nconst GAME_ATTR_LEGACY = ${J(r.ATTR_LEGACY)};\nconst GAME_ATTR_MAGIC_SKILLS = ${J(r.ATTR_MAGIC_SKILLS)};\n`;
+  g += `// 遺物石：stones[id]={t:階級,s:可鑲部位,sl:部位名稱,ex:專屬裝備ID或null}；sockets[裝備ID]=孔數；sub=T1/T2 啟靈詞綴；starPcts=突破星級效能；tierMin=各階威力保底\nconst GAME_RELIC = ${J(r.relic)};\n`;
   g += `const WEAPON_TAGS = ${J(r.WEAPON_TAGS)};\nconst EQUIP_CATEGORIES = ${J(r.EQUIP_CATEGORIES)};\nconst MISC_CATEGORIES = ${J(r.MISC_CATEGORIES)};\nconst MISC_BOOK_EXCLUDED = ${J(r.MISC_BOOK_EXCLUDED)};\nconst WAND_LIGHTARROW_IDS = ${J(r.WAND_LIGHTARROW_IDS)};\n`;
   g += `// 職業可裝備判定用清單（遊戲 08-items-equip.js）\n`;
   for (const [k, v] of Object.entries(r.EQ_LISTS)) g += Array.isArray(v) && /WHITELIST/.test(k) ? `const ${k} = new Set(${J(v)});\n` : `const ${k} = ${J(v)};\n`;

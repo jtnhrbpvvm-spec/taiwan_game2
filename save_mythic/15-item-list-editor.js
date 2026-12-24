@@ -60,6 +60,7 @@ function addItem(type){
     attr: false, anc: false, seteff: false,
     attrMagic: false, attrMagicStar: 1,
   };
+  if(rsIsStoneId(id)){ Object.assign(item, rsNewStoneFields(id)); item.en = 0; rsRecordDexBest(item); }   // 💎 遺物石：遊戲掉落時的形態（沒有威力欄位會被遊戲當成舊版遺物轉換）
   if(type === 'inv') G.p.inv.push(item);
   else               G.wh.items.push(item);
   renderItemTable(type);
@@ -152,6 +153,7 @@ function renderItemTable(type){
                  onchange="updateItemField('${type}',${i},'bless',this.checked)"></td>
       <td><input type="checkbox" ${it.lock?'checked':''}
                  onchange="updateItemField('${type}',${i},'lock',this.checked)"></td>
+      <td>${rsListCellHTML(type, i, it)}</td>
       <td style="text-align:center"><input type="checkbox" class="del-check"
              ${_delSel[type].has(i)?'checked':''}
              onchange="toggleDelSel('${type}',${i},this.checked)" title="勾選以刪除此物品"></td>
