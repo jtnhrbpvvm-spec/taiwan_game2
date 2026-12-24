@@ -1332,7 +1332,7 @@ ipcMain.handle("inv:warehouse",async(e,req)=>{
 // 物品欄的遊戲圖示：內容都是遊戲自己畫好的 HTML（見 game-hook.js）
 const itemsPet = (e, id) => (fromInv(e) ? pets.get(id ?? null) : null);
 ipcMain.handle("inv:slots", (e, id, list) => itemsPet(e, id)?.itemsCall("slots", Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(0, 120) : []) ?? { error: "找不到這隻桌寵" });
-ipcMain.handle("inv:hover", (e, id, sig, where) => itemsPet(e, id)?.itemsCall("hover", String(sig).slice(0, 300), String(where || "").slice(0, 10)) ?? { error: "找不到這隻桌寵" });
+ipcMain.handle("inv:hover", (e, id, sig, where) => itemsPet(e, id)?.itemsCall("hover", String(sig).slice(0, 600), String(where || "").slice(0, 10)) ?? { error: "找不到這隻桌寵" });
 ipcMain.handle("inv:figure", (e, id) => itemsPet(e, id)?.itemsCall("figure") ?? { error: "找不到這隻桌寵" });
 ipcMain.handle("inv:style", (e, id) => itemsPet(e, id)?.itemsCall("style") ?? { error: "找不到這隻桌寵" });
 ipcMain.handle("inv:catalog", (e) => (fromInv(e) ? catalog() : null));

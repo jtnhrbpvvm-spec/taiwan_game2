@@ -10,7 +10,7 @@ assert.ok(seg.length > 1000, "找不到 TREASURE 段落");
 assert.ok(src.includes("if (breathRepeat) return;"), "autoTick 沒在重複挑戰時暫停");
 assert.ok(/if \(treasureJob && !S\.dead && !wbIn\(\) && !wbWant\(\)\) \{\s*busy = true;/.test(src), "autoTick 沒接藏寶圖");
 assert.ok(src.includes("if (treasureJob && treasureRunOpen()) { await humanPause(); await treasureRejoin("), "backToHunt 沒接回藏寶圖");
-assert.ok(src.includes("info.treasure === undefined && !towerRoomName"), "藏寶圖地點不能記成最後練功圖");
+assert.ok(src.includes("info.treasure === undefined && info.borderWar !== true && !towerRoomName"), "藏寶圖地點不能記成最後練功圖");
 assert.ok(src.includes("S.treasure = treasureStatus()"), "狀態沒帶藏寶圖");
 
 // 桌寵頭上「撿到」用遊戲物品名、查不到不冒編號（使用者 2026-12-16 看到「物品 1125」）
@@ -154,7 +154,9 @@ function make(opts = {}) {
   console.log("PASS treasure: checks, identify, start format, hunt inside, clear→town→return, rejoin after supply/death, timeout→next, start error skip/stop, stop keeps map, party member waits for leader, opened rarity log, power-save scene flag");
 
   // ── 龍息躲避戰「打到通關為止」
-  const bsrc = src.slice(src.indexOf("  // BREATH-CONTROL-BEGIN"), src.indexOf("  const dodgeBusy ="));
+  // 龍息「打到通關」安卓版 1.1.25 起也有：BREATH_BASE=android/content 改測安卓那份
+  const bhook = process.env.BREATH_BASE ? fs.readFileSync(path.join(project, process.env.BREATH_BASE, JSON.parse(fs.readFileSync(path.join(project, process.env.BREATH_BASE, "manifest.json"))).version, "game-hook.js"), "utf8") : src;
+  const bsrc = bhook.slice(bhook.indexOf("  // BREATH-CONTROL-BEGIN"), bhook.indexOf("  const dodgeBusy ="));
   function makeBreath(o = {}) {
     const sent = [], joins = [], logs = [];
     const st = { character: { id: 7, name: "劍士" }, roomMeta: { town: true, name: "瑞內斯" }, room: { status: "in" }, party: null, sceneLoading: false };

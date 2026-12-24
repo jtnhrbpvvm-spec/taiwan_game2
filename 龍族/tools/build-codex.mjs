@@ -37,7 +37,7 @@ const pick = (re) => {
 };
 const gameDataFile = pick(/^game-data-.*\.js$/);
 const bootFile = pick(/^boot-.*\.js$/);
-const version="release-v1.3.5446";
+const version="release-v1.3.5519";
 
 const mod = await import(pathToFileURL(gameDataFile).href);
 const values = Object.values(mod);

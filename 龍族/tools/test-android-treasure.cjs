@@ -6,11 +6,11 @@ const src = fs.readFileSync(path.join(dir, "game-hook.js"), "utf8");
 // 借電腦版測試的假遊戲，換成安卓的程式段落
 const t0 = fs.readFileSync(path.join(__dirname, "test-treasure.cjs"), "utf8");
 let fake = t0.slice(t0.indexOf("const PLACES ="), t0.indexOf("(async () => {"));
-fake = fake.replace("vm.createContext(ctx);", "const ls = {}; Object.assign(ctx, { inTowerRoom: () => !!opts.tower, localStorage: { getItem: (k) => ls[k] ?? null, setItem: (k, v) => { ls[k] = v; } }, document: { querySelectorAll: () => opts.dialogs || [] }, setInterval: (f) => { ctx.popup = f; return 0; }, PAUSED: !!opts.paused, LIFE_ONLY: !!opts.life });\n  vm.createContext(ctx);");
+fake = fake.replace("vm.createContext(ctx);", "const ls = {}; Object.assign(ctx, { towerIn: () => !!opts.tower, localStorage: { getItem: (k) => ls[k] ?? null, setItem: (k, v) => { ls[k] = v; } }, document: { querySelectorAll: () => opts.dialogs || [] }, setInterval: (f) => { ctx.popup = f; return 0; }, PAUSED: !!opts.paused, LIFE_ONLY: !!opts.life });\n  vm.createContext(ctx);");
 const seg = src.slice(src.indexOf("  // TREASURE-BEGIN"), src.indexOf("  // TREASURE-END"));
 const make = new Function("vm", "seg", "assert", fake + "\nreturn make;")(vm, seg, assert);
 
-assert.ok(src.includes("info.treasure === undefined) S.lastHuntMap"), "藏寶圖地點不能記成最後練功圖");
+assert.ok(src.includes("info.treasure === undefined && info.borderWar !== true"), "藏寶圖地點不能記成最後練功圖");
 const bth = src.slice(src.indexOf("  async function backToHunt("));
 assert.ok(bth.indexOf("treasureRejoin(`${what}") > 0 && bth.indexOf("treasureRejoin(`${what}") < bth.indexOf("const soloRoom"), "補給、復活後要先回藏寶圖");
 const tick = src.slice(src.indexOf("  async function autoTick() {"), src.indexOf("  setInterval(autoTick, 5000);"));

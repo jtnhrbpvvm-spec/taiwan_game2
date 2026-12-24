@@ -16,7 +16,7 @@ const N = "[\\w$]+";
 //   let n=Ig(e),r=IE(e),i=n.recipe?wn(n.recipe.no):void 0,a=Uc(e)?.map,o=Xp(e),s=o?[]:zE(e),c=BE(e)
 //   舊版沒有 a=…?.map（野外掉落）那段，兩種都認。
 const MAIN = [
-  /let n=([\w$]+)\(e\),r=c\?([\w$]+)\(e\):-1,i=n\.recipe\?([\w$]+)\(n\.recipe\.no\):void 0,a=([\w$]+)\(e\)\?\.map,o=([\w$]+)\(e\),s=o\?\[\]:([\w$]+)\(e\),[\w$]+=([\w$]+)\(e\)/,
+  /let n=([\w$]+)\(e\),r=[\w$]+\?([\w$]+)\(e\):-1,i=n\.recipe\?([\w$]+)\(n\.recipe\.no\):void 0,a=([\w$]+)\(e\)\?\.map,o=([\w$]+)\(e\),s=o\?\[\]:([\w$]+)\(e\),[\w$]+=([\w$]+)\(e\)/,
   /let n=([\w$]+)\(e\),r=([\w$]+)\(e\),i=n\.recipe\?([\w$]+)\(n\.recipe\.no\):void 0,()[\w$]+=([\w$]+)\(e\),[\w$]+=[\w$]+\?\[\]:([\w$]+)\(e\),[\w$]+=([\w$]+)\(e\)/,
 ];
 const SRC_FINDERS = {

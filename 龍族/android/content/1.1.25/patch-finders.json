@@ -633,7 +633,7 @@
     "keys": [
       "itemSlot"
     ],
-    "re": "function ([\\w$]+)\\(\\{where:e,index:t,stack:n,label:r,active:i,upgrade:a,picked:o",
+    "re": "function ([\\w$]+)\\(\\{where:e,index:t,stack:n,label:r,active:i,upgrade:[\\w$]+,picked:[\\w$]+",
     "optional": true
   },
   {
@@ -672,7 +672,7 @@
       "rarityNames",
       "gradeOf"
     ],
-    "re": "i=[\\w$]+\\(n\\[0\\]\\),a=i&&([\\w$]+)\\(i\\.wearAble\\)>0,o=([\\w$]+)\\(n\\),s=([\\w$]+)\\(n\\[0\\]\\),c=s\\?`獨特`:o===3\\?`傳說`:o===4\\?`史詩`:([\\w$]+)\\[o\\],[\\s\\S]{0,240}?,[\\w$]+=([\\w$]+)\\(n\\),[\\w$]+=[\\w$]+>0&&",
+    "re": "&&([\\w$]+)\\([\\w$]+\\.wearAble\\)>0,[\\w$]+=([\\w$]+)\\(n\\),[\\w$]+=([\\w$]+)\\(n\\[0\\]\\),[\\w$]+=[\\w$]+\\?`獨特`:[\\w$]+===3\\?`傳說`:[\\w$]+===4\\?`史詩`:([\\w$]+)\\[[\\w$]+\\],[\\s\\S]{0,240}?,[\\w$]+=([\\w$]+)\\(n\\),[\\w$]+=[\\w$]+>0&&",
     "optional": true
   },
   {
@@ -852,6 +852,13 @@
       "chaosRates"
     ],
     "re": "([\\w$]+)=\\[\\[\\{tier:[\\w$]+\\.epic,weight:",
+    "optional": true
+  },
+  {
+    "keys": [
+      "breathLimits"
+    ],
+    "re": "[,; ]([\\w$]+)=\\{boxes:([\\w$]+)\\.boxes\\[\\2\\.boxes\\.length-1\\],bonus:\\2\\.team\\.max\\}",
     "optional": true
   }
 ]

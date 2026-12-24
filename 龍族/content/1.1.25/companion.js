@@ -762,7 +762,7 @@ ipcMain.on("game:chat", (e, c) => {
   const entry = { at: Number(c.at) || Date.now(), ch: Number.isInteger(c.ch) ? c.ch : 0, name: String(c.name || "").slice(0, 32), text: c.text.slice(0, 240),
     to: String(c.to || "").slice(0, 32), gm: !!c.gm, me: !!c.me, recent: !!c.recent };
   // 貼的道具：道具格（數字陣列）＋顯示用名稱、稀有度（遊戲 beta-v1.2.2989）
-  if (Array.isArray(c.item) && c.item.length >= 2 && c.item.length <= 20 && c.item.every(Number.isFinite)) {
+  if (Array.isArray(c.item) && c.item.length >= 2 && c.item.length <= 32 && c.item.every(Number.isFinite)) {
     entry.item = c.item.slice();
     const l = c.itemLabel || {};
     entry.itemLabel = { name: String(l.name || "道具").slice(0, 40), rarity: Number.isInteger(l.rarity) ? l.rarity : -1, rarityName: String(l.rarityName || "").slice(0, 4), // rarity：5 獨特 4 傳說 3 史詩…
@@ -810,7 +810,7 @@ handlers.set("chat:emote", (e, no) => (fromChat(e) ? chatCall("emote", [intOr(no
 handlers.set("chat:say", (e, i) => (fromChat(e) ? chatCall("say", [intOr(i, -1)]) : { error: "not allowed" }));
 handlers.set("chat:item", (e, m) => (fromChat(e) && m ? chatCall("item", [intOr(m.where, -1), intOr(m.index, -1), intOr(m.ch), typeof m.to === "string" ? m.to.slice(0, 32) : ""]) : { error: "not allowed" }));
 handlers.set("chat:detail", (e, m) => {
-  if (!fromChat(e) || !m || !Array.isArray(m.item) || m.item.length > 20 || !m.item.every(Number.isFinite)) return { error: "not allowed" };
+  if (!fromChat(e) || !m || !Array.isArray(m.item) || m.item.length > 32 || !m.item.every(Number.isFinite)) return { error: "not allowed" };
   return chatCall("itemDetail", [m.item]);
 });
 handlers.set("chat:style", (e) => (fromChat(e) ? chatCall("cardStyle", []) : null));

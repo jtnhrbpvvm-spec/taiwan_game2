@@ -209,15 +209,15 @@ const FINDERS = [
   ] },
   { keys: ["reactDom", "reactJsx"], re: new RegExp(`\\(0,(${N})\\.createRoot\\)\\(${N}\\)\\.render\\(\\(0,(${N})\\.jsx\\)\\(`) },
   // 背包格子、滑鼠移上去的裝備卡片、角色立繪（物品欄視窗畫成跟遊戲一樣；找不到就退回文字）
-  { keys: ["itemSlot"], optional: true, re: new RegExp(`function (${N})\\(\\{where:e,index:t,stack:n,label:r,active:i,upgrade:a,picked:o`) },
+  { keys: ["itemSlot"], optional: true, re: new RegExp(`function (${N})\\(\\{where:e,index:t,stack:n,label:r,active:i,upgrade:${N},picked:${N}`) }, // v1.3.5519 起後面的變數名會換
   { keys: ["gearCard"], optional: true, re: new RegExp(`function (${N})\\(\\{stack:e,label:t,compare:n,worn:${N},dense:${N}=!1`) },
   { keys: ["gearSlotsOf"], optional: true, re: new RegExp(`function ${N}\\(\\{target:e,equip:t\\}\\)\\{if\\(!e[^}]{0,60}?return null;let n=${N}\\(e\\.stack\\[0\\]\\);if\\(!n\\)return null;let r=(${N})\\(n\\.wearAble\\)\\[0\\]`) },
   // v1.3.4230 起改成直接傳道具資料（不是 wearAble）。
   { keys: ["gearSlotsOfItem"], optional: true, re: new RegExp(`function ${N}\\(\\{target:e,equip:t\\}\\)\\{if\\(!e[^}]{0,60}?return null;let n=${N}\\(e\\.stack\\[0\\]\\);if\\(!n\\)return null;let r=(${N})\\(n\\)\\[0\\]`) },
   { keys: ["heroFigure"], optional: true, re: new RegExp(`\\.jsx\\)\\((${N}),\\{height:150,equipKey:`) },
   // 聊天裡道具的字：稀有度（0 普通 1 稀有 2 高級 3 傳說 4 史詩）、是不是獨特、稀有度名稱、G 階
-  { keys: ["wearSlots", "rarityOf", "uniqueOf", "rarityNames", "gradeOf"], optional: true,
-    re: new RegExp(`i=${N}\\(n\\[0\\]\\),a=i&&(${N})\\(i\\.wearAble\\)>0,o=(${N})\\(n\\),s=(${N})\\(n\\[0\\]\\),c=s\\?\`獨特\`:o===3\\?\`傳說\`:o===4\\?\`史詩\`:(${N})\\[o\\],[\\s\\S]{0,240}?,${N}=(${N})\\(n\\),${N}=${N}>0&&`) }, // v1.3.5307 起 G 階變數從 u 改到 d
+  { keys: ["wearSlots", "rarityOf", "uniqueOf", "rarityNames", "gradeOf"], optional: true, // 變數名每版會換（v1.3.5307、v1.3.5519），一律不寫死
+    re: new RegExp(`&&(${N})\\(${N}\\.wearAble\\)>0,${N}=(${N})\\(n\\),${N}=(${N})\\(n\\[0\\]\\),${N}=${N}\\?\`獨特\`:${N}===3\\?\`傳說\`:${N}===4\\?\`史詩\`:(${N})\\[${N}\\],[\\s\\S]{0,240}?,${N}=(${N})\\(n\\),${N}=${N}>0&&`) },
   // ── 自動點裝備（使用者 2026-12-06；都在 session-*.js）：遊戲裝備頁自己用的檢查函式，桌寵照同一套算能不能做、要多少材料 ──
   // 道具格旗標 → {enhance, grade, rarity, rerolls, damaged…}、詞綴清單 [{kind,q,greater}]
   { keys: ["forgeGear"], optional: true, re: new RegExp(`function (${N})\\(e\\)\\{if\\(!e\\|\\|!${N}\\(e\\)\\)return;let t=e\\[5\\];return\\{\\.\\.\\.t&`) },

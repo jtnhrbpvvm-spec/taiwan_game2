@@ -1,5 +1,5 @@
 {
-  "version": "1.1.24",
+  "version": "1.1.25",
   "shell": 2,
   "files": [
     {
@@ -9,13 +9,13 @@
     },
     {
       "path": "codex-data.js",
-      "size": 704940,
-      "sha256": "e8bc09eee49254c4713a2ea3f3050fdde649d50e9eb80e88f61cfc76b50547d8"
+      "size": 705184,
+      "sha256": "9adcb194c8fc7561b59fe8e63e4c3a2e73fa7dbfdff19afb3b1d3a94f7e93195"
     },
     {
       "path": "game-hook.js",
-      "size": 397835,
-      "sha256": "13e03374d48d2d067686d40f528a32422af4c3e51e9e6e180bee1ed55cca8794"
+      "size": 428586,
+      "sha256": "3d017a254d835502490ff0460b74d197d704708e81c9a5d50a63819f2f40c4ea"
     },
     {
       "path": "game-start.js",
@@ -29,13 +29,13 @@
     },
     {
       "path": "mobile-game.js",
-      "size": 3815,
-      "sha256": "89bfa8471654de581ebcd5943f2c9e736c264821bda69de311c746804bf9cf6a"
+      "size": 4677,
+      "sha256": "4ee2d9f0cd10235bd8ce471b121e3c1b92226df805532a12318eac85ab1228b7"
     },
     {
       "path": "patch-finders.json",
-      "size": 25071,
-      "sha256": "46b1e09d813e70179c5cdf0a5b0c6a4398d0d92018e9628a1cba348f142b10a9"
+      "size": 25285,
+      "sha256": "9f4a2fd7c4e21a15cf15960f3a053209faa57e1a23eebb5f0056c5eaace828c6"
     },
     {
       "path": "potion-supply.js",
@@ -69,8 +69,8 @@
     },
     {
       "path": "ui/codex.html",
-      "size": 771437,
-      "sha256": "f55dbf2d8cfa166f2766ad95046c7a34ee13cebc0f4610a59e5fa786c0df90b8"
+      "size": 771681,
+      "sha256": "9b01a14ee7dd814889c3a5ab1aa71cadb46bd72d11c7ddbe3867d6cc8166f24f"
     },
     {
       "path": "ui/feature-help.css",
@@ -98,24 +98,39 @@
       "sha256": "fd0da97b57ea264fec97d4e5a661ac64ccb12eeefd2510302f67b54679243e2b"
     },
     {
+      "path": "ui/mobile-dungeon.js",
+      "size": 6869,
+      "sha256": "4fd321c431c9bdd97da16b5fa6770614dc80ee9a88f3e9b43d7bec8f11fbea91"
+    },
+    {
       "path": "ui/mobile-forge.js",
       "size": 27451,
       "sha256": "000432094c998e9591097d4ba2dd8c475f760d8066e3b50201369527700b5890"
     },
     {
+      "path": "ui/mobile-sell.js",
+      "size": 3643,
+      "sha256": "a7737eab09f662f1d92f2270b88758b70b0d17ee38ecfbd52af6eeae37439ad3"
+    },
+    {
+      "path": "ui/mobile-treasure.js",
+      "size": 3940,
+      "sha256": "6f242de9be7ee8f65010cdd6687e4b5c71d69e1dc56103d56b7ab8f372d4d134"
+    },
+    {
       "path": "ui/mobile.css",
-      "size": 3404,
-      "sha256": "7683d8efca9709cab2f87d652df57a30335be9bf8570ad36c4d4493495ed1df2"
+      "size": 3462,
+      "sha256": "52d9c7a652c5a769e7ae0c09748022533048c869f8525b7b3faaa93cbb3c1d7a"
     },
     {
       "path": "ui/mobile.html",
-      "size": 1967,
-      "sha256": "c0b7ccd0b258116e171e6097e8da69ebf712a046616af010538602d073fc8784"
+      "size": 2046,
+      "sha256": "8ae8a571804d25ece39dfe630d885722b8b8203f92ba7c9352aea72d4453b47c"
     },
     {
       "path": "ui/mobile.js",
-      "size": 24058,
-      "sha256": "d70635b7b108d4e38e143914ce1cddfcadf2eabe46683e53a1900076d87cfc5f"
+      "size": 24336,
+      "sha256": "fdf64ac33d403abd5f93c0af3c738a2e7a9c076e9e51f7502abe48e7e4311b71"
     },
     {
       "path": "ui/room-difficulty.js",
@@ -126,11 +141,6 @@
       "path": "ui/support-overlap.js",
       "size": 5818,
       "sha256": "110a1ba3472e3503f676c68e090d125ec4ea7b8ad8cb2815e08997a0044aa91c"
-    },
-    {
-      "path": "ui/mobile-treasure.js",
-      "size": 3940,
-      "sha256": "6f242de9be7ee8f65010cdd6687e4b5c71d69e1dc56103d56b7ab8f372d4d134"
     }
   ]
 }

@@ -1,9 +1,10 @@
-// 試煉之塔＋金庫限制（game-hook.js 的 TOWER-BEGIN～TOWER-END）離線測試：node tools/test-tower.cjs
+// 試煉之塔＋金庫限制（game-hook.js 的 TOWER-BEGIN～TOWER-END）離線測試：node tools/test-tower.cjs（安卓版：加參數 android/content）
 // 用假的遊戲函式跑：單人進塔、組隊集合（隊長發起、自動確認、enter 補送）、立即開始、打到指定層數離開、結束接回練功、取消、金庫平日擋住。
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("node:assert/strict");
 const project = path.resolve(__dirname, "..");
-const version = JSON.parse(fs.readFileSync(path.join(project, "content/manifest.json"))).version;
-const src = fs.readFileSync(path.join(project, "content", version, "game-hook.js"), "utf8");
+const base = process.argv[2] || "content";
+const version = JSON.parse(fs.readFileSync(path.join(project, base, "manifest.json"))).version;
+const src = fs.readFileSync(path.join(project, base, version, "game-hook.js"), "utf8");
 const seg = src.slice(src.indexOf("  // TOWER-BEGIN"), src.indexOf("  // TOWER-END"));
 assert.ok(seg.length > 1000, "找不到 TOWER 段落");
 // autoTick 有接塔、onMessage 有接 towerMatch、金庫在 huntMaps 有標記
@@ -20,7 +21,7 @@ function make(opts = {}) {
   const st = { character: { id: 7, name: opts.name || "隊長", level: opts.level ?? 137 }, ops: { trialTowerOpen: 1 }, auto: { mode: "auto" },
     party: opts.party || null, room: { status: "in" }, roomMeta: { name: "毒洞窟", mapId: "SKY2" } };
   const ctx = {
-    now: opts.now || WED, S: { status: "ingame", dead: false, selfId: 99, lastHuntMap: { id: "SKY2", name: "錫克之塔" } }, AUTO: { supply: {} }, PAUSED: false, LIFE_ONLY: false,
+    now: opts.now || WED, S: { status: "ingame", dead: false, selfId: 99, lastHuntMap: { id: "SKY2", name: "錫克之塔" } }, AUTO: { supply: {} }, PAUSED: false, LIFE_ONLY: false, treasureJob: null, breathRepeat: null, inBreath: () => false, TEAM: null,
     console, Promise, JSON, Math, Number, String, Array, Object, Error, Infinity, setTimeout, clearTimeout,
   };
   ctx.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ctx.now])); } static now() { return ctx.now; } };
@@ -173,5 +174,5 @@ const inTower = (t, name, extra = {}) => { t.st.roomMeta = { name, mapId: "DESER
     assert.ok(P.sent.some((b) => b.op === "setAuto"), "玩家自己進的塔也維持自動戰鬥");
     console.log("PASS 取消：集合被取消、停止取消集合、進場逾時、塔裡停止離開、玩家自己進的塔不干涉");
   }
-  console.log("ALL PASS test-tower");
+  console.log(`ALL PASS test-tower ${base}/${version}`);
 })().catch((e) => { console.error(e); process.exit(1); });
