@@ -10,7 +10,7 @@ return;
 // 電腦版的遊戲比這個版本新（中文化還沒跟上）時進入「官方繁中模式」（D2ZH_OFFICIAL）：遊戲換成內建的官方繁體中文，
 // 書籤不翻譯（跟韓文模式一樣 language='en'，只照遊戲原文），避免兩邊的中文疊字；離線的修改功能照常可用，但開面板前會先警告並提供備份存檔。
 // 等中文化更新、這裡改成相符的版本後，下面的語言檢查會把遊戲換回英文底，恢復由中文化主導。
-const D2ZH_GAME_BUILD = '20261222.1';
+const D2ZH_GAME_BUILD = '20261224.1';
 let D2ZH_OFFICIAL = null;   // 官方繁中模式時是遊戲的 build，否則 null
 // 維基頁（電腦版 app://game/wiki/、網站 /wiki/）：官方繁中沒有翻維基，所以官方繁中模式時維基照樣由中文化翻譯（不退讓）
 const D2ZH_IS_WIKI = /^\/wiki(\/|$)/.test(location.pathname);
@@ -70,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V92';
+const D2ZH_VERSION = 'V93';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -384,6 +384,16 @@ for (const box of root.querySelectorAll('.d2-parts')) d2zhMergeParts(box);
 // 這裡在 split 時換成整句中文、切成一格一格讓遊戲照寬度斷行；d2zhPaint 再把格間的空白拿掉。沒翻到的句子維持原本的逐行翻譯。
 // 新句子加在最前面（遊戲只顯示最近 14 天）
 const D2ZH_CHANGELOG = {
+// 20261224.1
+"PLAY ONLINE says when online play closes, December 31, and how to copy your heroes to offline play until January 31": "「線上遊戲」會顯示線上遊戲關閉的日期（12 月 31 日），以及在 1 月 31 日前怎麼把英雄複製到離線遊戲",
+"Once online play closes, PLAY OFFLINE comes first on the main menu, and PLAY ONLINE copies your online save": "線上遊戲關閉後，主選單會把「離線遊戲」排在最前面，「線上遊戲」則用來複製你的線上存檔",
+"Your computer stops helping to check other players' runs once online play closes": "線上遊戲關閉後，你的電腦就不再協助檢查其他玩家的紀錄",
+"Without a graphics card in use, the game draws at Diablo II's own size and runs about twice as fast on a big screen": "沒有使用顯示卡時，遊戲會照暗黑破壞神 II 原本的大小繪製，在大螢幕上大約快一倍",
+"Without a graphics card in use, your hero and the camp's people are no longer see-through, and the corner map no longer black": "沒有使用顯示卡時，你的英雄和營地裡的人物不會再變成半透明，角落的小地圖也不會再是全黑",
+"In Chinese, an item's or a skill's box no longer prints two colons after a label, as at the required level": "中文介面下，物品或技能說明框的標籤後面不會再出現兩個冒號（例如需求等級）",
+"With both Diablo II and Diablo II: Resurrected on your computer, the desktop app now sets up from Resurrected, which has the Warlock": "電腦上同時有暗黑破壞神 II 和暗黑破壞神 II：獄火重生時，電腦版現在會用有術士的獄火重生來設定",
+"Your hero's fast online runs that pick up a lot of items, such as a Barbarian's, are no longer refused": "線上快速通關又撿了大量物品的紀錄（例如野蠻人）不會再被拒收",
+"Your hero's online runs are no longer refused for too much gold when another of your heroes has gone deep in Terror": "你的其他英雄打到很深的恐懼層時，這個英雄的線上紀錄不會再因為金幣太多被拒收",
 // 20261222.1
 "A quick click on the Forge's Undo, its Confirm or Temper no longer goes unanswered when made just as the anvil updates": "鐵砧剛好在更新的瞬間快速點擊熔爐的復原、確認或淬鍊，不會再沒有反應",
 "Terror, Dim Vision, Confuse and Howl no longer take Uber Tristram's Prime Evils or the Diablo Clone, as in Diablo II": "恐懼、微暗靈視、混亂和嚎叫不會再對超級崔斯特姆的三大魔王和迪亞布羅分身生效，和暗黑破壞神 II 一樣",
@@ -4052,6 +4062,10 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V93', date: '2026-12-24', game: '遊戲 20261224.1', items: [
+'翻譯遊戲 20261224.1 的更新紀錄和線上遊戲關閉的相關文字（線上遊戲 12 月 31 日關閉、1 月 31 日前可以把線上存檔複製到離線）',
+'開遊戲時新增「12 月 31 日停止線上模式」大字公告（只會出現一次）',
+'修正技能加成說明列出多個技能時中英混雜的問題（例如「火彈 and 2 more」）'] },
 { ver: 'V92', date: '2026-12-23', game: '遊戲 20261222.1', items: [
 '修正鐵砧淬鍊成功和復原的結果文字中英混雜的問題'] },
 { ver: 'V91', date: '2026-12-23', game: '遊戲 20261222.1', items: [
@@ -4449,9 +4463,40 @@ box.append(card);
 box.addEventListener('keydown', e => e.stopPropagation());
 document.body.append(box);
 }
+// ====== 線上遊戲關閉的大字公告（只跳一次） ======
+// 官方 20261224.1 公布：線上遊戲 2026-12-31 關閉，線上存檔 2027-01-31 前可以複製到離線。
+// 開遊戲時最先跳出，按「我知道了」才記成看過；12/31 過後改成「已關閉」的說法，1/31 過後不再跳。兩個時間照遊戲程式裡的（全球都過完當天，台灣時間隔天 20:00）
+const D2ZH_ONLINE_END_KEY = 'd2zh:onlineEndNotice';
+function d2zhOnlineEndNotice(after) {
+let seen = null;
+try { seen = localStorage.getItem(D2ZH_ONLINE_END_KEY); } catch (_) { /* 讀不到就當沒看過 */ }
+const now = Date.now();
+const desk = window.__D2ZH_DESKTOP;
+// 電腦版的設定頁（app://setup）不跳，留到遊戲頁
+if (seen || now >= Date.UTC(2027, 1, 1, 12) || (desk && location.host !== 'game') || D2ED.panel || document.getElementById('d2ed-overlay')) { after(); return; }
+const ended = now >= Date.UTC(2027, 0, 1, 12);
+const box = d2edEl('div', { id: 'd2ed-overlay' });
+const close = () => {
+try { localStorage.setItem(D2ZH_ONLINE_END_KEY, '1'); } catch (_) { /* 存不了：下次再顯示 */ }
+box.remove();
+after();
+};
+const ok = d2edEl('button', { type: 'button', class: 'd2ed-main', style: 'font-size: 20px; padding: 8px 32px;', onclick: close }, '我知道了');
+box.append(d2edEl('div', { class: 'd2ed-card', role: 'alertdialog', 'aria-label': '線上模式停止公告', style: 'width: min(760px, 100%); border-color: #d0402e;' },
+d2edEl('div', { class: 'd2ed-head' }, d2edEl('b', {}, '重要公告'), d2edEl('span', { class: 'd2ed-ver', title: '中文化版本' }, D2ZH_VERSION)),
+d2edEl('div', { class: 'd2ed-body', style: 'padding: 16px 20px; text-align: center; line-height: 1.5; color: #e8e2d0;' },
+d2edEl('p', { style: 'margin: 8px 0 16px; color: #ff4a3a; font-size: clamp(28px, 6vw, 46px); font-weight: 700; line-height: 1.3;' }, d2edEl('span', { style: 'display: inline-block' }, '12 月 31 日'), ' ', d2edEl('span', { style: 'display: inline-block' }, ended ? '線上模式已停止' : '停止線上模式')),
+d2edEl('p', { style: 'margin: 8px 0; color: #f0c94a; font-size: 22px; font-weight: 700;' }, '線上角色請在 1 月 31 日前複製到離線遊戲'),
+d2edEl('p', { style: 'margin: 8px 0; font-size: 18px;' }, ended ? '主選單按「線上遊戲」，即可把線上存檔複製到離線遊戲。' : '到「帳號」畫面按「複製到離線」，即可把英雄帶到離線遊戲。'),
+d2edEl('p', { style: 'margin: 8px 0; font-size: 18px;' }, '離線遊戲不受影響，可以繼續玩。')),
+d2edEl('div', { class: 'd2ed-row', style: 'flex: none; justify-content: center; margin: 0; padding: 10px 14px 16px;' }, ok)));
+box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
+document.body.append(box);
+ok.focus();
+}
 function d2zhStartupPopups() {
 if (/\/wiki(\/|$)/.test(location.pathname)) return;   // 維基視窗不跳通知（跟遊戲共用 localStorage，遊戲那邊會跳）
-d2zhOfficialAsk(d2zhStartupPopupsRest);
+d2zhOnlineEndNotice(() => d2zhOfficialAsk(d2zhStartupPopupsRest));
 }
 function d2zhStartupPopupsRest() {
 const news = () => d2zhNewsOpen(false);
@@ -4762,6 +4807,15 @@ prefix: { Beast: '野獸', Eagle: '老鷹', Raven: '渡鴉', Viper: '蝮蛇', Gh
 suffix: { Bite: '咬', Scratch: '抓', Scalpel: '小刀', Fang: '尖牙', Gutter: '血槽', Thirst: '渴望', Razor: '剃刀', Scythe: '鐮刀', Edge: '刃', Saw: '鋸', Splitter: '劈裂者', Cleaver: '切肉刀', Sever: '斷裂者', Sunder: '撕碎者', Rend: '撕裂', Mangler: '亂砍者', Slayer: '屠殺者', Reaver: '強奪者', Spawn: '子嗣', Gnash: '咬牙', Star: '星', Blow: '重擊', Smasher: '擊碎者', Bane: '剋星', Crusher: '壓碎者', Breaker: '破壞者', Grinder: '研磨者', Crack: '破裂', Mallet: '木槌', Knell: '喪鐘', Lance: '長槍', Spike: '釘', Impaler: '刺穿者', Skewer: '串列者', Prod: '戳刺', Scourge: '鞭', Wand: '魔杖', Wrack: '摧殘', Barb: '倒鉤', Needle: '針', Dart: '鏢', Bolt: '箭矢', Quarrel: '弩箭', Fletch: '箭雨', Flight: '翔', Nock: '箭尾', Horn: '角', Stinger: '有刺者', Quill: '羽', Goad: '刺棒', Branch: '枝', Spire: '尖塔', Song: '歌', Call: '呼喚', Cry: '哭號', Spell: '法術', Chant: '吟唱', Weaver: '編織者', Gnarl: '樹瘤', Visage: '臉', Crest: '頂飾', Circlet: '飾環', Veil: '面紗', Hood: '兜帽', Mask: '面具', Brow: '額頭', Casque: '盔', Visor: '面甲', Cowl: '蒙頭斗蓬', Hide: '獸皮', Pelt: '毛皮', Carapace: '甲殼', Coat: '外衣', Wrap: '包裹', Suit: '套裝', Cloak: '斗蓬', Shroud: '壽衣', Jack: '皮甲', Mantle: '披風', Guard: '守衛', Badge: '徽章', Rock: '磐石', Aegis: '庇護', Ward: '保護', Tower: '高塔', Shield: '盾護', Wing: '翼', Mark: '標記', Emblem: '象徵', Hand: '手', Fist: '拳', Claw: '爪', Clutches: '手爪', Grip: '緊握', Grasp: '抓取', Hold: '掌握', Touch: '觸碰', Finger: '手指', Knuckle: '指節', Shank: '脛', Spur: '馬刺', Tread: '踏步', Stalker: '潛行者', Greaves: '脛甲', Blazer: '烈焰', Nails: '釘', Trample: '蹂躪', Brogues: '粗皮鞋', Track: '足跡', Slippers: '便鞋', Clasp: '扣鉤', Buckle: '釦帶', Harness: '挽具', Lock: '鎖', Fringe: '邊飾', Winding: '捲繞', Chain: '鏈條', Strap: '皮帶', Lash: '鞭笞', Cord: '繩索', Knot: '繩結', Circle: '環', Loop: '圈', Eye: '之眼', Turn: '迴旋', Spiral: '螺旋', Coil: '盤繞', Gyre: '旋迴', Band: '箍', Whorl: '螺層', Talisman: '護符', Heart: '心', Noose: '套索', Necklace: '項鍊', Collar: '項圈', Beads: '串珠', Torc: '金絲項圈', Gorget: '頸甲', Scarab: '聖甲蟲', Wood: '木', Brand: '烙印', Bludgeon: '棍棒', Cudgel: '木棒', Loom: '織布機', Harp: '豎琴', Master: '專家', Bar: '鐵棒', Hew: '劈砍', Crook: '鉤', Mar: '損毀', Shell: '甲殼', Stake: '棍子', Picket: '尖木', Pale: '尖樁', Flange: '凸緣' }
 },
 text: {
+// 遊戲 20261224.1：線上遊戲關閉（12/31）與複製線上存檔期限（1/31）
+"You can copy your online save again until January 31.": "你在 1 月 31 日前都可以再次複製線上存檔。",
+"Online play closes on December 31.": "線上遊戲將在 12 月 31 日關閉。",
+"ACCOUNT, then COPY TO OFFLINE, takes your heroes to offline play. You can copy until January 31.": "到帳號畫面按「複製到離線」，就能把英雄帶到離線遊戲。1 月 31 日前都可以複製。",
+"Online saves can be copied until January 31.": "線上存檔在 1 月 31 日前都可以複製。",
+"Online play has ended. This device kept a copy of your online save.": "線上遊戲已結束。此裝置保留了你的線上存檔副本。",
+"ONLINE PLAY HAS ENDED": "線上遊戲已結束",
+"The game opened offline. PLAY OFFLINE has your offline heroes.": "遊戲已用離線模式開啟。你的離線英雄在「離線遊戲」裡。",
+"Online play has closed. PLAY ONLINE on the main menu copies your online save to offline.": "線上遊戲已關閉。在主選單按「線上遊戲」可以把線上存檔複製到離線。",
 // 遊戲 20261219.1：天梯紀錄失效提示、術士需要獄火重生檔案的提示、帳號刪除逾時
 "No Warlock: he comes from Diablo II: Resurrected's files": "沒有術士：術士來自暗黑破壞神 II：獄火重生的檔案",
 "Re-extract game files… from the app menu, then Change folder to D2R's": "從程式選單選「重新解壓縮遊戲檔案…」，再用「變更資料夾」改選獄火重生的資料夾",
@@ -8189,6 +8243,19 @@ if (exact !== undefined) return exact;
 // 鐵砧結果「Raised: 能力行」「Taken back: 能力行」：先拆開再翻能力，不然「10% Chance to cast…」這類句型會把開頭吃進去
 const forged = /^(Raised:|Taken back:)\s+(.+)$/s.exec(text);
 if (forged) return fixExact.get(fixNorm(forged[1])) + translate(forged[2]);
+// 技能加成（synergy）：「+3% damage per level of A, B and C」「… and 2 more」「… of 4 skills」「+3% damage per level of A, +4% of B」，先拆開技能名稱再組句
+const synergy = /^(\+[\d.,]+[kMBT]?%) (damage )?per level of (.+)$/s.exec(text);
+if (synergy) {
+const unit = synergy[2] ? ' 傷害' : '', parts = synergy[3].split(/, (?=\+[\d.,]+[kMBT]?% of )/);
+if (parts.length > 1) return [[synergy[1], parts[0]], ...parts.slice(1).map(p => p.split(/ of (.+)/s))].map(([n, skill]) => `${d2zhPlain(skill)}每級 ${n}${unit}`).join('、');
+const count = /^(\d+) skills( and passives)?$/.exec(synergy[3]);
+if (count) return `${count[1]} 個技能${count[2] ? '與被動' : ''}每級 ${synergy[1]}${unit}`;
+const list = /^(.+) and (.+)$/s.exec(synergy[3]);
+if (list) {
+const more = /^(\d+) more$/.exec(list[2]);
+return `${list[1].split(', ').map(n => d2zhPlain(n)).join('、')}${more ? `和另外 ${more[1]} 個技能` : `和${d2zhPlain(list[2])}`}每級 ${synergy[1]}${unit}`;
+}
+}
 // 稀有物品名稱：字典裡已有同名的（例如獨特物品 Rune Master）照字典
 const rare = /^(\S+) (\S+)$/.exec(text);
 const rareName = rare && d2zhRare(rare[1], rare[2]);
