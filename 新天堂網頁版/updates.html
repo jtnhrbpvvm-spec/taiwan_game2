@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d0b09">
+<title>作者更新紀錄｜新天堂網頁版</title>
+<meta name="description" content="新天堂網頁版作者更新紀錄：每次更新新增、移除、調整了哪些道具、技能、怪物與地圖。">
+<link rel="stylesheet" href="assets/site.css?v=20261225o">
+<script src="data/changelog.js?v=20261225o" defer></script>
+<script src="assets/updates.js?v=20261225o" defer></script>
+<script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classList.add('loaded');},true);</script>
+</head>
+<body>
+<a class="skip" href="#days">跳到更新清單</a>
+<header class="top">
+  <a class="brand" href="index.html"><span class="mark">天</span><span>新天堂網頁版<small>攻略．小百科</small></span></a>
+  <nav aria-label="網站導覽"><a href="index.html">首頁</a><a href="guide.html">攻略</a><a href="wiki.html">小百科</a><a href="updates.html" aria-current="page">更新紀錄</a></nav>
+</header>
+<main>
+  <div class="wiki-head">
+    <h1>作者更新紀錄</h1>
+    <span class="tag gold">最新 <span data-version></span></span>
+  </div>
+  <p class="muted">作者每天更新了什麼，新增、移除與調整分開列。點名稱可以看詳細資料；灰色的是現在已經拿不到的東西。</p>
+  <div class="filters" id="filters">
+    <input type="search" data-f="q" placeholder="搜尋道具、技能、怪物或公告文字…" aria-label="搜尋更新紀錄">
+    <select data-f="kind" aria-label="更新種類"><option value="">全部種類</option><option value="add">新增</option><option value="del">移除</option><option value="chg">調整</option><option value="note">作者公告</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="days" aria-live="polite"></div>
+</main>
+<footer>新天堂網頁版 作者更新紀錄（玩家整理，非官方）。紀錄從 2026/11/24 開始。</footer>
+</body>
+</html>

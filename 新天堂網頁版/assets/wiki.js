@@ -63,8 +63,8 @@ const TABS=[
   row:m=>['',m.name,`Lv ${m.level} · HP ${num(m.hp)} · 經驗 ${num(m.exp*XP)}${m.boss?' · BOSS':''}${m.quest?' · 任務怪':''}`,'monsters:'+m.id,m.boss?'👑':m.quest?'❗':'🐾'],
   detail:mobDetail},
  {id:'bosses',name:'BOSS',count:W.monsters.filter(m=>m.boss).length,
-  filters:()=>'',rows:f=>W.monsters.filter(m=>m.boss&&match(f.q,m.name+m.places.map(p=>mapName(p.map)).join())),
-  row:m=>['',m.name,`Lv ${m.level} · ${[...new Set(m.places.map(p=>mapName(p.map)))].join('、')} · 重生 ${respawnText(m.places[0]?.respawn)}`,'monsters:'+m.id,'👑'],
+  filters:()=>'',rows:f=>W.monsters.filter(m=>m.boss&&match(f.q,m.name+(m.where||'')+m.places.map(p=>mapName(p.map)).join())),
+  row:m=>['',m.name,m.where?`Lv ${m.level} · ${m.where}`:`Lv ${m.level} · ${[...new Set(m.places.map(p=>mapName(p.map)))].join('、')} · 重生 ${respawnText(m.places[0]?.respawn)}`,'monsters:'+m.id,'👑'],
   detail:mobDetail},
  {id:'maps',name:'地圖',count:W.maps.length,
   filters:()=>'',rows:f=>W.maps.filter(m=>match(f.q,m.name)).sort((a,b)=>(a.lv?.[0]??999)-(b.lv?.[0]??999)),
@@ -200,12 +200,14 @@ function mobDetail(id){
  const m=mobs.get(+id);if(!m)return null;
  let html=`<h2>${esc(m.name)}</h2><div class="muted small">#${m.id}${m.boss?' · <span class="tag red">BOSS</span>':''}${m.quest?' · <span class="tag gold">任務怪</span>':''}${m.aggressive?' · <span class="tag red">主動攻擊</span>':''}</div>`;
  html+=kv([['等級',m.level],['HP',num(m.hp)],['MP',num(m.mp)],['防禦',-m.ac],['魔防',m.mr],['經驗',num(m.exp*XP)+(XPW!==XP?'（週末 '+num(Math.floor(m.exp*XPW))+'）':'')],['正義值',m.lawful<0?'+'+(-m.lawful):'0'],['攻擊距離',m.ranged>1?m.ranged+' 格（遠程）':'近戰']]);
+ if(m.where)html+=section('出現地點',`<p>${esc(m.where)}　<a href="guide.html#worldboss">看世界 BOSS 規則 →</a></p>`);
+ if(m.skills)html+=section('技能',`<ul>${m.skills.map(([n,t])=>`<li><b>${esc(n)}</b>：${esc(t)}</li>`).join('')}</ul>`);
  html+=section('出現地點',chips(m.places.map(p=>mapChip(p.map,(p.zone&&p.zone!=='任務'?p.zone+' · ':'')+(p.quest?'任務期間 ':'')+'×'+p.count+(m.boss&&p.respawn?' · 重生 '+respawnText(p.respawn):'')))));
  const q=W.quests.filter(q=>q.targets.some(t=>t.mobs.includes(m.id)));
  html+=section('相關等級任務',q.length?chips(q.map(x=>chip('quests:'+x.id,x.name,x.roles.join('、')+' Lv'+x.level))):'');
  const mc=cardsByMob.get(m.id);
  html+=section('怪物卡片',mc?chips([chip('mcards:'+mc.no,mc.name+'卡',pct(mc.p[0])),chip('mcards:'+mc.no,mc.name+mc.fin+'卡',pct(mc.p[1]))]):'');
- html+=section('掉落物',m.drops.length?chips(m.drops.map(d=>itemChip(d.id,(d.max>1?range(d.min,d.max)+' 個 · ':'')+(d.kill?'擊殺獎勵':pct(d.p))))):'<p class="muted">沒有掉落物。</p>');
+ html+=section('掉落物',m.where?'<p>BOSS 被擊敗後，參戰與名次獎勵會寄到信件。</p>':m.drops.length?chips(m.drops.map(d=>itemChip(d.id,(d.max>1?range(d.min,d.max)+' 個 · ':'')+(d.kill?'擊殺獎勵':pct(d.p))))):'<p class="muted">沒有掉落物。</p>');
  return html;
 }
 function mapDetail(id){

@@ -8,6 +8,10 @@ const XP=W.rates.RateXp||1;
 const itemLink=(id,n)=>{const i=items.get(id);return i?`<a href="wiki.html#items:${id}">${esc(i.name)}</a>${n>1?' ×'+num(n):''}`:'#'+id;};
 const table=(head,rows)=>`<div class="tbl-wrap"><table><thead><tr>${head.map(h=>`<th${/^[#＃]|數|費|等級|經驗|HP|重生/.test(h)?' class="num"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 const GEN={
+ arenaDrops(){const a=W.arenaDrops||{mob:[],boss:[]},row=(who,d)=>`<tr><td>${who}</td><td>${itemLink(d.id)}</td><td class="num">${d.min===d.max?num(d.min):num(d.min)+'～'+num(d.max)}</td><td class="num">${d.p>=100?'必得':d.p+'%'}</td></tr>`;
+  return table(['對象','道具','數量','機率數值'],[...a.mob.map(d=>row('小怪',d)),...a.boss.map(d=>row('BOSS',d))]);},
+ xmas(){if(!W.xmas)return '';let sum=0;return table(['等級','麋鹿之心數量','累計數量','這一級新增'],W.xmas.levels.slice(1).map((l,i)=>{sum+=l.cost;return `<tr><td class="num">+${i+1}</td><td class="num">${num(l.cost)}</td><td class="num">${num(sum)}</td><td>${esc(l.gain)}</td></tr>`;}))+`<p><b>+9 合計：</b>${esc(W.xmas.levels.at(-1).total)}。</p>`;},
+ petXp(){const x=W.pets.rule.levelXp;return table(['升級','需要經驗','累積經驗'],[[50,51],[51,52],[52,53],[53,54],[54,55],[59,60],[64,65],[79,80]].map(([a,b])=>`<tr><td>${a} → ${b} 級</td><td class="num">${num(x[b]-x[a])}</td><td class="num">${num(x[b])}</td></tr>`));},
  checkIn(){
   return table(['天數','簽到獎勵'],W.checkIn.map(({id,count},i)=>`<tr><td class="num">${i+1}</td><td>${itemLink(id,count)}</td></tr>`));
  },
@@ -61,7 +65,7 @@ const GEN={
  bosses(){
   const f=s=>s>=3600?(+(s/3600).toFixed(1))+' 小時':Math.round(s/60)+' 分';
   const list=W.monsters.filter(m=>m.boss&&!m.quest).sort((a,b)=>a.level-b.level);
-  return table(['BOSS','等級','HP','地點','重生'],list.map(m=>{const p=m.places[0];return `<tr><td><a href="wiki.html#monsters:${m.id}">${esc(m.name)}</a></td><td class="num">${m.level}</td><td class="num">${num(m.hp)}</td><td>${[...new Set(m.places.map(p=>maps.get(p.map)?.name||p.map))].map(esc).join('、')}</td><td class="num">${p?.respawn?(p.respawn[0]===p.respawn[1]?f(p.respawn[0]):f(p.respawn[0])+'～'+f(p.respawn[1])):'—'}</td></tr>`;}));
+  return table(['BOSS','等級','HP','地點','重生'],list.map(m=>{const p=m.places[0];if(!p)return `<tr><td><a href="wiki.html#monsters:${m.id}">${esc(m.name)}</a></td><td class="num">${m.level}</td><td class="num">${num(m.hp)}</td><td><a href="#worldboss">${esc(m.where)}</a></td><td>開放時間內</td></tr>`;return `<tr><td><a href="wiki.html#monsters:${m.id}">${esc(m.name)}</a></td><td class="num">${m.level}</td><td class="num">${num(m.hp)}</td><td>${[...new Set(m.places.map(p=>maps.get(p.map)?.name||p.map))].map(esc).join('、')}</td><td class="num">${p?.respawn?(p.respawn[0]===p.respawn[1]?f(p.respawn[0]):f(p.respawn[0])+'～'+f(p.respawn[1])):'—'}</td></tr>`;}));
  },
  // 打洞器與掉落
  drills(){return table(['打洞器','成功率','一般怪掉落機率','BOSS 掉落機率'],W.items.filter(i=>i.drill).sort((a,b)=>a.drill-b.drill).map(i=>`<tr><td>${itemLink(i.id)}</td><td class="num">${i.drill}%</td><td class="num">${i.src.map[0][1]}%</td><td class="num">${(i.src.other||[]).join('').replace('BOSS ','')}</td></tr>`));},
