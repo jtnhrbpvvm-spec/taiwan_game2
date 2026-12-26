@@ -44,7 +44,7 @@ h1{font-size:34px;line-height:1.1;margin:0}
 <label class="btn">從相簿選<input class="file" id="lib" type="file" accept="image/*" multiple></label>
 </div>
 <p id="err" role="alert" hidden></p>
-<label class="alt">相機打不開？改用系統相機<input class="file" id="cam" type="file" accept="image/*" capture="environment"></label>
+<label class="alt">字很小或相機打不開？改用系統相機（最清楚）<input class="file" id="cam" type="file" accept="image/*" capture="environment"></label>
 </main>
 
 <style>
@@ -96,7 +96,7 @@ h1{font-size:34px;line-height:1.1;margin:0}
 
 <script>
 {
-const $=i=>document.getElementById(i),MAX=2800;
+const $=i=>document.getElementById(i),MAX=4096;
 let pages=[],cur=-1,view='crop',src=null,drag=null,busy=false,box={x:0,y:0,s:1};
 let mode0='clean',flat0=true;
 try{$('name').value=localStorage.scanName||'';mode0=localStorage.scanMode||'clean';flat0=localStorage.scanFlat!=='0'}catch{}
@@ -270,8 +270,8 @@ const flatten=(c,q)=>{
   return{n,g};
 };
 
-const warp=(c,q,fl,cap=7e6)=>{
-  const r=ratio(q,c.width,c.height),A=Math.min(area(q),cap),w=Math.max(8,Math.round(Math.sqrt(A*r))),h=Math.max(8,Math.round(Math.sqrt(A/r)));
+const warp=(c,q,fl,cap)=>{
+  const r=ratio(q,c.width,c.height),A=cap?Math.min(area(q),cap):Math.min(area(q)*2.6,Math.max(area(q),8.6e6),1.2e7),w=Math.max(8,Math.round(Math.sqrt(A*r))),h=Math.max(8,Math.round(Math.sqrt(A/r)));
   const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,X1=x1-x2,X2=x3-x2,Y1=y1-y2,Y2=y3-y2,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,D=X1*Y2-X2*Y1;
   const G=(sx*Y2-X2*sy)/D,K=(X1*sy-sx*Y1)/D,a=x1-x0+G*x1,b=x3-x0+K*x3,d=y1-y0+G*y1,e=y3-y0+K*y3;
   const W=c.width,H=c.height,s=c.getContext('2d').getImageData(0,0,W,H).data,out=new ImageData(w,h),o=out.data;
@@ -283,7 +283,16 @@ const warp=(c,q,fl,cap=7e6)=>{
     let px=(a*u+b*v+x0)/z-.5,py=(d*u+e*v+y0)/z-.5;
     if(px<-1||py<-1||px>W||py>H){o[i]=o[i+1]=o[i+2]=o[i+3]=255;continue}
     px=Math.max(0,Math.min(W-1.001,px));py=Math.max(0,Math.min(H-1.001,py));
-    const ix=px|0,iy=py|0,fx=px-ix,fy=py-iy,j=(iy*W+ix)*4,r=j+W*4,A=(1-fx)*(1-fy),B=fx*(1-fy),C=(1-fx)*fy,E=fx*fy;
+    const ix=px|0,iy=py|0,fx=px-ix,fy=py-iy;
+    if(!cap&&ix>0&&iy>0&&ix<W-2&&iy<H-2){
+      // 三次內插，筆畫比一般取樣清楚
+      const a0=fx*(fx*(1-.5*fx)-.5),a1=1+fx*fx*(1.5*fx-2.5),a2=fx*(.5+fx*(2-1.5*fx)),a3=fx*fx*(.5*fx-.5);
+      const b0=fy*(fy*(1-.5*fy)-.5),b1=1+fy*fy*(1.5*fy-2.5),b2=fy*(.5+fy*(2-1.5*fy)),b3=fy*fy*(.5*fy-.5);
+      const j=((iy-1)*W+ix-1)*4,j1=j+W*4,j2=j1+W*4,j3=j2+W*4;
+      for(let k=0;k<3;k++)o[i+k]=b0*(a0*s[j+k]+a1*s[j+4+k]+a2*s[j+8+k]+a3*s[j+12+k])+b1*(a0*s[j1+k]+a1*s[j1+4+k]+a2*s[j1+8+k]+a3*s[j1+12+k])+b2*(a0*s[j2+k]+a1*s[j2+4+k]+a2*s[j2+8+k]+a3*s[j2+12+k])+b3*(a0*s[j3+k]+a1*s[j3+4+k]+a2*s[j3+8+k]+a3*s[j3+12+k]);
+      o[i+3]=255;continue;
+    }
+    const j=(iy*W+ix)*4,r=j+W*4,A=(1-fx)*(1-fy),B=fx*(1-fy),C=(1-fx)*fy,E=fx*fy;
     o[i]=s[j]*A+s[j+4]*B+s[r]*C+s[r+4]*E;o[i+1]=s[j+1]*A+s[j+5]*B+s[r+1]*C+s[r+5]*E;o[i+2]=s[j+2]*A+s[j+6]*B+s[r+2]*C+s[r+6]*E;o[i+3]=255;
   }}
   return out;
@@ -320,10 +329,20 @@ const enhance=(im,mode)=>{
   return im;
 };
 
+// 銳利化：只加強筆畫邊緣，太小的起伏當成雜訊略過
+const sharpen=(im,k,amt)=>{
+  const{width:w,height:h,data:d}=im,n=w*h,R=Math.max(1,Math.round(k*1.1)),L=new Uint8ClampedArray(n);let b=new Uint8ClampedArray(n);
+  for(let i=0,p=0;i<n;i++,p+=4)b[i]=L[i]=d[p]*.3+d[p+1]*.59+d[p+2]*.11;
+  const run=(f,len,cnt,st,ls)=>{const o=new Uint8ClampedArray(n),m=2*R+1;for(let c=0;c<cnt;c++){const z=c*ls;let t=f[z]*R;for(let j=0;j<=R;j++)t+=f[z+Math.min(len-1,j)*st];for(let j=0;j<len;j++){o[z+j*st]=t/m;t+=f[z+Math.min(len-1,j+R+1)*st]-f[z+Math.max(0,j-R)*st]}}return o};
+  for(let r=0;r<2;r++)b=run(run(b,w,h,1,w),h,w,w,1);
+  for(let i=0,p=0;i<n;i++,p+=4){let e=L[i]-b[i];e=e>3?e-3:e<-3?e+3:0;if(e){e*=e>0?amt*.6:amt;d[p]+=e;d[p+1]+=e;d[p+2]+=e}}
+  return im;
+};
+
 const render=async(p,c)=>{
   if(p.out)return p.out;
   c=c||await load(p.blob);
-  const fl=p.flat?flatten(c,p.q):null;p.bent=!!fl;const im=enhance(warp(c,p.q,fl),p.mode),o=document.createElement('canvas');
+  const fl=p.flat?flatten(c,p.q):null;p.bent=!!fl;const raw=warp(c,p.q,fl),im=enhance(sharpen(raw,Math.sqrt(raw.width*raw.height/area(p.q)),p.mode==='raw'?.6:1.5),p.mode),o=document.createElement('canvas');
   o.width=im.width;o.height=im.height;o.getContext('2d').putImageData(im,0,0);
   p.out=await toBlob(o,.9);o.width=0;
   p.url=URL.createObjectURL(p.out);
@@ -423,7 +442,7 @@ const openCam=async()=>{
   if(!navigator.mediaDevices?.getUserMedia){camErr('這個 App 內建的瀏覽器不能開相機，請改用 Safari 開啟這個網頁。');return}
   opening=true;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024}}});
     $('live').srcObject=stream;$('camera').hidden=false;await $('live').play();
   }catch(e){
     stopCam();
