@@ -17,6 +17,21 @@
   var FALLBACK_MAX_GRADE = 3;
 
   // 附魔屬性對照表（kind -> 名稱），來自 enchant.js
+  // 這支工具裡的提示全部走這裡（蓋掉瀏覽器內建的 alert）
+  var alert = function (message) {
+    // 不跳系統視窗：在遊戲畫面上方用紅字顯示，過幾秒自己消失，點一下也會關
+    var old = document.getElementById("iw-red-note");
+    if (old) old.remove();
+    var note = document.createElement("div");
+    note.id = "iw-red-note";
+    note.textContent = String(message);
+    note.style.cssText = "position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:2147483647;box-sizing:border-box;width:max-content;max-width:min(90vw,460px);" +
+      "padding:10px 16px;border:2px solid #c0392b;border-radius:10px;background:#fff8e6;color:#c0392b;font:bold 14px/1.6 'Microsoft JhengHei',sans-serif;white-space:pre-line;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);";
+    note.addEventListener("click", function () { note.remove(); });
+    (document.body || document.documentElement).appendChild(note);
+    setTimeout(function () { note.remove(); }, 8000);
+  };
+
   var ENCHANT_KINDS = [{"kind": 1, "name": "攻擊力"}, {"kind": 2, "name": "魔法力"}, {"kind": 3, "name": "命中率"}, {"kind": 4, "name": "迴避率"}, {"kind": 5, "name": "防禦力"}, {"kind": 6, "name": "必殺技"}, {"kind": 7, "name": "攻擊速度"}, {"kind": 8, "name": "移動速度"}, {"kind": 9, "name": "HP"}, {"kind": 10, "name": "AP"}, {"kind": 11, "name": "HP%"}, {"kind": 12, "name": "AP%"}, {"kind": 13, "name": "增加傷害"}, {"kind": 14, "name": "減少傷害"}, {"kind": 15, "name": "每級力量"}, {"kind": 16, "name": "每級敏捷"}, {"kind": 17, "name": "每級智力"}, {"kind": 18, "name": "每級幸運"}, {"kind": 19, "name": "每級體力"}, {"kind": 20, "name": "每級精神"}, {"kind": 21, "name": "減少道具配戴限制等級"}, {"kind": 22, "name": "經驗值獲得量"}, {"kind": 23, "name": "[副本]增加傷害"}];
   var ENCHANT_KIND_NAME = {};
   ENCHANT_KINDS.forEach(function (k) { ENCHANT_KIND_NAME[k.kind] = k.name; });

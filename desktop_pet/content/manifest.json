@@ -1,11 +1,11 @@
 {
-  "version": "1.4.13",
+  "version": "1.4.14",
   "shell": 1,
   "files": [
     {
       "path": "bookmark-tool.js",
-      "sha256": "a34680f0d1fd8d2b27943f90c7411ad33044607fc0a13b55d4ce626fb4b784c2",
-      "size": 230236
+      "sha256": "7bf150546259ed8564483d71a882179250d1425e3f1b44823110a88bac36503c",
+      "size": 231257
     },
     {
       "path": "game-data.js",
@@ -34,8 +34,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "72b518fabc6e3a0efc3c10a21ee2b97d5c693cbfc16fe561f3930a53e54f503c",
-      "size": 70142
+      "sha256": "a4d54a822fe6d3b06c4e7972f9df07cf66024396066978a24cd7fa93b5d1b3a6",
+      "size": 70570
     },
     {
       "path": "mall.js",

@@ -29,6 +29,8 @@ const MAX_LOOT_SHOWN = 4; // 一次存檔之間撿到很多種東西時，桌寵
 const POLL_MS = 3000;
 const PET_STRIP_HEIGHT = 320; // 要放得下拉到最大的桌寵＋頭上的提示框
 const DEFAULT_MODEL = "t_by"; // 咕咕
+// 動畫表名稱：遊戲 12-26 起換色的怪物是「原名~1」這種寫法（例如 t_hn~1），還有名稱裡帶空格的
+const MODEL_NAME = /^[\w~ -]+$/;
 const MAX_PETS = 10; // 桌面上最多同時幾隻桌寵
 const SELFTEST = process.argv.includes("--selftest");
 
@@ -303,10 +305,13 @@ const readSave = () => inGame(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})
 /** 檢查是不是放置希望的存檔，是的話記成待確認，回傳要給使用者看的摘要。 */
 async function stageImport(text, from) {
   let characters;
+  let version;
   try {
-    characters = JSON.parse(text).characters;
+    ({ characters, v: version } = JSON.parse(text));
   } catch {}
   if (!Array.isArray(characters)) return { error: "這不是放置希望的存檔。" };
+  // 3D 版的存檔版本是 1000 以後，直式版讀不了；寫進去會讓遊戲把它當成壞檔，要先擋下來
+  if (version >= 1000) return { error: "這是 3D 版的存檔，直式版讀不了。請在 3D 版桌寵匯入。" };
   pendingImport = text;
   return {
     from,
@@ -1281,7 +1286,7 @@ async function loadGameData() {
 const bundledSprite = (file) => fs.readFileSync(path.join(__dirname, "pet", "default", file));
 
 ipcMain.handle("pet:sprite", async (_e, model) => {
-  if (!/^[\w-]+$/.test(model)) return null;
+  if (!MODEL_NAME.test(model)) return null;
   try {
     const [meta, image] = await Promise.all([cachedBytes(`sprites/${model}.json`, SPRITE_KEEP_MS), cachedBytes(`sprites/${model}.webp`, SPRITE_KEEP_MS)]);
     return { meta: JSON.parse(meta.toString("utf8")), image };
@@ -1312,7 +1317,7 @@ ipcMain.handle("picker:list", () => ({
 }));
 ipcMain.on("picker:choose", (_e, model) => {
   const models = Array.from({ length: MAX_PETS }, (_, i) => settings.petModels[i] ?? null);
-  models[pickerTarget] = typeof model === "string" && /^[\w-]+$/.test(model) ? model : null;
+  models[pickerTarget] = typeof model === "string" && MODEL_NAME.test(model) ? model : null;
   settings.petModels = models;
   saveSettings();
   sendPets();

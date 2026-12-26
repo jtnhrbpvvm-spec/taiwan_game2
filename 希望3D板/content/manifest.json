@@ -1,0 +1,136 @@
+{
+  "version": "1.0.0",
+  "shell": 1,
+  "files": [
+    {
+      "path": "bookmark-tool.js",
+      "sha256": "7bf150546259ed8564483d71a882179250d1425e3f1b44823110a88bac36503c",
+      "size": 231257
+    },
+    {
+      "path": "game-data.js",
+      "sha256": "d35d25a61b29ff24e44b0551afb240588bd862abeb2afe8a9ea5618317c8da0b",
+      "size": 563
+    },
+    {
+      "path": "game-preload.js",
+      "sha256": "1e28297eb9073aa7cc1253a0470f3d3840cd221ece7d2b31a3cf8856877709d0",
+      "size": 2572
+    },
+    {
+      "path": "gm.js",
+      "sha256": "b3f7258d458d8cb1e47d1cc626418b17ca198f90806b96077d6852bf07076ed5",
+      "size": 4486
+    },
+    {
+      "path": "income-preload.js",
+      "sha256": "a4186e63dcc82334b6a2ae1e8475739aa0b854accf8f4062d2b4faf5f1d3e023",
+      "size": 287
+    },
+    {
+      "path": "income.js",
+      "sha256": "fb33c185fe8f970e321b1b99ff28b4c23c3e398428fc203b2adc64eeb4e8df41",
+      "size": 5076
+    },
+    {
+      "path": "main.js",
+      "sha256": "5d304117975247959ff062360734af2f5af5216c7f52504da72c77935dfbaf99",
+      "size": 72605
+    },
+    {
+      "path": "mall.js",
+      "sha256": "fcce01b9246b0cfe307983a9ab97017971a354e86a98ccbf0d889e36d3337e05",
+      "size": 4423
+    },
+    {
+      "path": "offline.js",
+      "sha256": "bd9e27f7c3c203a6c4994f0ed7ba1f351f8bebd98f957a9add274b9390a2d4da",
+      "size": 2396
+    },
+    {
+      "path": "pet-preload.js",
+      "sha256": "27c1c2f43ddd47896a9b6b157476586fdbbd74453d0fc7ebf06bec0afdbebf54",
+      "size": 1714
+    },
+    {
+      "path": "pet/default/t_by.json",
+      "sha256": "f4a0ea8cae60c2a14ce4ca9b39548b545a12bdefbccb5ebe12f7188fd856fd75",
+      "size": 627
+    },
+    {
+      "path": "pet/default/t_by.webp",
+      "sha256": "21d19e1f015794fe17f3295b65a946f198b89f0fc90ffef490acb1ee67abc8cf",
+      "size": 49036
+    },
+    {
+      "path": "pet/index.html",
+      "sha256": "06801ba6b63497c83bf4e40eb100130ca36803070d84afeff6b8547fc6c6435d",
+      "size": 5383
+    },
+    {
+      "path": "pet/pet.js",
+      "sha256": "66ace73b4ba4c5eb57c630c6d40f4016d259f93acceea8c9c1b51113d0b2e388",
+      "size": 24963
+    },
+    {
+      "path": "pet/tray.png",
+      "sha256": "3004ec1e59cd99be16b9d05da1c34902be211ecd6586f9bc3d602bde37ddb48b",
+      "size": 26551
+    },
+    {
+      "path": "petcare.js",
+      "sha256": "b401d31fea28ffa4359b65bb0b962b9e5d77c58a23020feb0e463bc34cfa764d",
+      "size": 16809
+    },
+    {
+      "path": "picker-preload.js",
+      "sha256": "d7a6e1d55b66c7def32397b9044d4810516885eae68088536de3338dddfe72e4",
+      "size": 514
+    },
+    {
+      "path": "saves-preload.js",
+      "sha256": "f06d110d84afb4d636b73149081228f98f39970b6d9ed5534fcc2441d4c6250c",
+      "size": 608
+    },
+    {
+      "path": "ui/help.html",
+      "sha256": "3f281b59ea31036a7bd0d0f7b250a809fb88c8da49baf329fb076c3ce153bf19",
+      "size": 6482
+    },
+    {
+      "path": "ui/income.html",
+      "sha256": "d6274b8b79859b7f82dd039ca8d4b0cde4892f329502ac8b31578a3cd655462e",
+      "size": 4548
+    },
+    {
+      "path": "ui/income.js",
+      "sha256": "01f09f6b1032143d37b2dc442038714188bc4da026434080b04313e5659669ce",
+      "size": 6240
+    },
+    {
+      "path": "ui/offline.html",
+      "sha256": "6803ec0d03c2b9178d9773db09b6691a4e9e722c67b3a9030db97a8861ee28b0",
+      "size": 476
+    },
+    {
+      "path": "ui/picker.html",
+      "sha256": "c47e95beeaa8581e57047f20791f6bb453badca5fa6ca4fc1786226b251b7083",
+      "size": 3595
+    },
+    {
+      "path": "ui/picker.js",
+      "sha256": "56cdf2b4e33919f73743964a7d4469733fb71218d46fb701ffcb21ff0c200d1e",
+      "size": 5429
+    },
+    {
+      "path": "ui/saves.html",
+      "sha256": "6465e4a59c6ace909d56e29173aadd5d6c536c166585af0df42c852e989ce087",
+      "size": 4521
+    },
+    {
+      "path": "ui/saves.js",
+      "sha256": "13b1362a599d3960553d213a3f2e901b43df07517b948b0e3dfcae8d63df6aa0",
+      "size": 3976
+    }
+  ]
+}

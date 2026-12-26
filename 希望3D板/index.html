@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>放置希望3D桌寵・下載與使用說明</title>
+    <style>
+      :root { --bg: #eee0c5; --panel: #fff8e6; --line: #c9b182; --text: #4a3a22; --dim: #86704a; --go: #2f7d86; --warn: #c0392b; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 24px 16px 48px; font: 16px/1.75 "Microsoft JhengHei", "PingFang TC", sans-serif; color: var(--text); background: var(--bg); }
+      main { max-width: 760px; margin: 0 auto; }
+      header { text-align: center; padding: 20px 0 8px; }
+      h1 { margin: 0; font-size: 30px; }
+      header p { margin: 6px 0 0; color: var(--dim); }
+      section { margin-top: 18px; padding: 18px 22px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+      h2 { margin: 0 0 10px; font-size: 20px; color: var(--go); }
+      h3 { margin: 16px 0 4px; font-size: 16px; }
+      p { margin: 8px 0; }
+      ol, ul { margin: 8px 0; padding-left: 1.4em; }
+      li { margin: 4px 0; }
+      table { width: 100%; border-collapse: collapse; }
+      td { padding: 5px 0; vertical-align: top; border-bottom: 1px solid #e9dcbb; }
+      tr:last-child td { border-bottom: 0; }
+      td:first-child { width: 10.5em; font-weight: bold; white-space: nowrap; padding-right: 12px; }
+      kbd { font: inherit; font-size: 14px; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: #fff; white-space: nowrap; }
+      .download { text-align: center; }
+      .button {
+        display: inline-block; margin: 6px 0 4px; padding: 14px 40px; border-radius: 12px; font-size: 20px; font-weight: bold;
+        color: #fff; background: var(--go); text-decoration: none; border-bottom: 4px solid #245f66;
+      }
+      .button:hover { background: #37909a; }
+      .button:active { border-bottom-width: 2px; translate: 0 2px; }
+      .meta { color: var(--dim); font-size: 14px; }
+      .warn { color: var(--warn); font-weight: bold; }
+      .note { color: var(--dim); font-size: 14px; }
+      @media (max-width: 520px) { td:first-child { width: 7.5em; white-space: normal; } h1 { font-size: 24px; } }
+    </style>
+  <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
+</head>
+  <body>
+    <main>
+      <header>
+        <h1>放置希望3D桌寵</h1>
+        <p>遊戲在背景照常掛機，畫面上留一隻桌寵陪你</p>
+      </header>
+
+      <div id="view-pc">
+      <!-- DOWNLOAD:START 這一段由 scripts/copy-release.js 在每次打包安裝檔時自動改寫，不要手動改 -->
+      <section class="download">
+        <a class="button" href="https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/hope-3d-desktop-pet-setup-1.0.0.exe" download>下載安裝檔</a>
+        <p class="meta">版本 1.0.0・約 90 MB・Windows 10／11（64 位元）</p>
+        <p class="note">已經裝過的人不用重新下載，桌寵會自己更新。</p>
+      </section>
+      <!-- DOWNLOAD:END -->
+      <p class="note">這是 3D 版遊戲的桌寵。想玩直式版的請到<a href="../desktop_pet/index.html">放置希望桌寵</a>。</p>
+
+
+      <section>
+        <h2>安裝須知</h2>
+        <ol>
+          <li>按上面的「下載安裝檔」，檔案會直接從 GitHub 下載到電腦裡（約 90 MB）。</li>
+          <li>雙擊下載回來的 <b>hope-3d-desktop-pet-setup-x.x.x.exe</b>。</li>
+          <li>Windows 會跳出藍色的「Windows 已保護您的電腦」。這是因為安裝檔沒有購買數位簽章，不是中毒。<br />按 <b>其他資訊</b> → <b>仍要執行</b>。</li>
+          <li>安裝完桌寵會自己啟動，桌面和開始功能表會多一個「放置希望3D桌寵」的捷徑。</li>
+        </ol>
+        <h3>裝之前先知道</h3>
+        <ul>
+          <li><span class="warn">不要同時在瀏覽器開遊戲。</span>桌寵裡的遊戲和瀏覽器裡的是兩份各自的存檔，兩邊一起玩進度會分岔，最後只能留一份。</li>
+          <li>需要網路。桌寵裡跑的就是官方的 3D 版遊戲網頁，遊戲改版會自動跟上。</li>
+          <li>只支援 Windows 電腦，手機和 Mac 不能用。</li>
+          <li>要能跑 3D 網頁遊戲的顯示卡。遊戲視窗藏起來時會放慢畫面更新來省資源，掛機進度不受影響。</li>
+          <li>之後有新版，桌寵會自己下載（通常只有幾百 KB），下載好會開口問你要不要重新啟動。</li>
+          <li>解除安裝從 Windows「設定 → 應用程式」移除即可，存檔會留在電腦裡。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>第一次使用</h2>
+        <ol>
+          <li>第一次啟動會跳出操作說明，遊戲視窗也會自己出現。</li>
+          <li><b>新玩家</b>：直接在遊戲視窗建角色開始玩。</li>
+          <li><b>已經有在玩</b>：先在原本玩的地方（瀏覽器）用遊戲的「匯出存檔」存成檔案，再對桌寵按右鍵 → <b>存檔管理…</b> → <b>從檔案匯入</b> 選那個檔案。也可以用遊戲的轉移碼，在存檔管理裡輸入六碼。直式版的存檔也可以匯入，但是 3D 版的存檔不能再搬回直式版。</li>
+          <li>匯入後角色如果站在村莊裡不會打怪，到遊戲視窗按一次 <b>出發</b>。</li>
+          <li>之後就只在桌寵裡玩，把遊戲視窗關掉（或按 <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>J</kbd>）它會藏起來繼續掛機。</li>
+        </ol>
+        <p class="note">換電腦時到「存檔管理…」匯出存檔或產生轉移碼，在另一台匯入。兩台電腦不要同時掛同一個角色。</p>
+      </section>
+
+      <section>
+        <h2>使用方法</h2>
+        <h3>對桌寵用滑鼠</h3>
+        <table>
+          <tr><td>移上去</td><td>顯示角色等級、所在地圖和正在做什麼</td></tr>
+          <tr><td>來回摸</td><td>冒愛心</td></tr>
+          <tr><td>點一下</td><td>跳一下</td></tr>
+          <tr><td>按住拖曳</td><td>拖著走，放開會掉回地面</td></tr>
+          <tr><td>點兩下</td><td>顯示或隱藏遊戲視窗</td></tr>
+          <tr><td>右鍵</td><td>開選單</td></tr>
+        </table>
+
+        <h3>快捷鍵</h3>
+        <table>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>J</kbd></td><td>顯示或隱藏遊戲視窗</td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd></td><td>專注模式開關</td></tr>
+        </table>
+
+        <h3>右鍵選單</h3>
+        <table>
+          <tr><td>顯示／隱藏遊戲視窗</td><td>要操作遊戲時叫出來，不用時藏起來，遊戲照常掛機</td></tr>
+          <tr><td>每小時收益</td><td>這個小時的打怪收入、自動販售收入，和喝水、寵物、雜項三種支出；裡面可以開每小時明細表，也可以看這段時間拿到了哪些東西、哪些被賣掉</td></tr>
+          <tr><td>目前地圖資訊…</td><td>照角色現在的等級和位置，打開這張地圖的怪物與掉落資料</td></tr>
+          <tr><td>專注模式</td><td>桌寵變半透明，完全不擋滑鼠，頭上也不再飄字。展開後可以複選還要顯示哪些：傷害、經驗值、物品取得</td></tr>
+          <tr><td>線上GM提醒</td><td>線上GM（復活節兔子）出現在歡喜城的前一小時，和他出現的那一小時，桌寵會提醒你</td></tr>
+          <tr><td>顯示桌寵</td><td>把桌寵整個藏起來，遊戲照常掛機</td></tr>
+          <tr><td>原地不走動</td><td>桌寵留在原地，只會踏步或揮擊，不會左右走</td></tr>
+          <tr><td>書籤工具</td><td>把書籤工具載進遊戲視窗，左下角會多出自動煉金、掉落查詢、寵物照顧三顆按鈕</td></tr>
+          <tr><td>調整大小…</td><td>用拉條把桌寵調大調小（50%～200%）</td></tr>
+          <tr><td>選擇桌寵外觀…</td><td>預設跟著目前在打的怪物變，也可以從五百多種怪物和戰寵裡挑一隻固定</td></tr>
+          <tr><td>黑店優惠提醒</td><td>每次打開桌寵會先說今天的特價落在清晨、上午、下午還是晚間；最低價前 3 小時起，每個整點再說今天幾點優惠；最低價在 22,000 以下會多一句「今日超絕特惠價」</td></tr>
+          <tr><td>開機自動啟動</td><td>開機後自己在背景開始掛機</td></tr>
+          <tr><td>存檔管理…</td><td>匯出存檔、從檔案匯入，或用六碼轉移碼搬進度（匯入會蓋掉桌寵裡原本那份）</td></tr>
+          <tr><td>重新載入遊戲</td><td>遊戲改版或畫面怪怪的時候用</td></tr>
+          <tr><td>操作說明</td><td>再看一次說明</td></tr>
+          <tr><td>檢查更新</td><td>手動檢查有沒有新版</td></tr>
+          <tr><td>結束</td><td>關掉桌寵和遊戲</td></tr>
+        </table>
+
+        <h3>桌寵頭上冒出來的東西</h3>
+        <table>
+          <tr><td>飄上去的小字</td><td>這段時間拿到的經驗、金錢和留在背包裡的掉寶。遊戲大約 10 秒存檔一次，所以是一批一批出現</td></tr>
+          <tr><td>對話框</td><td>黑店優惠提醒，或是新版下載好了問你要不要重新啟動</td></tr>
+        </table>
+      </section>
+
+      <section>
+        <h2>常見問題</h2>
+        <h3>開了專注模式之後點不到桌寵</h3>
+        <p>三種方法都可以解除：按 <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd>、按住 <kbd>Ctrl</kbd> 再對桌寵按右鍵、或再點一次桌面上的捷徑。</p>
+        <h3>找不到桌寵</h3>
+        <p>再點一次桌面捷徑，桌寵和遊戲視窗都會被叫出來。也可以從畫面右下角系統匣的兔子圖示操作。</p>
+        <h3>角色沒有在打怪</h3>
+        <p>把遊戲視窗叫出來看一下。通常是角色人在村莊，按「出發」就好。</p>
+        <h3>快捷鍵沒反應</h3>
+        <p>可能被別的程式佔用了。改用對桌寵點兩下、右鍵選單，或系統匣的兔子圖示。</p>
+        <h3>收益表的數字是怎麼算的</h3>
+        <p>打怪收入是掉落物照商店賣價估的價值；淨收入是自動販售收入減掉三種支出，也就是金幣實際的增減。只記這次開啟桌寵以來的資料，重新啟動就會歸零。</p>
+      </section>
+      </div>
+    </main>
+  </body>
+</html>
