@@ -13,6 +13,7 @@
   tr.free td:not(.sum) { background: #fff6d6; }
   td.sum { border: 0; background: none; color: #888; font-size: 16px; width: 56px; }
   #weather { margin-left: 8px; background: #2a9d6f; }
+  #scan { margin: 8px 0 0 8px; background: #e4572e; }
   th { padding: 6px 8px; font-size: 16px; }
   #grid td.time { width: 72px; color: #666; font-size: 16px; }
   th { min-width: 96px; }
@@ -20,7 +21,7 @@
 </style>
 </head>
 <body>
-<button id="gen">計算15隻</button><button id="weather">氣溫</button>
+<button id="gen">計算15隻</button><button id="weather">氣溫</button><button id="scan" onclick="location.href='拍照.html'">拍報表</button>
 <table id="grid"></table>
 <div id="msg"></div>
 <script>
