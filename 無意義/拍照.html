@@ -289,25 +289,32 @@ const warp=(c,q,fl,cap=7e6)=>{
   return out;
 };
 
-// 估計每一小區的紙張亮度，把陰影除掉
+// 逐小格估計紙張的亮度與偏色，連漸層陰影一起除掉；先擴張再收縮，字會被忽略而陰影形狀留著
 const enhance=(im,mode)=>{
   if(mode==='raw')return im;
-  const{width:w,height:h,data:d}=im,S=Math.max(12,Math.round(Math.max(w,h)/50)),gw=Math.ceil(w/S),gh=Math.ceil(h/S);
-  let g=new Float32Array(gw*gh);
+  const{width:w,height:h,data:d}=im,S=Math.max(8,Math.round(Math.max(w,h)/110)),gw=Math.ceil(w/S),gh=Math.ceil(h/S),N=gw*gh;
+  let g=new Float32Array(N);const ch=[0,1,2].map(()=>new Float32Array(N));
   for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
-    const v=[];for(let j=y*S;j<Math.min(h,y*S+S);j+=3)for(let i=x*S;i<Math.min(w,x*S+S);i+=3){const p=(j*w+i)*4;v.push(d[p]*.3+d[p+1]*.59+d[p+2]*.11)}
-    v.sort((a,b)=>a-b);g[y*gw+x]=v[(v.length*.85)|0]||255;
+    const v=[];for(let j=y*S;j<Math.min(h,y*S+S);j+=2)for(let i=x*S;i<Math.min(w,x*S+S);i+=2){const p=(j*w+i)*4;v.push([d[p]*.3+d[p+1]*.59+d[p+2]*.11,p])}
+    v.sort((a,b)=>a[0]-b[0]);const t=v.slice((v.length*.6)|0),o=y*gw+x;g[o]=t[(t.length*.6)|0][0]||1;
+    for(let c=0;c<3;c++)ch[c][o]=t.reduce((s,q)=>s+d[q[1]+c],0)/t.length/(t.reduce((s,q)=>s+q[0],0)/t.length||1);
   }
-  const near=(f,R)=>{const r=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const v=[];for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<gw&&Y<gh)v.push(g[Y*gw+X])}r[y*gw+x]=f(v)}g=r};
-  near(v=>Math.max(...v),2);near(v=>v.reduce((a,b)=>a+b)/v.length,2);
-  const lo=mode==='bw'?105:45,hi=mode==='bw'?205:228;
+  const pass=(f,R,dx,dy,op)=>{const r=new Float32Array(N);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let a=op===1?-1e9:op===-1?1e9:0,n=0;for(let j=-R;j<=R;j++){const X=x+dx*j,Y=y+dy*j;if(X<0||Y<0||X>=gw||Y>=gh)continue;const v=f[Y*gw+X];if(op===1){if(v>a)a=v}else if(op===-1){if(v<a)a=v}else{a+=v;n++}}r[y*gw+x]=op?a:a/n}return r};
+  const box=(f,R,op)=>pass(pass(f,R,1,0,op),R,0,1,op);
+  g=box(box(g,1,1),1,-1);
+  const big=box(box(g,16,1),8,0);g=g.map((v,i)=>Math.max(v,big[i]*.32));
+  g=box(box(g,1,0),1,0);
+  const B=ch.map(f=>{const m=Float32Array.from(f).sort()[N>>1];const q=box(box(f.map(v=>Math.max(m*.9,Math.min(m*1.1,v))),3,0),3,0);return q.map((v,i)=>Math.max(30,v*g[i]))});
+  const lo=mode==='bw'?105:45,hi=mode==='bw'?205:228,z=255/(hi-lo);
   for(let y=0,p=0;y<h;y++){
     const Y=Math.max(0,Math.min(gh-1,(y+.5)/S-.5)),y0=Y|0,y1=Math.min(gh-1,y0+1),fy=Y-y0;
     for(let x=0;x<w;x++,p+=4){
       const X=Math.max(0,Math.min(gw-1,(x+.5)/S-.5)),x0=X|0,x1=Math.min(gw-1,x0+1),fx=X-x0;
-      const bg=(g[y0*gw+x0]*(1-fx)+g[y0*gw+x1]*fx)*(1-fy)+(g[y1*gw+x0]*(1-fx)+g[y1*gw+x1]*fx)*fy,k=250/Math.max(50,bg),z=255/(hi-lo);
-      if(mode==='bw')d[p]=d[p+1]=d[p+2]=((d[p]*.3+d[p+1]*.59+d[p+2]*.11)*k-lo)*z;
-      else{d[p]=(d[p]*k-lo)*z;d[p+1]=(d[p+1]*k-lo)*z;d[p+2]=(d[p+2]*k-lo)*z}
+      const a=y0*gw+x0,b=y0*gw+x1,c=y1*gw+x0,e=y1*gw+x1,A=(1-fx)*(1-fy),Bx=fx*(1-fy),C=(1-fx)*fy,E=fx*fy;
+      const n=k=>{const f=B[k];return d[p+k]*250/(f[a]*A+f[b]*Bx+f[c]*C+f[e]*E)};
+      const r=n(0),q=n(1),u=n(2);
+      if(mode==='bw')d[p]=d[p+1]=d[p+2]=(r*.3+q*.59+u*.11-lo)*z;
+      else{d[p]=(r-lo)*z;d[p+1]=(q-lo)*z;d[p+2]=(u-lo)*z}
     }
   }
   return im;
