@@ -211,7 +211,7 @@ const ratio=(q,W,H)=>{
   if(!(f>.6&&f<1.6)||Math.min(Math.abs(m[2]),Math.abs(n[2]))<.08)f=.75;
   let r=Math.sqrt(((m[0]**2+m[1]**2)/f**2+m[2]**2)/((n[0]**2+n[1]**2)/f**2+n[2]**2));
   if(!(r>.05&&r<20))r=(dist(q[0],q[1])+dist(q[3],q[2]))/(dist(q[0],q[3])+dist(q[1],q[2]));
-  for(const t of[Math.SQRT2,Math.SQRT1_2])if(Math.abs(r/t-1)<.08)return t;
+  for(const t of[Math.SQRT2,Math.SQRT1_2])if(Math.abs(r/t-1)<.12)return t;
   return r;
 };
 
