@@ -21,7 +21,7 @@ const browsers = require("./browsers");
 let gameDataVersions = {};
 
 const GAME_URL = "https://idle-seal-3d.pp771007.workers.dev/";
-// 桌寵的外觀用直式版遊戲站的動畫表（3D 版只有立體模型，沒有這種圖）；怪物編號和名稱兩邊一樣
+// 桌寵的外觀用直式版遊戲站的動畫表（3D 版只有立體模型，沒有這種圖；玩家自己的角色由 hero-look.js 現場拍）；怪物編號和名稱兩邊一樣
 const SPRITE_URL = "https://idle-seal.pp771007.workers.dev/";
 // 同網域的純文字檔。要動 localStorage／sessionStorage 時先開這個，不要開遊戲本身：
 // 遊戲一開就會佔住「這個分頁正在玩」的鎖，接著重新整理會被自己擋在「另一個分頁正在玩」。
@@ -37,6 +37,7 @@ const PET_STRIP_HEIGHT = 320; // 要放得下拉到最大的桌寵＋頭上的�
 const DEFAULT_MODEL = "t_by"; // 咕咕
 // 動畫表名稱：遊戲 12-26 起換色的怪物是「原名~1」這種寫法（例如 t_hn~1），還有名稱裡帶空格的
 const MODEL_NAME = /^[\w~ -]+$/;
+const HERO_MODEL = "_hero"; // 外觀選「目前角色造型」時 petModels 裡記的值（遊戲沒有這種名字的動畫表）
 const MAX_PETS = 10; // 桌面上最多同時幾隻桌寵
 const SELFTEST = process.argv.includes("--selftest");
 
@@ -974,7 +975,40 @@ function openPicker(petIndex = 0) {
  */
 function resolveModels() {
   const following = game.monster.get(lastRaw?.targetId)?.model ?? DEFAULT_MODEL;
-  return Array.from({ length: settings.petCount }, (_, i) => settings.petModels[i] ?? following);
+  // 角色造型還沒拍到的話先跟著怪物；名稱後面接編號，換了裝桌寵才知道要重載
+  const hero = heroLook ? `${HERO_MODEL}-${heroLook.rev}` : following;
+  return Array.from({ length: settings.petCount }, (_, i) => (settings.petModels[i] === HERO_MODEL ? hero : settings.petModels[i] ?? following));
+}
+
+// ── 目前角色造型 ──
+// hero-look.js 在遊戲頁面裡把玩家的角色拍成動畫表；存一份在使用者資料夾，下次啟動不用等遊戲載好就有
+let heroLook; // { sig, rev, meta, image }；sig＝這次載入的遊戲裡是哪一套穿著，rev＝圖的雜湊
+let heroBusy = false;
+const heroFile = () => path.join(app.getPath("userData"), "hero-look.json");
+const wantsHero = () => settings.petModels.slice(0, settings.petCount).includes(HERO_MODEL);
+
+function loadHeroLook() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(heroFile(), "utf8"));
+    heroLook = { rev: saved.rev, meta: saved.meta, image: Buffer.from(saved.image, "base64") };
+  } catch {}
+}
+
+/** 角色換了穿著就重拍一張。沒有桌寵選角色造型時什麼都不做。 */
+async function heroTick() {
+  if (heroBusy || parked || !wantsHero()) return;
+  heroBusy = true;
+  try {
+    const code = fs.readFileSync(path.join(__dirname, "hero-look.js"), "utf8");
+    const got = await inGame(`(window.__heroLook || (0, eval)(${JSON.stringify(code)}), window.__heroLook.bake(${JSON.stringify(heroLook?.sig ?? null)}))`);
+    if (!got || !petWin || petWin.isDestroyed()) return;
+    const rev = require("crypto").createHash("sha256").update(got.image).digest("hex").slice(0, 12);
+    heroLook = { sig: got.sig, rev, meta: got.meta, image: Buffer.from(got.image, "base64") };
+    fs.writeFile(heroFile(), JSON.stringify({ rev, meta: got.meta, image: got.image }), () => {});
+    sendPets();
+  } finally {
+    heroBusy = false;
+  }
 }
 
 // 每隻桌寵可以整隻調色：hue＝色相轉幾度、sat＝鮮豔度 %、light＝亮度 %。[最小, 最大, 預設]
@@ -1511,6 +1545,7 @@ const bundledSprite = (file) => fs.readFileSync(path.join(__dirname, "pet", "def
 
 ipcMain.handle("pet:sprite", async (_e, model) => {
   if (!MODEL_NAME.test(model)) return null;
+  if (model.startsWith(HERO_MODEL)) return heroLook ? { meta: heroLook.meta, image: heroLook.image } : null;
   try {
     const [meta, image] = await Promise.all([cachedBytes(`sprites/${model}.json`, SPRITE_KEEP_MS), cachedBytes(`sprites/${model}.webp`, SPRITE_KEEP_MS)]);
     return { meta: JSON.parse(meta.toString("utf8")), image };
@@ -1545,6 +1580,8 @@ ipcMain.on("picker:choose", (_e, model) => {
   settings.petModels = models;
   saveSettings();
   sendPets();
+  // 要連續兩次看到同一套穿著才會拍，選了之後馬上看兩次，不用等下一輪
+  heroTick().then(() => setTimeout(heroTick, 800));
 });
 // 拉條拖動的過程一直送過來，桌寵馬上跟著變；放開（save）才寫進設定檔
 ipcMain.on("picker:color", (_e, color, save) => {
@@ -1653,6 +1690,7 @@ async function pollState() {
   lastRaw = s;
   if (settings.bookmarkTool) loadBookmarkTool();
   petCareTick();
+  heroTick();
   if (s.mallRate) checkMallFormula(s.mallRate);
   if (s.income) {
     income.record(s.id, s.income);
@@ -1690,6 +1728,7 @@ function registerKeys() {
 
 app.whenReady().then(async () => {
   loadSettings();
+  loadHeroLook();
   if (accounts.isChild) {
     accounts.initChild({
       show: raiseGame,

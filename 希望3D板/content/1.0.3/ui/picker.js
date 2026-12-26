@@ -4,6 +4,8 @@ const list = document.getElementById("list");
 const empty = document.getElementById("empty");
 const search = document.getElementById("search");
 const follow = document.getElementById("follow");
+const hero = document.getElementById("hero");
+const HERO_MODEL = "_hero"; // 跟 main.js 的一樣
 
 const THUMB = 80;
 
@@ -45,6 +47,7 @@ async function drawThumb(card) {
 
 function markCurrent() {
   follow.classList.toggle("on", current === null);
+  hero.classList.toggle("on", current === HERO_MODEL);
   for (const card of list.children) card.classList.toggle("on", card.dataset.model === current);
 }
 
@@ -86,6 +89,7 @@ list.addEventListener("click", (e) => {
   if (card && !missing.has(card.dataset.model)) choose(card.dataset.model);
 });
 follow.addEventListener("click", () => choose(null));
+hero.addEventListener("click", () => choose(HERO_MODEL));
 search.addEventListener("input", render);
 
 // ── 顏色 ──

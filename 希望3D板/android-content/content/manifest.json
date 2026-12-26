@@ -1,21 +1,21 @@
 {
-  "version": "0.1.0",
-  "shell": 1,
+  "version": "0.1.1",
+  "shell": 2,
   "files": [
     {
       "path": "early.js",
-      "sha256": "9ce78fd3a8faa4879a424e2397d5c588f110c0b8f2d8ecc1f12879bcf4fe7214",
-      "size": 2907
+      "sha256": "27294cee07f0b29d22fc1b311870846dea186adaa83233c825e6263afd213e2a",
+      "size": 3671
     },
     {
       "path": "agent.js",
-      "sha256": "c98f42302ea2848fbca69c5f179215efa2392020a43c51ac72d212f6b64c2c85",
-      "size": 251377
+      "sha256": "44cd8c0a09a29f73896fd829d9d1e877e4f8d6e1421bb1ff6100e6ac2c189570",
+      "size": 260805
     },
     {
       "path": "panel/index.html",
-      "sha256": "0b2bd69f11e10422533ffddac59ff163d2f3178ac27f3dcdba096570ade75588",
-      "size": 46890
+      "sha256": "e412dc3102fb030f6bed775f21ef3e8a5e1b3add5b68ba03d3cf909f3f2a77cb",
+      "size": 47320
     }
   ]
 }

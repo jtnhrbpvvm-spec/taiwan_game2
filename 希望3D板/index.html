@@ -34,6 +34,8 @@
       .warn { color: var(--warn); font-weight: bold; }
       .note { color: var(--dim); font-size: 14px; }
       @media (max-width: 520px) { td:first-child { width: 7.5em; white-space: normal; } h1 { font-size: 24px; } }
+      .other { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 12px 16px; border: 1px solid #c9b182; border-radius: 12px; background: #fff8e6; color: inherit; text-decoration: none; }
+      .other b { color: var(--go); white-space: nowrap; }
     </style>
   <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
 </head>
@@ -44,6 +46,8 @@
         <p>遊戲在背景照常掛機，畫面上留一隻桌寵陪你</p>
       </header>
 
+      <a class="other" href="../desktop_pet/index.html"><span>你在看的是 <strong>3D 版</strong>。玩的是 2D 直式版？</span><b>2D 版下載頁 →</b></a>
+
       <div id="view-pc">
       <!-- DOWNLOAD:START 這一段由 scripts/copy-release.js 在每次打包安裝檔時自動改寫，不要手動改 -->
       <section class="download">
@@ -53,7 +57,7 @@
       </section>
       <!-- DOWNLOAD:END -->
       <p style="text-align: center"><a href="guide.html" style="color: var(--go); font-weight: bold">第一次安裝？看圖文安裝教學</a></p>
-      <p class="note">這是 3D 版遊戲的桌寵。想玩直式版的請到<a href="../desktop_pet/index.html">放置希望桌寵</a>。安卓手機版的下載在頁面最下面切換。</p>
+      <p class="note">安卓手機版的下載在頁面最下面切換。</p>
 
 
       <section>
@@ -117,7 +121,7 @@
           <tr><td>原地不走動</td><td>桌寵留在原地，只會踏步或揮擊，不會左右走</td></tr>
           <tr><td>書籤工具</td><td>把書籤工具載進遊戲視窗，左下角會多出自動煉金、掉落查詢、寵物照顧三顆按鈕</td></tr>
           <tr><td>調整大小…</td><td>用拉條把桌寵調大調小（50%～200%）</td></tr>
-          <tr><td>選擇桌寵外觀…</td><td>預設跟著目前在打的怪物變，也可以從五百多種怪物和戰寵裡挑一隻固定</td></tr>
+          <tr><td>選擇桌寵外觀…</td><td>預設跟著目前在打的怪物變。選「目前角色造型」會變成自己的角色，穿著、髮型、武器都跟遊戲一樣，換裝會自動更新。也可以從五百多種怪物和戰寵裡挑一隻固定</td></tr>
           <tr><td>黑店優惠提醒</td><td>每次打開桌寵會先說今天的特價落在清晨、上午、下午還是晚間；最低價前 3 小時起，每個整點再說今天幾點優惠；最低價在 22,000 以下會多一句「今日超絕特惠價」</td></tr>
           <tr><td>開機自動啟動</td><td>開機後自己在背景開始掛機</td></tr>
           <tr><td>存檔管理…</td><td>多個帳號同時掛機（每個帳號一隻桌寵）、每分鐘自動備份、帶入原版桌寵的存檔、匯出存檔、從檔案匯入，或用六碼轉移碼搬進度（匯入會蓋掉那個帳號原本那份）</td></tr>
@@ -156,8 +160,8 @@
         <section class="download">
           <h2>安卓手機版（測試中）</h2>
           <!-- ANDROID:START 這一段由安卓專案的 tools/publish.js 在每次發布 APK 時自動改寫，不要手動改 -->
-        <a class="button" href="https://github.com/jtnhrbpvvm-spec/taiwan_game2/raw/refs/heads/main/%E5%B8%8C%E6%9C%9B3D%E6%9D%BF/android-content/hope-pet-3d-android-0.1.0.apk" download>下載安卓版</a>
-        <p class="meta">版本 0.1.0・約 1.7 MB・Android 8 以上</p>
+        <a class="button" href="https://github.com/jtnhrbpvvm-spec/taiwan_game2/raw/refs/heads/main/%E5%B8%8C%E6%9C%9B3D%E6%9D%BF/android-content/hope-pet-3d-android-0.1.1.apk" download>下載安卓版</a>
+        <p class="meta">版本 0.1.1・約 1.7 MB・Android 8 以上</p>
         <!-- ANDROID:END -->
           <p class="note">桌寵會浮在手機畫面上，遊戲在背景繼續掛機。小更新會自動下載，不用重裝。</p>
           <p><a href="guide.html#mobile" style="color: var(--go); font-weight: bold">第一次安裝？看安裝教學</a></p>
@@ -179,6 +183,7 @@
             <tr><td>點桌寵</td><td>打開遊戲，手機會自動轉橫。按左邊的「收起」或返回鍵收回去</td></tr>
             <tr><td>按住拖曳</td><td>把桌寵移到別的位置</td></tr>
             <tr><td>長按桌寵</td><td>打開設定：存檔與多帳號、收益、外觀、提醒、專注模式</td></tr>
+            <tr><td>變成自己的角色</td><td>長按桌寵 → 外觀 → <b>目前角色造型</b>，換裝會自動更新</td></tr>
           </table>
         </section>
       </div>

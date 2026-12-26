@@ -12,6 +12,18 @@ webFrame.executeJavaScript(`(() => {
   document.addEventListener("visibilitychange", (e) => e.stopImmediatePropagation(), true);
   window.__noFrame = true;
 
+  // 桌寵「目前角色造型」用：3D 引擎建立場景、動作播放器、繪圖器時會來這裡報到（hero-look.js 會用）。只記弱參照，不會佔住記憶體
+  if (!window.__THREE_DEVTOOLS__) {
+    const three = (window.__petThree = { scenes: [], mixers: [], renderers: [] });
+    window.__THREE_DEVTOOLS__ = new EventTarget();
+    window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
+      const list = detail?.isScene ? three.scenes : detail?.isWebGLRenderer ? three.renderers : typeof detail?.clipAction === "function" ? three.mixers : undefined;
+      if (!list) return;
+      if (list.length > 200) list.splice(0, list.length, ...list.filter((ref) => ref.deref()));
+      list.push(new WeakRef(detail));
+    });
+  }
+
   // 網頁的提示改成遊戲畫面裡的紅字，不跳 Windows 視窗（跳出來時整個遊戲會停住）
   window.alert = function (message) {
     // 不跳系統視窗：在遊戲畫面上方用紅字顯示，過幾秒自己消失，點一下也會關

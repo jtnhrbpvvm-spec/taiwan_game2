@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "shell": 1,
   "files": [
     {
@@ -24,13 +24,18 @@
     },
     {
       "path": "game-preload.js",
-      "sha256": "1e28297eb9073aa7cc1253a0470f3d3840cd221ece7d2b31a3cf8856877709d0",
-      "size": 2572
+      "sha256": "b5528f9844caafeb027f4adee82e6538f4044866e5e2ba871533693b89b68a9d",
+      "size": 3336
     },
     {
       "path": "gm.js",
       "sha256": "b3f7258d458d8cb1e47d1cc626418b17ca198f90806b96077d6852bf07076ed5",
       "size": 4486
+    },
+    {
+      "path": "hero-look.js",
+      "sha256": "ebca42ec78aa414b2d3b2d14efcae0412271ba5b56a8fb16c0b2adfa38123f04",
+      "size": 8816
     },
     {
       "path": "income-preload.js",
@@ -44,8 +49,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "ce7c04c1b73a12be9ff05e8cfd69eb3d3eb749cd56fb1e6add8a8263b9271c42",
-      "size": 83102
+      "sha256": "c6301ec63039a8603f4205c17d8a86af0b7d5478a1379c0b61d95de3c44c4d23",
+      "size": 85355
     },
     {
       "path": "mall.js",
@@ -104,8 +109,8 @@
     },
     {
       "path": "ui/help.html",
-      "sha256": "28c17f3433019d004313a33713b78f7eb7e7970474d6fe24b208eb7946184afe",
-      "size": 7398
+      "sha256": "f0c9a9371f78ea0136291f15003e519b9187917254ce4bc6abf538f9667f2a0f",
+      "size": 7479
     },
     {
       "path": "ui/income.html",
@@ -124,13 +129,13 @@
     },
     {
       "path": "ui/picker.html",
-      "sha256": "c47e95beeaa8581e57047f20791f6bb453badca5fa6ca4fc1786226b251b7083",
-      "size": 3595
+      "sha256": "066d8d03f522a426a60de365580171b643da010f3ce7cf93f5a369c584dacacd",
+      "size": 3778
     },
     {
       "path": "ui/picker.js",
-      "sha256": "56cdf2b4e33919f73743964a7d4469733fb71218d46fb701ffcb21ff0c200d1e",
-      "size": 5429
+      "sha256": "1c4f03cbbe6e0a243f7d95613fa597f9723c2f52268ec9d5f751312d23c50c49",
+      "size": 5641
     },
     {
       "path": "ui/saves.html",
