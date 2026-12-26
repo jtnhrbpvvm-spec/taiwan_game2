@@ -40,10 +40,28 @@ h1{font-size:34px;line-height:1.1;margin:0}
 <h1>拍文件，存成 JPG</h1>
 <p>自動找紙張邊緣並拉正。照片只在這台手機上處理，不會上傳。</p>
 <div class="row">
-<label class="btn hot">拍照<input class="file" id="cam" type="file" accept="image/*" capture="environment"></label>
+<button class="btn hot" id="shoot">拍照</button>
 <label class="btn">從相簿選<input class="file" id="lib" type="file" accept="image/*" multiple></label>
 </div>
+<p id="err" role="alert" hidden></p>
+<label class="alt">相機打不開？改用系統相機<input class="file" id="cam" type="file" accept="image/*" capture="environment"></label>
 </main>
+
+<style>
+.alt{text-decoration:underline;min-height:44px;display:flex;align-items:center;cursor:pointer}
+#err{background:#fff;color:var(--ink);border-radius:10px;padding:12px 14px;text-align:left}
+#camera{position:fixed;inset:0;z-index:9;background:#05103a;display:flex;flex-direction:column}
+#camera video{flex:1;min-height:0;width:100%;object-fit:contain}
+#camera div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#camera p{margin:0;padding:10px;text-align:center;font-size:15px}
+#close{justify-self:start}
+#snap{width:76px;height:76px;padding:0;border-radius:50%;background:#fff;border:5px solid var(--deep);outline:3px solid #fff}
+</style>
+<section id="camera" aria-label="相機" hidden>
+<p>四個角都要入鏡，盡量靠近、拿穩</p>
+<video id="live" playsinline muted autoplay></video>
+<div><button id="close">取消</button><button id="snap" aria-label="拍下"></button><span></span></div>
+</section>
 
 <style>
 #work{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:760px;margin:auto;padding:10px 12px 12px;gap:10px}
@@ -70,7 +88,7 @@ h1{font-size:34px;line-height:1.1;margin:0}
 <div class="bar"><div class="seg" id="mode"><button data-m="clean">加強文字</button><button data-m="bw">黑白</button><button data-m="raw">原色</button></div><button id="flat">拉直線條</button></div>
 <div id="pages"></div>
 <div class="bar"><input id="name" aria-label="檔名開頭" placeholder="檔名開頭，例如 掃描" maxlength="40" autocomplete="off">
-<label class="btn">再拍<input class="file" id="cam2" type="file" accept="image/*" capture="environment"></label>
+<button id="shoot2">再拍</button>
 <label class="btn">相簿<input class="file" id="lib2" type="file" accept="image/*" multiple></label></div>
 <div class="bar"><button class="hot grow" id="save">存這頁 JPG</button><button class="grow" id="all" hidden>全部存</button></div>
 <p id="msg" role="status"></p>
@@ -367,8 +385,10 @@ const show=async()=>{
 };
 const go=async i=>{cur=i;src=await load(pages[i].blob);say(view==='crop'?'拖動四個角對齊紙張邊緣。':'');await show()};
 
-const add=e=>{
-  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+const add=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs)};
+const addFiles=fs=>{
+  if(!fs.length)return;
+  $('err').hidden=true;
   run(async()=>{
     let found=true,bad=0;say('讀取照片…');await paint();
     for(const f of fs){
@@ -384,7 +404,35 @@ const add=e=>{
   });
 };
 const alertHome=()=>{document.querySelector('#home p').textContent='這個檔案讀不出來，請換一張照片。'};
-['cam','lib','cam2','lib2'].forEach(i=>$(i).onchange=add);
+['cam','lib','lib2'].forEach(i=>$(i).onchange=add);
+
+// 網頁自己開相機，瀏覽器會跳出權限詢問
+let stream=null,opening=false;
+const stopCam=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;$('live').srcObject=null;$('camera').hidden=true};
+const camErr=t=>{if(pages.length)say(t);else{$('err').textContent=t;$('err').hidden=false}};
+const openCam=async()=>{
+  if(opening||stream||busy)return;
+  $('err').hidden=true;
+  if(!navigator.mediaDevices?.getUserMedia){camErr('這個 App 內建的瀏覽器不能開相機，請改用 Safari 開啟這個網頁。');return}
+  opening=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+    $('live').srcObject=stream;$('camera').hidden=false;await $('live').play();
+  }catch(e){
+    stopCam();
+    camErr(e.name==='NotAllowedError'?'相機權限被擋住了。請到 iPhone「設定」→「App」→「Safari」→「相機」，改成「詢問」或「允許」，再重新整理這一頁。':e.name==='NotFoundError'?'這台裝置找不到相機，請改用「從相簿選」。':'相機打不開，可能正被其他 App 使用。請關掉其他相機 App 再試，或改從相簿選。');
+  }
+  opening=false;
+};
+$('shoot').onclick=$('shoot2').onclick=openCam;
+$('close').onclick=stopCam;
+$('snap').onclick=async()=>{
+  const v=$('live');if(!stream||!v.videoWidth)return;
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  stopCam();
+  try{addFiles([await toBlob(c,.95)])}catch{camErr('這張沒有拍成，請再拍一次。')}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!opening)stopCam()});
 
 $('view').onclick=e=>{const v=e.target.dataset.v;if(v)run(async()=>{view=v;if(v==='crop')say('拖動四個角對齊紙張邊緣。');await show()})};
 $('mode').onclick=e=>{const m=e.target.dataset.m;if(m)run(async()=>{const p=pages[cur];p.mode=mode0=m;try{localStorage.scanMode=m}catch{}dirty(p);view='out';await show()})};
