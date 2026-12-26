@@ -182,6 +182,7 @@ function itemDetail(id){
  const stats=[['種類',KIND[i.kind]+' · '+(TYPE[i.type]||i.type)],i.dmg&&['傷害（小／大）',i.dmg.join(' / ')],i.two&&['雙手','是'],i.kind==='armor'&&['防禦',-(i.ac||0)],i.w&&['重量',i.w],
   ...Object.entries(i.r||{}).map(([k,v])=>[RULE[k]||k,v]),...Object.entries(i.b||{}).map(([k,v])=>[STAT[k]||k,(v>0?'+':'')+v])];
  let html=`<div class="dhead"><div class="ic">${icon(i.icon,true)}</div><div><h2>${esc(i.name)}</h2><div class="muted small">#${i.id}${i.cls?' · 限 '+i.cls.join('、'):''}</div></div></div>`+kv(stats);
+ if(W.cardPack?.id===i.id)html+=section('開包機率',`<p>雙擊開啟，每包必得 1 張怪物卡片，直接收進卡片冊，不佔背包，不能交易。同類卡片機率相同。</p>${kv([['普通','normal'],['稀有','rare'],['英雄','hero'],['BOSS','boss'],['閃光','flash'],['鑽石','diamond']].map(([n,k])=>[n,W.cardPack.rates[k]+'%']))}<p><a class="lnk" href="guide.html#cardpack">看卡包說明 →</a></p>`);
  if(i.drill)html+=section('用途',`<p>武器、防具或飾品加 1 洞，成功率 ${i.drill}%，每件最多 3 洞。失敗只消耗打洞器，裝備與原有的孔保留。</p>`);
  const same=i.kind==='etcitem'?[]:W.items.filter(x=>x!==i&&x.kind===i.kind&&x.name===i.name);
  if(same.length)html+=section('同名裝備（掉落來源不同）',chips(same.map(x=>itemChip(x.id,'#'+x.id))));
@@ -201,6 +202,7 @@ function mobDetail(id){
  let html=`<h2>${esc(m.name)}</h2><div class="muted small">#${m.id}${m.boss?' · <span class="tag red">BOSS</span>':''}${m.quest?' · <span class="tag gold">任務怪</span>':''}${m.aggressive?' · <span class="tag red">主動攻擊</span>':''}</div>`;
  html+=kv([['等級',m.level],['HP',num(m.hp)],['MP',num(m.mp)],['防禦',-m.ac],['魔防',m.mr],['經驗',num(m.exp*XP)+(XPW!==XP?'（週末 '+num(Math.floor(m.exp*XPW))+'）':'')],['正義值',m.lawful<0?'+'+(-m.lawful):'0'],['攻擊距離',m.ranged>1?m.ranged+' 格（遠程）':'近戰']]);
  if(m.where)html+=section('出現地點',`<p>${esc(m.where)}　<a href="guide.html#worldboss">看世界 BOSS 規則 →</a></p>`);
+ if(m.forms)html+=section('變身階段',`<ul>${m.forms.map(f=>`<li><b>血量 ${f.hp}%：${esc(f.name)}</b>，攻擊 ${f.power} 倍</li>`).join('')}</ul>`);
  if(m.skills)html+=section('技能',`<ul>${m.skills.map(([n,t])=>`<li><b>${esc(n)}</b>：${esc(t)}</li>`).join('')}</ul>`);
  html+=section('出現地點',chips(m.places.map(p=>mapChip(p.map,(p.zone&&p.zone!=='任務'?p.zone+' · ':'')+(p.quest?'任務期間 ':'')+'×'+p.count+(m.boss&&p.respawn?' · 重生 '+respawnText(p.respawn):'')))));
  const q=W.quests.filter(q=>q.targets.some(t=>t.mobs.includes(m.id)));
@@ -287,6 +289,7 @@ function mcardDetail(no){
  html+=section('能力',`<ul class="fx">${c.fx.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
  html+=section(c.fin+'卡多加',`<ul class="fx"><li>${esc(c.finFx)}</li></ul>`);
  html+=section('掉落怪物',chips(c.mobs.map(id=>mobChip(id))));
+ if(W.cardPack)html+=section('其他取得方式',chips([itemChip(W.cardPack.id,W.cardPack.cost+' 鑽石')]));
  html+='<p class="small muted">要登入雲端帳號才會掉卡片。卡片可以在鑽石交易所買賣，鑲著的要先用卡片移除道具（傭兵商店 50 點）取下。</p>';
  return html;
 }

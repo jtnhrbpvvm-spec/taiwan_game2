@@ -11,6 +11,8 @@ const GEN={
  arenaDrops(){const a=W.arenaDrops||{mob:[],boss:[]},row=(who,d)=>`<tr><td>${who}</td><td>${itemLink(d.id)}</td><td class="num">${d.min===d.max?num(d.min):num(d.min)+'～'+num(d.max)}</td><td class="num">${d.p>=100?'必得':d.p+'%'}</td></tr>`;
   return table(['對象','道具','數量','機率數值'],[...a.mob.map(d=>row('小怪',d)),...a.boss.map(d=>row('BOSS',d))]);},
  xmas(){if(!W.xmas)return '';let sum=0;return table(['等級','麋鹿之心數量','累計數量','這一級新增'],W.xmas.levels.slice(1).map((l,i)=>{sum+=l.cost;return `<tr><td class="num">+${i+1}</td><td class="num">${num(l.cost)}</td><td class="num">${num(sum)}</td><td>${esc(l.gain)}</td></tr>`;}))+`<p><b>+9 合計：</b>${esc(W.xmas.levels.at(-1).total)}。</p>`;},
+ santaForms(){const m=mobs.get(990901);return m?.forms?table(['剩餘血量','變身','攻擊倍率'],m.forms.map(f=>`<tr><td>${f.hp}%</td><td>${esc(f.name)}</td><td class="num">${f.power} 倍</td></tr>`)):'';},
+ cardPack(){const r=W.cardPack?.rates;return r?table(['卡片類別','機率'],[['普通','normal'],['稀有','rare'],['英雄','hero'],['BOSS','boss'],['閃光','flash'],['鑽石','diamond']].map(([n,k])=>`<tr><td>${n}</td><td class="num">${r[k]}%</td></tr>`)):'';},
  petXp(){const x=W.pets.rule.levelXp;return table(['升級','需要經驗','累積經驗'],[[50,51],[51,52],[52,53],[53,54],[54,55],[59,60],[64,65],[79,80]].map(([a,b])=>`<tr><td>${a} → ${b} 級</td><td class="num">${num(x[b]-x[a])}</td><td class="num">${num(x[b])}</td></tr>`));},
  checkIn(){
   return table(['天數','簽到獎勵'],W.checkIn.map(({id,count},i)=>`<tr><td class="num">${i+1}</td><td>${itemLink(id,count)}</td></tr>`));

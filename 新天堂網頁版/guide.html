@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0d0b09">
 <title>攻略｜新天堂網頁版</title>
 <meta name="description" content="新天堂網頁版攻略：創角、新手背包、操作、輔助掛機、練功路線、技能、等級任務、變身卡、魔法娃娃、武魂、BOSS 與賺錢。">
-<link rel="stylesheet" href="assets/site.css?v=20261225o">
-<script src="data/wiki-data.js?v=20261225o" defer></script>
-<script src="assets/guide.js?v=20261225o" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=20261227c">
+<script src="data/wiki-data.js?v=20261227c" defer></script>
+<script src="assets/guide.js?v=20261227c" defer></script>
 <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classList.add('loaded');},true);</script>
@@ -57,8 +57,25 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
   <article class="article">
     <p class="small muted">資料更新：<span data-built></span><span data-source-version></span>．本攻略只介紹遊戲裡目前開放、拿得到的內容。</p>
 
-    <h2 id="news">這奇怪的天堂（v20261225o）</h2>
-    <p>整理 v20261224c 之後到 v20261225o 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <h2 id="news">這奇怪的天堂（v20261227c）</h2>
+    <p>整理 v20261225o 之後到 v20261227c 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <div class="grid2">
+      <div class="box"><h4>卡片抽卡包</h4><p>鑽石商店新商品，每包 10 鑽石，必得 1 張怪物卡片，直接收進卡片冊。<a href="#cardpack">看各類卡片機率</a></p></div>
+      <div class="box"><h4>功夫聖誕老人會變身</h4><p>血量每降一段就變身一次，攻擊最高到 5 倍。剩 50% 以下還會放龍拳、龜派氣功與元氣彈。<a href="#santa">看變身階段與招式</a></p></div>
+      <div class="box"><h4>世界 BOSS 攻擊加強</h4><p>普攻與技能必定命中。普攻會波及目標周圍 3 格，傷害技能至少 8 格。<a href="#worldboss">看規則</a></p></div>
+      <div class="box"><h4>世界 BOSS 自動組隊</h4><p>同空間的玩家自動同隊，體力回復術與生命的祝福不限距離。倒下 10 秒後改為滿血復活。<a href="#worldboss">看規則</a></p></div>
+      <div class="box"><h4>無限大戰第 6 關起必中</h4><p>怪物與 BOSS 的攻擊一定打得到人，防禦或迴避再高也會受傷，記得補血。<a href="#arena">看規則</a></p></div>
+      <div class="box"><h4>離線也能拿麋鹿之心</h4><p>歐瑞與水晶洞穴 1～3 樓的離線掛機都會掉，機率同樣是 5%。<a href="#xmas">看聖誕活動</a></p></div>
+    </div>
+    <ul>
+      <li>輔助系統裡會互相取代的輔助魔法，現在只保留最後勾選的一個，不會再輪流重放浪費魔力。<a href="#assist">看哪些魔法同組</a></li>
+      <li>進擊娃娃的法利昂與林德拜爾，施放水龍高壓水柱、風龍爆裂颶風時有新的魔法效果。</li>
+      <li>世界 BOSS 場內不再顯示其他玩家的名字與傷害數字，減少多人同場的卡頓。</li>
+    </ul>
+    <p class="small muted">依遊戲內「更新內容」（v20261227c）整理。</p>
+
+    <h3>v20261225o 更新</h3>
+    <p>整理 v20261224c 之後到 v20261225o 的更新。</p>
     <div class="grid2">
       <div class="box"><h4>聖誕活動</h4><p>到 2027 年 1 月 10 日止，在歐瑞與水晶洞穴打怪有 5% 機率掉<a href="wiki.html#items:350101">麋鹿之心</a>，可以把耶誕鈴鐺強化到 +9。<a href="#xmas">看材料與能力</a></p></div>
       <div class="box"><h4>無限大戰</h4><p>4 人連線打同一批怪，一關比一關強。每個帳號每天 1 次，會掉寵物經驗卡與強化卷軸。<a href="#arena">看規則與掉落</a></p></div>
@@ -247,6 +264,13 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <div class="box"><h4>名單</h4><p>每張地圖可以設「不打」的怪，或「看到就瞬移」的危險怪。「首領靠近」只會因 BOSS 觸發，血多的一般怪不算。</p></div>
       <div class="box"><h4>召喚</h4><p>法師、妖精 AUTO 時身邊沒有召喚物會自動召喚。可自動召喚出戰寵物，也能分別設定寵物與召喚物的補血門檻和治癒術，寵物還能自動喝補血藥水與綠水，召喚物也能自動喝綠水（都扣玩家金幣）。死亡後也會自動再變身。</p></div>
     </div>
+    <p>有些輔助魔法會互相取代，同一組只會自動施放<b>最後勾選</b>的那一個：</p>
+    <ul>
+      <li>火焰武器、烈炎武器、風之神射、暴風之眼、暴風神射</li>
+      <li>大地防護、鋼鐵防護</li>
+      <li>風之疾走、舞躍之火</li>
+      <li>覺醒：安塔瑞斯、覺醒：法利昂、覺醒：巴拉卡斯</li>
+    </ul>
 
     <h2 id="leveling">練功路線</h2>
     <div class="note"><b>伺服器倍率：</b>平日經驗 ×1、金幣數量 ×2。<b>週末加碼：</b>週五 19:00 到週一 07:00（台灣時間）經驗 ×1.5、金幣 ×3、道具掉落率 ×1.5。</div>
@@ -391,8 +415,11 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>取下</b>：要用卡片移除道具，傭兵商店 50 傭兵點數換 1 個。每次取下 1 張，卡片回到卡片冊。</li>
       <li><b>買賣</b>：在「收藏 → 卡片收藏」點持有的卡，按「用鑽石寄賣」。鑲著卡片的裝備要先取下卡片才能寄賣。</li>
       <li><b>收藏</b>：點亮圖鑑不會加能力，要鑲在裝備上才有效果。</li>
-      <li><b>入帳上限</b>：每個帳號 24 小時內，普通到英雄的一般卡合計 50 張、BOSS 一般卡 10 張、閃光 10 張、鑽石 5 張。超過的會留著，之後再入帳。</li>
+      <li><b>入帳上限</b>：每個帳號 24 小時內，普通到英雄的一般卡合計 50 張、BOSS 一般卡 10 張、閃光 10 張、鑽石 5 張。超過的會留著，之後再入帳。抽卡包開出的卡不算在內。</li>
     </ul>
+    <h3 id="cardpack">卡片抽卡包</h3>
+    <p><a href="wiki.html#items:990204">卡片抽卡包</a>在鑽石商店販售，每包 10 鑽石，要登入雲端帳號。在背包雙擊開啟，必得 1 張怪物卡片，直接收進卡片冊。同類卡片的機率相同，卡包不能交易。</p>
+    <div data-gen="cardPack"></div>
     <p><a class="btn" href="wiki.html#mcards">查 200 種卡片的能力 →</a></p>
 
     <h2 id="awaken">喚醒石與覺醒</h2>
@@ -422,6 +449,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>組隊</b>：單人配對，或用 4 位數房號組 2～4 人隊伍，湊滿 4 人就一起傳送進場。</li>
       <li><b>次數</b>：每個帳號每天 1 次，台灣時間 0 點重置。第 1 關開打才算，斷線重連回同一場不會多扣。</li>
       <li><b>關卡</b>：前 3 關各 40 隻怪，第 4 關是 BOSS，之後一直循環，每過一關怪物的血量和攻擊都再提高，沒有最後一關。</li>
+      <li><b>第 6 關起必中</b>：怪物與 BOSS 的攻擊一定命中，防禦或迴避再高也會受傷。隊裡最好有人能補血。</li>
       <li><b>時間</b>：每場 30 分鐘，過關休息也算在內，時間到就一起結算。</li>
       <li><b>倒下</b>：整場不能復活。可以等全員倒下或時間到，或按「結算離場」先走。站著也能按「離開」提前結算，但次數不退，也回不去同一場。</li>
       <li><b>互相幫忙</b>：治癒術可以補真人隊友。開「強制攻擊」才會打到其他玩家。</li>
@@ -432,21 +460,30 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <ul>
       <li>不用組隊，開放時間內單人直接進場，全服玩家一起扣同一條血。開放時間、BOSS 與獎品請看競技場視窗。</li>
       <li>BOSS 被擊敗時，打過牠的玩家都有參戰獎勵，傷害排行前面的另外加發名次獎勵，寶物寄到信件。</li>
-      <li>倒下 10 秒後復活，復活後只有 1 HP，MP 維持倒下時的數值。</li>
+      <li><b>自動組隊</b>：進場後同空間的玩家自動同隊，一個空間最多 20 人。體力回復術與生命的祝福不限距離，受傷且還站著的隊友都補得到。</li>
+      <li><b>攻擊必中</b>：BOSS 的普攻與技能一定命中，防禦或迴避再高也會受傷。普攻會波及目標周圍 3 格，傷害技能至少 8 格，請分散站位。</li>
+      <li><b>倒下</b>：10 秒後在場內滿血復活，MP 維持倒下時的數值。也可以按「結算離場」離開。</li>
+      <li>場內怪物給經驗，不掉道具。</li>
     </ul>
 
     <h3 id="santa">功夫聖誕老人</h3>
     <p>聖誕期間登場的世界 BOSS，100 級、500,000 HP。<a href="wiki.html#monsters:990901">看詳細資料</a></p>
+    <p>血量降到下表的比例就會變身，攻擊跟著提高，變身後不會變回來：</p>
+    <div data-gen="santaForms"></div>
     <ul>
-      <li><b>連環掌</b>：貼身重擊，威力是普攻的 3 倍，血少的職業別站在 2 格內。</li>
-      <li><b>降龍掌</b>：鎖定 8 格內一名玩家，周圍 3 格的人一起受傷，隊伍站開一點。</li>
-      <li><b>陰陽旋風</b>：打自己周圍 4 格，每 5 秒可再用一次。</li>
-      <li><b>禮物雨</b>：血量 70% 以下才會用，打自己周圍 6 格，每 12 秒可再用一次。</li>
+      <li><b>連環掌</b>：對 2 格內的人出手，威力是普攻的 3 倍，目標周圍 8 格的人也會受傷。</li>
+      <li><b>降龍掌</b>：鎖定 8 格內一名玩家，周圍 8 格的人一起受傷。</li>
+      <li><b>陰陽旋風</b>：打自己周圍 8 格，每 5 秒可再用一次。</li>
+      <li><b>禮物雨</b>：血量 70% 以下才會用，打自己周圍 8 格，每 12 秒可再用一次。</li>
+      <li><b>龍拳</b>：血量 50% 以下才會用，鎖定 12 格內一名玩家，周圍 8 格的人一起受傷，每 9 秒可再用一次。</li>
+      <li><b>龜派氣功</b>：血量 50% 以下才會用，鎖定 12 格內一名玩家，周圍 8 格的人一起受傷，每 12 秒可再用一次。</li>
+      <li><b>元氣彈</b>：血量 50% 以下才會用，鎖定 12 格內一名玩家，範圍最大，周圍 10 格的人都會受傷，每 24 秒可再用一次。看到牠飛上天空就散開並補血。</li>
     </ul>
     <p class="small muted">實際血量與傷害會隨每場世界 BOSS 的設定改變。</p>
 
     <h2 id="xmas">聖誕活動</h2>
-    <p>到 2027 年 1 月 10 日止，在歐瑞與水晶洞穴 1～3 樓打怪，有 5% 機率掉 1 個<a href="wiki.html#items:350101">麋鹿之心</a>。離線掛機只有在水晶洞穴會掉，在歐瑞不會。</p>
+    <p>到 2027 年 1 月 10 日止，在歐瑞與水晶洞穴 1～3 樓打怪，有 5% 機率掉 1 個<a href="wiki.html#items:350101">麋鹿之心</a>。離線掛機也會掉，機率相同。</p>
+    <p class="small muted">歐瑞的離線掉落要在更新後重新開 AUTO 掛滿 5 分鐘，才會開始計算。</p>
     <p>拿到歐瑞村（34058, 32274）找<b>聖誕精靈</b>，可以把耶誕鈴鐺強化到 +9，必定成功。活動結束後，手上的麋鹿之心仍可使用。卷軸不能強化鈴鐺。</p>
     <div data-gen="xmas"></div>
 

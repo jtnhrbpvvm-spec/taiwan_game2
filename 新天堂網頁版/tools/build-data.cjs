@@ -339,8 +339,8 @@ for(const id of obtain){
   if(it.kind==='weapon'){o.dmg=it.damage;o.two=!!it.twoHand;}
   if(it.kind==='armor'||it.ac)o.ac=it.ac;
   if(it.kind==='weapon'||it.kind==='armor'){const eq=CLASS_NAMES.filter(c=>{try{return canEquip(c,it)}catch{return false}});if(eq.length<CLASS_NAMES.length)o.eq=eq;}
-  // 賦予祝福卷軸、毀損修復捲：遊戲說明少列油傘女，但實測全職業可用（2026-12-02）
-  else if(it.allowed&&![990201,990202,350101,AWAKEN_ID].includes(it.id)&&CLASS_NAMES.some(c=>!it.allowed.includes(c)))o.cls=it.allowed.filter(c=>CLASS_NAMES.includes(c));
+  // 賦予祝福卷軸、毀損修復捲：遊戲說明少列油傘女，但實測全職業可用（2026-12-02）；卡片抽卡包使用時不檢查職業
+  else if(it.allowed&&![990201,990202,990204,350101,AWAKEN_ID].includes(it.id)&&CLASS_NAMES.some(c=>!it.allowed.includes(c)))o.cls=it.allowed.filter(c=>CLASS_NAMES.includes(c));
   if(DRILLS.has(id)){o.kind='etcitem';o.type='material';delete o.ac;delete o.eq;o.drill=DRILLS.get(id);}
   const b=Object.entries(it.bonuses||{}).filter(([,v])=>v);if(b.length)o.b=Object.fromEntries(b);
   const sr=it.sourceRules||{};const keep={};for(const k of ['safenchant','range','hitmodifier','dmgmodifier','m_def','damage_reduction','sp','hpr','mpr','exp_point','min_lvl','max_lvl','defense_water','defense_wind','defense_fire','defense_earth','regist_stone','regist_sleep','regist_freeze','regist_sustain','regist_stun','regist_blind','bowhitrate','bowdmgrate','double_dmg_chance','magicdmgmodifier','haste_item','weight_reduction'])if(sr[k]!==undefined&&sr[k]!==0&&sr[k]!=='')keep[k]=sr[k];
@@ -446,18 +446,27 @@ if(!SNAPSHOT){const s=fs.readFileSync(path.join(GAME,'data/summons.js'),'utf8'),
 const pets={rule:{...petRule,gacha:gachaRule,skillCastMs:1200,skillCooldownMs:6500,critMap:SNAPSHOT?0:PetCollars.calculateStats(mapPets[0],{aptitude:50,xp:0},1).criticalRate,critShop:SNAPSHOT?0:PetCollars.calculateStats(Mythic.pets[0],{aptitude:50,xp:0},1).criticalRate,critMul:1.5,collarRate:0.05},shop:shopPets,map:mapPets};
 // ---------- 套裝（equipment-sets.js：開圖或穿戴配對）----------
 const sets=R('EquipmentSets.definitions').filter(s=>s.keys.every(k=>obtain.has(+k.split(':')[1]))).map(s=>({name:s.name,only:!!s.collectionOnly,bonus:s.bonus,keys:s.keys.map(k=>{const id=+k.split(':')[1];return {id,name:nameOf(id)};})}));
+// 卡片抽卡包（card-pack-data.js）：各類卡片的機率
+const cardPack=opt('typeof CARD_PACK==="undefined"?null:{id:CARD_PACK.id,cost:CARD_PACK.cost,rates:{...CARD_PACK.rates}}',null);
 // 聖誕活動（christmas-event.js）：鈴鐺各級消耗與能力
 const xmas=opt('typeof ChristmasEvent==="undefined"?null:{levels:ChristmasEvent.levels.map((l,n)=>({cost:l.cost,gain:n?ChristmasEvent.gain(n):"",total:ChristmasEvent.total(n)})),npc:ChristmasEvent.npc}',null);
 // 功夫聖誕老人（kungfu-santa.js）：只在競技場的世界 BOSS 出現，沒有野外出生點，獎勵寄到信件
 const santa=templates[990901];
 if(santa){
-  const [gifts,ring,dragon,fist]=santa.skills;
+  // order：0 禮物雨、1 陰陽旋風、2 降龍掌、3 連環掌、4 元氣彈、5 龜派氣功、6 龍拳（4～6 只有指定變身階段會用）
+  const by=n=>santa.skills.find(s=>s.order===n),[gifts,ring,dragon,fist]=[0,1,2,3].map(by),forms=[].concat(santa.battle||[]);
+  if(santa.skills.some(s=>s.order>6)||![gifts,ring,dragon,fist].every(Boolean))stop('功夫聖誕老人的招式有變動，請更新 build-data.cjs');
+  // 世界 BOSS 的招式範圍由 boss-combat.js 決定（傷害招式至少 8 格）；舊版沒有這條規則，會直接回傳招式本身的範圍
+  const radius=opt('BossCombat.radius',null),area=s=>radius?radius(s,{spawn:{arena:{},boss:true}}):s.area[0];
+  const ki=[4,5,6].map(by).filter(Boolean).map(s=>{const from=Math.max(...forms.filter(f=>s.forms.includes(f.gfx)).map(f=>f.hp));
+    return [s.spell.name.split('-').pop(),'血量 '+from+'% 以下才會使用，鎖定 '+s.spell.range+' 格內一名玩家，該玩家與周圍 '+area(s)+' 格內的人都會受傷，冷卻 '+s.reuse/1000+' 秒。'];});
   monsters.set(990901,{id:990901,name:santa.name,level:santa.level,hp:santa.hp,mp:santa.mp,ac:santa.ac,mr:santa.mr,exp:santa.exp,lawful:santa.raw.lawful,str:santa.str,dex:santa.dex,con:santa.con,int:santa.int,wis:santa.wis,ranged:santa.ranged,aggressive:true,undead:0,weak:0,boss:true,quest:false,places:[],drops:[],
     where:'競技場 · 世界 BOSS',
-    skills:[['連環掌',fist.range+' 格內近身重擊，威力是普攻的 '+fist.leverage/10+' 倍。'],
-      ['降龍掌','鎖定 '+dragon.spell.range+' 格內一名玩家，'+(dragon.area[0]?'該玩家與周圍 '+dragon.area[0]+' 格內的人都會受傷。':'對該玩家造成傷害。')],
-      ['陰陽旋風','攻擊自己周圍 '+ring.area[0]+' 格，冷卻 '+ring.reuse/1000+' 秒。'],
-      ['禮物雨','血量 '+gifts.hp+'% 以下才會使用，攻擊自己周圍 '+gifts.area[0]+' 格，冷卻 '+gifts.reuse/1000+' 秒。']]});
+    ...(forms.length?{forms:forms.map(f=>({hp:f.hp,name:f.title,power:f.power}))}:{}),
+    skills:[['連環掌',fist.range+' 格內近身重擊，威力是普攻的 '+fist.leverage/10+' 倍'+(area(fist)?'，目標周圍 '+area(fist)+' 格內的人都會受傷':'')+'。'],
+      ['降龍掌','鎖定 '+dragon.spell.range+' 格內一名玩家，'+(area(dragon)?'該玩家與周圍 '+area(dragon)+' 格內的人都會受傷。':'對該玩家造成傷害。')],
+      ['陰陽旋風','攻擊自己周圍 '+area(ring)+' 格，冷卻 '+ring.reuse/1000+' 秒。'],
+      ['禮物雨','血量 '+gifts.hp+'% 以下才會使用，攻擊自己周圍 '+area(gifts)+' 格，冷卻 '+gifts.reuse/1000+' 秒。'],...ki]});
 }
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
 const WIKI={
@@ -466,7 +475,7 @@ const WIKI={
   starterKit,expTable,
   items,monsters:monsterList,maps:Object.values(maps).sort((a,b)=>a.id-b.id),globalDrops,npcs,shops,
   recipes:okRecipes.map(({ok,...r})=>r),skills,quests,cards,cardRates,dolls:dollList,dollRates:DOLL_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),
-  pets,arenaDrops,xmas,monsterCards,sets,wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports
+  pets,arenaDrops,xmas,cardPack,monsterCards,sets,wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports
 };
 // 公開資料中的每個道具參照都必須有正常取得來源；檢查失敗時保留上次資料。
 // 從玩家能取得的獎勵向外推導，避免未開放的材料或循環配方讓裝備曝光。
