@@ -298,6 +298,26 @@ const warp=(c,q,fl,cap)=>{
   return out;
 };
 
+// 明暗與顏色分開處理：看每一筆附近的整體顏色，藍筆、紅章還原成藍、紅，印刷字維持黑色
+const ink=(im,lo,z)=>{
+  const{width:w,height:h,data:d}=im,f=Math.max(1,Math.round(Math.max(w,h)/1400)),gw=Math.ceil(w/f),gh=Math.ceil(h/f),N=gw*gh;
+  let D=new Float32Array(N),B=new Float32Array(N),R=new Float32Array(N);
+  for(let y=0,o=0;y<gh;y++)for(let x=0;x<gw;x++,o++){let n=0,a=0,b=0,c=0;
+    for(let j=y*f;j<Math.min(h,y*f+f);j++)for(let i=x*f;i<Math.min(w,x*f+f);i++){const p=(j*w+i)*4,l=d[p]*.3+d[p+1]*.59+d[p+2]*.11;n++;a+=l;b+=d[p+2]-l;c+=d[p]-l}
+    a=245-a/n;if(a>22){D[o]=a;B[o]=b/n;R[o]=c/n}}
+  const blur=(s,r)=>{for(const[len,cnt,st,ls]of[[gw,gh,1,gw],[gh,gw,gw,1]]){const o=new Float32Array(N);for(let c=0;c<cnt;c++){let t=0;const q=c*ls;for(let j=0;j<Math.min(r,len);j++)t+=s[q+j*st];for(let j=0;j<len;j++){if(j+r<len)t+=s[q+(j+r)*st];if(j-r-1>=0)t-=s[q+(j-r-1)*st];o[q+j*st]=t}}s=o}return s};
+  // 表格的長直線不參與，也不上色
+  const line=new Uint8Array(N);
+  for(const[len,cnt,st,ls]of[[gw,gh,1,gw],[gh,gw,gw,1]])for(let c=0;c<cnt;c++){let a=-1,e=-9;for(let j=0;j<=len+2;j++){const on=j<len&&D[c*ls+j*st]>0;if(on){if(j-e>2)a=j;e=j}else if(a>=0&&j-e===2){if(e-a>=34)for(let i=a;i<=e;i++)line[c*ls+i*st]=1;a=-1}}}
+  for(let i=0;i<N;i++)if(line[i]){if(Math.max(Math.abs(B[i]),Math.abs(R[i]))>.3*D[i])line[i]=0;else D[i]=B[i]=R[i]=0}
+  D=blur(blur(D,3),2);B=blur(blur(B,3),2);R=blur(blur(R,3),2);
+  const T=new Float32Array(N);
+  for(let i=0;i<N;i++){const n=D[i]||1,b=B[i]/n,r=R[i]/n,g=-(.3*r+.11*b)/.59,s=Math.max(b,r,g)-Math.min(b,r,g);const blue=b>r&&b>g&&g-r<.8*(b-r),red=r>b&&r>g,q=blue?.03:red?.09:.16;
+    let t=D[i]>1&&!line[i]?Math.max(0,Math.min(1,(s-q)/(q*.85))):0;if(line[i]||!t){T[i]=B[i]=R[i]=0;continue}t=t*t*(3-2*t);const k=1+t*(Math.max(1,.72/Math.max(s,.02))-1);T[i]=t;B[i]=b*k;R[i]=r*k}
+  for(let y=0,p=0;y<h;y++){const q=((y/f)|0)*gw;for(let x=0;x<w;x++,p+=4){
+    const o=q+((x/f)|0),l=d[p]*.3+d[p+1]*.59+d[p+2]*.11,m=Math.max(T[o]*72,Math.min(255,(l-lo)*z)),v=255-m,b=B[o]*v,r=R[o]*v;
+    d[p]=m+r;d[p+1]=m-(.3*r+.11*b)/.59;d[p+2]=m+b}}
+};
 // 逐小格估計紙張的亮度與偏色，連漸層陰影一起除掉；先擴張再收縮，字會被忽略而陰影形狀留著
 const enhance=(im,mode)=>{
   if(mode==='raw')return im;
@@ -308,10 +328,11 @@ const enhance=(im,mode)=>{
     v.sort((a,b)=>a[0]-b[0]);const t=v.slice((v.length*.6)|0),o=y*gw+x;g[o]=t[(t.length*.6)|0][0]||1;
     for(let c=0;c<3;c++)ch[c][o]=t.reduce((s,q)=>s+d[q[1]+c],0)/t.length/(t.reduce((s,q)=>s+q[0],0)/t.length||1);
   }
+  const med=ch.map(f=>Float32Array.from(f).sort()[N>>1]),tint=new Uint8Array(N);for(let i=0;i<N;i++)for(let c=0;c<3;c++)if(Math.abs(ch[c][i]/med[c]-1)>.3)tint[i]=1;
   const pass=(f,R,dx,dy,op)=>{const r=new Float32Array(N);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let a=op===1?-1e9:op===-1?1e9:0,n=0;for(let j=-R;j<=R;j++){const X=x+dx*j,Y=y+dy*j;if(X<0||Y<0||X>=gw||Y>=gh)continue;const v=f[Y*gw+X];if(op===1){if(v>a)a=v}else if(op===-1){if(v<a)a=v}else{a+=v;n++}}r[y*gw+x]=op?a:a/n}return r};
   const box=(f,R,op)=>pass(pass(f,R,1,0,op),R,0,1,op);
   g=box(box(g,1,1),1,-1);
-  const big=box(box(g,16,1),8,0);g=g.map((v,i)=>Math.max(v,big[i]*.32));
+  const big=box(box(g,16,1),8,0);g=g.map((v,i)=>Math.max(v,big[i]*(tint[i]?.9:.32)));
   g=box(box(g,1,0),1,0);
   const B=ch.map(f=>{const m=Float32Array.from(f).sort()[N>>1];const q=box(box(f.map(v=>Math.max(m*.9,Math.min(m*1.1,v))),3,0),3,0);return q.map((v,i)=>Math.max(30,v*g[i]))});
   const lo=mode==='bw'?105:45,hi=mode==='bw'?205:228,z=255/(hi-lo);
@@ -323,9 +344,10 @@ const enhance=(im,mode)=>{
       const n=k=>{const f=B[k];return d[p+k]*250/(f[a]*A+f[b]*Bx+f[c]*C+f[e]*E)};
       const r=n(0),q=n(1),u=n(2);
       if(mode==='bw')d[p]=d[p+1]=d[p+2]=(r*.3+q*.59+u*.11-lo)*z;
-      else{d[p]=(r-lo)*z;d[p+1]=(q-lo)*z;d[p+2]=(u-lo)*z}
+      else{d[p]=r;d[p+1]=q;d[p+2]=u}
     }
   }
+  if(mode!=='bw')ink(im,lo,z);
   return im;
 };
 
@@ -335,7 +357,7 @@ const sharpen=(im,k,amt)=>{
   for(let i=0,p=0;i<n;i++,p+=4)b[i]=L[i]=d[p]*.3+d[p+1]*.59+d[p+2]*.11;
   const run=(f,len,cnt,st,ls)=>{const o=new Uint8ClampedArray(n),m=2*R+1;for(let c=0;c<cnt;c++){const z=c*ls;let t=f[z]*R;for(let j=0;j<=R;j++)t+=f[z+Math.min(len-1,j)*st];for(let j=0;j<len;j++){o[z+j*st]=t/m;t+=f[z+Math.min(len-1,j+R+1)*st]-f[z+Math.max(0,j-R)*st]}}return o};
   for(let r=0;r<2;r++)b=run(run(b,w,h,1,w),h,w,w,1);
-  for(let i=0,p=0;i<n;i++,p+=4){let e=L[i]-b[i];e=e>3?e-3:e<-3?e+3:0;if(e){e*=e>0?amt*.6:amt;d[p]+=e;d[p+1]+=e;d[p+2]+=e}}
+  for(let i=0,p=0;i<n;i++,p+=4){let e=L[i]-b[i];e=e>3?e-3:e<-3?e+3:0;if(e){e*=e>0?amt*.6:amt;e=Math.max(e,-.55*Math.min(d[p],d[p+1],d[p+2]));d[p]+=e;d[p+1]+=e;d[p+2]+=e}}
   return im;
 };
 
