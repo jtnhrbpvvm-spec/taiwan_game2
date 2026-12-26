@@ -1,11 +1,21 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.2",
   "shell": 1,
   "files": [
+    {
+      "path": "accounts.js",
+      "sha256": "9db8e569a84460ec2ab3838ce0a910638cb36ef0bd67cb8f9605c9be75a754d7",
+      "size": 16929
+    },
     {
       "path": "bookmark-tool.js",
       "sha256": "7bf150546259ed8564483d71a882179250d1425e3f1b44823110a88bac36503c",
       "size": 231257
+    },
+    {
+      "path": "browsers.js",
+      "sha256": "5d9462fc3bfb84b6a51d15b8fa10e8f98cfe7c111a44f3245cd5992f632507f7",
+      "size": 3236
     },
     {
       "path": "game-data.js",
@@ -34,8 +44,8 @@
     },
     {
       "path": "main.js",
-      "sha256": "5d304117975247959ff062360734af2f5af5216c7f52504da72c77935dfbaf99",
-      "size": 72605
+      "sha256": "ce7c04c1b73a12be9ff05e8cfd69eb3d3eb749cd56fb1e6add8a8263b9271c42",
+      "size": 83102
     },
     {
       "path": "mall.js",
@@ -69,8 +79,8 @@
     },
     {
       "path": "pet/pet.js",
-      "sha256": "66ace73b4ba4c5eb57c630c6d40f4016d259f93acceea8c9c1b51113d0b2e388",
-      "size": 24963
+      "sha256": "c62910f0cf211c1fa77513d4f038ce3af94606a93e97da47f7d8e36a8c9346f9",
+      "size": 25011
     },
     {
       "path": "pet/tray.png",
@@ -89,13 +99,13 @@
     },
     {
       "path": "saves-preload.js",
-      "sha256": "f06d110d84afb4d636b73149081228f98f39970b6d9ed5534fcc2441d4c6250c",
-      "size": 608
+      "sha256": "b3af733d9e0e03f4f29e63dea89683437ca105f2f384b07998cdfb6feaae7d33",
+      "size": 1848
     },
     {
       "path": "ui/help.html",
-      "sha256": "3f281b59ea31036a7bd0d0f7b250a809fb88c8da49baf329fb076c3ce153bf19",
-      "size": 6482
+      "sha256": "28c17f3433019d004313a33713b78f7eb7e7970474d6fe24b208eb7946184afe",
+      "size": 7398
     },
     {
       "path": "ui/income.html",
@@ -124,13 +134,18 @@
     },
     {
       "path": "ui/saves.html",
-      "sha256": "6465e4a59c6ace909d56e29173aadd5d6c536c166585af0df42c852e989ce087",
-      "size": 4521
+      "sha256": "db5b71fc1735b0e948b6d4444a3beda5706e61533412365670610a97f02fba9f",
+      "size": 10372
     },
     {
       "path": "ui/saves.js",
-      "sha256": "13b1362a599d3960553d213a3f2e901b43df07517b948b0e3dfcae8d63df6aa0",
-      "size": 3976
+      "sha256": "54f0554ffe599514776ee995ed9af5506907636b3528e6d6b3a0ba428b49a98b",
+      "size": 14480
+    },
+    {
+      "path": "vertical-save.js",
+      "sha256": "40c89f2264e5e6ca85b3e60e92152f456852efd38e3c3c9f7df679cd7a4c7449",
+      "size": 3804
     }
   ]
 }

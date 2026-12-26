@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>放置希望3D桌寵</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { display: flex; flex-direction: column; font: 15px/1.6 sans-serif; color: #4a3a22; background: #eee0c5; }
+      header { padding: 12px 16px 0; background: #5a3d1e; color: #fff; }
+      header h1 { margin: 0; font-size: 18px; }
+      #status { margin: 2px 0 8px; font-size: 13px; opacity: 0.85; }
+      nav { display: flex; gap: 4px; }
+      nav button { flex: 1; font: inherit; padding: 8px 0; border: 0; border-radius: 10px 10px 0 0; background: #7a5a36; color: #f3e6c8; }
+      nav button.on { background: #eee0c5; color: #4a3a22; font-weight: bold; }
+      main { flex: 1; overflow-y: auto; padding: 12px; }
+      section { display: none; }
+      section.on { display: block; }
+      .card { margin-bottom: 12px; padding: 12px 14px; background: #fff8e6; border: 1px solid #c9b182; border-radius: 12px; }
+      h2 { margin: 0 0 6px; font-size: 15px; color: #2f7d86; }
+      .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #e9dcbb; }
+      .row:last-child { border-bottom: 0; }
+      .row > span { flex: 1; }
+      .row small { display: block; color: #86704a; font-size: 12px; line-height: 1.4; }
+      input[type="checkbox"] { width: 22px; height: 22px; accent-color: #2f7d86; }
+      input[type="range"] { width: 100%; accent-color: #2f7d86; }
+      button.act { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid #c9b182; background: #fff; color: inherit; }
+      button.primary { border-color: #2f7d86; background: #2f7d86; color: #fff; }
+      button.danger { border-color: #c0392b; color: #c0392b; }
+      .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+      .buttons button { flex: 1 1 40%; }
+      .warn { color: #c0392b; font-weight: bold; }
+      .dim { color: #86704a; font-size: 13px; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+      th, td { padding: 5px 4px; text-align: right; border-bottom: 1px solid #e3d3ad; }
+      th:first-child, td:first-child { text-align: left; }
+      th { font-weight: normal; color: #86704a; font-size: 12px; }
+      .income { color: #2e7d32; }
+      .expense, .minus, .sold { color: #c0392b; }
+      .sold { font-weight: bold; }
+      .scroll { overflow-x: auto; }
+      select, input[type="search"] { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid #c9b182; border-radius: 8px; background: #fff; color: inherit; }
+      #list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+      .pick { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: 1px solid #c9b182; border-radius: 10px; background: #fff8e6; font: inherit; color: inherit; }
+      .pick i { width: 72px; height: 72px; background-repeat: no-repeat; background-size: 600% auto; filter: var(--pet-filter, none); }
+      .pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+      .pick small { color: #86704a; font-size: 10px; }
+      .chosen { border-color: #2f7d86 !important; box-shadow: 0 0 0 2px #2f7d86 inset; }
+      #follow { width: 100%; text-align: left; }
+      .help td:first-child { width: 6.5em; font-weight: bold; white-space: nowrap; }
+      .help td { text-align: left; vertical-align: top; font-size: 14px; }
+      .account { padding: 10px 0; border-bottom: 1px solid #e9dcbb; }
+      .account:last-child { border-bottom: 0; }
+      .account .tag { margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: #e3d2ab; font-size: 12px; font-weight: normal; }
+      .account .tag.on { background: #2e7d32; color: #fff; }
+      .account .buttons { margin-top: 6px; }
+      .account .buttons button { flex: 0 1 auto; padding: 7px 12px; font-size: 14px; }
+      .sources { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+      .sources button { text-align: left; }
+      .sources small { display: block; color: #86704a; font-size: 12px; line-height: 1.4; }
+      .cover { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: rgba(40, 26, 14, 0.55); }
+      .cover[hidden] { display: none; }
+      .cover .card { width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>放置希望3D桌寵</h1>
+      <p id="status"></p>
+      <nav>
+        <button data-tab="settings">設定</button>
+        <button data-tab="saves">存檔</button>
+        <button data-tab="income">收益</button>
+        <button data-tab="looks">外觀</button>
+        <button data-tab="help">說明</button>
+      </nav>
+    </header>
+    <main>
+      <!-- ── 設定 ── -->
+      <section id="tab-settings">
+        <div class="card" id="permission" hidden>
+          <h2>需要一個權限</h2>
+          <p>桌寵要顯示在其他 App 上面，請開啟「顯示在其他應用程式上層」（有些手機叫「浮動視窗」「懸浮視窗」）。按下面的按鈕會帶你到設定頁，把開關打開後回到這裡。</p>
+          <button class="act primary" data-action="start">前往開啟權限</button>
+          <h2 style="margin-top: 16px">出現「應用程式存取權已遭拒絕」的話</h2>
+          <p>這是安卓對「不是從商店安裝的 App」多加的一道保護，要先手動解除一次：</p>
+          <ol style="margin: 6px 0; padding-left: 1.4em">
+            <li>先按「關閉」。</li>
+            <li>按下面的「打開應用程式資訊」。</li>
+            <li>按畫面右上角的「⋮」（三個點），選「允許受限制的設定」，照手機的指示驗證。</li>
+            <li>回到這裡，再按一次上面的「前往開啟權限」。</li>
+          </ol>
+          <button class="act" data-action="appInfo">打開應用程式資訊</button>
+          <p class="dim">找不到「⋮」的話：到手機的「設定 → 應用程式 → 放置希望3D桌寵」，在那個畫面的右上角。要先看過一次「已遭拒絕」的訊息，那個選項才會出現。</p>
+        </div>
+        <div class="card" id="update" hidden>
+          <h2>有新版 <span id="update-version"></span></h2>
+          <p>按下面的按鈕下載，下載完會跳出系統的安裝畫面，再按一次「更新」。<b>裝完請按「開啟」，桌寵才會回來</b>（更新時系統會先把桌寵關掉；按到「完成」的話，自己再點一次桌寵的圖示就好）。存檔和設定都會保留。</p>
+          <button class="act primary" data-action="installUpdate">下載並安裝</button>
+          <p class="dim" id="update-progress"></p>
+        </div>
+        <div class="card" id="first" hidden>
+          <h2>第一次使用</h2>
+          <p>這裡還沒有角色。要從頭開始，還是把原版（直式版）的進度帶過來？</p>
+          <div class="buttons">
+            <button class="act primary" id="first-import">帶入原版的存檔</button>
+            <button class="act" data-action="toggleGame">從頭開始</button>
+          </div>
+        </div>
+        <div class="card" id="content-ready" hidden>
+          <h2>小更新已經下載好</h2>
+          <p>下次啟動會自動換成 <span id="content-version"></span>，也可以現在就換（遊戲會重新載入一次）。</p>
+          <button class="act primary" data-action="applyContent">馬上套用</button>
+        </div>
+        <div class="card">
+          <div class="buttons">
+            <button class="act primary" id="toggle" data-action="toggleGame">顯示遊戲</button>
+            <button class="act" data-action="mapInfo">目前地圖資訊</button>
+            <button class="act" data-action="start" id="start">啟動桌寵</button>
+            <button class="act danger" data-action="stop">結束桌寵</button>
+          </div>
+        </div>
+        <!-- 遊戲視窗大小。舊版 App 不認得這個設定，那時候這張卡片不顯示 -->
+        <div class="card" id="game-window" hidden>
+          <h2>遊戲視窗</h2>
+          <div class="row"><span>大小 <b id="game-size-value"></b><small>100% 是蓋滿螢幕；調小後拖左邊的直條可以搬位置</small><input id="game-size" type="range" min="40" max="100" step="5" /></span></div>
+          <label class="row"><span>等比例縮放<small>整個遊戲畫面跟著縮小，看得到全部</small></span><input type="radio" name="gameMode" value="scale" /></label>
+          <label class="row"><span>只縮小畫面<small>遊戲裡的東西維持原本大小，只看得到一部分；按住畫面不放（震一下）再拖，可以移動看得到的範圍</small></span><input type="radio" name="gameMode" value="pan" /></label>
+        </div>
+        <div class="card">
+          <h2>桌寵</h2>
+          <label class="row"><span>顯示桌寵<small>關掉只是把桌寵藏起來，遊戲照常掛機</small></span><input type="checkbox" data-key="showPet" /></label>
+          <div class="row"><span>大小 <b id="size-value"></b><input id="size" type="range" min="50" max="200" step="5" /></span></div>
+          <label class="row"><span>書籤工具<small>把書籤工具載進遊戲：自動煉金、掉落查詢、寵物照顧</small></span><input type="checkbox" data-key="bookmarkTool" /></label>
+        </div>
+        <div class="card">
+          <h2>提醒</h2>
+          <label class="row"><span>黑店優惠提醒<small id="mall-note">每次啟動報今天的特價時段；最低價前 3 小時起每個整點提醒</small></span><input type="checkbox" data-key="mallReminder" /></label>
+          <label class="row"><span>線上GM提醒<small>復活節兔子出現在歡喜城的前一小時，和他出現的那一小時</small></span><input type="checkbox" data-key="gmReminder" /></label>
+        </div>
+        <div class="card" id="normal-show" hidden>
+          <h2>頭上飄字</h2>
+          <p class="dim" style="margin: 0">一般模式下，桌寵頭上要顯示（可複選）：</p>
+          <label class="row"><span>顯示傷害</span><input type="checkbox" data-key="normalDamage" /></label>
+          <label class="row"><span>顯示經驗值</span><input type="checkbox" data-key="normalExp" /></label>
+          <label class="row"><span>顯示物品取得</span><input type="checkbox" data-key="normalLoot" /></label>
+        </div>
+        <div class="card">
+          <h2>專注模式</h2>
+          <label class="row"><span>開啟專注模式<small>桌寵變半透明、點不到，頭上也不再飄字。要關掉從通知列的「設定」回到這裡</small></span><input type="checkbox" data-key="focus" /></label>
+          <p class="dim" style="margin: 8px 0 0">專注模式下，桌寵頭上還要顯示（可複選）：</p>
+          <label class="row"><span>顯示傷害</span><input type="checkbox" data-key="focusDamage" /></label>
+          <label class="row"><span>顯示經驗值</span><input type="checkbox" data-key="focusExp" /></label>
+          <label class="row"><span>顯示物品取得</span><input type="checkbox" data-key="focusLoot" /></label>
+        </div>
+        <div class="card" id="check" hidden>
+          <button class="act" data-action="checkUpdate">檢查更新</button>
+          <p class="dim" id="check-result">桌寵每 6 小時會自己檢查一次，想馬上確認可以按這裡。</p>
+        </div>
+        <p class="dim" id="version"></p>
+      </section>
+
+      <!-- ── 存檔 ── -->
+      <section id="tab-saves">
+        <p id="save-note" class="warn" style="margin: 0 4px 10px; white-space: pre-line"></p>
+        <div class="card" id="accounts-card" hidden>
+          <h2>帳號</h2>
+          <p class="dim" style="margin: 0">每個帳號有自己的存檔和桌寵，可以同時掛機。開越多越耗電、越吃記憶體。</p>
+          <div id="accounts"></div>
+        </div>
+        <div class="card" id="add-card" hidden>
+          <h2>新增帳號</h2>
+          <input id="new-name" type="search" maxlength="12" placeholder="先取一個名稱，例如「小號」" autocomplete="off" />
+          <p class="dim" style="margin: 8px 0 0">取好名稱後，選存檔從哪裡來：</p>
+          <div class="sources">
+            <button class="act" data-add="vertical">從原版桌寵匯入<small>這支手機上的直式版桌寵</small></button>
+            <button class="act" data-add="code">網頁匯入<small>在瀏覽器玩的進度</small></button>
+            <button class="act" data-add="file">存檔匯入<small>匯出的存檔檔案</small></button>
+            <button class="act" data-add="none">從頭開始<small>直接建新角色</small></button>
+          </div>
+        </div>
+        <button class="act" id="manage" data-action="manage" style="margin-bottom: 12px" hidden>回到帳號清單</button>
+        <div class="card">
+          <h2><span class="whose"></span>帶入存檔</h2>
+          <p>原版（直式版）的進度可以帶到 3D 版，<b>3D 版的不能帶回原版</b>。帶過來之後兩邊各玩各的，原版的存檔不會動到。</p>
+          <div class="buttons">
+            <button class="act primary" data-save="vertical">從這支手機的原版桌寵帶入</button>
+            <button class="act" data-save="file">選擇存檔檔案</button>
+            <button class="act" data-save="code">網頁匯入（轉移碼）</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2><span class="whose"></span>匯出與還原</h2>
+          <button class="act" id="export">匯出到「下載」</button>
+          <p class="dim" style="margin-bottom: 4px">桌寵開著時每分鐘自動備份，每天另外留一份、留 7 天。匯錯了可以從這裡還原：</p>
+          <select id="backups"></select>
+          <button class="act" id="restore" style="margin-top: 8px">還原這一份</button>
+          <p class="dim">存檔和備份都放在這個 App 裡，解除安裝會一起消失，記得偶爾匯出一份。</p>
+        </div>
+      </section>
+
+      <!-- ── 收益 ── -->
+      <section id="tab-income">
+        <div class="card">
+          <h2>每小時收益</h2>
+          <p class="dim" id="since"></p>
+          <div class="scroll"><table id="hours"></table></div>
+          <p class="dim" id="income-empty">還沒有資料。角色出發掛機之後，這裡每幾秒會更新一次。</p>
+        </div>
+        <div class="card">
+          <h2>這段時間拿到的東西</h2>
+          <select id="range"></select>
+          <div class="scroll"><table id="items" style="margin-top: 8px"></table></div>
+          <p class="dim" id="items-empty">這段時間還沒有掉東西。</p>
+        </div>
+        <p class="dim">
+          打怪收入＝掉落物照商店賣價估的價值，包含之後被自動賣掉的東西，不要跟販售收入相加。淨收入＝自動販售收入 − 三項支出。<br />
+          「（賣出）」＝拿到的全部被自動販售賣掉了；自己在村莊手動賣的不會標記。只記這次啟動以來的資料。
+        </p>
+      </section>
+
+      <!-- ── 外觀 ── -->
+      <section id="tab-looks">
+        <div class="card">
+          <button class="act" id="follow">跟著目前在打的怪物<small style="display: block; color: #86704a">預設。換地方掛機，桌寵也跟著換</small></button>
+          <!-- 整隻調色。舊版 App 不認得這個設定，那時候這一塊不顯示 -->
+          <div id="color" hidden style="margin-top: 10px">
+            <div class="row"><span>色相 <b id="color-hue-value"></b><input id="color-hue" type="range" min="0" max="360" /></span></div>
+            <div class="row"><span>鮮豔度 <b id="color-sat-value"></b><input id="color-sat" type="range" min="0" max="200" /></span></div>
+            <div class="row"><span>亮度 <b id="color-light-value"></b><input id="color-light" type="range" min="50" max="150" /></span></div>
+            <button class="act" id="color-reset">恢復原色</button>
+          </div>
+          <input id="search" type="search" placeholder="搜尋怪物或戰寵名稱" style="margin-top: 10px" />
+          <p class="dim" id="looks-empty">要先進遊戲選好角色，才讀得到外觀清單。</p>
+          <div id="list"></div>
+        </div>
+      </section>
+
+      <!-- ── 說明 ── -->
+      <section id="tab-help">
+        <div class="card">
+          <h2>怎麼用</h2>
+          <p>遊戲會在背景繼續掛機，畫面上留一隻桌寵。這裡的存檔跟瀏覽器、原版桌寵都是分開的，各玩各的。</p>
+          <table class="help">
+            <tr><td>點桌寵</td><td>打開遊戲，手機會轉成橫的。按左邊的「收起」或返回鍵收回去</td></tr>
+            <tr><td>按住拖曳</td><td>把桌寵移到別的位置</td></tr>
+            <tr><td>長按桌寵</td><td>打開這個設定畫面</td></tr>
+            <tr><td>通知列</td><td>顯示遊戲、設定、結束</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h2>玩好幾個帳號</h2>
+          <p>到「存檔」分頁的「新增帳號」取名，再選存檔從哪裡來。每個帳號各有一隻桌寵，腳下會顯示名稱，點它就打開那個帳號的遊戲。最多 5 個帳號，需要 Android 9 以上。</p>
+          <p class="dim">開越多越吃記憶體和電，開到第三個會先提醒你。只想玩其中一個就按「只玩這個」。</p>
+        </div>
+        <div class="card">
+          <h2>第一次使用</h2>
+          <p>新玩家點桌寵打開遊戲建角色；已經在玩原版的話，到「存檔」分頁把進度帶過來。</p>
+          <p class="dim">可以跟原版桌寵同時安裝、同時掛機，但兩邊都開會比較耗電。</p>
+        </div>
+        <div class="card">
+          <h2>沒有網路的時候</h2>
+          <p>3D 版一定要有網路才打得開（遊戲網站沒有提供離線版）。已經開著的話，斷網後可以繼續掛機；還沒畫過的地圖、怪物要等連上網路才會出現。沒網路時啟動，桌寵會每 30 秒自動再試。</p>
+        </div>
+        <div class="card">
+          <h2>要注意的事</h2>
+          <p>為了讓螢幕關掉後繼續掛機，手機不會進入深度待機，會比平常耗電。</p>
+          <p>有些品牌的手機（小米、OPPO、vivo、三星等）會自動關掉背景的 App。遇到掛機中斷的話，到手機設定把這個 App 的電池用量改成「不受限制」，並允許自動啟動。</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 蓋在畫面上的小視窗 -->
+    <div class="cover" id="ask" hidden>
+      <div class="card">
+        <h2 id="ask-title"></h2>
+        <p id="ask-text" style="white-space: pre-line"></p>
+        <div id="ask-code" hidden>
+          <ol style="margin: 6px 0; padding-left: 1.4em">
+            <li>用你平常玩的瀏覽器打開遊戲。<br /><button class="act" data-action="openWeb">選瀏覽器打開遊戲網頁</button></li>
+            <li>在網頁的角色選單找到「轉移碼」，按「產生」，會出現六個英數字。</li>
+            <li>把六碼輸入到這裡：<input id="code" type="search" placeholder="六碼轉移碼" autocapitalize="off" autocomplete="off" /></li>
+          </ol>
+          <p class="dim">產生轉移碼時，遊戲會把存檔放在外部空間 24 小時，知道六碼的人都讀得到。不想用的話，在網頁按「匯出」存成檔案，再選「存檔檔案」。</p>
+        </div>
+        <input id="ask-name" type="search" maxlength="12" autocomplete="off" hidden />
+        <div id="ask-list"></div>
+        <p class="warn" id="ask-warn" hidden></p>
+        <div class="buttons">
+          <button class="act" id="ask-no">取消</button>
+          <button class="act primary" id="ask-yes"></button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // 設定畫面。跟桌寵服務之間靠 window.Android（MainActivity.Bridge）溝通；
+      // 收益表跟外觀清單要去問遊戲頁面裡的探子，是非同步的：Android.ask(種類, 編號) → window.__reply(編號, 資料)。
+      const $ = (id) => document.getElementById(id);
+      const SPRITE_URL = "https://idle-seal.pp771007.workers.dev/"; // 3D 版網站沒有動畫表，縮圖用直式版網站的
+      const number = (n) => Math.round(n).toLocaleString("zh-TW");
+      const clock = (ms) => new Date(ms).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+      const waiting = new Map();
+      let askSeq = 0;
+      const ask = (kind) => new Promise((resolve) => {
+        const id = String(++askSeq);
+        waiting.set(id, resolve);
+        Android.ask(kind, id);
+      });
+      window.__reply = (id, data) => {
+        const resolve = waiting.get(id);
+        waiting.delete(id);
+        if (resolve) resolve(data);
+      };
+
+      // ── 分頁 ──
+      let tab = "settings";
+      function showTab(name) {
+        tab = name;
+        for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.tab === name);
+        for (const s of document.querySelectorAll("section")) s.classList.toggle("on", s.id === "tab-" + name);
+        if (name === "saves") {
+          loadAccounts();
+          loadBackups();
+        }
+        if (name === "income") loadIncome();
+        if (name === "looks") loadLooks();
+      }
+      document.querySelector("nav").addEventListener("click", (e) => e.target.dataset.tab && showTab(e.target.dataset.tab));
+
+      // ── 設定 ──
+      function refresh() {
+        const settings = JSON.parse(Android.settings());
+        const status = JSON.parse(Android.status());
+        for (const box of document.querySelectorAll("input[data-key]")) box.checked = !!settings[box.dataset.key];
+        // 0.3.6 以前的 App 沒有一般模式的飄字設定，整張卡片不顯示
+        $("normal-show").hidden = !("normalExp" in settings);
+        $("size").value = settings.sizePercent;
+        $("size-value").textContent = settings.sizePercent + "%";
+        $("game-window").hidden = !("gameSize" in settings);
+        if ("gameSize" in settings) {
+          $("game-size").value = settings.gameSize;
+          $("game-size-value").textContent = settings.gameSize + "%";
+          for (const r of document.querySelectorAll('input[name="gameMode"]')) r.checked = r.value === settings.gameMode;
+        }
+        $("permission").hidden = status.overlay;
+        $("first").hidden = !(status.running && status.hasSave === false);
+        $("content-ready").hidden = !(status.running && status.readyContent);
+        $("content-version").textContent = status.readyContent || "";
+        mySlot = status.slot || 0;
+        $("accounts-card").hidden = $("add-card").hidden = !status.accounts || mySlot !== 0;
+        $("manage").hidden = mySlot === 0;
+        const title = "放置希望3D桌寵";
+        document.querySelector("h1").textContent = mySlot ? title + "・" + status.account : title;
+        for (const w of document.querySelectorAll(".whose")) w.textContent = status.accounts ? "「" + status.account + "」" : "";
+        $("start").hidden = status.running;
+        $("status").textContent = status.running ? status.status : status.overlay ? "桌寵沒有在執行" : "還沒有權限";
+        $("toggle").textContent = status.gameShown ? "收起遊戲" : "顯示遊戲";
+        if (status.running && status.mallOk === false) $("mall-note").innerHTML = '<span class="warn">遊戲改版，暫時停用</span>';
+        $("version").textContent = "版本 " + status.version + (status.contentVersion && status.contentVersion !== status.version ? "（內容 " + status.contentVersion + "）" : "");
+        $("update").hidden = !status.appUpdate;
+        $("check").hidden = !status.canCheck;
+        $("update-version").textContent = status.appUpdate || "";
+        chosen = settings.petModel;
+        markChosen();
+        setupColor(settings.petColor);
+      }
+      document.addEventListener("change", (e) => {
+        const key = e.target.dataset && e.target.dataset.key;
+        if (key) Android.set(key, String(e.target.checked));
+      });
+      $("size").addEventListener("input", () => {
+        $("size-value").textContent = $("size").value + "%";
+        Android.set("sizePercent", $("size").value);
+      });
+      // 遊戲視窗大小放開才存（拖的過程一直改會讓遊戲視窗跟著一直重排）
+      $("game-size").addEventListener("input", () => ($("game-size-value").textContent = $("game-size").value + "%"));
+      $("game-size").addEventListener("change", () => Android.set("gameSize", $("game-size").value));
+      for (const r of document.querySelectorAll('input[name="gameMode"]')) r.addEventListener("change", () => r.checked && Android.set("gameMode", r.value));
+      document.addEventListener("click", (e) => {
+        const action = e.target.dataset && e.target.dataset.action;
+        if (!action) return;
+        Android.action(action);
+        setTimeout(refresh, 600);
+      });
+
+      // ── 存檔、多帳號 ──
+      const callSave = (kind, text = "") => new Promise((resolve) => {
+        const id = String(++askSeq);
+        waiting.set(id, resolve);
+        Android.save(kind, id, text);
+      });
+      const callAccount = (kind, slot = 0, text = "", sure = false) => new Promise((resolve) => {
+        const id = String(++askSeq);
+        waiting.set(id, resolve);
+        Android.account(kind, slot, text, sure, id);
+      });
+      const note = (text) => ($("save-note").textContent = text || "");
+      window.__note = note;
+      const SOURCES = { vertical: "這支手機的原版桌寵", file: "選的檔案", code: "轉移碼", backup: "備份", copy: "現有的帳號" };
+      let mySlot = 0;
+
+      /**
+       * 蓋在畫面上問一件事。list＝給玩家選一個（按了就回那一個的 value）；name＝要輸入名稱；code＝網頁匯入的步驟。
+       * 回傳：按取消是 undefined，按確定是 true（name、code 的話是輸入的字）。
+       */
+      let closeAsk;
+      function askUser({ title, text = "", yes = "確定", danger, warn, list, name, code }) {
+        if (closeAsk) closeAsk();
+        $("ask-title").textContent = title;
+        $("ask-text").textContent = text;
+        $("ask-text").hidden = !text;
+        $("ask-warn").textContent = warn || "";
+        $("ask-warn").hidden = !warn;
+        $("ask-code").hidden = !code;
+        $("ask-name").hidden = name === undefined;
+        $("ask-name").value = name || "";
+        $("ask-yes").hidden = !!list;
+        $("ask-yes").textContent = yes;
+        $("ask-yes").className = "act " + (danger ? "danger" : "primary");
+        $("ask-list").innerHTML = (list || []).map((o, i) => `<button class="act" data-pick="${i}" style="display: block; width: 100%; margin-bottom: 8px; text-align: left">${escapeHtml(o.label)}<small style="display: block; color: #86704a">${escapeHtml(o.small || "")}</small></button>`).join("");
+        $("ask").hidden = false;
+        return new Promise((resolve) => {
+          closeAsk = (value) => {
+            closeAsk = undefined;
+            $("ask").hidden = true;
+            resolve(value);
+          };
+          $("ask-no").onclick = () => closeAsk();
+          $("ask-yes").onclick = () => closeAsk(code ? $("code").value : name !== undefined ? $("ask-name").value : true);
+          $("ask-list").onclick = (e) => {
+            const b = e.target.closest("[data-pick]");
+            if (b) closeAsk(list[b.dataset.pick].value);
+          };
+        });
+      }
+
+      const people = (list) => list.map((c) => "Lv." + (c.level == null ? "?" : c.level) + " " + (c.name || "（沒有名字）")).join("\n");
+      const when = (at) => new Date(at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+
+      // 3D 版收得下的直式版存檔最高版本（2026-12-26 的遊戲：144）；1000 以後是 3D 版自己的。遊戲之後多收時改這個數字、發小檔更新就好
+      const VERTICAL_SAVE_MAX = 144;
+      /** 看是不是這裡收得下的存檔。回傳 { characters } 或 { error }。 */
+      function checkSave(text) {
+        let save;
+        try {
+          save = JSON.parse(text);
+        } catch (e) {}
+        if (!save || !Array.isArray(save.characters) || save.characters.length === 0 || !Number.isInteger(save.v)) return { error: "這不是放置希望的存檔" };
+        if (save.v > VERTICAL_SAVE_MAX && save.v < 1000) return { error: "這份存檔是比較新的原版（v" + save.v + "），3D 版現在還收不下，匯入會壞掉，所以先擋下來。請等桌寵更新" };
+        return { characters: save.characters };
+      }
+
+      /** 從某個來源讀一份存檔並檢查。回傳 { text, characters, from }；取消、失敗回 undefined（原因已經顯示）。 */
+      async function getSave(kind, arg = "") {
+        note("");
+        let from = SOURCES[kind];
+        if (kind === "code") {
+          $("code").value = "";
+          arg = await askUser({ title: "網頁匯入", code: true, yes: "讀取存檔" });
+          if (arg === undefined) return;
+        }
+        if (kind === "vertical" || kind === "copy") {
+          const got = kind === "copy" ? await callAccount("list") : await callSave("verticalAccounts");
+          const list = (got && got.list) || [];
+          if (kind === "copy" || list.length > 1) {
+            arg = await askUser({ title: kind === "copy" ? "要複製哪一個帳號？" : "原版的哪一個帳號？", list: list.map((a) => ({ value: String(a.slot), label: a.name, small: a.characters.join("、") || "還沒有角色" })) });
+            if (arg === undefined) return;
+            from += "「" + list.find((a) => String(a.slot) === arg).name + "」";
+          }
+        }
+        note("讀取中…");
+        const got = await callSave(kind, arg);
+        if (!got || got.canceled) return note("");
+        if (got.error) return note(got.error);
+        if (got.text == null) return note(kind === "copy" ? "這個帳號還沒有存檔可以複製。要先開著桌寵掛機約一分鐘" : "裡面沒有存檔");
+        const checked = checkSave(got.text);
+        if (checked.error) return note(checked.error);
+        note("");
+        return { text: got.text, characters: checked.characters, from };
+      }
+      function describeSave(save) {
+        const last = Math.max(0, ...save.characters.map((c) => Number(c.savedAt) || 0));
+        return "來源：" + save.from + (last ? "\n最後存檔：" + when(last) : "") + "\n\n" + people(save.characters);
+      }
+
+      /** 換掉這個帳號現在的存檔。 */
+      async function importHere(kind, arg) {
+        const save = await getSave(kind, arg);
+        if (!save) return;
+        const now = await callSave("current");
+        if (now.error) return note(now.error);
+        const ok = await askUser({ title: "要匯入這一份嗎？", text: describeSave(save), yes: "匯入", warn: now.text == null ? "" : "現在的角色會整個換成這一份。換掉之前會自動留一份，選錯了可以用「匯出與還原」救回來。" });
+        if (!ok) return;
+        note("匯入中…");
+        const done = await callSave("import", save.text);
+        note(done && done.ok ? "匯入完成，點桌寵就可以看到角色" : (done && done.error) || "現在連不上遊戲，連上網路後會自動完成匯入（這段時間不要結束桌寵）");
+      }
+      for (const b of document.querySelectorAll("[data-save]")) b.addEventListener("click", () => importHere(b.dataset.save));
+      $("restore").addEventListener("click", () => $("backups").value && importHere("backup", $("backups").value));
+      $("export").addEventListener("click", async () => {
+        const r = await callSave("export");
+        note(r.error || r.message);
+      });
+      $("first-import").addEventListener("click", () => {
+        showTab("saves");
+        importHere("vertical");
+      });
+
+      async function loadBackups() {
+        const got = await callSave("backups");
+        const names = { latest: "最新的自動備份", "before-import": "上次匯入之前" };
+        const list = (got && got.list) || [];
+        const keep = $("backups").value;
+        $("backups").innerHTML = list.map((b) => `<option value="${b.key}">${names[b.key] || b.key.slice(4) + " 當天"}（${when(b.at)}）</option>`).join("") || '<option value="">還沒有備份</option>';
+        if (list.some((b) => b.key === keep)) $("backups").value = keep;
+        $("restore").disabled = list.length === 0;
+      }
+
+      // 開到第三個帳號先警告：手機開太多會變慢，甚至閃退，讓玩家自己評估
+      function warnMany(nth) {
+        return askUser({
+          title: "要開第 " + nth + " 個帳號嗎？",
+          text: "已經有 " + (nth - 1) + " 個帳號在掛機了。",
+          warn: "同時開太多會影響手機效能，可能變慢、發燙、耗電，甚至閃退。要不要開，請自行評估。",
+          yes: "仍要開啟",
+          danger: true,
+        });
+      }
+      /** 開桌寵（kind：open＝只開桌寵、game＝順便打開遊戲）。 */
+      async function openAccount(kind, slot) {
+        let r = await callAccount(kind, slot);
+        if (r.warn) {
+          if (!(await warnMany(r.warn))) return false;
+          r = await callAccount(kind, slot, "", true);
+        }
+        note(r.error);
+        setTimeout(loadAccounts, 800);
+        setTimeout(refresh, 800);
+        return !r.error;
+      }
+      window.__warnMany = (slot, nth) => warnMany(nth).then((ok) => ok && callAccount("open", slot, "", true).then((r) => { note(r.error); refresh(); }));
+
+      let accounts = [];
+      async function loadAccounts() {
+        if (mySlot !== 0 || $("accounts-card").hidden) return;
+        const got = await callAccount("list");
+        if (!got || !got.list) return;
+        accounts = got.list;
+        $("add-card").hidden = accounts.length >= got.max;
+        $("accounts").innerHTML = accounts.map((a) => {
+          const button = (kind, label, style = "") => `<button class="act ${style}" data-account="${kind}" data-slot="${a.slot}">${label}</button>`;
+          return `<div class="account"><b>${escapeHtml(a.name)}</b><span class="tag ${a.running ? "on" : ""}">${a.running ? "掛機中" : "沒有開"}</span>
+            <div class="dim">${escapeHtml(a.characters.join("、") || "還沒有角色")}${a.at ? "　備份 " + when(a.at) : ""}</div>
+            <div class="buttons">${button("game", "遊戲", "primary")}${a.running ? button("stop", "關閉桌寵") : button("open", "開啟桌寵")}${accounts.length > 1 ? button("only", "只玩這個") : ""}${a.slot ? button("panel", "存檔與設定") : ""}${button("rename", "改名")}${a.slot ? button("delete", "刪除", "danger") : ""}</div></div>`;
+        }).join("");
+      }
+      $("accounts").addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-account]");
+        if (!b) return;
+        const slot = Number(b.dataset.slot);
+        const kind = b.dataset.account;
+        const a = accounts.find((x) => x.slot === slot);
+        note("");
+        if (kind === "open" || kind === "game") return openAccount(kind, slot);
+        let text = "";
+        if (kind === "rename") {
+          text = await askUser({ title: "「" + a.name + "」要改成什麼名稱？", name: a.name, yes: "改名" });
+          if (text === undefined) return;
+        }
+        if (kind === "delete" && !(await askUser({ title: "要刪除「" + a.name + "」嗎？", text: a.characters.join("\n"), warn: "這個帳號的存檔和備份會全部刪掉，救不回來。想留著的話，先到「存檔與設定」匯出一份。", yes: "刪除", danger: true }))) return;
+        if (kind !== "rename" && kind !== "panel") note("處理中…");
+        const r = await callAccount(kind, slot, text);
+        note(r.error);
+        loadAccounts();
+        setTimeout(loadAccounts, 1500);
+      });
+
+      for (const b of document.querySelectorAll("[data-add]")) b.addEventListener("click", async () => {
+        const name = $("new-name").value.trim();
+        if (!name) return note("請先幫帳號取一個名稱"), (document.querySelector("main").scrollTop = 0);
+        if (accounts.some((a) => a.name === name)) return note("已經有叫「" + name + "」的帳號了"), (document.querySelector("main").scrollTop = 0);
+        document.querySelector("main").scrollTop = 0;
+        let save;
+        if (b.dataset.add !== "none") {
+          save = await getSave(b.dataset.add);
+          if (!save || !(await askUser({ title: "用這份存檔新增「" + name + "」？", text: describeSave(save), yes: "新增" }))) return;
+        }
+        const r = await callAccount("add", 0, JSON.stringify({ name, save: save ? save.text : null }));
+        if (r.error) return note(r.error);
+        $("new-name").value = "";
+        await loadAccounts();
+        if (!(await openAccount("open", r.slot)) && !$("save-note").textContent) note("帳號加好了，還沒有開啟。要玩的時候按「開啟桌寵」");
+      });
+      setInterval(() => tab === "saves" && $("ask").hidden && loadAccounts(), 5000);
+
+      // ── 收益 ──
+      let income;
+      const COLUMNS = [["hunt", "income", "打怪"], ["sales", "income", "販售"], ["potions", "expense", "喝水"], ["pets", "expense", "寵物"], ["misc", "expense", "雜項"]];
+      function hourRow(label, h) {
+        const cells = COLUMNS.map(([key, kind]) => `<td class="${h[key] ? kind : ""}">${h[key] ? (kind === "expense" ? "−" : "") + number(h[key]) : "0"}</td>`).join("");
+        const net = `<td class="${h.net < 0 ? "minus" : h.net > 0 ? "income" : ""}">${h.net > 0 ? "+" : h.net < 0 ? "−" : ""}${number(Math.abs(h.net))}</td>`;
+        return `<tr><td>${label}</td>${cells}${net}</tr>`;
+      }
+      async function loadIncome() {
+        income = await ask("income");
+        const has = !!income && income.hours.length > 0;
+        $("hours").hidden = !has;
+        $("income-empty").hidden = has;
+        if (!has) {
+          $("since").textContent = "";
+          renderItems();
+          return;
+        }
+        $("since").textContent = `從 ${clock(income.startedAt)} 到現在・有在掛機的時間 ${Math.floor(income.total.activeMs / 60000)} 分鐘`;
+        const head = `<tr><th>時段</th>${COLUMNS.map(([, kind, name]) => `<th class="${kind === "expense" ? "expense" : ""}">${name}</th>`).join("")}<th>淨收入</th></tr>`;
+        const rows = [...income.hours].reverse().map((h) => hourRow(clock(h.start), h)).join("");
+        $("hours").innerHTML = head + rows + hourRow("<b>合計</b>", income.total) + hourRow("平均每小時", income.average);
+        const keep = $("range").value || "all";
+        $("range").innerHTML = `<option value="all">從啟動到現在</option>` + [...income.hours].reverse().map((h) => `<option value="${h.start}">${clock(h.start)}～${clock(h.start + 36e5)}</option>`).join("");
+        $("range").value = [...$("range").options].some((o) => o.value === keep) ? keep : "all";
+        renderItems();
+      }
+      function renderItems() {
+        const source = !income ? undefined : $("range").value === "all" || !$("range").value ? income.total : income.hours.find((h) => String(h.start) === $("range").value);
+        const items = ((source && source.items) || []).filter((item) => item.got > 0);
+        $("items").hidden = items.length === 0;
+        $("items-empty").hidden = items.length > 0;
+        const rows = items.map((item) => {
+          // 賣掉的數量可能比這段時間拿到的多（賣的是之前囤的），那也算全部賣出
+          const sold = item.sold >= item.got ? '<span class="sold">（賣出）</span>' : item.sold > 0 ? `<span class="sold">（賣出 ${number(item.sold)} 個）</span>` : "";
+          return `<tr><td>${escapeHtml(item.name)}${sold}</td><td>×${number(item.got)}</td><td>${number(item.sell)}</td><td>${number(item.sell * item.got)}</td></tr>`;
+        }).join("");
+        const total = items.reduce((sum, item) => sum + item.sell * item.got, 0);
+        $("items").innerHTML = `<tr><th>物品</th><th>拿到</th><th>單價</th><th>價值</th></tr>${rows}<tr><td><b>合計 ${items.length} 種</b></td><td></td><td></td><td><b>${number(total)}</b></td></tr>`;
+      }
+      const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      $("range").addEventListener("change", renderItems);
+      setInterval(() => tab === "income" && loadIncome(), 3000);
+
+      // ── 外觀 ──
+      // 整隻調色：三條拉條，拖的時候桌寵和下面的縮圖馬上跟著變。設定存成「色相,鮮豔度,亮度」。
+      const COLOR_KEYS = ["hue", "sat", "light"];
+      const COLOR_NORMAL = { hue: 0, sat: 100, light: 100 };
+      let colorReady = false;
+      function showColor() {
+        const c = {};
+        for (const key of COLOR_KEYS) c[key] = Number($("color-" + key).value);
+        $("color-hue-value").textContent = c.hue + "°";
+        $("color-sat-value").textContent = c.sat + "%";
+        $("color-light-value").textContent = c.light + "%";
+        const changed = COLOR_KEYS.some((key) => c[key] !== COLOR_NORMAL[key]);
+        $("list").style.setProperty("--pet-filter", changed ? `hue-rotate(${c.hue}deg) saturate(${c.sat}%) brightness(${c.light}%)` : "none");
+        return changed ? `${c.hue},${c.sat},${c.light}` : "";
+      }
+      // 畫面每幾秒會重讀一次設定；拉條只在第一次照設定擺好，之後不要去動，不然拖到一半會被拉回去
+      function setupColor(saved) {
+        if (colorReady || saved === undefined) return;
+        colorReady = true;
+        $("color").hidden = false;
+        const parts = String(saved).split(",").map(Number);
+        COLOR_KEYS.forEach((key, i) => ($("color-" + key).value = parts.length === 3 && Number.isFinite(parts[i]) ? parts[i] : COLOR_NORMAL[key]));
+        showColor();
+        for (const key of COLOR_KEYS) $("color-" + key).addEventListener("input", () => Android.set("petColor", showColor()));
+        $("color-reset").addEventListener("click", () => {
+          for (const key of COLOR_KEYS) $("color-" + key).value = COLOR_NORMAL[key];
+          Android.set("petColor", showColor());
+        });
+      }
+      let entries;
+      let chosen = "";
+      // 縮圖直接用動畫表當背景圖、只露出左上角第一格（待機的第一格）；捲到看得見才載圖，不然幾百張一起載太慢
+      // 不能當桌寵的：遊戲站上沒有圖，或只有一格靜態圖、沒有走路動畫（箱子、礦石、樹那類）。
+      // 這個畫面讀不到動畫表的說明檔，改看圖的形狀：能用的動畫表至少 5 列格子（每列 6 格），不能用的最多 2 列，
+      // 所以高度不到寬度一半的就是不能用的。發現一個就把卡片拿掉並記下來，下次打開直接不列。
+      const UNUSABLE_KEY = "looks.unusable";
+      const unusable = new Set();
+      try {
+        for (const model of JSON.parse(localStorage.getItem(UNUSABLE_KEY)) || []) unusable.add(model);
+      } catch (e) {}
+      function dropCard(el, remember) {
+        unusable.add(el.dataset.model);
+        try {
+          if (remember) localStorage.setItem(UNUSABLE_KEY, JSON.stringify([...unusable]));
+        } catch (e) {}
+        const card = el.closest(".pick");
+        if (card) card.remove();
+      }
+      const thumbs = new IntersectionObserver((seen) => {
+        for (const s of seen) {
+          if (!s.isIntersecting) continue;
+          thumbs.unobserve(s.target);
+          const url = `${SPRITE_URL}sprites/${encodeURIComponent(s.target.dataset.model)}.webp`;
+          const image = new Image();
+          image.onload = () => {
+            if (image.naturalHeight < image.naturalWidth / 2) dropCard(s.target, true);
+            else s.target.style.backgroundImage = `url(${url})`;
+          };
+          // 載不到可能只是暫時沒網路，這次先不列，但不記下來
+          image.onerror = () => dropCard(s.target, false);
+          image.src = url;
+        }
+      });
+      function markChosen() {
+        $("follow").classList.toggle("chosen", !chosen);
+        for (const card of $("list").children) card.classList.toggle("chosen", card.dataset.model === chosen);
+      }
+      function renderLooks() {
+        const q = $("search").value.trim().toLowerCase();
+        const shown = (entries || []).filter((e) => !unusable.has(e.model) && (!q || e.search.toLowerCase().includes(q)));
+        $("looks-empty").hidden = !!entries && entries.length > 0;
+        thumbs.disconnect();
+        $("list").innerHTML = shown.map((e) => `<button class="pick" data-model="${e.model}"><i data-model="${e.model}"></i><span>${escapeHtml(e.name)}</span><small>${e.group}</small></button>`).join("");
+        for (const i of $("list").querySelectorAll("i")) thumbs.observe(i);
+        markChosen();
+      }
+      async function loadLooks() {
+        if (!entries || entries.length === 0) {
+          entries = (await ask("entries")) || [];
+          // 目前選的那隻排最前面，一打開就看得到
+          entries.sort((a, b) => (b.model === chosen) - (a.model === chosen));
+        }
+        renderLooks();
+      }
+      function choose(model) {
+        chosen = model;
+        Android.set("petModel", model);
+        markChosen();
+      }
+      $("list").addEventListener("click", (e) => {
+        const card = e.target.closest(".pick");
+        if (card) choose(card.dataset.model);
+      });
+      $("follow").addEventListener("click", () => choose(""));
+      $("search").addEventListener("input", renderLooks);
+
+      window.__updateProgress = (text) => ($("update-progress").textContent = text);
+      window.__checkResult = (text) => ($("check-result").textContent = text);
+      // 桌寵有沒有在跑、有沒有新版，都可能在這個畫面開著的時候才變，定時更新一下
+      setInterval(() => tab === "settings" && refresh(), 3000);
+
+      refresh();
+      showTab("settings");
+      // 告訴外殼這一份設定畫面有正常載入（下載回來的新版如果壞掉，外殼等不到這一聲就會換回內建的）
+      if (Android.ready) Android.ready();
+    </script>
+  </body>
+</html>

@@ -1,8 +1,8 @@
-version: 1.0.0
+version: 1.0.2
 files:
-  - url: https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/hope-3d-desktop-pet-setup-1.0.0.exe
-    sha512: pS+4LQuqXS7mjKBUihNwZmZ2OhM59BwJDjOcKTtTP7BkFiXx8McMAKJDFcPxl9qzpL06EMcErFvA8jWTsoXFuA==
-    size: 94764633
-path: https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/hope-3d-desktop-pet-setup-1.0.0.exe
-sha512: pS+4LQuqXS7mjKBUihNwZmZ2OhM59BwJDjOcKTtTP7BkFiXx8McMAKJDFcPxl9qzpL06EMcErFvA8jWTsoXFuA==
-releaseDate: '2026-12-26T14:48:08.851Z'
+  - url: https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/hope-3d-desktop-pet-setup-1.0.2.exe
+    sha512: xadQMdMf/3aw6I3vzmy1ZcF391btd7o6jZRGwaDmelkMZFMLoQ+ZErm7j2+6FAxXKXgO8Nlygb/om7lOFDHYDw==
+    size: 94776932
+path: https://github.com/jtnhrbpvvm-spec/taiwan_game2/releases/download/downloads/hope-3d-desktop-pet-setup-1.0.2.exe
+sha512: xadQMdMf/3aw6I3vzmy1ZcF391btd7o6jZRGwaDmelkMZFMLoQ+ZErm7j2+6FAxXKXgO8Nlygb/om7lOFDHYDw==
+releaseDate: '2026-12-26T15:58:10.718Z'

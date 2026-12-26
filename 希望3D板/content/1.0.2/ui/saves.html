@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>存檔管理</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 14px 16px 18px; font: 14px/1.6 "Microsoft JhengHei", sans-serif; color: #4a3a22; background: #eee0c5; }
+      h1 { margin: 0 0 10px; font-size: 18px; }
+      section { margin-bottom: 12px; padding: 12px 14px 14px; background: #fff8e6; border: 1px solid #c9b182; border-radius: 12px; }
+      h2 { margin: 0 0 4px; font-size: 15px; color: #2f7d86; }
+      p { margin: 4px 0 8px; }
+      .dim { color: #86704a; font-size: 13px; }
+      button { font: inherit; padding: 5px 14px; border-radius: 8px; border: 1px solid #c9b182; background: #fff; color: inherit; cursor: pointer; }
+      button.primary { border-color: #2f7d86; background: #2f7d86; color: #fff; }
+      button.danger { border-color: #c0392b; background: #c0392b; color: #fff; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      input { font: inherit; width: 9em; padding: 5px 10px; border: 1px solid #c9b182; border-radius: 8px; letter-spacing: 0.15em; text-transform: lowercase; }
+      .msg { margin: 8px 0 0; font-size: 13px; }
+      .msg:empty { display: none; }
+      .msg.ok { color: #2e7d32; }
+      .msg.bad { color: #c0392b; }
+      #code-box { display: none; margin-top: 8px; align-items: center; gap: 10px; }
+      #code-box.on { display: flex; }
+      #code { font: bold 26px/1 Consolas, monospace; letter-spacing: 0.2em; padding: 8px 14px; background: #fff; border: 2px dashed #b7791f; border-radius: 10px; user-select: all; }
+      .account { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e3d2ab; }
+      .account .info { flex: 1; min-width: 0; }
+      .account .name { font-weight: bold; }
+      .account .state { font-size: 12px; padding: 1px 8px; margin-left: 6px; border-radius: 99px; background: #e3d2ab; font-weight: normal; }
+      .account .state.on { background: #2e7d32; color: #fff; }
+      .account .who { font-size: 12px; color: #86704a; }
+      .account .row { flex: none; gap: 6px; flex-wrap: nowrap; }
+      .account button { padding: 3px 10px; font-size: 13px; }
+      .account button.link { border-color: transparent; background: none; text-decoration: underline; padding: 3px 4px; }
+      .sources { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+      .sources button { text-align: left; padding: 8px 12px; white-space: normal; }
+      .sources b { display: block; color: #2f7d86; }
+      .sources small { color: #86704a; }
+      .sources button:hover:not(:disabled) { border-color: #2f7d86; background: #f4fbfb; }
+      .overlay { display: none; position: fixed; inset: 0; padding: 20px; background: rgba(60, 45, 20, 0.55); align-items: center; justify-content: center; }
+      .overlay.on { display: flex; }
+      .overlay > div { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; padding: 16px 18px; background: #fff8e6; border: 2px solid #b7791f; border-radius: 14px; }
+      .overlay ol { margin: 6px 0; padding-left: 1.4em; }
+      .overlay li { margin-bottom: 8px; }
+      #web-browsers { margin-top: 4px; }
+      #web-browsers button.used { border-color: #2f7d86; background: #dff1f2; }
+      #new-name, .account input { letter-spacing: 0; text-transform: none; width: 12em; }
+      select { font: inherit; padding: 5px 8px; border: 1px solid #c9b182; border-radius: 8px; background: #fff; color: inherit; }
+      [hidden] { display: none !important; }
+      /* 匯入前的確認框：蓋在整個視窗上 */
+      #confirm { display: none; z-index: 2; position: fixed; inset: 0; padding: 20px; background: rgba(60, 45, 20, 0.55); align-items: center; justify-content: center; }
+      #confirm.on { display: flex; }
+      #confirm > div { width: 100%; max-width: 380px; padding: 16px 18px; background: #fff8e6; border: 2px solid #b7791f; border-radius: 14px; }
+      #confirm ul { margin: 6px 0 10px; padding-left: 1.3em; max-height: 9em; overflow-y: auto; }
+      #confirm .warn { color: #c0392b; font-weight: bold; }
+      #confirm .row { justify-content: flex-end; margin-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">存檔管理</h1>
+
+    <section id="accounts" hidden>
+      <h2>帳號</h2>
+      <p class="dim">每個帳號有自己的存檔，開著的帳號各有一隻桌寵，可以同時掛機。倉庫、圖鑑在不同帳號之間不互通。每多開一個大約多用 1 GB 記憶體，最多同時開 5 個。</p>
+      <div id="account-list"></div>
+      <p id="account-msg" class="msg"></p>
+    </section>
+
+    <section id="new-account" hidden>
+      <h2>新增帳號</h2>
+      <div class="row">
+        <label for="new-name">帳號名稱</label>
+        <input id="new-name" maxlength="20" placeholder="例如「小號」" spellcheck="false" />
+      </div>
+      <p class="dim" style="margin: 8px 0 0">取好名稱後，選存檔從哪裡來：</p>
+      <div class="sources">
+        <button id="from-pet" type="button"><b>從原本桌寵匯入</b><small>這台電腦上「放置希望桌寵」（直式版）的存檔</small></button>
+        <button id="from-web" type="button"><b>網頁匯入</b><small>在瀏覽器玩的進度，可以選要開哪個瀏覽器</small></button>
+        <button id="from-file" type="button"><b>存檔匯入</b><small>遊戲或桌寵匯出的存檔檔案</small></button>
+        <button id="from-new" type="button"><b>從頭開始</b><small>不匯入，直接建新角色</small></button>
+      </div>
+      <p id="new-msg" class="msg"></p>
+    </section>
+
+    <h1 id="below" hidden></h1>
+
+    <section>
+      <h2>從原版桌寵帶過來</h2>
+      <p class="dim">把這台電腦上「放置希望桌寵」（直式版）的進度複製一份到 3D 版，原版的存檔不會動到。之後兩邊各玩各的，3D 版的進度不能搬回原版。</p>
+      <div class="row">
+        <select id="vertical-list" hidden></select>
+        <button id="vertical" class="primary" type="button">帶入原版存檔</button>
+      </div>
+      <p id="vertical-msg" class="msg"></p>
+    </section>
+
+    <section>
+      <h2>匯出存檔</h2>
+      <p class="dim">把桌寵裡目前的進度存成一個檔案，拿來備份或搬到別台電腦。</p>
+      <button id="export" class="primary" type="button">匯出成檔案…</button>
+      <p id="export-msg" class="msg"></p>
+    </section>
+
+    <section>
+      <h2>匯入存檔</h2>
+      <p class="dim">選一個遊戲或桌寵匯出的存檔檔案。匯入前會先讓你看裡面有哪些角色。</p>
+      <div class="row">
+        <button id="import" type="button">從檔案匯入…</button>
+        <button id="import-web" type="button">網頁匯入…</button>
+      </div>
+      <p id="import-msg" class="msg"></p>
+    </section>
+
+    <section>
+      <h2>從備份還原</h2>
+      <p class="dim">桌寵每分鐘自動備份一次，另外保留最近 7 天每天的第一份，匯入存檔之前也會先留一份。</p>
+      <div class="row">
+        <select id="backup-list"></select>
+        <button id="restore" type="button">還原…</button>
+      </div>
+      <p id="backup-msg" class="msg"></p>
+    </section>
+
+    <section>
+      <h2>轉移碼</h2>
+      <p class="dim">
+        不用傳檔案，用六個英數字把進度搬到另一台裝置。跟遊戲裡的轉移碼是同一套，網頁版和桌寵之間可以互通。<br />
+        轉移碼 24 小時後失效。存檔會暫時放在外部空間（Litterbox），知道這六碼的人都讀得到，不要貼到公開的地方。
+      </p>
+      <div class="row">
+        <button id="make-code" class="primary" type="button">產生轉移碼</button>
+      </div>
+      <div id="code-box">
+        <span id="code"></span>
+        <button id="copy" type="button">複製</button>
+      </div>
+      <p id="make-msg" class="msg"></p>
+      <div class="row" style="margin-top: 6px">
+        <input id="code-input" maxlength="40" placeholder="六碼轉移碼" spellcheck="false" />
+        <button id="use-code" type="button">用轉移碼匯入</button>
+      </div>
+      <p id="use-msg" class="msg"></p>
+    </section>
+
+    <div id="choose" class="overlay">
+      <div>
+        <h2>要用哪一個帳號的存檔？</h2>
+        <div id="choose-list" class="row"></div>
+        <div class="row" style="justify-content: flex-end; margin-top: 12px"><button id="choose-no" type="button">取消</button></div>
+      </div>
+    </div>
+
+    <div id="web" class="overlay">
+      <div>
+        <h2>網頁匯入</h2>
+        <ol>
+          <li>
+            選你平常玩遊戲的瀏覽器，桌寵會用它打開遊戲網頁：
+            <div class="row"><select id="web-site" hidden></select></div>
+            <div id="web-browsers" class="row"></div>
+          </li>
+          <li>在網頁的角色選單找到「轉移碼」，按「產生」，會出現六個英數字。</li>
+          <li>
+            把六碼貼到這裡：
+            <div class="row">
+              <input id="web-code" maxlength="40" placeholder="六碼轉移碼" spellcheck="false" />
+              <button id="web-go" class="primary" type="button">讀取存檔</button>
+            </div>
+          </li>
+        </ol>
+        <p class="dim">產生轉移碼時，遊戲會把存檔暫時放在外部空間 24 小時，知道六碼的人都讀得到。不想用的話，在網頁按「匯出」存成檔案，再選「存檔匯入」。</p>
+        <p id="web-msg" class="msg"></p>
+        <div class="row" style="justify-content: flex-end"><button id="web-no" type="button">取消</button></div>
+      </div>
+    </div>
+
+    <div id="confirm">
+      <div>
+        <h2 id="confirm-title">要匯入這份存檔嗎？</h2>
+        <p class="dim" id="confirm-from"></p>
+        <ul id="confirm-list"></ul>
+        <p id="confirm-warn" class="warn"></p>
+        <div class="row">
+          <button id="confirm-no" type="button">取消</button>
+          <button id="confirm-yes" class="danger" type="button">匯入</button>
+        </div>
+      </div>
+    </div>
+    <script src="saves.js"></script>
+  </body>
+</html>

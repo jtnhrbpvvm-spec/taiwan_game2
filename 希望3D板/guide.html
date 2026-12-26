@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>放置希望3D桌寵・安裝教學</title>
+    <style>
+      :root { --bg: #eee0c5; --panel: #fff8e6; --line: #c9b182; --text: #4a3a22; --dim: #86704a; --go: #2f7d86; --warn: #c0392b; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 24px 16px 48px; font: 16px/1.75 "Microsoft JhengHei", "PingFang TC", sans-serif; color: var(--text); background: var(--bg); }
+      main { max-width: 760px; margin: 0 auto; }
+      header { text-align: center; padding: 20px 0 8px; }
+      h1 { margin: 0; font-size: 30px; }
+      header p { margin: 6px 0 0; color: var(--dim); }
+      section { margin-top: 18px; padding: 18px 22px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+      h2 { margin: 0 0 10px; font-size: 20px; color: var(--go); }
+      h3 { margin: 16px 0 4px; font-size: 16px; }
+      p { margin: 8px 0; }
+      ol, ul { margin: 8px 0; padding-left: 1.4em; }
+      li { margin: 4px 0; }
+      table { width: 100%; border-collapse: collapse; }
+      td { padding: 5px 0; vertical-align: top; border-bottom: 1px solid #e9dcbb; }
+      tr:last-child td { border-bottom: 0; }
+      td:first-child { width: 10.5em; font-weight: bold; white-space: nowrap; padding-right: 12px; }
+      kbd { font: inherit; font-size: 14px; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: #fff; white-space: nowrap; }
+      .download { text-align: center; }
+      .button {
+        display: inline-block; margin: 6px 0 4px; padding: 14px 40px; border-radius: 12px; font-size: 20px; font-weight: bold;
+        color: #fff; background: var(--go); text-decoration: none; border-bottom: 4px solid #245f66;
+      }
+      .button:hover { background: #37909a; }
+      .button:active { border-bottom-width: 2px; translate: 0 2px; }
+      .meta { color: var(--dim); font-size: 14px; }
+      .warn { color: var(--warn); font-weight: bold; }
+      .note { color: var(--dim); font-size: 14px; }
+      @media (max-width: 520px) { td:first-child { width: 7.5em; white-space: normal; } h1 { font-size: 24px; } }
+      .tabs { display: flex; gap: 8px; margin-top: 18px; position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--bg); }
+      .tabs button { flex: 1; padding: 10px; font: inherit; font-weight: bold; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+      .tabs button[aria-selected="true"] { color: #fff; background: var(--go); border-color: var(--go); }
+      .step { display: grid; grid-template-columns: 40px 1fr; gap: 2px 14px; padding: 16px 0; border-top: 1px solid #e9dcbb; }
+      .step:first-of-type { border-top: 0; }
+      .step > .n { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; color: #fff; background: var(--go); }
+      .step h3 { margin: 4px 0 2px; font-size: 18px; }
+      figure { margin: 12px 0 4px; }
+      figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+      figcaption { margin-top: 4px; color: var(--dim); font-size: 14px; }
+      .small img { max-width: min(100%, 300px); }
+      .mid img { max-width: min(100%, 480px); }
+      .phone img { max-width: min(100%, 300px); }
+      .smart { max-width: 420px; padding: 18px 20px; border-radius: 6px; color: #fff; background: #0f5fa8; font-size: 15px; }
+      .smart b { display: block; margin-bottom: 6px; font-size: 19px; }
+      .smart u { font-weight: bold; }
+      .smart .btns { margin-top: 14px; text-align: right; }
+      .smart .btns span { display: inline-block; margin-left: 8px; padding: 3px 14px; border: 2px solid #fff; }
+      .smart .hit { background: #fff; color: #0f5fa8; font-weight: bold; }
+      details { border-top: 1px solid #e9dcbb; padding: 8px 0; }
+      summary { cursor: pointer; font-weight: bold; }
+      a { color: var(--go); }
+      a.button { color: #fff; }
+      [hidden] { display: none !important; }
+      @media (max-width: 520px) { section { padding: 14px 16px 16px; } .step { grid-template-columns: 1fr; } }
+    </style>
+  <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>放置希望3D桌寵・安裝教學</h1>
+        <p>從下載到開始掛機，照著做就好</p>
+      </header>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-pc" aria-controls="pc" aria-selected="true">Windows 電腦</button>
+        <button type="button" role="tab" id="tab-mobile" aria-controls="mobile" aria-selected="false">安卓手機</button>
+      </div>
+
+      <div id="pc" role="tabpanel" aria-labelledby="tab-pc">
+        <section>
+          <h2>安裝</h2>
+          <div class="step">
+            <div class="n">1</div>
+            <div>
+              <h3>下載安裝檔</h3>
+              <p>到<a href="index.html">下載頁</a>按「下載安裝檔」，大約 90 MB。需要 Windows 10 或 11（64 位元）。</p>
+              <p class="note">瀏覽器如果說「不常下載」，選「保留」就可以。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">2</div>
+            <div>
+              <h3>打開安裝檔</h3>
+              <p>雙擊下載回來的 <b>hope-3d-desktop-pet-setup-x.x.x.exe</b>。Windows 可能會跳出藍色視窗，因為安裝檔沒有購買數位簽章。先按 <b>其他資訊</b>，再按 <b>仍要執行</b>。</p>
+              <figure>
+                <div class="smart"><b>Windows 已保護您的電腦</b>Microsoft Defender SmartScreen 已防止某個無法辨識的應用程式啟動。<br /><u>其他資訊</u><div class="btns"><span class="hit">仍要執行</span><span>不要執行</span></div></div>
+                <figcaption>示意圖。「仍要執行」要先按「其他資訊」才會出現。</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">3</div>
+            <div>
+              <h3>等桌寵出現</h3>
+              <p>裝好會自己啟動，桌面也會多一個「放置希望3D桌寵」的捷徑。滑鼠移到桌寵身上，會顯示角色和所在地圖。</p>
+              <figure class="small"><img src="guide/pet.webp" width="348" height="252" alt="桌寵頭上的提示框，顯示帳號、等級、角色名稱和所在地圖" loading="lazy" /></figure>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>把進度帶進來</h2>
+          <p>看你原本在哪裡玩，選一種就好。以前沒玩過的話，直接在遊戲視窗建角色。</p>
+          <h3>原本用「放置希望桌寵」（直式版）</h3>
+          <p>同一台電腦第一次打開 3D 桌寵時，會自動問你要不要帶過來，按 <b>匯入</b> 就完成。原版的存檔不會動到。</p>
+          <figure class="mid"><img src="guide/vertical.webp" width="591" height="441" alt="確認視窗，列出原版存檔裡的角色，下面有取消和匯入兩個按鈕" loading="lazy" /><figcaption>3D 版已經有進度時，才會出現紅字提醒。</figcaption></figure>
+          <p class="note">沒有跳出來的話，對桌寵按右鍵 → 存檔管理… → 帶入原版存檔。</p>
+          <h3>原本在瀏覽器玩</h3>
+          <ol>
+            <li>對桌寵按右鍵 → <b>存檔管理…</b> → <b>網頁匯入…</b>。</li>
+            <li>選你平常玩遊戲的瀏覽器，桌寵會用它打開遊戲網頁。</li>
+            <li>在網頁的角色選單找到「轉移碼」，按「產生」，會出現六個英數字。</li>
+            <li>把六碼貼回桌寵，按 <b>讀取存檔</b>，確認角色沒錯再按匯入。</li>
+          </ol>
+          <figure class="mid"><img src="guide/web.webp" width="681" height="726" alt="網頁匯入視窗，可以選瀏覽器並輸入六碼轉移碼" loading="lazy" /></figure>
+          <h3>有存檔檔案</h3>
+          <p>對桌寵按右鍵 → <b>存檔管理…</b> → <b>從檔案匯入…</b>，選那個檔案。</p>
+          <p class="note"><span class="warn">直式版的進度可以帶到 3D 版，3D 版的不能再搬回直式版。</span>兩邊是分開的存檔，帶過來之後各玩各的。</p>
+        </section>
+
+        <section>
+          <h2>開始掛機</h2>
+          <figure><img src="guide/game.webp" width="1200" height="663" alt="3D 版遊戲視窗，角色正在咕咕森林打怪" loading="lazy" /></figure>
+          <ul>
+            <li>角色站在村莊裡不會打怪，到遊戲視窗按一次 <b>出發</b>。</li>
+            <li>把遊戲視窗關掉，它只是藏起來，會在背景繼續掛機。</li>
+            <li>要再叫出來，對桌寵點兩下，或按 <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>J</kbd>。</li>
+            <li>真的要關，對桌寵按右鍵 → <b>結束</b>。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>同時玩好幾個帳號</h2>
+          <ol>
+            <li>對桌寵按右鍵 → <b>存檔管理…</b>，在「新增帳號」取一個名稱。</li>
+            <li>選存檔從哪裡來：從原本桌寵匯入、網頁匯入、存檔匯入，或從頭開始。</li>
+            <li>新帳號會多出一隻自己的桌寵，跟其他帳號一起掛機。</li>
+          </ol>
+          <figure><img src="guide/accounts.webp" width="1003" height="931" alt="存檔管理的帳號清單和新增帳號區塊" loading="lazy" /></figure>
+          <table>
+            <tr><td>遊戲</td><td>叫出那個帳號的遊戲視窗</td></tr>
+            <tr><td>關閉桌寵</td><td>存檔後停止那個帳號</td></tr>
+            <tr><td>只玩這個</td><td>其他帳號全部關掉，只留這一個</td></tr>
+            <tr><td>存檔</td><td>匯入、匯出、還原那個帳號的存檔</td></tr>
+          </table>
+          <p class="note">每多開一個帳號大約多用 1 GB 記憶體，最多同時開 5 個。存檔每分鐘自動備份，匯錯了可以在存檔管理用「從備份還原」救回來。</p>
+        </section>
+
+        <section>
+          <h2>遇到問題</h2>
+          <details><summary>找不到桌寵</summary><p>再點一次桌面捷徑，桌寵和遊戲視窗都會被叫出來。也可以用畫面右下角的兔子圖示操作，看不到就按那邊的「^」展開。</p></details>
+          <details><summary>點不到桌寵</summary><p>可能開了專注模式，按 <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd> 關掉。</p></details>
+          <details><summary>遊戲打不開</summary><p>3D 版一定要有網路。連不上時桌寵會自己一直重試，連上就會接著跑。</p></details>
+          <details><summary>需要自己更新嗎</summary><p>不用。有新版會自動下載，通常只有幾百 KB，下載好會問你要不要重新啟動。</p></details>
+          <details><summary>怎麼移除</summary><p>到 Windows「設定 → 應用程式」解除安裝。存檔會留在電腦裡，重新安裝就會接回來。</p></details>
+        </section>
+      </div>
+
+      <div id="mobile" role="tabpanel" aria-labelledby="tab-mobile" hidden>
+        <section>
+          <p id="ios-note" hidden><span class="warn">iPhone 和 iPad 不支援。</span>桌寵只有 Windows 電腦版和安卓手機版。</p>
+          <h2>安裝</h2>
+          <p class="note"><span class="warn">安卓版還在測試，只在模擬器上測過。</span>各家手機的畫面和用字可能不太一樣。需要 Android 8 以上。</p>
+          <div class="step">
+            <div class="n">1</div>
+            <div>
+              <h3>下載 APK</h3>
+              <p>用手機打開<a href="index.html">下載頁</a>，按「下載安卓版」，大約 1.7 MB。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">2</div>
+            <div>
+              <h3>安裝</h3>
+              <p>點開下載好的檔案。手機問要不要允許「安裝未知的應用程式」時選允許，再按 <b>安裝</b>。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">3</div>
+            <div>
+              <h3>開啟浮動權限</h3>
+              <p>打開「放置希望3D桌寵」，按 <b>前往開啟權限</b>，把「顯示在其他應用程式上層」打開，再回到桌寵。有些手機叫「浮動視窗」或「懸浮視窗」。</p>
+              <figure class="phone"><img src="guide/m-perm.webp" width="600" height="488" alt="手機桌寵第一次打開的畫面，上面有前往開啟權限的按鈕" loading="lazy" /></figure>
+              <details><summary>出現「應用程式存取權已遭拒絕」</summary>
+                <p>這是安卓對「不是從商店安裝的 App」多加的保護，要先解除一次：</p>
+                <ol>
+                  <li>按「關閉」，回到桌寵畫面，按 <b>打開應用程式資訊</b>。</li>
+                  <li>按右上角的「⋮」，選「允許受限制的設定」。</li>
+                  <li>回到桌寵，再按一次 <b>前往開啟權限</b>。</li>
+                </ol>
+                <p class="note">要先看過一次「已遭拒絕」，那個選項才會出現。</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>把進度帶進來</h2>
+          <p>第一次會問你要<b>帶入原版的存檔</b>還是<b>從頭開始</b>。之後想帶入，長按桌寵 → <b>存檔</b>。</p>
+          <figure class="phone"><img src="guide/m-save.webp" width="600" height="911" alt="手機桌寵的存檔分頁，有帶入存檔、匯出和還原備份" loading="lazy" /></figure>
+          <h3>這支手機有裝直式版桌寵</h3>
+          <p>直式版先更新到 0.3.12 以上並打開，看得到桌寵後，再到 3D 版按 <b>從這支手機的原版桌寵帶入</b>，確認角色後按 <b>匯入</b>。直式版的存檔不會動到。</p>
+          <h3>原本在瀏覽器、電腦或別台手機玩</h3>
+          <ul>
+            <li><b>轉移碼：</b>在原本玩的地方用遊戲的「轉移碼」產生六碼，到 3D 版按 <b>網頁匯入（轉移碼）</b>，輸入後按 <b>讀取存檔</b>。24 小時內有效。</li>
+            <li><b>檔案：</b>在原本玩的地方按「匯出」，把檔案放到這支手機，再按 <b>選擇存檔檔案</b>。</li>
+          </ul>
+          <p class="note"><span class="warn">直式版的進度可以帶到 3D 版，3D 版的不能再搬回直式版。</span></p>
+        </section>
+
+        <section>
+          <h2>同時玩好幾個帳號</h2>
+          <ol>
+            <li>長按桌寵 → <b>存檔</b>，在「新增帳號」取一個名稱。</li>
+            <li>選存檔從哪裡來：從原版桌寵匯入、網頁匯入、存檔匯入，或從頭開始。</li>
+            <li>新帳號會多出一隻自己的桌寵，腳下顯示名稱，點它就打開那個帳號的遊戲。</li>
+          </ol>
+          <figure class="phone"><img src="guide/m-accounts.webp" width="600" height="850" alt="手機桌寵的帳號清單，每個帳號有遊戲、關閉桌寵、只玩這個等按鈕" loading="lazy" /></figure>
+          <p>開到第三個帳號時會先跳出提醒：<span class="warn">同時開太多會影響手機效能，可能變慢、發燙、耗電，甚至閃退，要不要開請自行評估。</span></p>
+          <figure class="phone"><img src="guide/m-warn.webp" width="600" height="339" alt="開第三個帳號時的提醒視窗，下面有取消和仍要開啟兩個按鈕" loading="lazy" /></figure>
+          <p class="note">最多 5 個帳號，需要 Android 9 以上。只想玩其中一個就按「只玩這個」。桌寵開著時存檔每分鐘自動備份，匯錯了可以在存檔分頁還原。</p>
+        </section>
+
+        <section>
+          <h2>開始掛機</h2>
+          <figure><img src="guide/m-game.webp" width="1200" height="540" alt="手機橫放時的 3D 版遊戲畫面" loading="lazy" /></figure>
+          <ul>
+            <li>點桌寵打開遊戲，手機會自動轉橫。角色在村莊的話按一次 <b>出發</b>。</li>
+            <li>按左邊的 <b>收起</b> 或返回鍵收回去，遊戲會在背景繼續掛機。</li>
+            <li>長按桌寵打開設定，按住拖曳可以換位置。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>遇到問題</h2>
+          <details><summary>掛機一陣子就停了</summary><p>小米、OPPO、vivo、三星等手機可能會自動關掉背景的 App。到手機設定把「放置希望3D桌寵」的電池用量改成「不受限制」，並允許自動啟動。</p></details>
+          <details><summary>遊戲打不開</summary><p>3D 版一定要有網路。連不上時桌寵每 30 秒會自動再試。</p></details>
+          <details><summary>需要自己更新嗎</summary><p>小更新會自動下載，下次啟動就換好。要換 App 本體時桌寵會提醒你，長按桌寵到設定裡按「下載並安裝」。</p></details>
+          <details><summary>要換手機或移除</summary><p>解除安裝時存檔會一起消失。先長按桌寵 → 存檔 → <b>匯出到「下載」</b>，把檔案留好。</p></details>
+        </section>
+      </div>
+
+      <p class="note" style="text-align: center; margin-top: 18px"><a href="index.html">回下載頁</a>・<a href="../desktop_pet/index.html">直式版桌寵</a></p>
+    </main>
+    <script>
+      (() => {
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const show = (view) => {
+          for (const id of ["pc", "mobile"]) {
+            document.getElementById(id).hidden = id !== view;
+            document.getElementById("tab-" + id).setAttribute("aria-selected", id === view);
+          }
+        };
+        document.getElementById("ios-note").hidden = !ios;
+        for (const id of ["pc", "mobile"]) document.getElementById("tab-" + id).addEventListener("click", () => { show(id); history.replaceState(null, "", "#" + id); scrollTo(0, 0); });
+        show(location.hash === "#mobile" || (!location.hash && (ios || /Android/i.test(navigator.userAgent))) ? "mobile" : "pc");
+      })();
+    </script>
+  </body>
+</html>
