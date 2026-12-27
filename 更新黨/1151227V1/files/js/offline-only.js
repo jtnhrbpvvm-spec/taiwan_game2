@@ -13,7 +13,7 @@
 <p style="margin:0 0 12px">你現在連到的網站，用的是「網頁奇岩城離線版」的程式。離線版<b>完全免費</b>，只供在自己的電腦上單機遊玩；作者沒有授權任何人架設成線上版、多人連線或收費服務，所以這裡已停止遊戲。</p>
 <p style="margin:0 0 12px">本網站與離線版作者無關。如果有人為此向你收費，請向收款的人要求退款；在這裡輸入過的密碼，其他網站有用同一組的請盡快更換。</p>
 <p style="margin:0 0 12px">離線版作者新增與修改的程式，版權屬於離線版作者；原遊戲的名稱、圖像、音樂與程式，版權屬於各原權利人。</p>
-<p style="margin:0;font-size:15px;color:#c9b58a">免費離線版發布處：<a style="color:#8fc7ff" href="https://github.com/jtnhrbpvvm-spec/taiwan_game2">github.com/jtnhrbpvvm-spec/taiwan_game2</a></p>
+<p style="margin:0;font-size:15px;color:#c9b58a">原遊戲官方網站：<a style="color:#8fc7ff" href="https://webl1.com/">webl1.com</a></p>
 </div>
 </div>`;
     function show() {

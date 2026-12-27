@@ -1373,8 +1373,8 @@
   },
   {
    "path": "js/offline-only.js",
-   "size": 2603,
-   "sha256": "e690ff439aefaf764de8116a272714e3996f7f095d4e315061c45d38f7b64f9e"
+   "size": 2541,
+   "sha256": "584064bfd0137c8a11e2d3b8e543f704c6783d21d1511f730440d81f90afa2bd"
   },
   {
    "path": "js/offline-server.js",
@@ -1673,8 +1673,8 @@
   },
   {
    "path": "webl1_offline.py",
-   "size": 18146,
-   "sha256": "2b292c392e907fd00c03caceab0dc64d2090fbe5c0ab39eceb83c3d92c8f0449"
+   "size": 18084,
+   "sha256": "86d35d13478c1cc6bf4dd12056d0ae1010a73875b48b1142feaad47df3b605d8"
   },
   {
    "path": "以GM模式開始遊戲.bat",
