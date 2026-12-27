@@ -45,10 +45,13 @@ h1{font-size:34px;line-height:1.1;margin:0}
 </div>
 <p id="err" role="alert" hidden></p>
 <label class="alt">字很小或相機打不開？改用系統相機（最清楚）<input class="file" id="cam" type="file" accept="image/*" capture="environment"></label>
+<details class="tip"><summary>每次都問相機權限？</summary>用 Safari 開這一頁，點網址列旁的選單 →「網站設定」→「相機」→ 改成「允許」。從主畫面圖示開啟時，iPhone 可能還是會每次詢問。</details>
 </main>
 
 <style>
 .alt{text-decoration:underline;min-height:44px;display:flex;align-items:center;cursor:pointer}
+#home{overflow-y:auto}
+.tip{max-width:24em;font-size:15px}.tip summary{min-height:44px;line-height:44px;cursor:pointer;text-decoration:underline}
 #err{background:#fff;color:var(--ink);border-radius:10px;padding:12px 14px;text-align:left}
 #camera{position:fixed;inset:0;z-index:9;background:#05103a;display:flex;flex-direction:column}
 #camera video{flex:1;min-height:0;width:100%;object-fit:contain}
@@ -455,15 +458,28 @@ const alertHome=()=>{document.querySelector('#home p').textContent='這個檔案
 ['cam','lib','lib2'].forEach(i=>$(i).onchange=add);
 
 // 網頁自己開相機，瀏覽器會跳出權限詢問
-let stream=null,opening=false;
-const stopCam=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;$('live').srcObject=null;$('camera').hidden=true};
+// 拍完只暫停、不關閉相機，同一次使用就不必重新詢問；閒置五分鐘才真的關掉
+let stream=null,opening=false,idle=0;
+const parkCam=()=>{$('camera').hidden=true;stream?.getTracks().forEach(t=>t.enabled=false);clearTimeout(idle);idle=setTimeout(stopCam,3e5)};
+const wakeCam=async()=>{
+  const t=stream?.getVideoTracks()[0];if(!t)return false;
+  clearTimeout(idle);
+  if(t.readyState==='live'){
+    t.enabled=true;
+    for(let i=0;i<15&&t.muted;i++)await new Promise(r=>setTimeout(r,100));
+    if(!t.muted&&t.readyState==='live'){$('camera').hidden=false;try{await $('live').play();return true}catch{}}
+  }
+  stopCam();return false;
+};
+const stopCam=()=>{clearTimeout(idle);stream?.getTracks().forEach(t=>t.stop());stream=null;$('live').srcObject=null;$('camera').hidden=true};
 const camErr=t=>{if(pages.length)say(t);else{$('err').textContent=t;$('err').hidden=false}};
 const openCam=async()=>{
-  if(opening||stream||busy)return;
+  if(opening||busy||!$('camera').hidden)return;
   $('err').hidden=true;
   if(!navigator.mediaDevices?.getUserMedia){camErr('這個 App 內建的瀏覽器不能開相機，請改用 Safari 開啟這個網頁。');return}
   opening=true;
   try{
+    if(await wakeCam()){opening=false;return}
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024}}});
     $('live').srcObject=stream;$('camera').hidden=false;await $('live').play();
   }catch(e){
@@ -473,14 +489,15 @@ const openCam=async()=>{
   opening=false;
 };
 $('shoot').onclick=$('shoot2').onclick=openCam;
-$('close').onclick=stopCam;
+$('close').onclick=parkCam;
 $('snap').onclick=async()=>{
   const v=$('live');if(!stream||!v.videoWidth)return;
   const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
-  stopCam();
+  parkCam();
   try{addFiles([await toBlob(c,.95)])}catch{camErr('這張沒有拍成，請再拍一次。')}
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!opening)stopCam()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!opening&&!$('camera').hidden)parkCam()});
+addEventListener('pagehide',stopCam);
 
 $('view').onclick=e=>{const v=e.target.dataset.v;if(v)run(async()=>{view=v;if(v==='crop')say('拖動四個角對齊紙張邊緣。');await show()})};
 $('mode').onclick=e=>{const m=e.target.dataset.m;if(m)run(async()=>{const p=pages[cur];p.mode=mode0=m;try{localStorage.scanMode=m}catch{}dirty(p);view='out';await show()})};
