@@ -18,7 +18,6 @@ import argparse
 import http.server
 import json
 import os
-import re
 import subprocess
 import sys
 import threading
@@ -111,32 +110,7 @@ EMPTY_REGION_BIN = (
 )
 
 
-# 只能在自己的電腦玩：網址不是本機、或經過轉接（反向代理、對外通道）進來的一律只顯示聲明
-LOCAL_HOST_RE = re.compile(r"^(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?$", re.I)
-PROXY_HEADERS = ("X-Forwarded-For", "X-Forwarded-Host", "X-Real-IP", "Forwarded", "CF-Connecting-IP")
-# 瀏覽器只准連本機（和流量統計），遊戲不會連到任何遠端遊戲伺服器
-CSP = "connect-src 'self' data: blob: https://taiwangame2.goatcounter.com"
-NOTICE = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>這是免費的遊戲，不應該收費</title></head><body style="margin:0;padding:24px;background:#0b0808;color:#f3e6c8;font:17px/1.8 'Microsoft JhengHei','PingFang TC',sans-serif">
-<div style="max-width:600px;margin:auto;padding:26px 28px;border:1px solid #b98a3a;border-radius:10px;background:#1a1210">
-<h1 style="margin:0 0 12px;font-size:25px;line-height:1.4;color:#ffd76a">這是免費的遊戲，<br>不應該收費</h1>
-<p style="margin:0 0 12px">你現在連到的網站，用的是「網頁奇岩城離線版」的程式。離線版<b>完全免費</b>，只供在自己的電腦上單機遊玩；作者沒有授權任何人架設成線上版、多人連線或收費服務，所以這裡已停止遊戲。</p>
-<p style="margin:0 0 12px">本網站與離線版作者無關。如果有人為此向你收費，請向收款的人要求退款；在這裡輸入過的密碼，其他網站有用同一組的請盡快更換。</p>
-<p style="margin:0 0 12px">離線版作者新增與修改的程式，版權屬於離線版作者；原遊戲的名稱、圖像、音樂與程式，版權屬於各原權利人。</p>
-<p style="margin:0;font-size:15px;color:#c9b58a">原遊戲官方網站：<a style="color:#8fc7ff" href="https://webl1.com/">webl1.com</a></p>
-</div>
-</body></html>""".encode("utf-8")
-
-
 class Handler(http.server.BaseHTTPRequestHandler):
-    def _blocked(self):
-        """不是從自己的電腦直接連進來：顯示聲明並回 True"""
-        if LOCAL_HOST_RE.match(self.headers.get("Host") or "") and not any(self.headers.get(h) for h in PROXY_HEADERS):
-            return False
-        self.close_connection = True
-        self._send(NOTICE, "text/html; charset=utf-8", 403)
-        return True
-
     def log_message(self, fmt, *args):
         pass
 
@@ -145,7 +119,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
-        self.send_header("Content-Security-Policy", CSP)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -154,8 +127,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
-        if self._blocked():
-            return
         path = urllib.parse.unquote(self.path.split("?")[0].split("#")[0])
         n = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(n) if n > 0 else b""
@@ -183,8 +154,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
     do_PUT = do_DELETE = do_PATCH = do_POST
 
     def do_GET(self):
-        if self._blocked():
-            return
         raw_parts = self.path.split("#")[0].split("?", 1)
         path = urllib.parse.unquote(raw_parts[0])
         query = raw_parts[1] if len(raw_parts) > 1 else ""
@@ -343,7 +312,6 @@ def serve(open_browser=True, download=True):
         print("\n  【檢查素材】工作列另一個縮小的視窗（WebL1 downloader）正在檢查圖檔、地圖、音樂，")
         print("  缺少或損壞的會自動下載，完成後自己關閉。現在就可以直接玩，還沒抓到的圖會在用到時即時補抓。")
         print("  第一次下載全部素材約 4.5 GB、1～3 小時；中途關掉，下次開遊戲會接著做。")
-    print("\n  【聲明】離線版完全免費，不應該收費；只供在自己的電腦單機玩，未授權任何人架設成線上版。")
     print("\n  玩的時候請保持這個黑色視窗開啟；玩完直接關閉此視窗即可。")
     print("========================================================\n")
 

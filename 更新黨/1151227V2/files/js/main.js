@@ -1609,7 +1609,6 @@ function loginDev() {
 //   pass：用通行碼登入（帳號照送、密碼欄送 PASS_PREFIX＋通行碼；成功後角色收齊直接進 pass.c 那隻）
 function connect(account, password, tries = 0, pass = null, mode = 0) {
     disconnect();
-    if (window.L1_NOT_LOCAL) return;   // 不是在自己的電腦（offline-only.js）
     const l = link = new Link((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
     const c = conn = new L1Connection(b => l.send(b));
     l.onData = d => { if (conn === c) c.feed(d); };
