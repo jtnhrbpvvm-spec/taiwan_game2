@@ -183,6 +183,8 @@ function itemDetail(id){
   ...Object.entries(i.r||{}).map(([k,v])=>[RULE[k]||k,v]),...Object.entries(i.b||{}).map(([k,v])=>[STAT[k]||k,(v>0?'+':'')+v])];
  let html=`<div class="dhead"><div class="ic">${icon(i.icon,true)}</div><div><h2>${esc(i.name)}</h2><div class="muted small">#${i.id}${i.cls?' · 限 '+i.cls.join('、'):''}</div></div></div>`+kv(stats);
  if(W.cardPack?.id===i.id)html+=section('開包機率',`<p>雙擊開啟，每包必得 1 張怪物卡片，直接收進卡片冊，不佔背包，不能交易。同類卡片機率相同。</p>${kv([['普通','normal'],['稀有','rare'],['英雄','hero'],['BOSS','boss'],['閃光','flash'],['鑽石','diamond']].map(([n,k])=>[n,W.cardPack.rates[k]+'%']))}<p><a class="lnk" href="guide.html#cardpack">看卡包說明 →</a></p>`);
+ if(i.up){const L={str:'力量',dex:'敏捷',int:'智力',hp:'HP'},k=i.up.steps[0].sp?'sp':'dmg';html+=section('強化能力',`<p>使用 <a class="lnk" href="#items:${i.up.scroll}">${esc(items.get(i.up.scroll)?.name)}</a> 逐階強化，失敗只消耗卷軸，戒指不倒退、不消失。</p><div class="tbl-wrap"><table><thead><tr><th class="num">階級</th><th class="num">成功率</th><th>能力</th></tr></thead><tbody>${i.up.steps.map((x,n)=>`<tr><td class="num">+${n}</td><td class="num">${n?x.rate+'%':'—'}</td><td>AC −${x.ac}、${Object.entries(x.b).map(([s,v])=>(L[s]||s)+' +'+v).join('、')}、${k==='sp'?'魔攻 +'+x.sp:'傷害 +'+x.dmg+'、命中 +'+x.hit}</td></tr>`).join('')}</tbody></table></div>`);}
+ if(i.id===60237){const r=W.items.filter(x=>x.up);html+=section('用途',`<p>強化 15週年紀念戒指，最高 +5。成功率依序為 ${r[0].up.steps.slice(1).map(x=>x.rate+'%').join('、')}，失敗只消耗卷軸。</p>${chips(r.map(x=>itemChip(x.id)))}`);}
  if(i.drill)html+=section('用途',`<p>武器、防具或飾品加 1 洞，成功率 ${i.drill}%，每件最多 3 洞。失敗只消耗打洞器，裝備與原有的孔保留。</p>`);
  const same=i.kind==='etcitem'?[]:W.items.filter(x=>x!==i&&x.kind===i.kind&&x.name===i.name);
  if(same.length)html+=section('同名裝備（掉落來源不同）',chips(same.map(x=>itemChip(x.id,'#'+x.id))));

@@ -99,6 +99,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .tabs button:hover{border-color:var(--line2)}
 .tabs button[aria-selected="true"]{background:linear-gradient(180deg,#3b2d1a,#271d11);border-color:var(--gold);color:var(--gold2)}
 .tabs button small{color:var(--dim);margin-left:4px}
+.filters select{max-width:100%}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .filters input,.filters select{font:inherit;font-size:14px;background:#120f0c;color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;min-height:36px}
 .filters input[type=search]{flex:1 1 220px;min-width:180px}

@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0d0b09">
 <title>攻略｜新天堂網頁版</title>
 <meta name="description" content="新天堂網頁版攻略：創角、新手背包、操作、輔助掛機、練功路線、技能、等級任務、變身卡、魔法娃娃、武魂、BOSS 與賺錢。">
-<link rel="stylesheet" href="assets/site.css?v=20261227c">
-<script src="data/wiki-data.js?v=20261227c" defer></script>
-<script src="assets/guide.js?v=20261227c" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=20261228f">
+<script src="data/wiki-data.js?v=20261228f" defer></script>
+<script src="assets/guide.js?v=20261228f" defer></script>
 <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classList.add('loaded');},true);</script>
@@ -30,6 +30,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <a href="#controls">操作與介面</a>
     <a href="#assist">輔助系統（掛機）</a>
     <a href="#leveling">練功路線</a>
+    <a href="#elftomb">精靈墓穴（四屬性）</a>
     <a href="#offline">離線掛機</a>
     <a href="#skills">學技能</a>
     <a href="#quests">等級任務</a>
@@ -43,6 +44,8 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <a href="#awaken">喚醒石與覺醒</a>
     <a href="#sets">套裝與開圖</a>
     <a href="#craft">製作</a>
+    <a href="#materials">高階製作材料</a>
+    <a href="#ring15">15週年戒指強化</a>
     <a href="#arena">競技場</a>
     <a href="#xmas">聖誕活動</a>
     <a href="#boss">BOSS 一覽</a>
@@ -57,8 +60,29 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
   <article class="article">
     <p class="small muted">資料更新：<span data-built></span><span data-source-version></span>．本攻略只介紹遊戲裡目前開放、拿得到的內容。</p>
 
-    <h2 id="news">這奇怪的天堂（v20261227c）</h2>
-    <p>整理 v20261225o 之後到 v20261227c 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <h2 id="news">這奇怪的天堂（v20261228f）</h2>
+    <p>整理 v20261227c 之後到 v20261228f 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <div class="grid2">
+      <div class="box"><h4>兩隻新世界 BOSS</h4><p>蒼瞳白龍與紫晶魔導士加入。同一場可以連續出現多隻，前一隻倒下 30 秒後出下一隻。<a href="#duelboss">看招式</a></p></div>
+      <div class="box"><h4>製作材料補回掉落</h4><p>拉斯塔巴德歷史書、咒術石板碎片、覺醒龍魂石、四大支配者等材料都打得到了，豐天戒指與傑羅斯的魔杖也做得出來。<a href="#materials">看哪隻怪會掉</a></p></div>
+      <div class="box"><h4>光龍臂章升階</h4><p>+7 可以一路升到 +10，失敗不會失去臂章。+10 再用 5 顆覺醒龍魂石，100% 做成覺醒臂章。<a href="#armlet">看材料與成功率</a></p></div>
+      <div class="box"><h4>15週年戒指強化</h4><p>三種紀念戒指都能強化到 +5，失敗只消耗卷軸。<a href="#ring15">看成功率與能力</a></p></div>
+      <div class="box"><h4>羊男的寶箱</h4><p>新傲慢之塔 1～10 樓與<a href="wiki.html#hunt:170000">新遺忘之島</a>的怪物有 2% 機率掉<a href="wiki.html#items:86004">寶箱</a>，每個開出羊男的硬幣 1～2,000 個。</p></div>
+      <div class="box"><h4>同帳號一起用</h4><p>重複的變身卡、娃娃、武魂，有幾份就能給幾個角色同時使用。BOSS 附魔石改為全帳號共用。<a href="#share">看規則</a></p></div>
+    </div>
+    <ul>
+      <li>打洞器可以一次處理多件裝備，還能指定打到幾洞。<a href="#sockets">看批量使用</a></li>
+      <li>卡片抽卡包與毀損修復捲可以一次買 10 個，抽卡包也能一次開 10 個。</li>
+      <li>批量開寶箱後，會用清單列出全部獲得的道具與數量。</li>
+      <li>技能修正：<a href="wiki.html#skills:98">附加劇毒</a>與毒咒會跳滿毒傷；<a href="wiki.html#skills:112">破壞盔甲</a>命中率提高，不再受魔防影響；<a href="wiki.html#skills:187">屠宰者</a>的近戰加傷原本重複計算，改為只算一次，傷害會比之前低。</li>
+      <li>AUTO 掛機時使用商城、交易所或傭兵團，不會再中斷打怪。</li>
+      <li>世界 BOSS 開始前 30 分鐘，遊戲畫面會跳出提醒。</li>
+      <li>手機可以自動降低畫面解析度來減少卡頓，不影響戰鬥、掉落與能力，可在設定中關閉。</li>
+    </ul>
+    <p class="small muted">依遊戲內「更新內容」（v20261228f）整理。</p>
+
+    <h3>v20261227c 更新</h3>
+    <p>整理 v20261225o 之後到 v20261227c 的更新。</p>
     <div class="grid2">
       <div class="box"><h4>卡片抽卡包</h4><p>鑽石商店新商品，每包 10 鑽石，必得 1 張怪物卡片，直接收進卡片冊。<a href="#cardpack">看各類卡片機率</a></p></div>
       <div class="box"><h4>功夫聖誕老人會變身</h4><p>血量每降一段就變身一次，攻擊最高到 5 倍。剩 50% 以下還會放龍拳、龜派氣功與元氣彈。<a href="#santa">看變身階段與招式</a></p></div>
@@ -144,7 +168,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <div class="box"><h4>掛滿五分鐘後，先看補給</h4><p>離線也會用掉箭矢、藥水和食物。想掛整晚，先確認自動購買設定和天幣餘額。<a href="#offline">查看下線前的準備</a></p></div>
       <div class="box"><h4>每日簽到與任務</h4><p>第 5、10 天可分別領祝福防卷和祝福武卷。每日任務也能拿到鑽石抽獎卷。<a href="#checkin">查 30 天簽到獎勵</a></p></div>
       <div class="box"><h4>扭蛋與合成</h4><p>娃娃、武魂十連取消保底。合成娃娃、武魂或變身卡時，可以逐件選取或取消材料。<a href="#cards">查抽獎卷折抵方式</a></p></div>
-      <div class="box"><h4>同帳號換角色</h4><p>魔法娃娃、變身卡、武魂、收藏和傭兵進度共用。若顯示「使用中」，先確認其他角色是否正在使用。離線收益則按角色分開記錄。</p></div>
+      <div class="box"><h4>同帳號換角色</h4><p>魔法娃娃、變身卡、武魂、收藏和傭兵進度共用。持有的份數用完時會顯示「使用中」。離線收益則按角色分開記錄。</p></div>
     </div>
     <p>「我的傭兵」可提前解散跟隨中的傭兵，立即空出招募名額，雇用費不退還。信件中的道具可領到目前角色的背包，空間不夠可稍後再領。</p>
     <p>登入畫面的「下載／安裝」可安裝 Windows 桌面登入器，手機也可加入主畫面。</p>
@@ -287,6 +311,36 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <tr><td><a href="wiki.html#maps:443">地監 3 樓</a></td><td class="num">25～72</td><td class="num">7,100</td><td><a href="wiki.html#monsters:45458">德雷克</a> Lv72</td></tr>
     </tbody></table></div>
     <p><b>藍海賊套裝：</b><a href="wiki.html#items:20044">頭巾</a> 0.5%、<a href="wiki.html#items:20155">皮盔甲</a> 0.05%（曼波兔 0.1%），由狂野系列、蜥蜴人、藍尾蜥蜴、奇異鸚鵡與海賊骷髏系列掉落；<a href="wiki.html#items:20188">手套</a> 0.5% 打藍尾蜥蜴、奇異鸚鵡；<a href="wiki.html#items:20217">長靴</a> 0.5% 打狂野之毒、狂野毒牙、狂野之魔。<a href="#sets">看套裝加成</a></p>
+    <h3 id="elftomb">精靈墓穴（四屬性）</h3>
+    <p>隨身傳送 →「<a href="wiki.html#hunt:164">精靈墓穴</a>」，費用 5,000 金幣，沒有等級限制，怪物 Lv40～60。地、水、火、風四系怪物集中在這裡，要做屬性武器強化卷軸就來這裡收材料。</p>
+    <div class="tbl-wrap"><table><thead><tr><th>屬性</th><th>怪物</th><th>元素（2%）</th><th>可製作</th><th>石頭（1%）</th><th>手套（0.1%）</th></tr></thead><tbody>
+      <tr><td>地</td><td><a href="wiki.html#monsters:45416">地之牙</a>、<a href="wiki.html#monsters:45508">地靈之主</a>、<a href="wiki.html#monsters:45592">深淵地靈</a></td><td><a href="wiki.html#items:350106">土靈元素</a></td><td><a href="wiki.html#items:56262">地之武器強化卷軸</a></td><td><a href="wiki.html#items:40304">馬普勒之石</a></td><td><a href="wiki.html#items:20177">地靈手套</a></td></tr>
+      <tr><td>水</td><td><a href="wiki.html#monsters:45419">水之牙</a>、<a href="wiki.html#monsters:45500">水靈之主</a>、<a href="wiki.html#monsters:45591">深淵水靈</a></td><td><a href="wiki.html#items:350107">水靈元素</a></td><td><a href="wiki.html#items:56263">水之武器強化卷軸</a></td><td><a href="wiki.html#items:40306">伊娃之石</a></td><td><a href="wiki.html#items:20172">水靈手套</a></td></tr>
+      <tr><td>火</td><td><a href="wiki.html#monsters:45424">火之牙</a>、<a href="wiki.html#monsters:45511">火靈之主</a>、<a href="wiki.html#monsters:45594">深淵火靈</a></td><td><a href="wiki.html#items:350108">火靈元素</a></td><td><a href="wiki.html#items:56264">火之武器強化卷軸</a></td><td><a href="wiki.html#items:40305">帕格裡奧之石</a></td><td><a href="wiki.html#items:20181">火靈手套</a></td></tr>
+      <tr><td>風</td><td><a href="wiki.html#monsters:45418">風之牙</a>、<a href="wiki.html#monsters:45510">風靈之主</a>、<a href="wiki.html#monsters:45593">深淵風靈</a></td><td><a href="wiki.html#items:350109">風靈元素</a></td><td><a href="wiki.html#items:56261">風之武器強化卷軸</a></td><td><a href="wiki.html#items:40307">沙哈之石</a></td><td><a href="wiki.html#items:20189">風靈手套</a></td></tr>
+    </tbody></table></div>
+    <h4>四屬性怪物分布</h4>
+    <figure style="margin:10px 0"><svg viewBox="95 45 772 385" role="img" aria-label="精靈墓穴怪物分布圖：A 區在左上，B 區在下方，C 區在中間偏右，D 區在右側" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);background:#000"><image href="https://bzozxhkalyuijsrqkmto.supabase.co/storage/v1/object/public/tianmo-assets/assets/native-world/430/minimap.png" width="867" height="435"/><polygon points="154.6,240.9 387.2,124.6 532.8,197.4 300.2,313.7" fill="#ffd25a" fill-opacity=".16" stroke="#ffd25a" stroke-width="2.5"/><g transform="translate(343.7 219.1)"><circle r="17" fill="#14100c" stroke="#ffd25a" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="20" font-weight="700" fill="#ffd25a">A</text></g><polygon points="328.7,324.9 423.2,277.7 580.8,356.5 486.3,403.7" fill="#7ee08a" fill-opacity=".16" stroke="#7ee08a" stroke-width="2.5"/><g transform="translate(454.8 340.7)"><circle r="17" fill="#14100c" stroke="#7ee08a" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="20" font-weight="700" fill="#7ee08a">B</text></g><polygon points="483.3,289.7 552.3,255.1 651.4,304.7 582.3,339.2" fill="#6cc4ff" fill-opacity=".16" stroke="#6cc4ff" stroke-width="2.5"/><g transform="translate(567.3 297.2)"><circle r="17" fill="#14100c" stroke="#6cc4ff" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="20" font-weight="700" fill="#6cc4ff">C</text></g><polygon points="544.8,209.4 630.4,166.6 786.5,244.6 700.9,287.4" fill="#ff9a6c" fill-opacity=".16" stroke="#ff9a6c" stroke-width="2.5"/><g transform="translate(665.6 227)"><circle r="17" fill="#14100c" stroke="#ff9a6c" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="20" font-weight="700" fill="#ff9a6c">D</text></g><g transform="translate(348.2 306.2)"><circle r="6" fill="#ffffff" stroke="#14100c" stroke-width="2"/><text x="11" y="6" text-anchor="start" font-size="18" font-weight="700" fill="#fff" stroke="#14100c" stroke-width="4" paint-order="stroke">傳送落點</text></g><g transform="translate(304.7 252.9)"><circle r="6" fill="#ff5a4f" stroke="#14100c" stroke-width="2"/><text x="-11" y="6" text-anchor="end" font-size="18" font-weight="700" fill="#fff" stroke="#14100c" stroke-width="4" paint-order="stroke">深淵之主</text></g></svg></figure>
+    <div class="tbl-wrap"><table style="min-width:640px"><thead><tr><th>區域</th><th>座標中心</th><th>地</th><th>水</th><th>火</th><th>風</th><th>其他</th></tr></thead><tbody>
+      <tr><td><b>A 左上迷宮</b></td><td>32801, 32837</td><td>牙 10<br>主 5<br>深淵 3</td><td>牙 10<br>主 5<br>深淵 3</td><td>牙 10<br>主 5</td><td>牙 10<br>主 5</td><td>西斯 10、兩隻 BOSS</td></tr>
+      <tr><td><b>B 下方</b></td><td>32757, 32955</td><td>牙 10<br>主 5</td><td>牙 10<br>主 5</td><td>牙 10<br>主 5<br>深淵 3</td><td>牙 10<br>主 5<br>深淵 3</td><td>西斯 10</td></tr>
+      <tr><td><b>C 中間</b></td><td>32823, 32963</td><td>牙 5<br>主 5</td><td>牙 5<br>主 5</td><td>牙 5</td><td>牙 5</td><td>深淵食屍鬼 5、深淵弓箭手 5</td></tr>
+      <tr><td><b>D 右側</b></td><td>32903, 32949</td><td>牙 10</td><td>牙 10</td><td>牙 10<br>主 5</td><td>牙 10<br>主 5</td><td>深淵食屍鬼 10</td></tr>
+    </tbody></table></div>
+    <p class="small muted">「牙」是○之牙，「主」是○靈之主，「深淵」是深淵○靈，數字是隻數。怪物在區域內隨機出現，也會走動。</p>
+    <ul>
+      <li><b>四種都要收</b>：去 B 區。離傳送落點（32744, 32896）最近，四屬性都有，數量和 A 區一樣，但範圍不到一半，怪比較密集。</li>
+      <li><b>只要地、水</b>：A 區多了深淵地靈與深淵水靈，C 區的「主」也只有地、水兩種。</li>
+      <li><b>只要火、風</b>：B 區多了深淵火靈與深淵風靈，D 區的「主」也只有火、風兩種。</li>
+      <li><b>順便收空的魔法卷軸</b>：去 C 或 D 區打深淵食屍鬼。</li>
+    </ul>
+    <ul>
+      <li><b>數量</b>：四種「牙」（Lv40）各 35 隻，四種「靈之主」（Lv45）各 15 隻，約 1～2 分鐘重生。四種深淵靈（Lv55）各 3 隻。</li>
+      <li><b>強化卷軸材料</b>：每張需要同屬性元素 5 個、<a href="wiki.html#items:40094">空的魔法卷軸(等級5)</a> 1 張與 50,000 金幣，成功率 100%。空的魔法卷軸由這裡的<a href="wiki.html#monsters:45501">深淵食屍鬼</a>和<a href="wiki.html#monsters:45502">深淵弓箭手</a>以 5% 掉落。</li>
+      <li><b>石頭用途</b>：四種石頭各 5 顆，搭配寶石與金幣，可做<a href="wiki.html#items:40162">高侖之心</a>、<a href="wiki.html#items:40413">冰之女王之心</a>、<a href="wiki.html#items:40409">不死鳥之心</a>、<a href="wiki.html#items:40169">飛龍之心</a>。</li>
+      <li><b>主動攻擊</b>：<a href="wiki.html#monsters:45539">西斯</a>（Lv50）、深淵食屍鬼、深淵弓箭手與四種深淵靈會主動攻擊，掛機前先備好藥水。</li>
+      <li><b>BOSS</b>：<a href="wiki.html#monsters:45646">深淵之主</a>（Lv60，HP 14,000）與<a href="wiki.html#monsters:45535">曼波兔</a>（Lv50，HP 14,000），都是 3 小時重生。</li>
+    </ul>
     <div class="note"><b>小提醒：</b>龍之谷、拉斯塔巴德等地有主動攻擊的怪，等級不夠不要硬拚；野外會遇到紅名玩家（PK），在安全區就安全了。</div>
 
     <h2 id="offline">離線掛機</h2>
@@ -336,14 +390,20 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <tr><td class="g-神話">神話</td><td class="num">59～68%</td><td class="num">39～42%</td><td class="num">13～15%</td></tr>
     </tbody></table></div>
     <p class="small muted">有些變身不能拿武器攻擊或施法，詳細看小百科每張卡的說明。</p>
+    <h3 id="share">同帳號共用</h3>
+    <ul>
+      <li><b>變身卡、魔法娃娃、武魂</b>：全帳號共用收藏。同一種有幾份，就能給幾個角色同時使用，例如有 2 隻相同的娃娃，兩個角色可以各召喚 1 隻。</li>
+      <li><b>自動保留</b>：合成、進化、分解與提煉時，各角色使用中的份數不會被當成材料。</li>
+      <li><b>BOSS 附魔石</b>：全部角色共用同一份數量，更新前各角色原有的附魔石會相加合併。已附在武器上的效果仍跟著那把武器。</li>
+    </ul>
 
     <h2 id="dolls">魔法娃娃</h2>
     <ul>
       <li><b>取得</b>：鑽石百貨公司「魔法娃娃扭蛋機」，每抽獨立，十連無保底。抽到的娃娃在背包，雙擊收進圖鑑。</li>
       <li><b>召喚</b>：在圖鑑召喚，每 30 分鐘消耗一次材料（多數是魔法結晶體，雜貨商有賣），材料不夠娃娃會離開。</li>
       <li><b>進化</b>：用「魔法娃娃成長藥劑」升階，升 2/3/4/5/6 階要 1/2/3/4/5 瓶，成功率 60/40/20/10/5%；失敗只扣藥劑。</li>
-      <li><b>分解</b>：重複的娃娃可以分解成藥劑（每種至少留 1 隻）。藥劑也能打 BOSS（必掉 1～3 瓶）或一般怪物（0.3%）取得。</li>
-      <li><b>合成</b>：消耗 4 隻同品階的初階娃娃，可以混用不同款；召喚中的那隻不會當材料。成功獲得 1 隻下一品階娃娃，失敗返還 1 隻同品階的隨機娃娃。由一般、高級、稀有、英雄、傳說、神話開始的成功率依序為 60%、40%、25%、12%、5%、1%，最高到超越。</li>
+      <li><b>分解</b>：重複的娃娃可以分解成藥劑（每種至少留 1 隻，各角色使用中的也不能分解）。藥劑也能打 BOSS（必掉 1～3 瓶）或一般怪物（0.3%）取得。</li>
+      <li><b>合成</b>：消耗 4 隻同品階的初階娃娃，可以混用不同款；各角色召喚中的不會當材料。成功獲得 1 隻下一品階娃娃，失敗返還 1 隻同品階的隨機娃娃。由一般、高級、稀有、英雄、傳說、神話開始的成功率依序為 60%、40%、25%、12%、5%、1%，最高到超越。</li>
       <li><b>新版獎池</b>：稀有池為紅火、綠光、藍炙三系，抽到稀有的機率合計 15%。混沌大羅天后與混沌大羅天帝是兩隻獨立的超越娃娃，皆無法進化。初級、中級、高級與終極祭司這四隻軍師娃娃已移除。</li>
     </ul>
     <p class="note"><b>混沌大羅天后／天帝：</b>兩隻能力相同。狩獵經驗 +50%；召喚期間「靈魂昇華」使基礎最大 HP／MP +20%，不會疊加。普攻命中有 8% 機率施放寂滅劍訣，隨機追加 1～500 點傷害。油傘女另有<a href="#oil">護盾與命中回補</a>。<a href="wiki.html#dolls:39149">查混沌大羅天后</a>／<a href="wiki.html#dolls:39150">查混沌大羅天帝</a>的完整能力。</p>
@@ -384,7 +444,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
 
     <h2 id="enchant">BOSS 附魔</h2>
     <p>武器和防具的強化上限為 +15。要找<a href="wiki.html#items:990201">賦予祝福卷軸</a>，請看怪物的實際等級。怪物達 60 級才有機會掉落，一般怪物每隻 0.3%，BOSS 每隻 1%。夢幻之島的一般怪物等級有高有低，判定時不看角色等級。</p>
-    <p>附魔介面不再免費送附魔石。可打對應 BOSS 或到製作工匠查看可用配方；每次製作附魔石所需的武魂結晶為 2,000 個，其他材料依配方。雙擊背包內的附魔石，可整格移入「BOSS 附魔」的「已擁有」。裝上要附魔的武器，再選石頭及等級。</p>
+    <p>附魔介面不再免費送附魔石。可打對應 BOSS 或到製作工匠查看可用配方；每次製作附魔石所需的武魂結晶為 2,000 個，其他材料依配方。雙擊背包內的附魔石，可整格移入「BOSS 附魔」的「已擁有」，數量由<a href="#share">全帳號共用</a>。裝上要附魔的武器，再選石頭及等級。</p>
     <p>16 種附魔石各由對應 BOSS 掉落，每次擊殺固定 5% 機率掉 1 顆。附在<b>目前裝備的武器</b>上，攻擊時有機率發動特殊效果（額外傷害、範圍、中毒、吸血等）。LV1～LV5 的附魔成功率依序是 50%、40%、30%、20%、10%，攻擊發動率依序是 1%～5%。附魔跟著武器走：換武器不發動、裝回來恢復；武器賣掉或丟掉，附魔一起消失。</p>
 
     <h3 id="blessing">賦予祝福卷軸</h3>
@@ -403,6 +463,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>舊裝備</b>：更新前就有的裝備沒有洞，要用打洞器。每次成功加 1 洞，最多 3 洞。</li>
       <li><b>失敗</b>：只消耗打洞器，裝備與原有的洞都保留。</li>
       <li><b>取得</b>：一般怪物與 BOSS 都會掉，五種各自判定，離線掛機也算。打洞器可以堆疊和寄賣。</li>
+      <li><b>批量使用</b>：點打洞器選「批量使用」，勾選多件裝備，再設定最多用幾個與目標洞數。會照勾選順序逐件打，達到目標就換下一件，沒用到的打洞器會保留。每次的成功率與單次相同。</li>
     </ul>
     <div data-gen="drills"></div>
 
@@ -418,7 +479,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>入帳上限</b>：每個帳號 24 小時內，普通到英雄的一般卡合計 50 張、BOSS 一般卡 10 張、閃光 10 張、鑽石 5 張。超過的會留著，之後再入帳。抽卡包開出的卡不算在內。</li>
     </ul>
     <h3 id="cardpack">卡片抽卡包</h3>
-    <p><a href="wiki.html#items:990204">卡片抽卡包</a>在鑽石商店販售，每包 10 鑽石，要登入雲端帳號。在背包雙擊開啟，必得 1 張怪物卡片，直接收進卡片冊。同類卡片的機率相同，卡包不能交易。</p>
+    <p><a href="wiki.html#items:990204">卡片抽卡包</a>在鑽石商店販售，每包 10 鑽石，要登入雲端帳號。在背包雙擊開啟，必得 1 張怪物卡片，直接收進卡片冊。同類卡片的機率相同，卡包不能交易。商店可以一次買 10 個，背包裡點卡包也能「一次開 10 個」。</p>
     <div data-gen="cardPack"></div>
     <p><a class="btn" href="wiki.html#mcards">查 200 種卡片的能力 →</a></p>
 
@@ -442,6 +503,23 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <p>「目錄 → 製作」<b>隨時隨地都能做</b>，不用跑去找 NPC。「可製作」分頁會把材料、等級都夠的配方排在前面（綠框）。精靈製作（妖精森林材料做的弓、精靈裝備）也在同一個視窗。</p>
     <p><a class="btn" href="wiki.html#craft">到小百科查配方 →</a></p>
 
+    <h3 id="armlet">光龍臂章升階</h3>
+    <p>在製作視窗升階，要先卸下臂章並解除鎖定。失敗時臂章保留，只消耗武魂結晶與金幣。成功後，原本的孔數與覺醒等資料都會保留。</p>
+    <div class="tbl-wrap"><table><thead><tr><th>升階</th><th class="num">武魂結晶</th><th class="num">金幣</th><th class="num">成功率</th></tr></thead><tbody>
+      <tr><td><a href="wiki.html#items:600350">+7</a> → <a href="wiki.html#items:600351">+8</a></td><td class="num">3,000</td><td class="num">10,000,000</td><td class="num">80%</td></tr>
+      <tr><td>+8 → <a href="wiki.html#items:600352">+9</a></td><td class="num">5,000</td><td class="num">20,000,000</td><td class="num">60%</td></tr>
+      <tr><td>+9 → <a href="wiki.html#items:600353">+10</a></td><td class="num">8,000</td><td class="num">30,000,000</td><td class="num">40%</td></tr>
+    </tbody></table></div>
+    <p>+10 光龍臂章加上 5 顆對應的覺醒龍魂石與 50,000,000 金幣，100% 做成<a href="wiki.html#items:600354">征戰</a>、<a href="wiki.html#items:600357">魔法</a>、<a href="wiki.html#items:600360">迅捷</a>或<a href="wiki.html#items:600363">防禦</a>覺醒臂章。製作清單另有 30 顆龍魂石、成功率 10% 的舊配方，製作前請看清楚成功率。</p>
+
+    <h3 id="materials">高階製作材料</h3>
+    <p>下表只列現在就有配方可用的材料，機率是平日數值，週末掉落 ×1.5。八頁拉斯塔巴德歷史書由八隻 BOSS 各掉一頁，集滿可以合成<a href="wiki.html#items:41027">完整的拉斯塔巴德歷史書</a>。</p>
+    <div data-gen="materials"></div>
+
+    <h3 id="ring15">15週年戒指強化</h3>
+    <p>用<a href="wiki.html#items:60237">15週年戒指強化卷軸</a>強化，每次 1 張，可以批次強化並設定目標階級。失敗只消耗卷軸，戒指不倒退、不消失。</p>
+    <div data-gen="ringUp"></div>
+
     <h2 id="arena">競技場</h2>
     <p>從「目錄 → 競技場」報名，需要登入雲端帳號。傭兵與寵物不能進場，離場後會自動回來。場內倒下不扣經驗，也不能用瞬間移動、回家卷軸和傳送。</p>
     <h3>無限大戰</h3>
@@ -463,8 +541,13 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>自動組隊</b>：進場後同空間的玩家自動同隊，一個空間最多 20 人。體力回復術與生命的祝福不限距離，受傷且還站著的隊友都補得到。</li>
       <li><b>攻擊必中</b>：BOSS 的普攻與技能一定命中，防禦或迴避再高也會受傷。普攻會波及目標周圍 3 格，傷害技能至少 8 格，請分散站位。</li>
       <li><b>倒下</b>：10 秒後在場內滿血復活，MP 維持倒下時的數值。也可以按「結算離場」離開。</li>
+      <li><b>連續 BOSS</b>：同一場可能依序出現多隻，前一隻被擊敗 30 秒後出下一隻。傷害排行整場累計，全部擊敗後才發獎。</li>
+      <li><b>畫面</b>：場內只顯示離你最近的 9 位玩家，選取中的對象一定會顯示。沒顯示的隊友照樣補得到血，傷害與排行也照算。</li>
       <li>場內怪物給經驗，不掉道具。</li>
     </ul>
+
+    <h3 id="duelboss">蒼瞳白龍與紫晶魔導士</h3>
+    <div data-gen="duelBosses"></div>
 
     <h3 id="santa">功夫聖誕老人</h3>
     <p>聖誕期間登場的世界 BOSS，100 級、500,000 HP。<a href="wiki.html#monsters:990901">看詳細資料</a></p>

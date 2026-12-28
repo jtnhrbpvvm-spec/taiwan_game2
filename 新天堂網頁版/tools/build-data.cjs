@@ -360,6 +360,15 @@ for(const id of obtain){
 }
 items.sort((a,b)=>a.kind.localeCompare(b.kind)||a.id-b.id);
 
+// 15 週年紀念戒指（item-effects.js）：用強化卷軸逐階換成下一個編號，各階能力列在 +0 的頁面
+{
+  const code=fs.readFileSync(path.join(GAME,'data/item-effects.js'),'utf8'),bases=/const anniversaryRingBases=(\[[^\]]+\])/.exec(code),ringRates=/const anniversaryRingRates=(\[[^\]]+\])/.exec(code);
+  if(!bases||!ringRates)stop('找不到 15 週年戒指的強化機率，請更新 build-data.cjs');
+  else{const list=JSON.parse(ringRates[1]);
+    for(const base of JSON.parse(bases[1])){const o=items.find(i=>i.id===base);if(!o)continue;
+      o.up={scroll:60237,steps:[0,...list].map((rate,n)=>{const it=byId.get(base+n),r=it.sourceRules||{};
+        return {rate,ac:-(it.ac||0),b:Object.fromEntries(Object.entries(it.bonuses||{}).filter(([,v])=>v)),dmg:r.dmg_modifier||r.bow_dmg_modifier||0,hit:r.hit_modifier||r.bow_hit_modifier||0,sp:r.add_sp||0};})};}}
+}
 // 物品是否也被當作材料
 const usedIn={};for(const r of okRecipes)for(const m of r.mats)(usedIn[m.id]??=[]).push(r.id);
 for(const it of items)if(usedIn[it.id])it.use=[...new Set(usedIn[it.id])].slice(0,60);
@@ -467,6 +476,20 @@ if(santa){
       ['降龍掌','鎖定 '+dragon.spell.range+' 格內一名玩家，'+(area(dragon)?'該玩家與周圍 '+area(dragon)+' 格內的人都會受傷。':'對該玩家造成傷害。')],
       ['陰陽旋風','攻擊自己周圍 '+area(ring)+' 格，冷卻 '+ring.reuse/1000+' 秒。'],
       ['禮物雨','血量 '+gifts.hp+'% 以下才會使用，攻擊自己周圍 '+area(gifts)+' 格，冷卻 '+gifts.reuse/1000+' 秒。'],...ki]});
+}
+// 蒼瞳白龍、紫晶魔導士（duel-bosses.js）：同樣只在世界 BOSS 出現
+const duelNote={storm:'攻擊自己周圍',stars:'攻擊自己周圍',breath:'鎖定',burst:'鎖定',seal:'封印',claw:'近身',slam:'近身'},duelName={claw:'裂空龍爪',slam:'魔杖重擊'};
+for(const id of [990940,990941]){
+  const n=templates[id];if(!n)continue;
+  if(n.skills.some(s=>!duelNote[s.ki]))stop('世界 BOSS 的招式有變動，請更新 build-data.cjs（'+n.name+'）');
+  const radius=R('BossCombat.radius'),area=s=>radius(s,{spawn:{arena:{},boss:true}}),cd=s=>s.reuse?'，冷卻 '+s.reuse/1000+' 秒':'';
+  const text=s=>{const from=s.hp?'血量 '+s.hp+'% 以下才會使用，':'';
+    if(duelNote[s.ki]==='近身')return s.range+' 格內近身重擊，威力是普攻的 '+s.leverage/10+' 倍，目標周圍 '+area(s)+' 格內的人都會受傷。';
+    if(duelNote[s.ki]==='封印')return from+'鎖定 '+s.spell.range+' 格內一名玩家，使其暫時不能施法'+cd(s)+'。';
+    if(duelNote[s.ki]==='鎖定')return from+'鎖定 '+s.spell.range+' 格內一名玩家，該玩家與周圍 '+area(s)+' 格內的人都會受傷'+cd(s)+'。';
+    return from+'攻擊自己周圍 '+area(s)+' 格'+cd(s)+'。';};
+  monsters.set(id,{id,name:n.name,level:n.level,hp:n.hp,mp:n.mp,ac:n.ac,mr:n.mr,exp:n.exp,lawful:0,str:n.str,dex:n.dex,con:n.con,int:n.int,wis:n.wis,ranged:n.ranged,aggressive:true,undead:0,weak:0,boss:true,quest:false,places:[],drops:[],
+    where:'競技場 · 世界 BOSS',skills:n.skills.map(s=>[duelName[s.ki]||s.spell.name.split('-').pop(),text(s)])});
 }
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
 const WIKI={
