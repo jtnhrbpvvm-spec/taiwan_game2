@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>台式廚房 3D</title>
+<meta name="claude:search" content="可旋轉、縮放的 3D 台式廚房場景：木餐桌、老木椅、瓦斯爐、紅色電鍋、湯鍋、餐具和食物。點物品可看名稱、尺寸、來源與授權，也能打開鍋蓋、切換視角與日夜。Interactive 3D kitchen viewer, three.js scene.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D 廚房場景，拖曳旋轉、滾輪或雙指縮放、點物品看說明"></canvas>
+<header>
+  <h1>台式廚房</h1>
+  <p id="hint">拖曳旋轉，滾輪或雙指縮放，點物品看說明</p>
+</header>
+<div id="load" role="status"><b id="loadText">載入模型中…</b><progress id="loadBar" max="1" value="0"></progress></div>
+<aside id="card" hidden>
+  <button id="cardClose" type="button" aria-label="關閉說明">✕</button>
+  <h2 id="cName"></h2>
+  <dl><dt>尺寸</dt><dd id="cSize"></dd><dt>標示質量</dt><dd id="cMass"></dd><dt>作者</dt><dd id="cBy"></dd></dl>
+  <p><a id="cSrc" target="_blank" rel="noopener">原始模型</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>（已修改）</p>
+  <button id="lid" type="button" hidden>打開鍋蓋</button>
+</aside>
+<nav aria-label="視角與設定">
+  <button type="button" data-view="all" aria-pressed="true">全景</button>
+  <button type="button" data-view="table">餐桌</button>
+  <button type="button" data-view="stove">爐台</button>
+  <button type="button" data-view="cooker">電鍋</button>
+  <button type="button" id="night" aria-pressed="false">夜晚</button>
+  <button type="button" id="openList">模型與授權</button>
+</nav>
+<dialog id="list" aria-labelledby="listTitle">
+  <form method="dialog"><h2 id="listTitle">模型與授權</h2><button aria-label="關閉清單">✕</button></form>
+  <p>模型來自 NVIDIA 與 projectsim 的 SimReady Assets，採 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權。已轉成 GLB、減面並縮小貼圖。原作者未替本頁背書。</p>
+  <ul id="rows"></ul>
+</dialog>
+<script src="vendor/three.bundle.min.js"></script>
+<script src="data.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>

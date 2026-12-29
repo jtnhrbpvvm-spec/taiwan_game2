@@ -1,0 +1,245 @@
+// 模型清單：畫面說明與「模型與授權」都讀這裡
+var MODELS = [
+ {
+  "id": "table_dark_wood_metal_frame",
+  "zh": "木紋餐桌",
+  "cat": "桌子",
+  "size": "1.60×0.80×0.76 m",
+  "mass": "12.7 kg",
+  "ok": "合理",
+  "by": "projectsim (Kaedim)",
+  "src": "https://huggingface.co/datasets/projectsim/simready-assets/tree/main/table_dark_wood_metal_frame",
+  "kb": 325
+ },
+ {
+  "id": "table_metal_stainless_a03",
+  "zh": "不鏽鋼料理檯",
+  "cat": "桌子",
+  "size": "1.80×0.70×0.85 m",
+  "mass": "258 kg",
+  "ok": "異常過重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/table_metal_stainless_a03",
+  "kb": 384
+ },
+ {
+  "id": "furniture_chair_wooden_old_a01",
+  "zh": "老木椅",
+  "cat": "椅子",
+  "size": "0.55×0.45×0.91 m",
+  "mass": "9.5 kg",
+  "ok": "略重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/furniture_chair_wooden_old_a01",
+  "kb": 1054
+ },
+ {
+  "id": "cookware_pot_enamelOld_a01",
+  "zh": "琺瑯湯鍋",
+  "cat": "鍋具",
+  "size": "0.28×0.36×0.18 m",
+  "mass": "15.9 kg",
+  "ok": "異常過重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/cookware_pot_enamelOld_a01",
+  "kb": 1013
+ },
+ {
+  "id": "cookware_saucePan_aged_b01",
+  "zh": "單柄鍋",
+  "cat": "鍋具",
+  "size": "0.30×0.20×0.15 m",
+  "mass": "0.5 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/cookware_saucePan_aged_b01",
+  "kb": 408
+ },
+ {
+  "id": "kitchenware_pan_b01",
+  "zh": "平底鍋",
+  "cat": "鍋具",
+  "size": "0.27×0.45×0.07 m",
+  "mass": "3.5 kg",
+  "ok": "偏重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/kitchenware_pan_b01",
+  "kb": 308
+ },
+ {
+  "id": "kitchenware_kettle_p01",
+  "zh": "鋁製水壺",
+  "cat": "鍋具",
+  "size": "0.20×0.25×0.25 m",
+  "mass": "0.46 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/kitchenware_kettle_p01",
+  "kb": 645
+ },
+ {
+  "id": "appliance_gasStove_table_a01",
+  "zh": "雙口瓦斯爐",
+  "cat": "家電",
+  "size": "0.49×0.75×0.16 m",
+  "mass": "106 kg",
+  "ok": "異常過重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/appliance_gasStove_table_a01",
+  "kb": 849
+ },
+ {
+  "id": "appliance_riceCooker_traditional_b01",
+  "zh": "紅色電鍋",
+  "cat": "家電",
+  "size": "0.39×0.43×0.34 m",
+  "mass": "43 kg",
+  "ok": "異常過重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/appliance_riceCooker_traditional_b01",
+  "kb": 672
+ },
+ {
+  "id": "dishware_plate_taiwanese_d01",
+  "zh": "紅邊盤",
+  "cat": "餐具",
+  "size": "直徑 0.20 m",
+  "mass": "0.15 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/dishware_plate_taiwanese_d01",
+  "kb": 314
+ },
+ {
+  "id": "dishware_bowl_taiwanese_a01",
+  "zh": "青花飯碗",
+  "cat": "餐具",
+  "size": "直徑 0.10 m",
+  "mass": "0.75 kg",
+  "ok": "異常過重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/dishware_bowl_taiwanese_a01",
+  "kb": 390
+ },
+ {
+  "id": "dishware_mug_taiwanese_a01",
+  "zh": "山水茶杯",
+  "cat": "餐具",
+  "size": "直徑 0.06、高 0.10 m",
+  "mass": "0.15 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/dishware_mug_taiwanese_a01",
+  "kb": 329
+ },
+ {
+  "id": "dishware_chopsticks_wooden_a01",
+  "zh": "木筷",
+  "cat": "餐具",
+  "size": "長 0.25 m",
+  "mass": "0.11 kg",
+  "ok": "異常過重",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/dishware_chopsticks_wooden_a01",
+  "kb": 361
+ },
+ {
+  "id": "utensil_cuttingBoard_wooden_a01",
+  "zh": "木砧板",
+  "cat": "餐具",
+  "size": "0.45×0.25×0.03 m",
+  "mass": "1.7 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/utensil_cuttingBoard_wooden_a01",
+  "kb": 508
+ },
+ {
+  "id": "food_produce_apple_b01",
+  "zh": "蘋果",
+  "cat": "食物",
+  "size": "約 0.07 m",
+  "mass": "0.16 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_produce_apple_b01",
+  "kb": 80
+ },
+ {
+  "id": "food_produce_banana_a01",
+  "zh": "香蕉",
+  "cat": "食物",
+  "size": "長約 0.16 m",
+  "mass": "0.24 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_produce_banana_a01",
+  "kb": 198
+ },
+ {
+  "id": "food_produce_tomato_a01",
+  "zh": "番茄",
+  "cat": "食物",
+  "size": "約 0.06 m",
+  "mass": "0.12 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_produce_tomato_a01",
+  "kb": 204
+ },
+ {
+  "id": "food_produce_carrot_f01",
+  "zh": "紅蘿蔔",
+  "cat": "食物",
+  "size": "長約 0.27 m",
+  "mass": "0.47 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_produce_carrot_f01",
+  "kb": 205
+ },
+ {
+  "id": "food_produce_broccoli_b01",
+  "zh": "花椰菜",
+  "cat": "食物",
+  "size": "約 0.18 m",
+  "mass": "0.34 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_produce_broccoli_b01",
+  "kb": 767
+ },
+ {
+  "id": "food_egg_chicken_b04",
+  "zh": "雞蛋",
+  "cat": "食物",
+  "size": "長約 0.08 m",
+  "mass": "0.06 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_egg_chicken_b04",
+  "kb": 404
+ },
+ {
+  "id": "food_prepared_croissant_b01",
+  "zh": "可頌",
+  "cat": "食物",
+  "size": "長約 0.13 m",
+  "mass": "0.09 kg",
+  "ok": "合理",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_prepared_croissant_b01",
+  "kb": 323
+ },
+ {
+  "id": "food_prepared_steak_h01",
+  "zh": "牛排",
+  "cat": "食物",
+  "size": "0.18×0.28×0.02 m",
+  "mass": "0.085 kg",
+  "ok": "異常過輕",
+  "by": "NVIDIA",
+  "src": "https://huggingface.co/datasets/nvidia/simready-assets/tree/main/food_prepared_steak_h01",
+  "kb": 389
+ }
+];
