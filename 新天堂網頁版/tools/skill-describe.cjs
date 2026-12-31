@@ -79,6 +79,11 @@ function describe(s,{T,meta,oilSkills}){
   if(oilSkills[s.id]?.description){fx.push(oilSkills[s.id].description);kind=s.target==='attack'||T.ATTACK[s.id]||T.oilArea[s.id]?'攻擊技能':T.PASSIVE[s.id]?'被動技能':'輔助技能';
     if(T.ATTACK[s.id]||T.oilArea[s.id])formula.push('單擊傷害 ＝ 武器基礎傷害（大小型目標不同）＋ 4 ＋ 近戰加成，要先通過近戰命中判定。'+(T.oilArea[s.id]?` 範圍技最多打 ${T.oilArea[s.id].limit} 隻，每隻 × ${T.oilArea[s.id].scale}。`:''));
     return {kind,fx,formula};}
+  if(T.attackPassives?.has(s.id)){kind='被動技能';
+    const parts=Object.entries(T.TARGET[s.id]||{}).map(([k,v])=>TARGET_KEY[k]?.(v)).filter(Boolean);
+    fx.push(`被動：學會後每次攻擊有 ${+(T.attackPassiveRate*100).toFixed(2)}% 機率觸發，沒打中也算，對 BOSS 同樣有效，不消耗 HP、MP 或材料。`,`${parts.join('；')}。${durText}`);
+    return {kind,fx,formula};}
+  if(s.description&&/^被動。/.test(s.description)){kind='被動技能';fx.push(s.description);return {kind,fx,formula};}
   if(T.PASSIVE[s.id]){kind='被動技能';fx.push(...(SPECIAL[s.id]?.(s)||['被動技能，學會後自動生效。']));return {kind,fx,formula};}
   if(T.UTIL[s.id]){kind='功能技能';const k=T.UTIL[s.id];fx.push(k==='purify'?(s.id===37?'解除中毒與石化（木乃伊的詛咒）。':'解除中毒。'):UTIL_TEXT[k]||'功能型技能。');
     if(['turnUndead','drain'].includes(k))formula.push(statusFormula(m));return {kind,fx,formula};}

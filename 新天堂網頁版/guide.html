@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0d0b09">
 <title>攻略｜新天堂網頁版</title>
 <meta name="description" content="新天堂網頁版攻略：創角、新手背包、操作、輔助掛機、練功路線、技能、等級任務、變身卡、魔法娃娃、武魂、BOSS 與賺錢。">
-<link rel="stylesheet" href="assets/site.css?v=20261228f">
-<script src="data/wiki-data.js?v=20261228f" defer></script>
-<script src="assets/guide.js?v=20261228f" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=20261231i">
+<script src="data/wiki-data.js?v=20261231i" defer></script>
+<script src="assets/guide.js?v=20261231i" defer></script>
 <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classList.add('loaded');},true);</script>
@@ -33,6 +33,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <a href="#elftomb">精靈墓穴（四屬性）</a>
     <a href="#offline">離線掛機</a>
     <a href="#skills">學技能</a>
+    <a href="#procskills">攻擊觸發技能</a>
     <a href="#quests">等級任務</a>
     <a href="#cards">變身卡</a>
     <a href="#dolls">魔法娃娃</a>
@@ -42,6 +43,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <a href="#sockets">裝備打洞</a>
     <a href="#mcards">怪物卡片</a>
     <a href="#awaken">喚醒石與覺醒</a>
+    <a href="#talisman">護身符</a>
     <a href="#sets">套裝與開圖</a>
     <a href="#craft">製作</a>
     <a href="#materials">高階製作材料</a>
@@ -54,14 +56,39 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <a href="#merc">傭兵團</a>
     <a href="#checkin">每日簽到</a>
     <a href="#daily">每日任務</a>
+    <a href="#reset">配點上限與重新配點</a>
     <a href="#life">生活小技巧</a>
     <a href="#faq">常見問題</a>
   </aside>
   <article class="article">
     <p class="small muted">資料更新：<span data-built></span><span data-source-version></span>．本攻略只介紹遊戲裡目前開放、拿得到的內容。</p>
 
-    <h2 id="news">這奇怪的天堂（v20261228f）</h2>
-    <p>整理 v20261227c 之後到 v20261228f 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <h2 id="news">這奇怪的天堂（v20261231i）</h2>
+    <p>整理 v20261228f 之後到 v20261231i 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <div class="grid2">
+      <div class="box"><h4>四職業新技能</h4><p>王族<a href="wiki.html#skills:980101">君臨天下</a>、騎士<a href="wiki.html#skills:980102">破陣</a>、戰士<a href="wiki.html#skills:980103">狂戰</a>、法師<a href="wiki.html#skills:980104">奧術湧動</a>。50 級可學，攻擊時 3% 機率觸發，技能書由四大龍掉落。<a href="#procskills">看效果</a></p></div>
+      <div class="box"><h4>七招改為被動</h4><p>破壞盔甲、弱化屬性、魔法消除、護衛毀滅、恐懼無助、驚悚死神、恐慌，學會後攻擊就有 3% 機率觸發，不再消耗 HP、MP 或材料。<a href="#procskills">看說明</a></p></div>
+      <div class="box"><h4>油傘女：千磯無雙</h4><p>50 級新被動，會自動補開張傘護身，還能觸發護盾加倍與 5 秒無敵。<a href="#oil">看油傘女攻略</a></p></div>
+      <div class="box"><h4>重新配點</h4><p><a href="wiki.html#items:49142">回憶蠟燭</a>在鑽石商店每個 500 鑽石，使用後 5 分鐘內找到露露，就能重新分配能力點數。<a href="#reset">看流程</a></p></div>
+      <div class="box"><h4>能力上限提高</h4><p>自行配點每項最高 35，再喝萬能藥最高 45。每個角色一樣最多喝 10 瓶。<a href="#reset">看規則</a></p></div>
+      <div class="box"><h4>月亮女神的祈禱</h4><p><a href="wiki.html#items:600368">新護身符</a>，傲慢之塔 10～100 樓每十層的 BOSS 有 3% 機率掉落。三個護身符欄位也改為共用。<a href="#talisman">看規則與能力</a></p></div>
+      <div class="box"><h4>四大龍變強</h4><p>安塔瑞斯、法利昂、林德拜爾、巴拉卡斯傷害提高 40%，技能傷害上限也跟著提高，挑戰前多帶補給。</p></div>
+      <div class="box"><h4>世界 BOSS：魔導少女</h4><p>90 級，會用愛心爆裂、魔法陣、花瓣龍捲、星光爆破、暗黑魔彈五招。<a href="#duelboss">看招式</a></p></div>
+    </div>
+    <ul>
+      <li>進擊四龍娃娃與混沌大羅天后／天帝的攻擊技能改為範圍傷害。<a href="#dolls">看範圍與傷害</a></li>
+      <li>新增墮落套裝圖鑑加成，四件都開圖就生效，不分職業。<a href="#sets">看套裝表</a></li>
+      <li><a href="wiki.html#items:126">瑪那魔杖</a>：象牙塔 6～8 樓的<a href="wiki.html#monsters:45221">死神</a> 5% 機率掉落。<a href="wiki.html#items:39186">光輝的祝福</a>：遺忘之島的<a href="wiki.html#monsters:45584">巨大牛人</a> 5% 機率掉落。</li>
+      <li>奇古獸的強化值也會增加命中，每強化 2 增加 5%，命中率上限仍是 95%。</li>
+      <li>昇華武器的聖光審判：<a href="wiki.html#items:100127">鋼鐵瑪那魔杖(昇華)</a>改看智力，<a href="wiki.html#items:1002">古老的弩槍(昇華)</a>改看敏捷，古老的劍與巨劍維持看力量。</li>
+      <li>油傘女的傘可以在鑽石交易所買賣，新手贈送的青楓油傘除外。</li>
+      <li>離線狩獵也會增加每日任務進度。<a href="#daily">看哪些任務會算</a></li>
+      <li>寵物欄可以依「使用中」與 1～6 星篩選；大陸全地圖換成彩色版，並用紅箭頭標出你的位置。</li>
+    </ul>
+    <p class="small muted">依遊戲內「更新內容」（v20261231i）整理。</p>
+
+    <h3>v20261228f 更新</h3>
+    <p>整理 v20261227c 之後到 v20261228f 的更新。</p>
     <div class="grid2">
       <div class="box"><h4>兩隻新世界 BOSS</h4><p>蒼瞳白龍與紫晶魔導士加入。同一場可以連續出現多隻，前一隻倒下 30 秒後出下一隻。<a href="#duelboss">看招式</a></p></div>
       <div class="box"><h4>製作材料補回掉落</h4><p>拉斯塔巴德歷史書、咒術石板碎片、覺醒龍魂石、四大支配者等材料都打得到了，豐天戒指與傑羅斯的魔杖也做得出來。<a href="#materials">看哪隻怪會掉</a></p></div>
@@ -74,7 +101,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li>打洞器可以一次處理多件裝備，還能指定打到幾洞。<a href="#sockets">看批量使用</a></li>
       <li>卡片抽卡包與毀損修復捲可以一次買 10 個，抽卡包也能一次開 10 個。</li>
       <li>批量開寶箱後，會用清單列出全部獲得的道具與數量。</li>
-      <li>技能修正：<a href="wiki.html#skills:98">附加劇毒</a>與毒咒會跳滿毒傷；<a href="wiki.html#skills:112">破壞盔甲</a>命中率提高，不再受魔防影響；<a href="wiki.html#skills:187">屠宰者</a>的近戰加傷原本重複計算，改為只算一次，傷害會比之前低。</li>
+      <li>技能修正：<a href="wiki.html#skills:98">附加劇毒</a>與毒咒會跳滿毒傷；<a href="wiki.html#skills:112">破壞盔甲</a>命中率提高，不再受魔防影響（之後已改為被動）；<a href="wiki.html#skills:187">屠宰者</a>的近戰加傷原本重複計算，改為只算一次，傷害會比之前低。</li>
       <li>AUTO 掛機時使用商城、交易所或傭兵團，不會再中斷打怪。</li>
       <li>世界 BOSS 開始前 30 分鐘，遊戲畫面會跳出提醒。</li>
       <li>手機可以自動降低畫面解析度來減少卡頓，不影響戰鬥、掉落與能力，可在設定中關閉。</li>
@@ -106,7 +133,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <div class="box"><h4>世界 BOSS</h4><p>不用組隊，開放時間內直接進場，全服一起打同一隻，獎勵寄到信件。<a href="#worldboss">看規則</a>、<a href="#santa">功夫聖誕老人</a></p></div>
       <div class="box"><h4>寵物經驗</h4><p>新增 +100、+200、+500 經驗卡。50 級以後的升級經驗也改了，64 級起每級 100,000。<a href="#petxp">看經驗表</a></p></div>
       <div class="box"><h4>象牙塔 8 樓</h4><p>可以從隨身傳送直接過去，費用 8,000 金幣。有影魔、死神、活鎧甲、鋼鐵高崙，BOSS 是惡魔。<a href="wiki.html#hunt:129">看怪物與掉落</a></p></div>
-      <div class="box"><h4>護身符欄位</h4><p>角色裝備欄多了 3 個護身符欄位，目前能戴的只有耶誕鈴鐺，全職業可用，每次戴 1 個。</p></div>
+      <div class="box"><h4>護身符欄位</h4><p>角色裝備欄多了 3 個護身符欄位，第一個能戴的是耶誕鈴鐺，全職業可用。<a href="#talisman">看現在的規則</a></p></div>
     </div>
     <ul>
       <li>卡片收藏多了「顯示擁有卡片」按鈕，只列出卡片冊裡和已鑲嵌的卡片。</li>
@@ -241,6 +268,12 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>張傘護身：</b>護盾容量為等級＋精神（捨去小數）＋武器護盾值。學會傘心不破後乘以 1.25，再捨去小數；重放可補滿護盾。</li>
       <li><b>破盾回補：</b>學會傘心不破後，破盾後 10 秒內，持傘普攻命中可補回該次實際傷害的三分之一（捨去小數、不超過上限），每 4 秒最多一次。自然到期不觸發。</li>
       <li><b>混沌娃娃護盾：</b>召喚<a href="wiki.html#dolls:39149">混沌大羅天后</a>或<a href="wiki.html#dolls:39150">混沌大羅天帝</a>時，護盾上限在原公式與傘心不破倍率算完後再加 500。持傘普攻命中時，以目標實際扣血的三分之一回補（捨去小數、不超過上限）；不用等破盾，也不走一般破盾回補的 4 秒限制。</li>
+      <li><b>千磯無雙：</b><a href="wiki.html#skills:980051">50 級被動</a>，要先學會張傘護身並拿著油傘。<a href="wiki.html#items:980054">秘笈</a>由四大龍掉落（0.05%），也能在鑽石交易所買賣。每次攻擊或受傷時各判定一次：
+        <ul>
+          <li>5% 機率免費施放張傘護身，已開啟時刷新時間。</li>
+          <li>護盾 80% 以上時，3% 機率觸發<b>鎮國無雙</b>：護盾值加倍，持續 10 秒。</li>
+          <li>HP 低於 50% 時，3% 機率觸發<b>軍神無雙</b>：護盾全滿、5 秒內不受傷害，攻擊追加等同目前護盾值的傷害，每 20 秒最多一次。</li>
+        </ul></li>
       <li>可以喝綠水（自我加速藥水）、藍色藥水，也能吃巧克力蛋糕。</li>
     </ul>
     <h3 id="bossparasol">首領油傘的追加傷害</h3>
@@ -361,6 +394,22 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>職業專屬技能</b>（騎士、王族、黑妖、精靈魔法、龍騎士、幻術師、戰士、油傘女）：技能書全部要<b>打怪取得</b>，沒有技能商人。到小百科查技能 → 會列出哪些怪會掉。</li>
       <li><b>技能卷軸</b>：魔法卷軸可以直接使用輔助效果，不用學會、不耗魔力。</li>
     </ul>
+    <h3 id="procskills">攻擊觸發技能</h3>
+    <p>這些技能學會後不用施放，每次攻擊各有 3% 機率自動觸發，不消耗 HP、MP 或材料。狀態列會一直顯示圖示，觸發期間亮起。</p>
+    <p><b>強化自己：</b>50 級可學，技能書由四大龍掉落，機率 0.05%。</p>
+    <div class="tbl-wrap"><table><thead><tr><th>職業</th><th>技能</th><th>效果</th><th class="num">持續</th></tr></thead><tbody>
+      <tr><td>王族</td><td><a href="wiki.html#skills:980101">君臨天下</a></td><td>自己和隊友的傷害 +10%</td><td class="num">10 秒</td></tr>
+      <tr><td>騎士</td><td><a href="wiki.html#skills:980102">破陣</a></td><td>命中 +5、傷害 +15</td><td class="num">10 秒</td></tr>
+      <tr><td>戰士</td><td><a href="wiki.html#skills:980103">狂戰</a></td><td>攻擊速度 +20%、傷害 +20</td><td class="num">8 秒</td></tr>
+      <tr><td>法師</td><td><a href="wiki.html#skills:980104">奧術湧動</a></td><td>魔攻 +5，技能消耗的 MP 減半</td><td class="num">10 秒</td></tr>
+    </tbody></table></div>
+    <p><b>削弱怪物：</b>沒打中也會判定，對 BOSS 同樣有效。技能書掉落率都是 0.05%。</p>
+    <ul>
+      <li>黑妖：<a href="wiki.html#skills:112">破壞盔甲</a></li>
+      <li>妖精：<a href="wiki.html#skills:133">弱化屬性</a>（要先選好精靈屬性）、<a href="wiki.html#skills:153">魔法消除</a></li>
+      <li>龍騎士：<a href="wiki.html#skills:183">護衛毀滅</a>、<a href="wiki.html#skills:188">恐懼無助</a>、<a href="wiki.html#skills:193">驚悚死神</a></li>
+      <li>幻術師：<a href="wiki.html#skills:217">恐慌</a></li>
+    </ul>
     <h3 id="heal">治癒量與箭矢加成</h3>
     <p>治癒技能先隨機擲回復量，再乘上精神加成：</p>
     <div class="tbl-wrap"><table><thead><tr><th>技能</th><th class="num">基礎回復</th></tr></thead><tbody>
@@ -406,7 +455,8 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>合成</b>：消耗 4 隻同品階的初階娃娃，可以混用不同款；各角色召喚中的不會當材料。成功獲得 1 隻下一品階娃娃，失敗返還 1 隻同品階的隨機娃娃。由一般、高級、稀有、英雄、傳說、神話開始的成功率依序為 60%、40%、25%、12%、5%、1%，最高到超越。</li>
       <li><b>新版獎池</b>：稀有池為紅火、綠光、藍炙三系，抽到稀有的機率合計 15%。混沌大羅天后與混沌大羅天帝是兩隻獨立的超越娃娃，皆無法進化。初級、中級、高級與終極祭司這四隻軍師娃娃已移除。</li>
     </ul>
-    <p class="note"><b>混沌大羅天后／天帝：</b>兩隻能力相同。狩獵經驗 +50%；召喚期間「靈魂昇華」使基礎最大 HP／MP +20%，不會疊加。普攻命中有 8% 機率施放寂滅劍訣，隨機追加 1～500 點傷害。油傘女另有<a href="#oil">護盾與命中回補</a>。<a href="wiki.html#dolls:39149">查混沌大羅天后</a>／<a href="wiki.html#dolls:39150">查混沌大羅天帝</a>的完整能力。</p>
+    <p class="note"><b>混沌大羅天后／天帝：</b>兩隻能力相同。狩獵經驗 +50%；召喚期間「靈魂昇華」使基礎最大 HP／MP +20%，不會疊加。普攻命中有 8% 機率施放寂滅劍訣，對目標周圍 6 格的怪物隨機追加 1～500 點傷害。油傘女另有<a href="#oil">護盾與命中回補</a>。<a href="wiki.html#dolls:39149">查混沌大羅天后</a>／<a href="wiki.html#dolls:39150">查混沌大羅天帝</a>的完整能力。</p>
+    <p class="note"><b>進擊四龍娃娃：</b>普攻命中有 8% 機率放出火龍流星雨、風龍爆裂颶風、水龍高壓水柱或地龍震裂術，對目標周圍 4 格的怪物追加 1～200 點傷害。範圍傷害不會打到其他玩家和隊友。<a href="wiki.html#dolls?q=進擊娃娃">查進擊娃娃</a></p>
     <div data-gen="dollRates"></div>
 
     <h2 id="pets">寵物與召喚物</h2>
@@ -493,9 +543,16 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     </tbody></table></div>
     <p class="small muted">再次覺醒會蓋掉原本的結果，可能變差。毀損、未鑑定或不能強化的裝備不能覺醒。</p>
 
+    <h2 id="talisman">護身符</h2>
+    <p>三個護身符欄位共用，裝備時由左往右放，卸下後自動往左補齊。同一種護身符只能戴 1 個，強化等級不同也不行。目前能戴的有兩種：</p>
+    <ul>
+      <li><b>耶誕鈴鐺</b>：可以用麋鹿之心強化到 +9。<a href="#xmas">看材料與能力</a></li>
+      <li><b><a href="wiki.html#items:600368">月亮女神的祈禱</a></b>：HP +30、MP +30、近戰與遠攻傷害 +2、魔攻 +1。傲慢之塔 10、20、30～100 樓的 BOSS 各有 3% 機率掉落，週末不加倍。用不到可以賣商店，每個 6,000 天幣。</li>
+    </ul>
+
     <h2 id="sets">套裝與開圖</h2>
     <p>在「目錄 → 收藏」把未穿戴的裝備加入圖鑑（消耗 1 件）就是「開圖」。一組裝備全部開圖後，配對加成<b>永久生效，不用穿戴</b>。</p>
-    <p>遊戲保留 22 組套裝配對，下表列出目前湊得齊的，標「單件開圖」的只要那一件。</p>
+    <p>遊戲共有 23 組套裝配對，下表列出目前湊得齊的，標「單件開圖」的只要那一件。</p>
     <div data-gen="sets"></div>
 
     <h2 id="craft">製作</h2>
@@ -546,7 +603,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li>場內怪物給經驗，不掉道具。</li>
     </ul>
 
-    <h3 id="duelboss">蒼瞳白龍與紫晶魔導士</h3>
+    <h3 id="duelboss">蒼瞳白龍、紫晶魔導士與魔導少女</h3>
     <div data-gen="duelBosses"></div>
 
     <h3 id="santa">功夫聖誕老人</h3>
@@ -573,7 +630,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <h2 id="boss">BOSS 一覽</h2>
     <p>BOSS 被打倒後依重生時間再出現，重新整理網頁也不會提早重生。附近的其他玩家看到 BOSS 會來幫忙打。BOSS 必掉魔法娃娃成長藥劑與 50～100 個魔法結晶體，還有機率掉藥水、瞬間移動卷軸、金屬塊、寶石和指定裝備。</p>
     <div class="grid2">
-      <div class="box"><h4>狂暴</h4><p>血量低於 30% 時，BOSS 傷害 +20%，技能動作時間縮短 20%。補血和撤退要提早，四大龍的傷害另外平衡。</p></div>
+      <div class="box"><h4>狂暴</h4><p>血量低於 30% 時，BOSS 傷害 +20%，技能動作時間縮短 20%。補血和撤退要提早。四大龍的傷害另外計算，v20261229c 起再提高 40%。</p></div>
       <div class="box"><h4>控制與侵蝕</h4><p>常見的有暈眩 2 秒、強制變形 5 秒（不能施法）、魔法封印 4 秒、藥霜 5 秒（不能喝水）、藥水與治癒侵蝕 8 秒（回復量減半）、風之枷鎖 6 秒（攻擊變慢），魔法相消術會消除增益。</p></div>
       <div class="box"><h4>毒霧與火牢</h4><p>在腳下持續 5 秒，影響 2 格內，火牢每秒 60 傷害。看到地上出現特效就移動離開。</p></div>
       <div class="box"><h4>援軍與範圍攻擊</h4><p>BOSS 會召喚援軍，援軍沒有額外掉落與經驗。範圍攻擊也會打到附近的寵物和召喚物。</p></div>
@@ -607,7 +664,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
 
     <h3 id="exchange">鑽石交易所</h3>
     <ul>
-      <li>角色 30 等開放，要登入伺服器。可買賣可交易的武器、防具、飾品、道具與怪物卡片，裝備要先卸下，鑲著的卡片要先取下。</li>
+      <li>角色 30 等開放，要登入伺服器。可買賣可交易的武器、防具、飾品、道具與怪物卡片，裝備要先卸下，鑲著的卡片要先取下。油傘也能買賣，新手贈送的青楓油傘除外。</li>
       <li>每個帳號同時限寄賣 1 筆。待售區最多 10 筆，滿了就依登記順序遞補，正式上架滿 3 小時自動下架。</li>
       <li>登記費 5 鑽石，下架或到期都不退。成交再扣 5% 稅（小數捨去）。例如賣 100 鑽，扣稅領 95，減登記費淨賺 90。</li>
       <li>可堆疊道具填的是<b>整筆總價</b>，不是單價。成交款與到期商品到左側「寄賣道具」領取。</li>
@@ -632,7 +689,22 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>累計擊殺</b>：各地圖的一般怪物都算，離線擊殺也算。20 級前 50 或 100 隻，20～39 級 300 或 500 隻，40 級起 1,000 或 5,000 隻。</li>
       <li><b>指定狩獵</b>：從大陸挑不高於角色等級的一般怪物，每項 30 隻，要在大陸地圖打才算。</li>
       <li><b>練功 1 小時</b>：每天最多 1 項。夢幻之島 40 級、遺忘之島 45 級、傲慢之塔 50 級起會抽到。連續擊殺一般怪物的間隔不超過 60 秒才會累計，離線狩獵時間也算。</li>
+      <li><b>離線狩獵</b>：指定怪物、地監擊殺、喝治癒藥水、吃食物、召喚娃娃的時間也會累計，領取離線收益時一起加上。</li>
     </ul>
+
+    <h2 id="reset">配點上限與重新配點</h2>
+    <ul>
+      <li><b>自行配點</b>：每項能力最高 35。</li>
+      <li><b>萬能藥</b>：不佔配點上限，加上萬能藥每項最高 45。每個角色最多喝 10 瓶。</li>
+    </ul>
+    <p>配錯了可以用<a href="wiki.html#items:49142">回憶蠟燭</a>重來，鑽石商店每個 500 鑽石：</p>
+    <ol class="steps">
+      <li><b>使用蠟燭</b>：接到任務「重新來過」。露露會隨機出現在大陸，畫面會提示區域與座標範圍。</li>
+      <li><b>5 分鐘內找到露露</b>：靠近她對話，背包要留著蠟燭。時間到任務就失敗，蠟燭不會消失，可以再用一次。</li>
+      <li><b>重新分配</b>：先配等級點數，再配萬能藥點數，已喝的瓶數不變。配點時會暫停倒數。</li>
+      <li><b>確認</b>：全部點數配完才能確認，這時才會收走 1 個蠟燭。</li>
+    </ol>
+    <p class="small muted">任務途中重新整理或換角色會取消任務，蠟燭仍會保留。</p>
 
     <h2 id="life">生活小技巧</h2>
     <ul>
@@ -641,7 +713,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>飽食度</b>：每 5 分鐘下降 1，太低會停止自然回血，記得吃食物。</li>
       <li><b>鑑定卷軸</b>：怪物掉的未鑑定裝備，要鑑定才知道有沒有受詛咒。</li>
       <li><b>解除詛咒卷軸</b>：一張會解除身上與背包內所有武器、防具、飾品的詛咒；沒有詛咒裝備時，改為解除一疊受詛咒的瞬間移動卷軸。</li>
-      <li><b>萬能藥</b>：選角畫面的六項屬性右側，會顯示已使用瓶數與上限。</li>
+      <li><b>萬能藥</b>：選角畫面的六項屬性右側，會顯示已使用瓶數與上限。<a href="#reset">看能力上限</a></li>
       <li><b>座標記憶</b>：可以記錄常去的地點。</li>
       <li><b>正義值</b>：打邪惡的怪物會增加正義值。</li>
       <li><b>死亡</b>：扣目前等級升級所需經驗的 5%（最低扣到本級 0%，不會掉級）；按「回村復活」會回到最近的村莊。</li>

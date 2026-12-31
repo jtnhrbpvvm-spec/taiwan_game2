@@ -21,11 +21,11 @@ const mapName=id=>id==='all'?'全部地圖':maps.get(id)?.name||W.npcs[Object.ke
 const npcName=id=>W.npcs[id]?.name||('NPC '+id);
 
 const TYPE={dagger:'匕首',sword:'單手劍',tohandsword:'雙手劍',claw:'鋼爪',edoryu:'雙刀',spear:'長矛',singlespear:'單手矛',staff:'魔杖',tohandstaff:'雙手魔杖',blunt:'鈍器',bow:'弓',singlebow:'單手弓',kiringku:'奇古獸',chainsword:'鎖鏈劍',parasol:'油傘',
- helm:'頭盔',cloak:'斗篷',tshirt:'內衣',armor:'盔甲',glove:'手套',boots:'長靴',shield:'盾牌',necklace:'項鍊',ring:'戒指',belt:'腰帶',guarder:'臂甲',earring:'耳環',runeword_left:'符文',talisman:'符石',talisman2:'符石',pants:'褲子',
+ helm:'頭盔',cloak:'斗篷',tshirt:'內衣',armor:'盔甲',glove:'手套',boots:'長靴',shield:'盾牌',necklace:'項鍊',ring:'戒指',belt:'腰帶',guarder:'臂甲',earring:'耳環',runeword_left:'符文',talisman:'符石',talisman2:'符石',talisman3:'護身符',pants:'褲子',
  other:'其他',scroll:'卷軸',gem:'寶石／魔石',treasure_box:'寶箱',light:'照明',wand:'魔杖道具',potion:'藥水',food:'食物',totem:'圖騰',firecracker:'煙火',material:'材料',spellbook:'技能書',questitem:'任務道具',arrow:'箭',petitem:'寵物道具',petcollar:'寵物項圈'};
 const KIND={weapon:'武器',armor:'防具',etcitem:'道具'};
 const STAT={str:'力量',dex:'敏捷',con:'體質',int:'智力',wis:'精神',cha:'魅力',hp:'HP',mp:'MP'};
-const RULE={safenchant:'安定值',m_def:'魔防',damage_reduction:'傷害減免',haste_item:'加速效果',range:'射程',hitmodifier:'命中',dmgmodifier:'額外傷害'};
+const RULE={safenchant:'安定值',m_def:'魔防',damage_reduction:'傷害減免',haste_item:'加速效果',range:'射程',hitmodifier:'命中',dmgmodifier:'額外傷害',add_sp:'魔攻 SP',add_hpr:'HP 恢復',add_mpr:'MP 恢復',dmg_modifier:'近戰傷害',hit_modifier:'近戰命中',bow_dmg_modifier:'遠攻傷害',bow_hit_modifier:'遠攻命中'};
 const CLASSES=['王族','騎士','法師','妖精','黑妖','龍騎士','幻術師','戰士','油傘女'];
 const CAT={weapon:'武器',armor:'防具',acc:'飾品',rune:'符石',arrow:'箭矢',potion:'藥品',scroll:'卷軸',gem:'魔石',material:'材料',item:'道具',wuhun:'武魂',box:'寶箱',pet:'寵物',doll:'娃娃'};
 const SRC={drop:'怪物掉落',map:'地圖掉落',shop:'商店',craft:'製作',box:'寶箱',quest:'任務',starter:'新手背包',other:'其他'};

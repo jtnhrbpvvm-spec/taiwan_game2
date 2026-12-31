@@ -108,6 +108,8 @@ for(const spawn of [...spawns,...QUESTS.flatMap(q=>q.spawns||[])]){
 }
 const gear=id=>['weapon','armor'].includes(byId.get(id)?.kind);
 const pct=c=>c/10000; // 百萬分率 → %
+// 攻擊被動的技能書不分怪物統一機率（class-skill-drops.js SkillBookDrops）
+const bookChance=opt('window.SkillBookDrops?.chance||null',null),chanceOf=d=>bookChance?bookChance(d):d.chance;
 for(const m of monsters.values()){
   m.drops=[];
   // 亞丁城堡雙王（aden-castle-bosses.js）：城堡專屬掉落優先，同一道具不再重複計算原本的掉率
@@ -119,7 +121,7 @@ for(const m of monsters.values()){
     // player-progression.js：遺忘之島(1700)不掉封印裝備；舊傲慢之塔奇美拉之皮平日固定 5%
     if(m.places.every(p=>p.map===1700)&&(d.id===56466||d.id>=67005&&d.id<=67012))continue;
     const chimera=d.id>=40397&&d.id<=40400&&m.places.some(p=>p.map>=101&&p.map<=110);
-    const chance=chimera?50000:Math.min(1000000,d.chance*(coin?1:rates.RateDropItems));
+    const chance=chimera?50000:Math.min(1000000,chanceOf(d)*(coin?1:rates.RateDropItems));
     const row={id:d.id,min:Math.floor(Math.min(d.min,d.max)*(coin?rates.RateDropAdena:1)),max:Math.floor(Math.max(d.min,d.max)*(coin?rates.RateDropAdena:1)),p:pct(chance)};
     m.drops.push(row);give(d.id,'drop',{mob:m.id,p:row.p});
   }
@@ -152,7 +154,7 @@ for(const map of spawnMaps){
   for(const d of extraOf({mapId:map,npcId:-1,npc:{name:''}})){
     if(gear(d.id)&&!mapGear.has(map+':'+d.id))continue;
     if(globalIds.has(d.id)||blocked(d.id)||!available(d.id)||!(d.chance>0)||!(d.max>0))continue;
-    const p=pct(Math.min(1000000,d.chance*(d.fixedRate?1:rates.RateDropItems)));
+    const p=pct(Math.min(1000000,chanceOf(d)*(d.fixedRate?1:rates.RateDropItems)));
     if((mapDrops[map]??=[]).some(x=>x.id===d.id))continue;
     const k=d.id===40308?rates.RateDropAdena:1;
     mapDrops[map].push({id:d.id,min:Math.floor(d.min*k),max:Math.floor(d.max*k),p,...(map===303&&d.id===40308?{fallback:true}:{})});give(d.id,'mapdrop',{map,p});
@@ -166,7 +168,7 @@ for(const m of monsters.values()){
   for(const d of extraOf({mapId:p0.map,npcId:m.id,boss:true,npc:{name:m.name}})){
     if(gear(d.id)&&!mobGear.has(m.id+':'+d.id))continue;
     if(globalIds.has(d.id)||normal.has(d.id)||blocked(d.id)||!available(d.id)||!(d.chance>0)||!(d.max>0)||m.drops.some(x=>x.id===d.id))continue;
-    const p=pct(Math.min(1000000,d.chance*(d.fixedRate?1:rates.RateDropItems)));
+    const p=pct(Math.min(1000000,chanceOf(d)*(d.fixedRate?1:rates.RateDropItems)));
     m.drops.push({id:d.id,min:d.min,max:d.max,p});give(d.id,'drop',{mob:m.id,p});
   }
   m.drops.sort((a,b)=>b.p-a.p);
@@ -294,7 +296,8 @@ for(const s of Object.values(skillData.skills)){
   for(const b of books)if(obtain.has(b.id))for(const [role,lv] of Object.entries(b.min))if(!learn[role]||learn[role].how!=='auto')learn[role]={lv,how:'book',book:b.id,element:b.element};
   if(!Object.keys(learn).length)continue;
   const ic=skillIcons.get(s.id);
-  skills.push({id:s.id,name:s.name,circle:s.circle,mp:s.mp,hp:s.hp,mat:s.material&&s.materialCount?{id:s.material,n:s.materialCount}:null,reuse:s.reuse,dur:s.duration,target:s.target,dmg:s.damage,range:s.range,icon:ic?.icon||'',learn,...(s.description?{desc:s.description}:{}),info:describe(s,{T:SKILL_T,meta:SKILL_META,oilSkills:OIL_SKILLS})});
+  const free=SKILL_T.attackPassives.has(s.id); // 改成被動後不再消耗，也沒有冷卻與施法距離
+  skills.push({id:s.id,name:s.name,circle:s.circle,mp:free?0:s.mp,hp:free?0:s.hp,mat:!free&&s.material&&s.materialCount?{id:s.material,n:s.materialCount}:null,reuse:free?0:s.reuse,dur:s.duration,target:s.target,dmg:s.damage,range:free?0:s.range,icon:ic?.icon||'',learn,...(s.description?{desc:s.description}:{}),info:describe(s,{T:SKILL_T,meta:SKILL_META,oilSkills:OIL_SKILLS})});
 }
 
 // ---------- 變身卡、娃娃、武魂、附魔 ----------
@@ -344,6 +347,7 @@ for(const id of obtain){
   if(DRILLS.has(id)){o.kind='etcitem';o.type='material';delete o.ac;delete o.eq;o.drill=DRILLS.get(id);}
   const b=Object.entries(it.bonuses||{}).filter(([,v])=>v);if(b.length)o.b=Object.fromEntries(b);
   const sr=it.sourceRules||{};const keep={};for(const k of ['safenchant','range','hitmodifier','dmgmodifier','m_def','damage_reduction','sp','hpr','mpr','exp_point','min_lvl','max_lvl','defense_water','defense_wind','defense_fire','defense_earth','regist_stone','regist_sleep','regist_freeze','regist_sustain','regist_stun','regist_blind','bowhitrate','bowdmgrate','double_dmg_chance','magicdmgmodifier','haste_item','weight_reduction'])if(sr[k]!==undefined&&sr[k]!==0&&sr[k]!=='')keep[k]=sr[k];
+  for(const k of ['add_sp','add_hpr','add_mpr','dmg_modifier','hit_modifier','bow_dmg_modifier','bow_hit_modifier'])if(+sr[k]&&!(k==='dmg_modifier'&&sr.dmgmodifier||k==='hit_modifier'&&sr.hitmodifier))keep[k]=+sr[k];
   if(Object.keys(keep).length)o.r=keep;
   o.src={};
   const uni=universalDrop.get(id);
@@ -477,9 +481,9 @@ if(santa){
       ['陰陽旋風','攻擊自己周圍 '+area(ring)+' 格，冷卻 '+ring.reuse/1000+' 秒。'],
       ['禮物雨','血量 '+gifts.hp+'% 以下才會使用，攻擊自己周圍 '+area(gifts)+' 格，冷卻 '+gifts.reuse/1000+' 秒。'],...ki]});
 }
-// 蒼瞳白龍、紫晶魔導士（duel-bosses.js）：同樣只在世界 BOSS 出現
-const duelNote={storm:'攻擊自己周圍',stars:'攻擊自己周圍',breath:'鎖定',burst:'鎖定',seal:'封印',claw:'近身',slam:'近身'},duelName={claw:'裂空龍爪',slam:'魔杖重擊'};
-for(const id of [990940,990941]){
+// 蒼瞳白龍、紫晶魔導士（duel-bosses.js）、魔導少女（magician-girl.js）：同樣只在世界 BOSS 出現
+const duelNote={storm:'攻擊自己周圍',stars:'攻擊自己周圍',breath:'鎖定',burst:'鎖定',seal:'封印',claw:'近身',slam:'近身','girl-heart':'攻擊自己周圍','girl-circle':'鎖定','girl-tornado':'鎖定','girl-blast':'鎖定','girl-orb':'鎖定'},duelName={claw:'裂空龍爪',slam:'魔杖重擊'};
+for(const id of [990940,990941,990942]){
   const n=templates[id];if(!n)continue;
   if(n.skills.some(s=>!duelNote[s.ki]))stop('世界 BOSS 的招式有變動，請更新 build-data.cjs（'+n.name+'）');
   const radius=R('BossCombat.radius'),area=s=>radius(s,{spawn:{arena:{},boss:true}}),cd=s=>s.reuse?'，冷卻 '+s.reuse/1000+' 秒':'';

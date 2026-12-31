@@ -63,7 +63,7 @@ const snapshot=hash=>new Promise((ok,fail)=>{
 
 const num=n=>Number(n||0).toLocaleString('zh-TW'),pct=p=>+(+p).toFixed(4)+'%';
 const change=(label,a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'')?'':label+' '+(a===undefined||a===''?'無':a)+' → '+(b===undefined||b===''?'無':b);
-const STAT={str:'力量',dex:'敏捷',con:'體質',int:'智力',wis:'精神',cha:'魅力',hp:'HP',mp:'MP',safenchant:'安定值',m_def:'魔防',damage_reduction:'傷害減免',range:'射程',hitmodifier:'命中',dmgmodifier:'額外傷害',sp:'魔攻',hpr:'HP 恢復',mpr:'MP 恢復',ac:'AC',mr:'魔防',modifier_dmg:'近戰傷害',bow_modifier_dmg:'遠程傷害'};
+const STAT={str:'力量',dex:'敏捷',con:'體質',int:'智力',wis:'精神',cha:'魅力',hp:'HP',mp:'MP',safenchant:'安定值',m_def:'魔防',damage_reduction:'傷害減免',range:'射程',hitmodifier:'命中',dmgmodifier:'額外傷害',sp:'魔攻',hpr:'HP 恢復',mpr:'MP 恢復',ac:'AC',mr:'魔防',modifier_dmg:'近戰傷害',bow_modifier_dmg:'遠程傷害',add_sp:'魔攻',add_hpr:'HP 恢復',add_mpr:'MP 恢復',dmg_modifier:'近戰傷害',hit_modifier:'近戰命中',bow_dmg_modifier:'遠攻傷害',bow_hit_modifier:'遠攻命中'};
 const fields=(a={},b={})=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>STAT[k]).map(k=>change(STAT[k],a[k],b[k]));
 // 沒有 eq 代表當時全職業可用；新職業剛加入、或舊版讀不到職業限制時不算調整
 const roles=(a,b,A,B)=>{const ca=Object.keys(A.classes),cb=Object.keys(B.classes),x=a||ca,y=b||cb;if(!x.length||!y.length)return '';const add=y.filter(c=>ca.includes(c)&&!x.includes(c)),del=x.filter(c=>cb.includes(c)&&!y.includes(c));return [add.length?'可用職業增加'+add.join('、'):'',del.length?'可用職業移除'+del.join('、'):''].filter(Boolean).join('，');};
@@ -75,7 +75,7 @@ const KINDS=[
   ['weapon','武器',W=>W.items.filter(x=>x.kind==='weapon'),x=>x.id,x=>x.name,'items'],
   ['armor','防具與飾品',W=>W.items.filter(x=>x.kind==='armor'),x=>x.id,x=>x.name,'items'],
   ['etcitem','道具',W=>W.items.filter(x=>x.kind==='etcitem'&&!W.dolls.some(d=>d.id===x.id)),x=>x.id,x=>x.name,'items'],
-  ['skills','技能',W=>W.skills,x=>x.id,x=>x.name,'skills',(a,b)=>[change('MP',a.mp,b.mp),change('HP',a.hp,b.hp),change('冷卻',a.reuse/1000+' 秒',b.reuse/1000+' 秒'),change('持續',a.dur+' 秒',b.dur+' 秒'),change('距離',a.range,b.range),String(a.dmg)!==String(b.dmg)&&b.dmg?(HEAL.test(b.name)?'基礎治療量':'基礎傷害')+'改為 '+num(b.dmg[0]+b.dmg[2])+'～'+num(b.dmg[0]+b.dmg[1]*b.dmg[2]):'',...Object.keys({...a.learn,...b.learn}).map(c=>change(c+'學習等級',a.learn[c]?.lv,b.learn[c]?.lv))]],
+  ['skills','技能',W=>W.skills,x=>x.id,x=>x.name,'skills',(a,b)=>b.info?.kind==='被動技能'&&a.info?.kind!=='被動技能'?['改為被動技能，不再消耗 HP、MP 或材料']:[change('MP',a.mp,b.mp),change('HP',a.hp,b.hp),change('冷卻',a.reuse/1000+' 秒',b.reuse/1000+' 秒'),change('持續',a.dur+' 秒',b.dur+' 秒'),change('距離',a.range,b.range),String(a.dmg)!==String(b.dmg)&&b.dmg?(HEAL.test(b.name)?'基礎治療量':'基礎傷害')+'改為 '+num(b.dmg[0]+b.dmg[2])+'～'+num(b.dmg[0]+b.dmg[1]*b.dmg[2]):'',...Object.keys({...a.learn,...b.learn}).map(c=>change(c+'學習等級',a.learn[c]?.lv,b.learn[c]?.lv))]],
   ['dolls','魔法娃娃',W=>W.dolls,x=>x.id,x=>x.name,'dolls',(a,b)=>[a.name!==b.name?'原名「'+a.name+'」':'',change('稀有度',a.tier,b.tier),list('能力',a.fx,b.fx)]],
   ['cards','變身卡',W=>W.cards,x=>x.n,x=>x.n,'cards',(a,b)=>[change('稀有度',a.g,b.g),list('能力',a.fx,b.fx)]],
   ['monsterCards','怪物卡片',W=>W.monsterCards,x=>x.no,x=>x.name+'卡','mcards',(a,b)=>[change('部位',a.slot,b.slot),list('能力',a.fx,b.fx)]],

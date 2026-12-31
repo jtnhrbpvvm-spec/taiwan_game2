@@ -14,6 +14,11 @@ function skillTables(gameDir,oil,old=false){
   const mutations=src.slice(0,end).split(/\r?\n/).filter(line=>
     /^\s*(?:Object\.assign\((?:SELF|TARGET|AREA_TARGET|ATTACK|AREA|PASSIVE|UTIL|UTIL_TARGET|oilArea),|delete\s+(?:SELF|TARGET|AREA_TARGET|ATTACK|AREA|PASSIVE|UTIL|UTIL_TARGET|oilArea)\[)/.test(line)
   );
-  return new Function('oil',[body,...mutations,'return {'+names.join(',')+'};'].join('\n'))(oil);
+  const tables=new Function('oil',[body,...mutations,'return {'+names.join(',')+'};'].join('\n'))(oil);
+  // 攻擊時自動觸發的減益技能（2026-12-31 起）：編號與機率也直接讀遊戲
+  const hit=src.match(/const ATTACK_PASSIVES=(\[[\d,]+\]),ATTACK_PASSIVE_RATE=([\d.]+)/);
+  if(!hit&&/ATTACK_PASSIVES/.test(src)&&!old)throw new Error('class-buffs.js 的攻擊被動技能寫法有變，請更新 skill-tables.cjs');
+  tables.attackPassives=new Set(hit?JSON.parse(hit[1]):[]);tables.attackPassiveRate=hit?+hit[2]:0;
+  return tables;
 }
 module.exports={skillTables};
