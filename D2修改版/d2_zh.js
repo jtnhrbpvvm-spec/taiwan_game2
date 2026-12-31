@@ -70,7 +70,7 @@ if (!window.__D2ZH_DESKTOP) {
 try { if (!window.__tg2Count) { window.__tg2Count = 1; var __tg2u = 'https://taiwangame2.goatcounter.com/count?p=' + encodeURIComponent('/書籤/D2修改版') + '&t=' + encodeURIComponent('書籤：D2修改版') + '&e=true&rnd=' + Math.random().toString(36).slice(2); if (navigator.sendBeacon) navigator.sendBeacon(__tg2u); else new Image().src = __tg2u; } } catch (__tg2e) {}
 }
 // 中文化版本號：每次發布更新加一（顯示在「書籤修改」面板標題旁）
-const D2ZH_VERSION = 'V93';
+const D2ZH_VERSION = 'V94';
 window.__D2ZH_VERSION = D2ZH_VERSION;
 // 線上模式（遊戲 20261120.1 起，電腦版「線上遊戲」）：遊戲選了一般／專家模式的線上遊戲，會把模式寫進 sessionStorage 'd2s:online' 再重新載入頁面；
 // 回到離線遊戲時刪掉再重新載入。所以書籤載入時看一次就知道整個頁面是不是線上模式。
@@ -3206,9 +3206,10 @@ craftBases: find((s, f) => f.length === 1 && s.includes('return[...new Set([...'
 // 掉落產生器（物品表、等級、…）：用來收集底材可能出現的隨機職業技能（staff）和底材自帶屬性（auto）。找不到就不提供這兩個選項
 rollers: fns.filter(([f, s]) => f.length === 4 && (/\?`rare`:`magic`/.test(s) || /\.get\(\w+\.base\),`rare`,/.test(s))).map(([f]) => f),
 };
-const runewords = exportsAll.find(v => Array.isArray(v) && v[0] && Array.isArray(v[0].runes) && Array.isArray(v[0].types));
+// 有 D2R 遊戲檔時，術士的 5 個符文之語另外放一張表，跟原本那張（94 個）分開匯出，所以要全部合起來查；只拿第一張會讓其他符文之語沒有底材可選
+const runewords = exportsAll.filter(v => Array.isArray(v) && v[0] && Array.isArray(v[0].runes) && Array.isArray(v[0].types)).flat();
 const bestBase = find((s, f) => f.length === 1 && /Math\.max\(\w+\.lvl,41\)/.test(s));
-if (!api.tables || !api.normalize || !api.lines || !api.runewordStats || !api.size || !api.baseInfo || !api.isType || !api.cats || !runewords || !bestBase || !api.tables()) return null;
+if (!api.tables || !api.normalize || !api.lines || !api.runewordStats || !api.size || !api.baseInfo || !api.isType || !api.cats || !runewords.length || !bestBase || !api.tables()) return null;
 // 分類表是遊戲倉庫在用的物件，複製一份再加欄位
 api.cats = api.cats.map(c => ({ ...c, uniques: c.uniques.filter(d => !d.quest).map(d => ({ ...d })) }));   // 20261130 起分類表多了任務物品（英雄旗幟），不是裝備，沒有能力表
 // 三把鑰匙、三個器官、燃燒的恐懼精華放在「護符」分頁最後（遊戲倉庫沒有這幾樣）
@@ -3366,6 +3367,16 @@ const level = (D2ED.player && D2ED.player.level) || 1;
 let lines = [];
 try { lines = D2EC.api.lines(stats, level) || []; } catch (_) { /* 顯示不出來就用下面的欄位名稱 */ }
 return lines.map(x => d2ecTr(x.text));
+}
+// 符文之語的可調能力如果和符文（或固定能力）是同一種，遊戲會加總成一行（例如混沌 240～290% 加上歐姆符文 50%，遊戲顯示 290～340%），
+// 所以介面也顯示加總後的範圍。回傳 { add: 固定的部分, used: 被併進來的固定能力 }；物品資料仍然分開存
+function d2ecRowFixed(row, stats, fixed) {
+const none = { add: 0, used: [] };
+if (row.slots.some(s => s.field !== 'value')) return none;
+const lists = row.idxs.map(i => fixed.filter(f => f.stat === stats[i].stat && f.param === stats[i].param));
+if (row.idxs.length !== row.slots.length || lists.some(l => !l.length)) return none;
+const sums = lists.map(l => l.reduce((n, f) => n + f.value, 0));
+return sums.every(n => Number.isFinite(n) && n === sums[0]) ? { add: sums[0], used: lists.flat() } : none;
 }
 function d2ecRowText(row, stats, v) {
 const part = row.idxs.map(i => ({ ...stats[i] }));
@@ -3740,11 +3751,16 @@ body.append(...d2ecExtras(def, base, item, sel));
 for (const g of groups) {
 const stats = g.at === 'stats' ? item.stats : item.bonus[g.at];
 if (g.tag) body.append(d2edEl('h4', {}, g.tag));
+const merged = new Set();
 for (const row of g.rows) {
 // 插槽、耐久度這類遊戲不顯示也沒有作用的能力不列出來，照骰出來的值
-if (d2ecLineTexts(row.idxs.map(i => ({ ...stats[i] }))).length) body.append(d2ecNumberRow(v => d2ecRowText(row, stats, v), row.lo, row.hi, row.def, read => { row.read = read; }));
+if (d2ecLineTexts(row.idxs.map(i => ({ ...stats[i] }))).length) {
+const { add, used } = def.rarity === 'runeword' ? d2ecRowFixed(row, stats, g.fixed.filter(s => !merged.has(s))) : { add: 0, used: [] };
+for (const s of used) merged.add(s);
+body.append(d2ecNumberRow(v => d2ecRowText(row, stats, v), row.lo + add, row.hi + add, row.def + add, read => { row.read = () => read() - add; }));
 }
-for (const line of d2ecLineTexts(g.fixed.map(s => ({ ...s })))) body.append(d2edEl('p', { class: 'd2ec-fixed' }, line));
+}
+for (const line of d2ecLineTexts(g.fixed.filter(s => !merged.has(s)).map(s => ({ ...s })))) body.append(d2edEl('p', { class: 'd2ec-fixed' }, line));
 }
 box.replaceChildren(head, baseLine, body, d2edEl('div', { class: 'd2ec-actions' },
 d2edEl('button', { type: 'button', class: 'd2ec-ok', onclick: d2ecCreate }, '確定'), d2edEl('span', { class: 'd2ec-msg' })));
@@ -4062,6 +4078,8 @@ d2edRender();
 // 每次中文化版本更新後第一次開啟，跳出這次（以及上次看過之後）的改版內容；「書籤修改」面板的「更新說明」可以重看。
 // 新版本加在最前面。note：作者的話（照原本分行顯示）；perf：作者的話後面加「開啟低效能模式」按鈕；report：最後加「問題回報」按鈕。
 const D2ZH_NEWS = [
+{ ver: 'V94', date: '2026-12-31', game: '遊戲 20261224.1', items: [
+'功能優化'] },
 { ver: 'V93', date: '2026-12-24', game: '遊戲 20261224.1', items: [
 '翻譯遊戲 20261224.1 的更新紀錄和線上遊戲關閉的相關文字（線上遊戲 12 月 31 日關閉、1 月 31 日前可以把線上存檔複製到離線）',
 '開遊戲時新增「12 月 31 日停止線上模式」大字公告（只會出現一次）',
