@@ -55,7 +55,7 @@ async function renderFigure(p) {
   }
   if (current === k && figureRoot.host.dataset.html !== (f.html ? k + sig : "")) {
     figureRoot.host.dataset.html = f.html ? k + sig : "";
-    figureRoot.innerHTML = `<style>span{display:block}:host>span{display:flex;justify-content:center;align-items:flex-end;filter:drop-shadow(0 6px 6px #0009)}img{height:100%;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}[data-hero-figure=portrait]>span{border-radius:50%;overflow:hidden;background:#0009}</style>${f.html || ""}`;
+    figureRoot.innerHTML = `<style>span{display:block}:host>span{display:flex;justify-content:center;align-items:flex-end;filter:drop-shadow(0 6px 6px #0009)}img{height:100%;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}[data-hero-figure]>.mount-fitting{position:relative;overflow:hidden;aspect-ratio:13/10}.mount-fitting img{height:auto;max-width:none;animation-name:pet-mount-stride;animation-iteration-count:infinite}@keyframes pet-mount-stride{to{transform:translate(-100%)}}[data-hero-figure=portrait]>span{border-radius:50%;overflow:hidden;background:#0009}</style>${f.html || ""}`;
   }
 }
 const CLASS_NAMES = Object.fromEntries((codex?.classes || []).map((c) => [c.id, c.name]));

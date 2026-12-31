@@ -16,7 +16,7 @@ const N = "[\\w$]+";
 //   let n=Ig(e),r=IE(e),i=n.recipe?wn(n.recipe.no):void 0,a=Uc(e)?.map,o=Xp(e),s=o?[]:zE(e),c=BE(e)
 //   舊版沒有 a=…?.map（野外掉落）那段，兩種都認。
 const MAIN = [
-  /let n=([\w$]+)\(e\),r=[\w$]+\?([\w$]+)\(e\):-1,i=n\.recipe\?([\w$]+)\(n\.recipe\.no\):void 0,a=([\w$]+)\(e\)\?\.map,o=([\w$]+)\(e\),s=o\?\[\]:([\w$]+)\(e\),[\w$]+=([\w$]+)\(e\)/,
+  /let n=([\w$]+)\(e\),r=[\w$]+\?([\w$]+)\(e\):-1,i=n\.recipe\?([\w$]+)\(n\.recipe\.no\):void 0,a=([\w$]+)\(e\)\?\.map,([\w$]+)=([\w$]+)\(e\),[\w$]+=\5\?\[\]:([\w$]+)\(e\),[\w$]+=([\w$]+)\(e\)/, // v1.3.5672 區域變數改名，不寫死 o／s
   /let n=([\w$]+)\(e\),r=([\w$]+)\(e\),i=n\.recipe\?([\w$]+)\(n\.recipe\.no\):void 0,()[\w$]+=([\w$]+)\(e\),[\w$]+=[\w$]+\?\[\]:([\w$]+)\(e\),[\w$]+=([\w$]+)\(e\)/,
 ];
 const SRC_FINDERS = {
@@ -36,14 +36,14 @@ function tailsFor(files) {
   if (!mm) throw new Error("遊戲主程式裡找不到「如何取得」的 main，遊戲可能改版了（對照 tools/build-sources.cjs）");
   const code = files[mf], m = {};
   for (const [k, re] of Object.entries(SRC_FINDERS)) { const hit = code.match(re); if (!hit) throw new Error(`「如何取得」的 ${k} 找不到`); m[k] = hit[1]; }
-  const [, info, shopIdx, recipe, wild, unique, drops, pelts] = mm;
+  const [info, shopIdx, recipe, wild, unique, drops, pelts] = mm.length === 9 ? [...mm.slice(1, 5), ...mm.slice(6)] : mm.slice(1); // 新寫法多抓一個區域變數名
   const wildMaps = wild ? (code.match(/title:`野外掉落`,children:\[([\w$]+)\.find\(e=>e\.id===a\)\?\.name/) || [])[1] : undefined;
   add(mf, `
 ;(()=>{window.__rajaSrc=(e)=>{let n=${info}(e),r=${shopIdx}(e),i=n.recipe?${recipe}(n.recipe.no):void 0,a=${wild ? `${wild}(e)?.map` : "void 0"},s=${unique}(e),c=s?[]:${drops}(e),l=${pelts}(e);
 const o={};if(r>=0)o.shop=${m.shops}[r]?.name||"商店";if(s)o.unique=String(s);if(n.gather)o.gather={name:n.gather.name,level:n.gather.level};
 if(a)o.wild=${wildMaps ? `${wildMaps}.find(t=>t.id===a)?.name||String(a)` : "String(a)"};
 if(i)o.craft={skill:${m.skill}(i.skill)?.name||"製作",min:i.min,materials:i.materials.map(t=>[${m.item}(t.itemNo)?.name??String(t.itemNo),t.amount])};
-if(l.length)o.pelts=l;if(c.length)o.drops=c.map(t=>[t.map,t.monsters]);return o;};})();
+if(l.length)o.pelts=l;if(c.length)o.drops=c.map(t=>[t.map,t.monsters.map(m=>typeof m==="string"?m:m.name)]);return o;};})();
 `);
   let [imf, im] = [];
   for (const re of ITEM_MAPS) { [imf, im] = where(re); if (im) break; }

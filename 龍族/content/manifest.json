@@ -1,5 +1,5 @@
 {
-  "version": "1.1.25",
+  "version": "1.1.26",
   "shell": 1,
   "files": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "codex-data.js",
-      "sha256": "9adcb194c8fc7561b59fe8e63e4c3a2e73fa7dbfdff19afb3b1d3a94f7e93195",
-      "size": 705184
+      "sha256": "500dd34190f08d36259ad784f443587b9f6e08df6749aa58353e1f6575dcc3d4",
+      "size": 718950
     },
     {
       "path": "codex-preload.js",
@@ -54,13 +54,13 @@
     },
     {
       "path": "game-hook.js",
-      "sha256": "b16fe1f903d9998e8165e26916491a6c9eb0b9abc1675fe8d27e98e91450c2db",
-      "size": 438900
+      "sha256": "c4167e0d7ac3b6947265074f57931f9b82617a61511fd8e33d36d3d32397c498",
+      "size": 438975
     },
     {
       "path": "game-patch.js",
-      "sha256": "5e34709d3998af9253134c7af049f573bd9b7fcfe00f2ba58065c4df1d69d209",
-      "size": 32273
+      "sha256": "b528c323ff28294c0c03958b988ad872faba18151c4343b1c00ffed224403a46",
+      "size": 32305
     },
     {
       "path": "game-preload.js",
@@ -449,8 +449,8 @@
     },
     {
       "path": "ui/codex-mount.js",
-      "sha256": "580ee73fb7bd732cae319419de745bb0cec0e7bea5e7e0f97c246b42166562e3",
-      "size": 6614
+      "sha256": "00cbbf65aa22e9a0b5e85d4e2d52ef6247a0dc13bd2b351e131711f53185cbe2",
+      "size": 7202
     },
     {
       "path": "ui/codex-special.js",
@@ -514,13 +514,13 @@
     },
     {
       "path": "ui/idle.html",
-      "sha256": "b9be30ce86fc927a6a4bf38803962f9d7f85483605e67360cad3c85b8c37d5f8",
-      "size": 21774
+      "sha256": "0e1da7c6c1ef24507f0415fb8bdee95841caeb1c7d0ccfe99e2084c509ff1398",
+      "size": 21837
     },
     {
       "path": "ui/idle.js",
-      "sha256": "fd0da97b57ea264fec97d4e5a661ac64ccb12eeefd2510302f67b54679243e2b",
-      "size": 34907
+      "sha256": "4b08d6ba275f9217d6f1169a0073882d1fc7085888a67da49b8be18b06cdfe46",
+      "size": 34937
     },
     {
       "path": "ui/inv.html",
@@ -529,8 +529,8 @@
     },
     {
       "path": "ui/inv.js",
-      "sha256": "d2405eb2a3ba6baef8d49b0845daade20d927fb6ca99e77ce9226e950d8f00f6",
-      "size": 20879
+      "sha256": "62eade8936d612105dfbf9b8b7caeaa52cdefdc78484ea14fed23e34746e346a",
+      "size": 21138
     },
     {
       "path": "ui/item-grid.js",
@@ -599,7 +599,7 @@
     },
     {
       "path": "ui/tower.html",
-      "sha256": "8c9f1668970e91dd761c540c4cc7d805205bdd309825e41da2a0301ad28515a2",
+      "sha256": "443add75db7ce58bed535ea642f0d227a1524fdce268dd1512ba52f50d2d6bcc",
       "size": 10980
     },
     {

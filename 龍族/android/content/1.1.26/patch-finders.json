@@ -661,7 +661,7 @@
     "keys": [
       "heroFigure"
     ],
-    "re": "\\.jsx\\)\\(([\\w$]+),\\{height:150,equipKey:",
+    "re": "\\.jsx\\)\\(([\\w$]+),\\{height:\\d+,(?:direction:[\\w$]+,fight:[\\w$]+,)?equipKey:",
     "optional": true
   },
   {

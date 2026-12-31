@@ -220,7 +220,7 @@ function render(s) {
     $("sellHint").hidden = dismantling;
     if (canDismantle) seg($("gearMode"), GEAR_MODE, u.gearMode, (v) => {
       if (v === snap.upkeep.gearMode) return;
-      if (v === 1 && !confirm("改成自動分解？\n背包快滿時，有勾的普通、稀有裝備會直接拆成材料，拆掉的不能買回。\n每天有件數上限，同帳號的角色共用。")) return;
+      if (v === 1 && !confirm("改成自動分解？\n背包快滿時，有勾的普通、稀有裝備會直接拆成材料，拆掉的不能買回。\n每天有件數上限，同帳號的角色共用；到上限後會改成賣店。")) return;
       set("gearMode", v);
     });
     $("sellRarity").hidden = !u.sell;

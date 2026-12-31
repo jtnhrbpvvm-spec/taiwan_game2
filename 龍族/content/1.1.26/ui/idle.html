@@ -154,7 +154,7 @@
         <div class="hint">打怪不加角色經驗，熟練照常加。角色比怪高越多，熟練漲得越慢；想先把熟練練上去可以開著。</div></div>
       <div class="item"><span class="name" id="sellName">背包快滿時自動賣裝</span><button type="button" class="switch" role="switch" id="sell"></button>
         <div class="subrow" id="gearModeRow" style="width:100%" hidden><span class="name">背包快滿時怎麼處理</span><span class="seg" id="gearMode"></span></div>
-        <div class="hint warn" id="gearModeHint" hidden>分解模式只處理勾選的普通、稀有裝備，直接拆成材料，拆掉的不能買回；高級以上、★、滿值、獨特會留在背包。每天有件數上限，同帳號的角色共用。這是遊戲內建的分解，跟桌寵右鍵選單的「分解」是分開的兩個功能。</div>
+        <div class="hint warn" id="gearModeHint" hidden>分解模式只處理勾選的普通、稀有裝備，直接拆成材料，拆掉的不能買回；高級以上、★、滿值、獨特會留在背包。每天有件數上限，同帳號的角色共用；到上限後，勾選的普通、稀有裝備會改成賣店。這是遊戲內建的分解，跟桌寵右鍵選單的「分解」是分開的兩個功能。</div>
         <div class="hint" id="sellHint">背包剩 20 格以下時，賣掉下面勾選稀有度的裝備（鎖定、★、追蹤詞綴、裝備組、強化或升階過、壞掉的不賣）。</div>
         <div class="checks" id="sellRarity"></div>
         <div id="sellMore" hidden>
@@ -199,8 +199,9 @@
       </div>
     </div>
     <script src="support-overlap.js"></script>
-    <script src="idle-mobile.js"></script>
     <script src="idle.js"></script>
+    <script src="settings-switcher.js"></script>
+    <script src="training-nav.js"></script>
   <script src="feature-help.js"></script>
 </body>
 </html>

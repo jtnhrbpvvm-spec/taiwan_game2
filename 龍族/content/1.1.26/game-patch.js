@@ -214,7 +214,7 @@ const FINDERS = [
   { keys: ["gearSlotsOf"], optional: true, re: new RegExp(`function ${N}\\(\\{target:e,equip:t\\}\\)\\{if\\(!e[^}]{0,60}?return null;let n=${N}\\(e\\.stack\\[0\\]\\);if\\(!n\\)return null;let r=(${N})\\(n\\.wearAble\\)\\[0\\]`) },
   // v1.3.4230 起改成直接傳道具資料（不是 wearAble）。
   { keys: ["gearSlotsOfItem"], optional: true, re: new RegExp(`function ${N}\\(\\{target:e,equip:t\\}\\)\\{if\\(!e[^}]{0,60}?return null;let n=${N}\\(e\\.stack\\[0\\]\\);if\\(!n\\)return null;let r=(${N})\\(n\\)\\[0\\]`) },
-  { keys: ["heroFigure"], optional: true, re: new RegExp(`\\.jsx\\)\\((${N}),\\{height:150,equipKey:`) },
+  { keys: ["heroFigure"], optional: true, re: new RegExp(`\\.jsx\\)\\((${N}),\\{height:\\d+,(?:direction:${N},fight:${N},)?equipKey:`) },
   // 聊天裡道具的字：稀有度（0 普通 1 稀有 2 高級 3 傳說 4 史詩）、是不是獨特、稀有度名稱、G 階
   { keys: ["wearSlots", "rarityOf", "uniqueOf", "rarityNames", "gradeOf"], optional: true, // 變數名每版會換（v1.3.5307、v1.3.5519），一律不寫死
     re: new RegExp(`&&(${N})\\(${N}\\.wearAble\\)>0,${N}=(${N})\\(n\\),${N}=(${N})\\(n\\[0\\]\\),${N}=${N}\\?\`獨特\`:${N}===3\\?\`傳說\`:${N}===4\\?\`史詩\`:(${N})\\[${N}\\],[\\s\\S]{0,240}?,${N}=(${N})\\(n\\),${N}=${N}>0&&`) },

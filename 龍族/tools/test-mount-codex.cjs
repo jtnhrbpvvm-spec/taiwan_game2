@@ -6,10 +6,10 @@ const resultDir=process.env.RAJA_CODEX_RESULT||require('os').tmpdir();
 app.on('window-all-closed',()=>{});
 function checkUI(){
  const a=(v,m)=>{if(!v)throw Error(m)},$=id=>document.getElementById(id),ids=()=>[...$('rows').children].map(r=>+r.dataset.no),input=(id,value)=>{$(id).value=value;$(id).dispatchEvent(new Event('input',{bubbles:true}))};
- const M=window.RajaMountSaddles;a(M&&M.items.length===12,'12 saddles');
+ const M=window.RajaMountSaddles;a(M&&M.items.length===16,'16 saddles');
  input('q','鞍');const all=ids();a(all.length===0,'saddles not in all');input('q','');a($('mount-how').hidden,'how hidden');
  $('catalog-mount').click();a(!$('mount-how').hidden,'how shown');
- a(JSON.stringify(ids())===JSON.stringify([8041,8042,8043,8044,8045,8325,8046,8327,8047,8326,8048,8324]),'mount order '+ids());
+ a(JSON.stringify(ids())===JSON.stringify([8041,8042,8043,8044,8328,8045,8325,8329,8046,8327,8330,8047,8326,8331,8048,8324]),'mount order '+ids());
  a([...document.querySelectorAll('th[data-mount-column]')].every(n=>!n.hidden),'mount columns');
  // 騎乘移動力算法：馬鞍 移動力10 → 15；金鬃 移動力310 +10 → 74；赤兔 移動力 100 → (95+12*3)*0.3=39
  a(M.moveBonus(1,10)===15&&M.moveBonus(8,310,10)===74&&M.moveBonus(9,100)===39&&M.moveBonus(8,999,99)===74,'formula');
@@ -22,7 +22,7 @@ function checkUI(){
  $('catalog-all').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));a($('catalog-mount').getAttribute('aria-selected')==='true','end');
  $('catalog-mount').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));a($('catalog-special').getAttribute('aria-selected')==='true','left');
  a([...document.querySelectorAll('th[data-mount-column]')].every(n=>n.hidden),'mount columns hidden');
- $('catalog-mount').click();$('rows').children[8].click();return{all:all.length,mount:12};
+ $('catalog-mount').click();$('rows').children[8].click();return{all:all.length,mount:16};
 }
 app.whenReady().then(async()=>{try{
  session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(d,cb)=>cb({cancel:true}));

@@ -37,7 +37,7 @@ const pick = (re) => {
 };
 const gameDataFile = pick(/^game-data-.*\.js$/);
 const bootFile = pick(/^boot-.*\.js$/);
-const version="release-v1.3.5519";
+const version="release-v1.3.5672";
 
 const mod = await import(pathToFileURL(gameDataFile).href);
 const values = Object.values(mod);
@@ -165,7 +165,7 @@ const classes = CLASSES.map((c) => ({
 // 設定只在主程式：{maxSlots, baseMin, baseMax, rarityMaterialMult[稀有度], upPercentByRarity[稀有度]=[跳檔%,…], tierLevels, pools[檔次]=[道具號…], scrap, sealPercentByRarity, sealMinLevel, sealPercentMax…}
 // 實際抽什麼是伺服器決定的，這裡只是遊戲自己的設定表。
 const DISMANTLE = (() => {
-  const m = boot.match(/=\{(maxSlots:\d+,(?:autoDailyMax:\d+,)?baseMin:[\d.]+,[^]*?),maxSell:/);
+  const m = boot.match(/=\{(maxSlots:\d+,(?:autoDailyMax:[\de.]+,)?baseMin:[\d.]+,[^]*?),maxSell:/);
   if (!m || !/^[{}\w:,.[\]\s-]+$/.test(m[1])) throw new Error("主程式裡找不到分解設定（maxSlots…），遊戲可能改版了");
   const cfg = Function(`"use strict";return({${m[1]}})`)();
   for (const k of ["pools", "tierLevels", "rarityMaterialMult", "upPercentByRarity", "sealPercentByRarity"]) if (!Array.isArray(cfg[k])) throw new Error(`分解設定少了 ${k}`);

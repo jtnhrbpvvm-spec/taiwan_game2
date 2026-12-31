@@ -1,5 +1,5 @@
 {
-  "version": "1.1.25",
+  "version": "1.1.26",
   "shell": 2,
   "files": [
     {
@@ -9,13 +9,13 @@
     },
     {
       "path": "codex-data.js",
-      "size": 705184,
-      "sha256": "9adcb194c8fc7561b59fe8e63e4c3a2e73fa7dbfdff19afb3b1d3a94f7e93195"
+      "size": 718950,
+      "sha256": "500dd34190f08d36259ad784f443587b9f6e08df6749aa58353e1f6575dcc3d4"
     },
     {
       "path": "game-hook.js",
-      "size": 428586,
-      "sha256": "3d017a254d835502490ff0460b74d197d704708e81c9a5d50a63819f2f40c4ea"
+      "size": 428661,
+      "sha256": "c13ed3e13ea3b2359c5b80de914c8414e924012c664d60cda495c9e85ea55fe0"
     },
     {
       "path": "game-start.js",
@@ -34,8 +34,8 @@
     },
     {
       "path": "patch-finders.json",
-      "size": 25285,
-      "sha256": "9f4a2fd7c4e21a15cf15960f3a053209faa57e1a23eebb5f0056c5eaace828c6"
+      "size": 25323,
+      "sha256": "0633ddc7605b2831e8e3c11b1b203bf6c31a1bc74a972582c823dd2f6aab8a63"
     },
     {
       "path": "potion-supply.js",
@@ -69,8 +69,8 @@
     },
     {
       "path": "ui/codex.html",
-      "size": 771681,
-      "sha256": "9b01a14ee7dd814889c3a5ab1aa71cadb46bd72d11c7ddbe3867d6cc8166f24f"
+      "size": 786035,
+      "sha256": "f9831bab6232f77262e5428f37d9866fadc26b80a25bd97d575dc7ea111c3208"
     },
     {
       "path": "ui/feature-help.css",
@@ -89,13 +89,13 @@
     },
     {
       "path": "ui/idle.html",
-      "size": 21724,
-      "sha256": "763ec03b360587f42fadb790068e3c15acc97190539f54b6564df731b9ce1e34"
+      "size": 21787,
+      "sha256": "85d2764f09e61f0444283368e9b20e01a41f183493c9509e6263a75ada5ffb2d"
     },
     {
       "path": "ui/idle.js",
-      "size": 34907,
-      "sha256": "fd0da97b57ea264fec97d4e5a661ac64ccb12eeefd2510302f67b54679243e2b"
+      "size": 34937,
+      "sha256": "4b08d6ba275f9217d6f1169a0073882d1fc7085888a67da49b8be18b06cdfe46"
     },
     {
       "path": "ui/mobile-dungeon.js",
