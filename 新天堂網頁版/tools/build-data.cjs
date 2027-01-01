@@ -496,10 +496,15 @@ for(const id of [990940,990941,990942]){
     where:'競技場 · 世界 BOSS',skills:n.skills.map(s=>[duelName[s.ki]||s.spell.name.split('-').pop(),text(s)])});
 }
 const monsterList=[...monsters.values()].sort((a,b)=>a.level-b.level||a.id-b.id);
+// 屬性試算（assets/stat-calc.js）：職業成長與配點上限
+const Growth=R('PlayerGrowth'),growthData=R('playerGrowthData'),startVitals=R('CreationRules.vitals');
+const elixirRule=usable['etcitem:40033'];
+const statCalc={from:50,min:7,max:20,total:75,alloc:Growth.allocationLimit,stat:Growth.statLimit,elixir:Growth.elixirLimit,elixirMin:elixirRule.minLevel,maxLevel:thresholds.at(-1)[0]-1,
+  growth:Object.fromEntries(CLASS_NAMES.map(role=>{const c=growthData[role];return [role,{hp:c.hpBase,hpCap:c.hpCap,mpCap:c.mpCap,mp:c.mp,startHp:startVitals(role,{wis:10}).hp,startMp:Array.from({length:21},(_,wis)=>startVitals(role,{wis}).mp)}];}))};
 const WIKI={
   built:new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }),gameVer:ver,updateVersion,rates,checkIn,
   classes:Object.fromEntries(Object.entries(classes).map(([k,c])=>[k,{art:remoteUrl('assets/entry/'+(c.selectionArt||c.art?.[0]||c.portraits?.[0]||'')),base:c.base,points:c.points,hp:c.hp,intro:c.intro,gender:c.gender}])),starterNoShield,
-  starterKit,expTable,
+  starterKit,expTable,statCalc,
   items,monsters:monsterList,maps:Object.values(maps).sort((a,b)=>a.id-b.id),globalDrops,npcs,shops,
   recipes:okRecipes.map(({ok,...r})=>r),skills,quests,cards,cardRates,dolls:dollList,dollRates:DOLL_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),
   pets,arenaDrops,xmas,cardPack,monsterCards,sets,wuhun,wuhunRates:WUHUN_GACHA.tiers.map(t=>({tier:t.tier,rate:t.rate,count:t.ids.length})),enchants,teleports

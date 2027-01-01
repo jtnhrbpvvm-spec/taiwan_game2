@@ -128,7 +128,8 @@ const TABS=[
   filters:()=>'',rows:f=>W.enchants.filter(e=>items.has(e.id)&&match(f.q,e.stone+e.boss)),
   row:e=>[items.get(e.id)?.icon,e.stone,e.fx,'enchant:'+e.id],
   detail:enchantDetail},
- {id:'exp',name:'經驗表',count:W.expTable.length,filters:()=>'',rows:()=>[],custom:expTable}
+ {id:'exp',name:'經驗表',count:W.expTable.length,filters:()=>'',rows:()=>[],custom:expTable},
+ {id:'calc',name:'屬性試算',count:'',filters:()=>'',rows:()=>[],custom:el=>StatCalc.render(el,W)}
 ];
 function bonusText(b){const L={...STAT,ac:'AC',hpr:'HP 自然恢復',mpr:'MP 自然恢復',mr:'魔防',modifier_dmg:'近戰傷害',bow_modifier_dmg:'遠程傷害',hit_modifier:'近戰命中',reduction_dmg:'傷害減免'};return Object.entries(b).map(([k,v])=>(L[k]||k)+' '+(v>0?'+':'')+v).join('、');}
 const tabById=new Map(TABS.map(t=>[t.id,t]));

@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0d0b09">
 <title>攻略｜新天堂網頁版</title>
 <meta name="description" content="新天堂網頁版攻略：創角、新手背包、操作、輔助掛機、練功路線、技能、等級任務、變身卡、魔法娃娃、武魂、BOSS 與賺錢。">
-<link rel="stylesheet" href="assets/site.css?v=20261231i">
-<script src="data/wiki-data.js?v=20261231i" defer></script>
-<script src="assets/guide.js?v=20261231i" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=20270101e">
+<script src="data/wiki-data.js?v=20270101e" defer></script>
+<script src="assets/guide.js?v=20270101e" defer></script>
 <script>addEventListener('load',function(){if(location.protocol==='file:')return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://taiwangame2.goatcounter.com/count');document.head.appendChild(s);});</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classList.add('loaded');},true);</script>
@@ -63,8 +63,18 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
   <article class="article">
     <p class="small muted">資料更新：<span data-built></span><span data-source-version></span>．本攻略只介紹遊戲裡目前開放、拿得到的內容。</p>
 
-    <h2 id="news">這奇怪的天堂（v20261231i）</h2>
-    <p>整理 v20261228f 之後到 v20261231i 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <h2 id="news">這奇怪的天堂（v20270101e）</h2>
+    <p>整理 v20261231i 之後到 v20270101e 的更新。每一次更新的完整內容請看<a href="updates.html">作者更新紀錄</a>。</p>
+    <div class="grid2">
+      <div class="box"><h4>屬性試算</h4><p>小百科新功能。選職業、輸入等級就能試配屬性點，直接看到 HP、傷害、命中等數值增加多少。<a href="wiki.html#calc">開始試算</a></p></div>
+      <div class="box"><h4>更多裝備可以覺醒</h4><p>麥斯特耳環、光龍臂章、豐天戒指與耶誕鈴鐺，達到 +6 或 6 階就能找喚醒師覺醒。<a href="#awaken">看注意事項</a></p></div>
+      <div class="box"><h4>軍神無雙不看血量</h4><p>油傘女學會千磯無雙後，任何血量都有 3% 機率觸發軍神無雙，每 20 秒最多一次。<a href="#oil">看油傘女攻略</a></p></div>
+      <div class="box"><h4>世界 BOSS 進場限制</h4><p>同一個網路（IP）最多 2 個帳號同時進場。打 BOSS 時也會檢查帳號內所有角色的裝備。<a href="#worldboss">看規則</a></p></div>
+    </div>
+    <p class="small muted">依遊戲內「更新內容」（v20270101e）整理。</p>
+
+    <h3>v20261231i 更新</h3>
+    <p>整理 v20261228f 之後到 v20261231i 的更新。</p>
     <div class="grid2">
       <div class="box"><h4>四職業新技能</h4><p>王族<a href="wiki.html#skills:980101">君臨天下</a>、騎士<a href="wiki.html#skills:980102">破陣</a>、戰士<a href="wiki.html#skills:980103">狂戰</a>、法師<a href="wiki.html#skills:980104">奧術湧動</a>。50 級可學，攻擊時 3% 機率觸發，技能書由四大龍掉落。<a href="#procskills">看效果</a></p></div>
       <div class="box"><h4>七招改為被動</h4><p>破壞盔甲、弱化屬性、魔法消除、護衛毀滅、恐懼無助、驚悚死神、恐慌，學會後攻擊就有 3% 機率觸發，不再消耗 HP、MP 或材料。<a href="#procskills">看說明</a></p></div>
@@ -272,7 +282,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
         <ul>
           <li>5% 機率免費施放張傘護身，已開啟時刷新時間。</li>
           <li>護盾 80% 以上時，3% 機率觸發<b>鎮國無雙</b>：護盾值加倍，持續 10 秒。</li>
-          <li>HP 低於 50% 時，3% 機率觸發<b>軍神無雙</b>：護盾全滿、5 秒內不受傷害，攻擊追加等同目前護盾值的傷害，每 20 秒最多一次。</li>
+          <li>不論剩餘 HP，3% 機率觸發<b>軍神無雙</b>：護盾全滿、5 秒內不受傷害，攻擊追加等同目前護盾值的傷害，每 20 秒最多一次。</li>
         </ul></li>
       <li>可以喝綠水（自我加速藥水）、藍色藥水，也能吃巧克力蛋糕。</li>
     </ul>
@@ -541,7 +551,11 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <tr><td>不詳</td><td>傷害 +5、命中 −2</td><td>AC −3、最大 HP −30</td></tr>
       <tr><td>超脫</td><td>傷害 +6、命中 +3</td><td>AC −3、最大 HP +100</td></tr>
     </tbody></table></div>
-    <p class="small muted">再次覺醒會蓋掉原本的結果，可能變差。毀損、未鑑定或不能強化的裝備不能覺醒。</p>
+    <p class="small muted">再次覺醒會蓋掉原本的結果，可能變差。毀損、未鑑定或不能強化的裝備不能覺醒，下面幾種專屬升級的裝備例外。</p>
+    <ul>
+      <li><b>也能覺醒</b>：<a href="wiki.html#items?q=麥斯特的">麥斯特耳環</a>（紅光、藍光、紫光）、<a href="#armlet">光龍臂章</a>、<a href="wiki.html#items?q=豐天戒指">豐天戒指</a>、<a href="#xmas">耶誕鈴鐺</a>，達到 +6 或 6 階就可以。</li>
+      <li><b>會失去覺醒</b>：豐天戒指升階，或把 +10 光龍臂章做成覺醒臂章時，原裝備會當成材料，覺醒不會保留。建議升到想要的階級再覺醒。</li>
+    </ul>
 
     <h2 id="talisman">護身符</h2>
     <p>三個護身符欄位共用，裝備時由左往右放，卸下後自動往左補齊。同一種護身符只能戴 1 個，強化等級不同也不行。目前能戴的有兩種：</p>
@@ -593,7 +607,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     <div data-gen="arenaDrops"></div>
     <h3 id="worldboss">世界 BOSS</h3>
     <ul>
-      <li>不用組隊，開放時間內單人直接進場，全服玩家一起扣同一條血。開放時間、BOSS 與獎品請看競技場視窗。</li>
+      <li>不用組隊，開放時間內單人直接進場，全服玩家一起扣同一條血。同一個網路（IP）最多 2 個帳號同時進場。開放時間、BOSS 與獎品請看競技場視窗。</li>
       <li>BOSS 被擊敗時，打過牠的玩家都有參戰獎勵，傷害排行前面的另外加發名次獎勵，寶物寄到信件。</li>
       <li><b>自動組隊</b>：進場後同空間的玩家自動同隊，一個空間最多 20 人。體力回復術與生命的祝福不限距離，受傷且還站著的隊友都補得到。</li>
       <li><b>攻擊必中</b>：BOSS 的普攻與技能一定命中，防禦或迴避再高也會受傷。普攻會波及目標周圍 3 格，傷害技能至少 8 格，請分散站位。</li>
@@ -601,6 +615,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
       <li><b>連續 BOSS</b>：同一場可能依序出現多隻，前一隻被擊敗 30 秒後出下一隻。傷害排行整場累計，全部擊敗後才發獎。</li>
       <li><b>畫面</b>：場內只顯示離你最近的 9 位玩家，選取中的對象一定會顯示。沒顯示的隊友照樣補得到血，傷害與排行也照算。</li>
       <li>場內怪物給經驗，不掉道具。</li>
+      <li><b>裝備檢查</b>：打 BOSS 時會檢查帳號內所有角色。持有異常裝備（不能強化卻有強化值、沒有取得方式、強化值超過上限）的角色會被直接刪除。</li>
     </ul>
 
     <h3 id="duelboss">蒼瞳白龍、紫晶魔導士與魔導少女</h3>
@@ -693,8 +708,9 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.classL
     </ul>
 
     <h2 id="reset">配點上限與重新配點</h2>
+    <p>配點前可以先用<a href="wiki.html#calc">屬性試算</a>，看每一點會增加哪些數值。</p>
     <ul>
-      <li><b>自行配點</b>：每項能力最高 35。</li>
+      <li><b>自行配點</b>：50 級以後每升 1 級得到 1 點，每項能力最高 35。</li>
       <li><b>萬能藥</b>：不佔配點上限，加上萬能藥每項最高 45。每個角色最多喝 10 瓶。</li>
     </ul>
     <p>配錯了可以用<a href="wiki.html#items:49142">回憶蠟燭</a>重來，鑽石商店每個 500 鑽石：</p>

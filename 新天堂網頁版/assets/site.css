@@ -194,3 +194,31 @@ main img.loaded{opacity:1}
 .chip.gone{color:var(--dim);cursor:default}.chip.gone:hover{border-color:var(--line)}
 .rest{margin-top:8px}.rest>summary{cursor:pointer;color:var(--gold2);font-size:14px;margin-bottom:8px}
 @media (max-width:860px){.day .tags{margin-left:0;width:100%}.day>summary,.day-body{padding-left:12px;padding-right:12px}}
+
+/* 屬性試算 */
+.sc-top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}
+.sc-top label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.sc-top label span{display:flex;gap:8px;align-items:center}
+.sc input,.sc select{font:inherit;font-size:15px;background:#120f0c;color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;min-height:38px}
+.sc input[type=number]{width:72px;text-align:center}
+.sc input[type=range]{width:200px;padding:0;accent-color:var(--gold)}
+.sc-left{position:sticky;top:60px;z-index:5;display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 14px;border:1px solid var(--line2);border-radius:var(--r);background:var(--panel2)}
+.sc-left b{color:var(--gold2);font-size:18px}
+.sc-left em{flex-basis:100%;font-style:normal;font-size:13px;color:var(--orange)}
+.sc-bad b{color:var(--red)}
+.sc-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin:12px 0}
+.sc-stats section{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.sc-stats header{display:flex;justify-content:space-between;align-items:baseline}
+.sc-stats header b{font-size:16px}
+.sc-stats header strong{color:var(--gold2);font-size:24px;font-variant-numeric:tabular-nums}
+.sc-line{display:flex;gap:6px;align-items:center;margin:6px 0}
+.sc-line span{flex:0 0 48px;font-size:13px;color:var(--muted)}
+.sc-line input[type=number]{width:60px}
+.sc-line button{font:inherit;min-width:40px;min-height:38px;padding:0 8px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--text);cursor:pointer}
+.sc-line button:hover:not(:disabled){border-color:var(--gold)}
+.sc-line button:disabled{opacity:.35;cursor:default}
+.sc-stats p{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.sc-stats p em{font-style:normal;color:var(--orange)}
+.sc-table small{display:block;color:var(--dim)}
+.sc-table .sc-up td:last-child{color:var(--green);font-weight:700}
+@media (max-width:860px){.sc-left{top:0}.top+main .sc-left{position:static}.sc-table th:nth-child(2),.sc-table td:nth-child(2){display:none}}
